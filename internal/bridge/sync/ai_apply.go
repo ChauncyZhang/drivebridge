@@ -53,7 +53,7 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	}
 	desired, err := mapping.Restore(candidate.TargetRef, candidate.Body)
 	if err != nil {
-		return validation, err
+		return validation, errors.Join(ai.ErrInvalidProposal, err)
 	}
 	entry, err := e.store.Entry(ctx, capture.Expected.Target.EntryID)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -80,6 +81,7 @@ func NewClient(o ClientOptions) (*Client, error) {
 func (c *Client) Endpoint() string { return c.options.Endpoint }
 func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AIResponse, usage Usage, err error) {
 	usage.Unknown = true
+	var policyDenied atomic.Bool
 	if c.options.CheckPolicy != nil {
 		if er := c.options.CheckPolicy(ctx); er != nil {
 			return result, usage, &Error{Code: "policy_revoked"}
@@ -96,6 +98,7 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 					return
 				case <-ticker.C:
 					if c.options.CheckPolicy(ctx) != nil {
+						policyDenied.Store(true)
 						cancel()
 						return
 					}
@@ -112,6 +115,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	}
 	key, err := c.options.Secrets.Load(ctx, c.options.SecretRef)
 	if err != nil || len(key) == 0 {
+		if policyDenied.Load() {
+			return result, usage, &Error{Code: "policy_revoked"}
+		}
 		return result, usage, &Error{Code: "credential_unavailable"}
 	}
 	defer clear(key)
@@ -139,6 +145,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		code := "transport_error"
 		if ctx.Err() != nil {
 			code = "canceled"
+			if policyDenied.Load() {
+				code = "policy_revoked"
+			}
 		}
 		return result, usage, &Error{Code: code}
 	}
@@ -214,6 +223,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		return result, usage, &Error{Code: "empty_or_ambiguous_output"}
 	}
 	result, err = parseDecision([]byte(text.String()), r.Kind)
+	if policyDenied.Load() {
+		return model.AIResponse{}, usage, &Error{Code: "policy_revoked"}
+	}
 	if c.options.CheckPolicy != nil {
 		if er := c.options.CheckPolicy(ctx); er != nil {
 			result = model.AIResponse{}

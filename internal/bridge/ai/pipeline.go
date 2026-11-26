@@ -460,6 +460,17 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	return t, nil
 }
 func (p *Pipeline) modelError(t Task, err error) (Task, error) {
+	var revoked *Error
+	if errors.As(err, &revoked) && revoked.Code == "policy_revoked" {
+		t.State = "queued"
+		t.Capture = nil
+		t.Response = nil
+		t.Apply = nil
+		t.Recovery = nil
+		t.LastError = "policy_changed_recapturing"
+		t.NextAt = time.Now().Add(time.Second)
+		return t, nil
+	}
 	if errors.Is(err, ErrBudget) {
 		t.State = "stopped"
 		t.LastError = "budget_exhausted"

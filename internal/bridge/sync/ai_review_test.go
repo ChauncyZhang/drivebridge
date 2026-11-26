@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"strings"
@@ -154,5 +155,37 @@ func TestAIFormatConflictReturnsToAutonomousSemanticPlanning(t *testing.T) {
 	}
 	if _, err = e.CompletedAIRepair(bg, receipt.RequestID); err != nil || !strings.Contains(source.xml, "local choice and remote choice") {
 		t.Fatal("combined repair did not reach actual readback", source.xml, err)
+	}
+}
+
+func TestAIProtectedReferenceRejectionRequestsCandidateRebuild(t *testing.T) {
+	s, e, source, en := plainFileSetup(t, "protected.md", "base ![asset](opaque.png)\n")
+	defer s.Close()
+	settings := config.DefaultAISettings()
+	settings.Mode = "auto"
+	settings.PolicyRevision = 1
+	settings.AllowedMounts = []model.MountID{en.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	_, job, err := s.Stage(bg, en.ID, nil, strings.NewReader("local ![asset](opaque.png)\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.file = []byte("remote ![asset](opaque.png)\n")
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: en.MountID, EntryID: en.ID, JobID: job.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var local, remote model.AISource
+	for _, v := range capture.Sources {
+		if v.Ref == "local" {
+			local = v
+		}
+		if v.Ref == "remote" {
+			remote = v
+		}
+	}
+	response := model.AIResponse{SchemaVersion: "1", Kind: "merge", Assessment: "repairable", Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "local", End: len(local.Body)}, BeforeSHA256: local.SHA256, Replacement: "local and remote\n"}}, Decisions: []model.AIDecision{{HunkID: "overlap", Choice: "combined", Sources: []model.AISourceRange{{SourceRef: "local", End: len(local.Body)}, {SourceRef: "remote", End: len(remote.Body)}}}}}
+	if _, err = e.ValidateAIPlan(bg, model.AIPlanRequest{Expected: capture.Expected, Response: response}); !errors.Is(err, ai.ErrInvalidProposal) {
+		t.Fatal("lost resource was misclassified as a worker outage", err)
 	}
 }

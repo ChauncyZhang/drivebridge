@@ -93,7 +93,7 @@ func BuildContext(expected model.AIExpected, bodies map[string][]byte, protected
 		original := bodies[ref]
 		start, end := 0, len(original)
 		if bytes.Contains(original, []byte("DBAI_REF_")) {
-			return capture, nil, errors.New("reserved source marker")
+			return capture, nil, ErrContextLimit
 		}
 		masked := string(original)
 		tokens := map[string]string{}
