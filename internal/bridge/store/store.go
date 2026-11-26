@@ -37,7 +37,7 @@ const (
 	CleanCacheBudget   int64  = 5 << 30
 )
 
-var buckets = []string{"meta", "entries", "jobs", "conflicts", "paths", "recovery", "namespace", "createops", "snapshots", "metadata", "publications", "history_events", "history_last", "history_receipts", "history_restore", "history_media_cache", "ai_receipts", "ai_validations", "ai_pins", "ai_recovery_receipts"}
+var buckets = []string{"meta", "entries", "jobs", "conflicts", "paths", "recovery", "namespace", "createops", "snapshots", "metadata", "publications", "history_events", "history_last", "history_receipts", "history_restore", "history_media_cache", "ai_receipts", "ai_validations", "ai_pins", "ai_recovery_receipts", "ai_rules"}
 
 type Scope struct {
 	MountID      model.MountID   `json:"mount_id"`

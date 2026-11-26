@@ -132,7 +132,7 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		h.openControl(w, r)
 		return
 	}
-	if r.Method == http.MethodGet && (p == "/" || p == "/conversion-rules.js" || p == "/history-view.js" || p == "/app.js" || p == "/auth-view.js" || p == "/diff-view.js" || p == "/recovery-view.js" || p == "/online-view.js" || p == "/batch-view.js" || p == "/discovery-view.js" || p == "/style.css") {
+	if r.Method == http.MethodGet && (p == "/" || p == "/ai-view.js" || p == "/conversion-rules.js" || p == "/history-view.js" || p == "/app.js" || p == "/auth-view.js" || p == "/diff-view.js" || p == "/recovery-view.js" || p == "/online-view.js" || p == "/batch-view.js" || p == "/discovery-view.js" || p == "/style.css") {
 		name := "assets" + p
 		if p == "/" {
 			name = "assets/index.html"
@@ -145,7 +145,7 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		switch p {
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		case "/conversion-rules.js", "/history-view.js", "/app.js", "/auth-view.js", "/diff-view.js", "/recovery-view.js", "/online-view.js", "/batch-view.js", "/discovery-view.js":
+		case "/ai-view.js", "/conversion-rules.js", "/history-view.js", "/app.js", "/auth-view.js", "/diff-view.js", "/recovery-view.js", "/online-view.js", "/batch-view.js", "/discovery-view.js":
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		default:
 			w.Header().Set("Content-Type", "text/css; charset=utf-8")
@@ -168,6 +168,10 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != http.MethodGet && (origin != h.base || !same(r.Header.Get("X-CSRF-Token"), session.csrf)) {
 		respondError(w, 403, "forbidden")
+		return
+	}
+	if strings.HasPrefix(p, "/api/ai/") {
+		h.aiRoutes(w, r)
 		return
 	}
 	if strings.HasPrefix(p, "/api/history") {

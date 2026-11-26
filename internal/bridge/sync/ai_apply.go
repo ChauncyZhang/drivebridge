@@ -137,6 +137,11 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 		return receipt, err
 	}
 	err = e.withAIAdmission(ctx, func() error {
+		if e.deps.AIRequestAllowed != nil {
+			if er := e.deps.AIRequestAllowed(ctx, req.RequestID); er != nil {
+				return er
+			}
+		}
 		settings, er := e.aiSettings(ctx, req.Expected.Target.MountID)
 		if er != nil {
 			return er
@@ -168,20 +173,71 @@ func (e *Engine) withAIAdmission(ctx context.Context, fn func() error) error {
 	return fn()
 }
 func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() error) error {
-	journal, err := e.store.Journal(ctx, job.ID)
-	if err != nil {
-		return err
-	}
-	if journal.ResolutionOrigin != "ai" {
-		return fn()
-	}
 	return e.withAIAdmission(ctx, func() error {
-		settings, err := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
+		requestID, canceled, er := e.store.AIJobRequest(ctx, job.ID)
+		if er != nil {
+			return er
+		}
+		if canceled {
+			return model.ErrVersionChanged
+		}
+		if requestID != "" && e.deps.AIRequestAllowed != nil {
+			if er = e.deps.AIRequestAllowed(ctx, requestID); er != nil {
+				return er
+			}
+		}
+		quarantined, err := e.store.AIQuarantined(ctx, job.Bundle)
 		if err != nil {
 			return err
 		}
-		if settings.Mode != "auto" || settings.PolicyRevision != journal.PolicyRevision {
-			return model.ErrVersionChanged
+		if quarantined {
+			return model.ErrUnsupportedContent
+		}
+		journal, err := e.store.Journal(ctx, job.ID)
+		if err != nil {
+			return err
+		}
+		learned := false
+		if job.Bundle.ID != "" {
+			codec, er := e.codecForBundle(ctx, job.Bundle)
+			if er != nil {
+				return er
+			}
+			ids := []string{}
+			for _, rule := range codec.Bundle().Learned {
+				ids = append(ids, rule.ID)
+			}
+			learned = len(ids) > 0
+			records, er := e.store.AIRules(ctx)
+			if er != nil {
+				return er
+			}
+			for _, record := range records {
+				if record.Quarantined {
+					for _, id := range ids {
+						if record.Rule.ID == id {
+							return model.ErrUnsupportedContent
+						}
+					}
+				}
+			}
+			if e.deps.AIAllowedRules != nil {
+				if er = e.deps.AIAllowedRules(ctx, ids); er != nil {
+					return er
+				}
+			}
+		}
+		if journal.ResolutionOrigin == "ai" || journal.ResolutionOrigin == "ai_undo" || learned {
+			settings, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
+			if er != nil {
+				return er
+			}
+			if settings.Mode != "auto" || learned && !settings.UseLearnedRules {
+				return model.ErrVersionChanged
+			}
+			if journal.PolicyRevision != 0 && settings.PolicyRevision != journal.PolicyRevision {
+				return model.ErrVersionChanged
+			}
 		}
 		return fn()
 	})

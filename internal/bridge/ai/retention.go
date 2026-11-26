@@ -1,0 +1,54 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	bolt "go.etcd.io/bbolt"
+	"time"
+)
+
+// Prune removes only old terminal diagnostics without externally referenced
+// repair/recovery evidence. Worker history, original bytes and bundle pins have
+// their own owner; this repository cannot infer that those references expired.
+func (r *Repository) Prune(ctx context.Context, now time.Time) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return r.db.Update(func(tx *bolt.Tx) error {
+		remove := map[string]bool{}
+		b := tx.Bucket([]byte("tasks"))
+		if err := b.ForEach(func(k, v []byte) error {
+			var t Task
+			if err := json.Unmarshal(v, &t); err != nil {
+				return err
+			}
+			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && t.Receipt == nil && t.Recovery == nil && len(t.Rules) == 0 {
+				remove[string(k)] = true
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		var keys [][]byte
+		index := tx.Bucket([]byte("task_keys"))
+		if err := index.ForEach(func(k, v []byte) error {
+			if remove[string(v)] {
+				keys = append(keys, append([]byte(nil), k...))
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		for _, k := range keys {
+			if err := index.Delete(k); err != nil {
+				return err
+			}
+		}
+		for id := range remove {
+			if err := b.Delete([]byte(id)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

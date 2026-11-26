@@ -69,3 +69,15 @@ func (s *Store) AIRecoveryReceipt(ctx context.Context, id string) (out model.AIC
 	})
 	return
 }
+
+func (s *Store) AIRecoveryIntent(ctx context.Context, id string) (out model.AIRecoveryRequest, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var r aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &r); err != nil {
+			return err
+		}
+		out = r.Request
+		return nil
+	})
+	return
+}

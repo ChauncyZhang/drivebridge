@@ -17,6 +17,10 @@ type WorkerPort interface {
 	ApplyAI(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
 	CompletedAI(context.Context, model.MountID, string) (model.AICompletedRepair, error)
 }
+type LearningPort interface {
+	LearnAIResult(context.Context, model.MountID, model.AILearningEvidence) ([]model.AIRuleRecord, error)
+}
+
 type RecoveryPort interface {
 	AIRecoveryActions(context.Context, model.MountID) ([]ActionDescriptor, error)
 	RecoverAI(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
@@ -55,6 +59,18 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		return t, nil
 	}
 	t.NextAt = time.Time{}
+	if t.Failure == "probe" {
+		if p.Ready == nil {
+			return p.modelError(t, &Error{Code: "probe_unavailable"})
+		}
+		if er := p.Ready(ctx, s, t.CycleID); er != nil {
+			return p.modelError(t, er)
+		}
+		t.State = "completed"
+		t.Summary = "Responses 协议和自动处理能力检查通过"
+		t.LastError = ""
+		return t, nil
+	}
 	switch t.State {
 	case "queued":
 		capture, er := p.Worker.CaptureAI(ctx, t.Target)
@@ -63,6 +79,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.Capture = &capture
 		t.State = "diagnosing"
+		if s.Mode == "auto" && s.UseLearnedRules && len(capture.Recipes) == 1 {
+			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected, FailureCause: capture.Failure.Cause, Action: capture.Recipes[0]}
+			t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
+			t.State = "executing_recovery"
+		}
 		t.LastError = ""
 	case "diagnosing", "planning", "recovering":
 		if p.Ready != nil {
@@ -127,7 +148,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.LastError = "recovery_evidence_required"
 				return t, nil
 			}
-			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, Action: response.Actions[0]}
+			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: response.Actions[0]}
 			t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
 			t.State = "executing_recovery"
 		} else {
@@ -177,7 +198,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.Completed = &completed
-		t.State = "completed"
+		t.State = "learning"
 		t.LastError = ""
 	case "executing_recovery":
 		port, ok := p.Worker.(RecoveryPort)
@@ -207,8 +228,28 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.CompletedRecovery = &proof
+		t.State = "learning"
+		t.LastError = ""
+	case "learning":
 		t.State = "completed"
 		t.LastError = ""
+		if s.LearnRules {
+			if port, ok := p.Worker.(LearningPort); ok {
+				kind := "repair"
+				if t.CompletedRecovery != nil {
+					kind = "recovery"
+				}
+				records, er := port.LearnAIResult(ctx, t.Target.MountID, model.AILearningEvidence{Kind: kind, Repair: t.Completed, Recovery: t.CompletedRecovery})
+				if er != nil {
+					t.LastError = "learning_not_published"
+				} else {
+					t.Rules = records
+					if er = p.Repository.PublishRules(ctx, records); er != nil {
+						t.LastError = "learning_registry_unavailable"
+					}
+				}
+			}
+		}
 	case "awaiting_review":
 		t.NextAt = time.Now().Add(24 * time.Hour)
 	default:

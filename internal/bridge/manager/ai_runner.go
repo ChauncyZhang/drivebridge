@@ -173,6 +173,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		for {
 			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
 			_ = m.pollAIFailures(callCtx, repo)
+			_ = repo.Prune(callCtx, time.Now())
 			cancel()
 			select {
 			case <-scanCtx.Done():

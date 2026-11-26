@@ -184,6 +184,11 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if conflict.ID != "" {
 		failure.Cause = "conflict"
 	}
+	if job.ID != "" {
+		if err = e.bindCurrentAIJob(ctx, &job); err != nil {
+			return capture, nil, err
+		}
+	}
 	ref := job.Bundle
 	if ref.ID == "" {
 		ref, err = e.installStartupAIBundle(ctx)
@@ -278,6 +283,18 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	capture.Failure = failure
 	capture.RemoteFresh = remoteFresh
 	capture.DraftEdited = draftEdited
+	if settings.UseLearnedRules && settings.Mode == "auto" {
+		rules, er := e.store.AIRules(ctx)
+		if er != nil {
+			return capture, nil, er
+		}
+		for _, r := range rules {
+			if !r.Quarantined && r.Rule.Kind == "recovery" && r.Rule.MountID == en.MountID && r.Rule.EntryID == en.ID && r.Rule.Context == failure.Cause {
+				capture.Recipes = append(capture.Recipes, r.Rule.Actions...)
+			}
+		}
+	}
+
 	latest, err := e.store.Entry(ctx, en.ID)
 	if err != nil {
 		return capture, nil, err

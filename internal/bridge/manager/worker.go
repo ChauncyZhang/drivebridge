@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -30,6 +31,11 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
+	undoAI func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
+
+	learnAI      func(context.Context, model.AILearningEvidence) ([]model.AIRuleRecord, error)
+	quarantineAI func(context.Context, string, string) error
+
 	recoveryAI            func(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
 	recoveryDescriptorsAI func() []ai.ActionDescriptor
 
@@ -209,6 +215,14 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	release()
 	release = nil
 	w.log("ready")
+	if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && settings.Mode != "off" && aiMountAllowed(settings, id) {
+		go func() {
+			readyCtx, cancel := context.WithTimeout(engineCtx, 10*time.Second)
+			defer cancel()
+			_ = m.EnsureAIRunner(readyCtx)
+		}()
+	}
+
 	select {
 	case <-ctx.Done():
 		w.log("worker_interrupted")

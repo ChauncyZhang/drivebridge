@@ -5,6 +5,7 @@ import "time"
 // HistoryEvent is an immutable, source-ordered capture. Bodies reference durable
 // Store blobs until an archive receipt has been committed by their owning Store.
 type HistoryEvent struct {
+	AI                     *AIHistoryTrace   `json:"ai,omitempty"`
 	ConflictRemoteSnapshot *Snapshot         `json:"conflict_remote_snapshot,omitempty"`
 	RestoredFrom           string            `json:"restored_from,omitempty"`
 	RemoteSnapshot         *Snapshot         `json:"remote_snapshot,omitempty"`
@@ -23,6 +24,19 @@ type HistoryEvent struct {
 	Media                  map[string]BlobID `json:"media,omitempty"`
 	Conflict               *Conflict         `json:"conflict,omitempty"`
 	Archived               bool              `json:"archived"`
+}
+
+type AIHistoryTrace struct {
+	RequestID    string      `json:"request_id"`
+	Origin       string      `json:"origin"`
+	JobID        JobID       `json:"job_id"`
+	UndoOf       string      `json:"undo_of,omitempty"`
+	ValidationID string      `json:"validation_id"`
+	DecisionHash string      `json:"decision_hash"`
+	LossHash     string      `json:"loss_hash"`
+	Original     BlobID      `json:"original"`
+	Candidate    BlobID      `json:"candidate"`
+	Bundle       AIBundleRef `json:"bundle"`
 }
 
 func (e HistoryEvent) Blobs() []BlobID {

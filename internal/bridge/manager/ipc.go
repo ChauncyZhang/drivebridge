@@ -266,7 +266,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -275,6 +275,46 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/ai/cancel":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		return nil, w.manager.withAIConfigAdmission(ctx, func() error { return s.store.CancelAIRequest(ctx, in.ID) })
+	case "/ai/undo":
+		var in model.AIUndoRequest
+		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.undoAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.undoAI(ctx, in)
+	case "/ai/learn":
+		var in model.AILearningEvidence
+		if decodeInput(r, &in) != nil {
+			return nil, ErrConfig
+		}
+		if s.learnAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.learnAI(ctx, in)
+	case "/ai/rules":
+		return s.store.AIRules(ctx)
+	case "/ai/quarantine":
+		var in struct {
+			ID     string `json:"id"`
+			Reason string `json:"reason"`
+		}
+		if decodeInput(r, &in) != nil || len(in.ID) != 64 || len(in.Reason) > 200 {
+			return nil, ErrConfig
+		}
+		if s.quarantineAI == nil {
+			return nil, ErrUnavailable
+		}
+		return nil, s.quarantineAI(ctx, in.ID, in.Reason)
 	case "/ai/descriptors":
 		if s.recoveryDescriptorsAI == nil {
 			return nil, ErrUnavailable

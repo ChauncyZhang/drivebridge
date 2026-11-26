@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -36,6 +37,9 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		return receipt, ErrIntegrity
 	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
+		if tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+apply.RequestID)) != nil {
+			return model.ErrVersionChanged
+		}
 		if er := get(tx, "ai_receipts", apply.RequestID, &receipt); er == nil {
 			if receipt.CandidateHash != apply.CandidateHash || receipt.EntryID != apply.Expected.Target.EntryID {
 				return model.ErrVersionChanged
@@ -130,6 +134,9 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		r.Job = job
 		r.HumanResolution = false
 		r.ResolutionOrigin = "ai"
+		if validation.UndoOf != "" {
+			r.ResolutionOrigin = "ai_undo"
+		}
 		r.PolicyRevision = apply.Expected.PolicyRevision
 		r.DecisionHash = validation.DecisionHash
 		if er = saveJob(tx, r); er != nil {
@@ -144,8 +151,54 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		if er = put(tx, "recovery", "ai:"+apply.RequestID, recoveryRecord{JobID: job.ID, SnapshotID: original.RemoteCheckpoint, Entries: []model.Entry{original}}); er != nil {
 			return er
 		}
-		receipt = model.AIApplyReceipt{ValidationID: apply.ValidationID, RequestID: apply.RequestID, CandidateHash: apply.CandidateHash, EntryID: current.ID, JobID: job.ID, Generation: job.Generation, Origin: "ai", AcceptedAt: time.Now().UTC()}
-		return put(tx, "ai_receipts", apply.RequestID, receipt)
+		receipt = model.AIApplyReceipt{OriginalRequestID: validation.UndoOf, ValidationID: apply.ValidationID, RequestID: apply.RequestID, CandidateHash: apply.CandidateHash, EntryID: current.ID, JobID: job.ID, Generation: job.Generation, Origin: r.ResolutionOrigin, AcceptedAt: time.Now().UTC()}
+		if er = put(tx, "meta", "ai_job_request:"+string(job.ID), apply.RequestID); er != nil {
+			return er
+		}
+		if er = put(tx, "ai_receipts", apply.RequestID, receipt); er != nil {
+			return er
+		}
+		trace := model.AIHistoryTrace{RequestID: receipt.RequestID, Origin: receipt.Origin, JobID: job.ID, UndoOf: validation.UndoOf, ValidationID: validation.ID, DecisionHash: validation.DecisionHash, LossHash: validation.LossHash, Original: original.Local, Candidate: validation.Desired, Bundle: req.Bundle}
+		if er = put(tx, "meta", fmt.Sprintf("ai_trace:%s:%d", current.ID, job.Generation), trace); er != nil {
+			return er
+		}
+		return captureHistoryTx(tx, current.ID, nil)
+	})
+	return
+}
+
+func (s *Store) CancelAIRequest(ctx context.Context, id string) error {
+	if !canonicalUUID(id) {
+		return ErrIntegrity
+	}
+	return s.update(ctx, func(tx *bolt.Tx) error { return tx.Bucket([]byte("meta")).Put([]byte("ai_canceled:"+id), []byte("1")) })
+}
+func (s *Store) AIJobRequest(ctx context.Context, id model.JobID) (requestID string, canceled bool, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		er := get(tx, "meta", "ai_job_request:"+string(id), &requestID)
+		if errors.Is(er, ErrNotFound) {
+			return nil
+		}
+		if er != nil {
+			return er
+		}
+		canceled = tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+requestID)) != nil
+		return nil
+	})
+	return
+}
+
+func (s *Store) AIOriginal(ctx context.Context, id string) (out model.Entry, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var r recoveryRecord
+		if err := get(tx, "recovery", "ai:"+id, &r); err != nil {
+			return err
+		}
+		if len(r.Entries) != 1 {
+			return ErrIntegrity
+		}
+		out = r.Entries[0]
+		return nil
 	})
 	return
 }

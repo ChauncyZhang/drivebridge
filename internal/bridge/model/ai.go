@@ -41,15 +41,16 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
-	RemoteSnapshot SnapshotID      `json:"-"`
-	Status         Status          `json:"status"`
-	RemoteFresh    bool            `json:"remote_fresh"`
-	DraftEdited    bool            `json:"draft_edited"`
-	Expected       AIExpected      `json:"expected"`
-	Sources        []AISource      `json:"sources"`
-	Failure        OnlineFailure   `json:"failure"`
-	Coverage       []AISourceRange `json:"coverage"`
-	Protected      []AISourceRange `json:"protected"`
+	Recipes        []AIRecoveryAction `json:"recipes"`
+	RemoteSnapshot SnapshotID         `json:"-"`
+	Status         Status             `json:"status"`
+	RemoteFresh    bool               `json:"remote_fresh"`
+	DraftEdited    bool               `json:"draft_edited"`
+	Expected       AIExpected         `json:"expected"`
+	Sources        []AISource         `json:"sources"`
+	Failure        OnlineFailure      `json:"failure"`
+	Coverage       []AISourceRange    `json:"coverage"`
+	Protected      []AISourceRange    `json:"protected"`
 }
 type AIPatch struct {
 	Range        AISourceRange `json:"range"`
@@ -77,10 +78,11 @@ type AIRecoveryAction struct {
 	ExpectedEffect    string       `json:"expected_effect"`
 }
 type AIRecoveryRequest struct {
-	ActionID   string           `json:"action_id"`
-	ActionHash string           `json:"action_hash"`
-	Expected   AIExpected       `json:"expected"`
-	Action     AIRecoveryAction `json:"action"`
+	FailureCause string           `json:"failure_cause"`
+	ActionID     string           `json:"action_id"`
+	ActionHash   string           `json:"action_hash"`
+	Expected     AIExpected       `json:"expected"`
+	Action       AIRecoveryAction `json:"action"`
 }
 
 // Learned rules are declarative data. Opcodes are implemented by the codec;
@@ -112,6 +114,7 @@ type AIResponse struct {
 	StopReason      *string            `json:"stop_reason"`
 }
 type AIValidation struct {
+	UndoOf        string     `json:"undo_of,omitempty"`
 	ID            string     `json:"id"`
 	InputHash     string     `json:"input_hash"`
 	CandidateHash string     `json:"candidate_hash"`
@@ -136,14 +139,15 @@ type AIApplyRequest struct {
 	Expected      AIExpected `json:"expected"`
 }
 type AIApplyReceipt struct {
-	ValidationID  string    `json:"validation_id"`
-	RequestID     string    `json:"request_id"`
-	CandidateHash string    `json:"candidate_hash"`
-	EntryID       EntryID   `json:"entry_id"`
-	JobID         JobID     `json:"job_id"`
-	Generation    uint64    `json:"generation"`
-	Origin        string    `json:"origin"`
-	AcceptedAt    time.Time `json:"accepted_at"`
+	OriginalRequestID string    `json:"original_request_id,omitempty"`
+	ValidationID      string    `json:"validation_id"`
+	RequestID         string    `json:"request_id"`
+	CandidateHash     string    `json:"candidate_hash"`
+	EntryID           EntryID   `json:"entry_id"`
+	JobID             JobID     `json:"job_id"`
+	Generation        uint64    `json:"generation"`
+	Origin            string    `json:"origin"`
+	AcceptedAt        time.Time `json:"accepted_at"`
 }
 type AIStageRequest struct {
 	Apply  AIApplyRequest `json:"apply"`
@@ -184,4 +188,13 @@ type AIUndoRequest struct {
 	RequestID         string     `json:"request_id"`
 	OriginalRequestID string     `json:"original_request_id"`
 	Expected          AIExpected `json:"expected"`
+}
+
+type AIRuleRecord struct {
+	Rule        AILearnedRule      `json:"rule"`
+	Bundle      AIBundleRef        `json:"bundle"`
+	Evidence    AILearningEvidence `json:"evidence"`
+	Quarantined bool               `json:"quarantined"`
+	Reason      string             `json:"reason"`
+	CreatedAt   time.Time          `json:"created_at"`
 }

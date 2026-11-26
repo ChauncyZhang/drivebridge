@@ -21,6 +21,7 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	Rules             []model.AIRuleRecord       `json:"rules,omitempty"`
 	CompletedRecovery *model.AICompletedRecovery `json:"completed_recovery,omitempty"`
 	ID                string                     `json:"id"`
 	Revision          uint64                     `json:"revision"`
@@ -87,8 +88,26 @@ func OpenRepository(dir string) (*Repository, error) {
 	return &Repository{db: db, dir: dir}, nil
 }
 func (r *Repository) Close() error { return r.db.Close() }
-func hashBytes(raw []byte) string  { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
-func hashJSON(value any) string    { raw, _ := json.Marshal(value); return hashBytes(raw) }
+func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) {
+	if err = ctx.Err(); err != nil {
+		return
+	}
+	err = r.db.Update(func(tx *bolt.Tx) error {
+		if er := aiGet(tx, "tasks", id, &t); er != nil {
+			return er
+		}
+		if terminal(t.State) {
+			return nil
+		}
+		t.State = "canceled"
+		t.Revision++
+		t.UpdatedAt = time.Now().UTC()
+		return aiPut(tx, "tasks", id, t)
+	})
+	return
+}
+func hashBytes(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
+func hashJSON(value any) string   { raw, _ := json.Marshal(value); return hashBytes(raw) }
 func aiPut(tx *bolt.Tx, bucket, key string, value any) error {
 	raw, err := json.Marshal(value)
 	if err != nil {

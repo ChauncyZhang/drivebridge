@@ -110,6 +110,17 @@ func captureHistoryTx(tx *bolt.Tx, id model.EntryID, conflict *model.Conflict) e
 		return err
 	}
 	ev := model.HistoryEvent{Source: string(tx.Bucket([]byte("meta")).Get([]byte("history_source"))), ProfileID: sc.ProfileID, MountID: sc.MountID, IdentityHash: sc.IdentityHash, Entry: e, At: time.Now().UTC(), Deleted: m.Tombstone, Bodies: map[string]model.BlobID{}, Media: map[string]model.BlobID{}, Conflict: conflict}
+	var trace model.AIHistoryTrace
+	if traceErr := get(tx, "meta", fmt.Sprintf("ai_trace:%s:%d", e.ID, e.Generation), &trace); traceErr == nil {
+		ev.AI = &trace
+		for role, b := range map[string]model.BlobID{"ai_original": trace.Original, "ai_result": trace.Candidate, "ai_bundle": model.BlobID(trace.Bundle.ID)} {
+			if b != "" {
+				ev.Bodies[role] = b
+			}
+		}
+	} else if !errors.Is(traceErr, ErrNotFound) {
+		return traceErr
+	}
 	for role, b := range map[string]model.BlobID{"local": e.Local, "base_local": e.LocalCheckpoint} {
 		if b != "" {
 			ev.Bodies[role] = b
@@ -222,7 +233,8 @@ func captureHistoryTx(tx *bolt.Tx, id model.EntryID, conflict *model.Conflict) e
 			Deleted               bool
 			Bodies, Media         map[string]model.BlobID
 			Conflict              *model.Conflict
-		}{v.Entry.Remote, v.Entry.Token, revision, v.Entry.Kind, v.Deleted, v.Bodies, v.Media, v.Conflict})
+			AI                    *model.AIHistoryTrace
+		}{v.Entry.Remote, v.Entry.Token, revision, v.Entry.Kind, v.Deleted, v.Bodies, v.Media, v.Conflict, v.AI})
 		h := sha256.Sum256(raw)
 		return hex.EncodeToString(h[:])
 	}

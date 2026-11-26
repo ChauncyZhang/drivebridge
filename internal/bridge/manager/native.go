@@ -321,7 +321,7 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		native.Unmount()
 		return nil, ErrConfig
 	}
-	engine, err := syncer.New(syncer.Dependencies{AIAdmission: m.withAIConfigAdmission, AISettings: func(context.Context) (config.AISettings, error) {
+	engine, err := syncer.New(syncer.Dependencies{AIRequestAllowed: m.allowedAIRequest, AIAllowedRules: m.allowedAIRules, AIAdmission: m.withAIConfigAdmission, AISettings: func(context.Context) (config.AISettings, error) {
 		return config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 	}, BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
 		return m.archiveCreationRecovery(ctx, spec.Profile.ID, s, en)
@@ -366,7 +366,7 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return err
 	}, 5*time.Minute)
 	success = true
-	return &workerServices{recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
+	return &workerServices{undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
 		allowed, e := overlayFS.SyncPathAllowed(ctx, req.ExpectedPath)
 		if e != nil {
 			return out, e

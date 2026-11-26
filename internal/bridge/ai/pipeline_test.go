@@ -90,7 +90,7 @@ func TestAIPipelinePersistsIntentBeforeApply(t *testing.T) {
 	}
 	w.complete = true
 	next, err = p.Process(ctx, task)
-	if err != nil || next.State != "completed" {
+	if err != nil || next.State != "learning" {
 		t.Fatal(next.State, err)
 	}
 	if m.calls != 2 {

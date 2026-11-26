@@ -382,3 +382,5 @@ nav{grid-template-columns:repeat(3,1fr)}.nav-button{flex-direction:column;gap:2p
 
 .diagnostic-location{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .diagnostic-location p{margin:var(--s1) 0}
+
+.ai-form{display:grid;gap:12px;max-width:680px}.ai-form label{display:grid;gap:5px}.ai-form input:not([type=checkbox]),.ai-form select{width:100%;box-sizing:border-box;padding:8px}.ai-result{padding:12px 0;border-bottom:1px solid var(--border,#ddd)}.ai-result p{overflow-wrap:anywhere}.ai-result button{margin:4px 8px 4px 0}

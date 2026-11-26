@@ -1,0 +1,184 @@
+package syncer
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/markdown"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
+)
+
+func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvidence) (records []model.AIRuleRecord, err error) {
+	records = []model.AIRuleRecord{}
+	var rules []model.AILearnedRule
+	var entry model.Entry
+	var base *markdown.Codec
+	var expected model.AIBundleRef
+	switch evidence.Kind {
+	case "repair":
+		if evidence.Repair == nil || evidence.Recovery != nil {
+			return nil, store.ErrIntegrity
+		}
+		actual, er := e.CompletedAIRepair(ctx, evidence.Repair.Receipt.RequestID)
+		if er != nil {
+			return nil, er
+		}
+		if hashAIValue(actual) != hashAIValue(*evidence.Repair) {
+			return nil, store.ErrIntegrity
+		}
+		original, er := e.store.AIOriginal(ctx, actual.Receipt.RequestID)
+		if er != nil {
+			return nil, er
+		}
+		entry = original
+		settings, er := e.aiSettings(ctx, entry.MountID)
+		if er != nil {
+			return nil, er
+		}
+		if !settings.LearnRules || settings.Mode != "auto" {
+			return records, nil
+		}
+		// Only native-document format conversions can become format rules. Content
+		// merges are considered only if the independent preservation proof passes.
+		if entry.Kind != model.KindDocx {
+			return records, nil
+		}
+		expected, er = e.store.ActiveAIBundle(ctx, entry.ID)
+		if er != nil && !errors.Is(er, store.ErrNotFound) {
+			return nil, er
+		}
+		if expected.ID != "" {
+			base, er = e.codecForBundle(ctx, expected)
+		} else {
+			base, er = markdown.NewCodec(markdown.StartupRuleBundle())
+		}
+		if er != nil {
+			return nil, er
+		}
+		before, _, er := e.readMergeBody(ctx, original.Local)
+		if er != nil {
+			return nil, er
+		}
+		after, _, er := e.readMergeBody(ctx, model.BlobID(actual.OutputHash))
+		if er != nil {
+			return nil, er
+		}
+		rules, er = ai.InferFormatRules(base.Bundle(), before, after, entry.MountID, entry.ID)
+		if er != nil {
+			return records, nil
+		}
+	case "recovery":
+		if evidence.Recovery == nil || evidence.Repair != nil {
+			return nil, store.ErrIntegrity
+		}
+		actual, er := e.store.AIRecoveryReceipt(ctx, evidence.Recovery.ActionID)
+		if er != nil {
+			return nil, er
+		}
+		if hashAIValue(actual) != hashAIValue(*evidence.Recovery) {
+			return nil, store.ErrIntegrity
+		}
+		intent, er := e.store.AIRecoveryIntent(ctx, actual.ActionID)
+		if er != nil {
+			return nil, er
+		}
+		entry, er = e.store.Entry(ctx, actual.Expected.Target.EntryID)
+		if er != nil {
+			return nil, er
+		}
+		settings, er := e.aiSettings(ctx, entry.MountID)
+		if er != nil {
+			return nil, er
+		}
+		if !settings.LearnRules || settings.Mode != "auto" {
+			return records, nil
+		}
+		readOnly := false
+		for _, d := range e.AIRecoveryDescriptors() {
+			if d.ID == actual.DescriptorID && d.Version == actual.DescriptorVersion {
+				readOnly = d.ReadOnly
+			}
+		}
+		if !readOnly {
+			return records, nil
+		}
+		if intent.FailureCause == "" {
+			return records, nil
+		}
+		action := intent.Action
+		action.Arguments = model.AIActionArgs{EntryID: entry.ID}
+		rule := model.AILearnedRule{Kind: "recovery", Version: 1, MountID: entry.MountID, EntryID: entry.ID, NodeKind: string(entry.Kind), Context: intent.FailureCause, Source: action.DescriptorID, Actions: []model.AIRecoveryAction{action}}
+		rule.ID = hashAIValue([]any{rule.Kind, rule.MountID, rule.EntryID, rule.Context, rule.Source})
+		rules = []model.AILearnedRule{rule}
+		expected, _ = e.store.ActiveAIBundle(ctx, entry.ID)
+	default:
+		return nil, store.ErrIntegrity
+	}
+	var ref model.AIBundleRef
+	if base != nil {
+		bundle := base.Bundle()
+		bundle.ID = ""
+		bundle.Learned = append(bundle.Learned, rules...)
+		compiled, er := markdown.NewCodec(bundle)
+		if er != nil {
+			return nil, er
+		}
+		blob, er := e.store.PutBlob(ctx, bytes.NewReader(compiled.Artifact()))
+		if er != nil {
+			return nil, er
+		}
+		ref = compiled.Ref()
+		if ref.ID != string(blob) {
+			return nil, store.ErrIntegrity
+		}
+	}
+	for _, rule := range rules {
+		records = append(records, model.AIRuleRecord{Rule: rule, Bundle: ref, Evidence: evidence, CreatedAt: e.now()})
+	}
+	err = e.withAIAdmission(ctx, func() error {
+		settings, er := e.aiSettings(ctx, entry.MountID)
+		if er != nil {
+			return er
+		}
+		if settings.Mode != "auto" || !settings.LearnRules {
+			return model.ErrVersionChanged
+		}
+		return e.store.PublishAIRules(ctx, expected, records)
+	})
+	return
+}
+
+func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
+	if job.Bundle.ID != "" {
+		return nil
+	}
+	scope, err := e.store.Scope(ctx)
+	if err != nil {
+		return err
+	}
+	settings, err := e.aiSettings(ctx, scope.MountID)
+	if err != nil || !settings.UseLearnedRules || settings.Mode != "auto" {
+		return nil
+	}
+	ref, err := e.store.ActiveAIBundle(ctx, job.EntryID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = e.codecForBundle(ctx, ref); err != nil {
+		return err
+	}
+	if err = e.store.BindAIJobBundle(ctx, job.ID, ref); err != nil {
+		return err
+	}
+	job.Bundle = ref
+	return nil
+}
+
+func (e *Engine) QuarantineAIRule(ctx context.Context, id, reason string) error {
+	return e.withAIAdmission(ctx, func() error { return e.store.QuarantineAIRule(ctx, id, reason) })
+}

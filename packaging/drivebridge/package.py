@@ -105,6 +105,13 @@ def check_commands(binary, target, cli_only):
         own_usage = re.search(r'(?m)^\s+\S+\s+' + re.escape(command) + r'(?:\s|$)', help_text)
         if not visible and not own_usage:
             raise ValueError('binary lacks required mount command: ' + command)
+    check_ai_runner(binary)
+
+
+def check_ai_runner(binary):
+    help_text = run([binary, 'feishu', '_ai_runner', '--help'])
+    if not re.search(r'(?m)^\s+\S+\s+feishu\s+_ai_runner(?:\s|$)', help_text):
+        raise ValueError('binary lacks the required hidden AI runner')
 
 
 def check_edition(binary, edition):

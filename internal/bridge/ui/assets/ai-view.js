@@ -1,0 +1,43 @@
+'use strict';
+(function(root){
+  const labels={queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
+  function create({document,api}){
+    const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+    let settings=null,loaded=false,flight=null;
+    function notice(text,error=false){$('ai-feedback').textContent=text;$('ai-feedback').classList.toggle('error',error);}
+    function render(view,config){
+      settings=view.settings;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
+      $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
+      $('ai-key-state').textContent={missing:'尚未配置密钥',persistent:'密钥已存入系统安全存储',session:'密钥仅保存在当前后台进程内存中；重启后需重新输入'}[view.secret_state]||'密钥状态待检查';
+      $('ai-mounts').replaceChildren();for(const mount of config.mounts||[]){const o=make('option',mount.display_name||mount.name||mount.id);o.value=mount.id;o.selected=settings.allowed_mounts.includes(mount.id);$('ai-mounts').append(o);}
+      $('ai-save').disabled=false;$('ai-probe').disabled=settings.mode==='off';
+    }
+    async function refresh(){
+      if(!loaded)return;
+      try{
+        const [tasks,rules]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules')]);$('ai-tasks').replaceChildren();
+        for(const task of (Array.isArray(tasks)?tasks:[]).slice().reverse()){
+          const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',task.summary||task.last_error||'后台处理中'));
+          if(task.last_error)card.append(make('p','状态：'+task.last_error));
+          if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}
+          if(task.completed&&task.receipt&&!task.receipt.original_request_id){const undo=make('button','撤销本次 AI 修改');undo.className='button small';undo.addEventListener('click',async()=>{undo.disabled=true;try{await api('/api/ai/undo','POST',{task_id:task.id,request_id:crypto.randomUUID()});notice('已创建补偿修改；后续编辑会保留，等待后台回读。');}catch(e){notice(e.message,true);}finally{undo.disabled=false;}});card.append(undo);}
+          if(!['completed','stopped','stale','canceled'].includes(task.state)){const cancel=make('button','停止此任务');cancel.className='button small';cancel.addEventListener('click',async()=>{try{await api('/api/ai/cancel','POST',{id:task.id});await refresh();}catch(e){notice(e.message,true);}});card.append(cancel);}
+          $('ai-tasks').append(card);
+        }
+        if(!tasks?.length)$('ai-tasks').append(make('p','暂无 AI 任务；符合范围的异常会由后台自动发现。'));
+        $('ai-rules').replaceChildren();for(const record of Array.isArray(rules)?rules:[]){const row=make('p',`${record.quarantined?'已隔离':'已生效'} · ${record.rule.kind==='recovery'?'恢复步骤':'格式规则'} · ${record.rule.source} · 原文档范围`);if(!record.quarantined){const button=make('button','停用');button.className='button small';button.addEventListener('click',async()=>{try{await api('/api/ai/quarantine','POST',{id:record.rule.id});await refresh();}catch(e){notice(e.message,true);}});row.append(' ',button);}$('ai-rules').append(row);}
+      }catch(e){notice(e.message,true);}
+    }
+    function load(){if(flight)return flight;flight=(async()=>{try{const [view,config]=await Promise.all([api('/api/ai/settings'),api('/api/config')]);render(view,config);loaded=true;await refresh();}catch(e){notice(e.message,true);}finally{flight=null;}})();return flight;}
+    $('ai-form').addEventListener('submit',async event=>{
+      event.preventDefault();if(!settings)return;$('ai-save').disabled=true;
+      const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked};
+      const secret=$('ai-key').value;$('ai-key').value='';
+      try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
+    });
+    $('ai-probe').addEventListener('click',async()=>{try{await api('/api/ai/probe','POST',{});notice('接口检查已排队，可在下方查看结果。');await refresh();}catch(e){notice(e.message,true);}});
+    $('ai-reload').addEventListener('click',load);
+    return {load,refresh};
+  }
+  root.DriveBridgeAI={create};
+})(window);

@@ -39,6 +39,8 @@ class PolicyTests(unittest.TestCase):
     def test_hidden_mount2_is_validated_by_its_own_usage(self):
         root = 'Usage:\n  bridge [command]\nAvailable Commands:\n  feishu Managed commands\n'
         def help_text(args):
+            if args[1:] == ['feishu', '_ai_runner', '--help']:
+                return 'Usage:\n  bridge feishu _ai_runner [flags]\n'
             if args[1:] == ['mount2', '--help']:
                 return 'Mount using FUSE.\nUsage:\n  bridge mount2 remote:path /path [flags]\n'
             return root

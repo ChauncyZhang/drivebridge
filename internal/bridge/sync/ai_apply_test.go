@@ -89,6 +89,47 @@ func TestAIApplyDraftCASAndReceipt(t *testing.T) {
 		t.Fatal("new human content overwritten")
 	}
 }
+
+func TestAIHistoryRetainsProvenance(t *testing.T) {
+	e, _, req, _, _ := aiPlanFixture(t)
+	defer e.store.Close()
+	receipt, err := e.ApplyAIPlan(bg, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	events, err := e.store.HistoryEvents(bg, 0, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, event := range events {
+		if event.AI != nil && event.AI.RequestID == receipt.RequestID {
+			found = true
+			if event.AI.Origin != "ai" || event.AI.DecisionHash == "" {
+				t.Fatal(event.AI)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("AI acceptance not traced in history")
+	}
+}
+
+func TestAICancelStopsAdmittedNextMutation(t *testing.T) {
+	e, en, req, source, _ := aiPlanFixture(t)
+	defer e.store.Close()
+	if _, err := e.ApplyAIPlan(bg, req); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.CancelAIRequest(bg, req.RequestID); err != nil {
+		t.Fatal(err)
+	}
+	writes := source.writes
+	_ = e.SyncEntry(bg, en.ID)
+	if source.writes != writes {
+		t.Fatal("canceled admitted job wrote remotely")
+	}
+}
 func TestAIPolicyRevocationAndInFlight(t *testing.T) {
 	e, en, req, source, settings := aiPlanFixture(t)
 	if _, err := e.ApplyAIPlan(bg, req); err != nil {

@@ -4,9 +4,10 @@ import "github.com/rclone/rclone/internal/bridge/model"
 
 func RecoveryHash(r model.AIRecoveryRequest) string {
 	return hashJSON(struct {
-		Expected model.AIExpected
-		Action   model.AIRecoveryAction
-	}{r.Expected, r.Action})
+		FailureCause string
+		Expected     model.AIExpected
+		Action       model.AIRecoveryAction
+	}{r.FailureCause, r.Expected, r.Action})
 }
 
 func RecoveryDescriptors(directory bool) []ActionDescriptor {

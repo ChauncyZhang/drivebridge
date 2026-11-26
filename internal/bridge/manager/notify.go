@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -13,6 +14,10 @@ func (m *Manager) notifyConflict(ctx context.Context, spec mountSpec, s *store.S
 		if w := m.localWorker(spec.Mount.ID); w != nil {
 			w.log("conflict_copy_failed")
 		}
+	}
+	settings, settingsErr := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	if settingsErr == nil && settings.Mode == "auto" && aiMountAllowed(settings, spec.Mount.ID) {
+		return nil
 	}
 	if !spec.Mount.Notify || !platform.DesktopAvailable() {
 		return nil
