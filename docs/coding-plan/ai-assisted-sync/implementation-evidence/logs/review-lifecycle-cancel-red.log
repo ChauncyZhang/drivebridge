@@ -1,0 +1,9 @@
+--- FAIL: TestAIWorkerOutageRemainsResumableAndOffReconcilesReceipt (0.01s)
+    pipeline_test.go:206: temporary worker outage terminal stopped <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.478s
+--- FAIL: TestAIRecoveryCancellationIsCheckedBeforeAdmission (0.19s)
+    ai_recovery_test.go:140: canceled recovery executed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.857s
+FAIL

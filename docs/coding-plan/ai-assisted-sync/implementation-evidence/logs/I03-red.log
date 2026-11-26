@@ -1,0 +1,16 @@
+# github.com/rclone/rclone/internal/bridge/config [github.com/rclone/rclone/internal/bridge/config.test]
+internal/bridge/config/ai_settings_test.go:18:9: undefined: LoadAISettings
+internal/bridge/config/ai_settings_test.go:21:8: undefined: SaveAISettings
+internal/bridge/config/ai_settings_test.go:24:8: undefined: SaveAISettings
+internal/bridge/config/ai_settings_test.go:26:11: undefined: SaveAISettings
+internal/bridge/config/ai_settings_test.go:26:72: undefined: ErrAISettingsChanged
+internal/bridge/config/ai_settings_test.go:31:11: undefined: LoadAISettings
+internal/bridge/config/ai_settings_test.go:31:47: undefined: ErrAISettingsInvalid
+internal/bridge/config/ai_settings_test.go:37:13: undefined: NormalizeAIEndpoint
+internal/bridge/config/ai_settings_test.go:40:13: undefined: NormalizeAIEndpoint
+FAIL	github.com/rclone/rclone/internal/bridge/config [build failed]
+# github.com/rclone/rclone/internal/bridge/platform [github.com/rclone/rclone/internal/bridge/platform.test]
+internal/bridge/platform/ai_secret_test.go:9:5: undefined: NewAISecrets
+internal/bridge/platform/ai_secret_test.go:14:9: undefined: NewAISecrets
+FAIL	github.com/rclone/rclone/internal/bridge/platform [build failed]
+FAIL

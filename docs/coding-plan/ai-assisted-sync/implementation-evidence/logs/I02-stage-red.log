@@ -1,0 +1,5 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/ai_records_test.go:73:24: j.Bundle undefined (type model.Job has no field or method Bundle)
+internal/bridge/store/ai_records_test.go:77:86: loaded.Bundle undefined (type model.Job has no field or method Bundle)
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

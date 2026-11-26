@@ -1,0 +1,8 @@
+--- FAIL: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates (0.03s)
+    --- FAIL: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/version_changed (0.02s)
+        pipeline_test.go:47: routine refresh/rebuild required human interaction stale <nil>
+    --- FAIL: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/AI_proposal_failed_deterministic_validation (0.01s)
+        pipeline_test.go:47: routine refresh/rebuild required human interaction stopped <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.506s
+FAIL

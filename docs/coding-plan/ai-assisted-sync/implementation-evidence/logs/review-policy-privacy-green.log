@@ -1,0 +1,8 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.548s
+--- FAIL: TestAISiblingConfigurationsHaveIndependentSettings (0.00s)
+    ai_settings_test.go:104: symlink or reparse point in private path: /var
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/config	0.617s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	1.009s
+ok  	github.com/rclone/rclone/internal/bridge/manager	0.784s
+FAIL

@@ -1,0 +1,6 @@
+# github.com/rclone/rclone/internal/bridge/sync
+internal/bridge/sync/ai_rules.go:193:2: declared and not used: scope
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+ok  	github.com/rclone/rclone/internal/bridge/ai	2.238s
+FAIL

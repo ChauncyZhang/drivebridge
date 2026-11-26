@@ -1,0 +1,5 @@
+--- FAIL: TestAIRecoveryScheduledWorkNeedsReadback (0.46s)
+    ai_recovery_test.go:85: {  0 {{    } 0     { 0 0} 0}     0001-01-01 00:00:00 +0000 UTC} unknown result
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.000s
+FAIL

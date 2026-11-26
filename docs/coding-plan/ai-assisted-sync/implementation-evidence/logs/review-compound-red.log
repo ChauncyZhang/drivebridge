@@ -1,0 +1,5 @@
+--- FAIL: TestAIFormatConflictReturnsToAutonomousSemanticPlanning (0.42s)
+    ai_review_test.go:136: format/content overlap did not request semantic replanning AI proposal failed deterministic validation
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.997s
+FAIL

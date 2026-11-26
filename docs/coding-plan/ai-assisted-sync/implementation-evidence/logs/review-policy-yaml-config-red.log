@@ -1,0 +1,21 @@
+--- FAIL: TestAIPolicyChangedDuringProbePreventsDocumentDispatch (0.02s)
+    pipeline_test.go:182: document dispatched after probe-time revocation
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.000s
+--- FAIL: TestAISiblingConfigurationsHaveIndependentSettings (0.00s)
+    ai_settings_test.go:98: sibling configs share settings
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/config	1.458s
+--- FAIL: TestCodecAutoDetectsYAMLButPreservesExplicitHistoricalProjection (0.00s)
+    transform_proof_test.go:106: first decode lost front matter 2 <nil> ```yaml
+        # DriveBridge YAML front matter v1
+        ---
+        title: Example
+        ---
+        ```
+        
+        body
+        
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/markdown	0.450s
+FAIL

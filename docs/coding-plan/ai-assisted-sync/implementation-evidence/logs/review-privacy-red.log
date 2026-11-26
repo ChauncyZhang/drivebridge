@@ -1,0 +1,6 @@
+--- FAIL: TestAIContextMasksAllSourceDestinationsAndRestoresRemoteReferences (0.00s)
+    privacy_test.go:19: sensitive destination leaked base [old](https://old.example/asset?credential=old-private)
+        
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.465s
+FAIL

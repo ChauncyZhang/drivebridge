@@ -1,0 +1,5 @@
+--- FAIL: TestAISimulationIDsNeverBecomeCloudIDs (0.00s)
+    transform_proof_test.go:57: simulation failed: {Converged:false Steps:0 VirtualNodes:1 TargetHash:8667e1e071da9682c9613c2541152524c4d5a01c316792c8c4d4c28f49b6a59f Kinds:[block_insert_after]} unknown result
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/markdown	0.837s
+FAIL

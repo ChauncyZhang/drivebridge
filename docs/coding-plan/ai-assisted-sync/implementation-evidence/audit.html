@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-assisted-sync · 代码审核</title>
+<style>
+:root{color-scheme:light;--ink:#182329;--muted:#566870;--line:#dce3e6;--paper:#f4f6f5;--accent:#0c675e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:1440px;margin:auto;padding:40px 28px 72px}header{border-top:5px solid var(--accent);padding-top:22px}.eyebrow{letter-spacing:.12em;color:var(--accent);font:12px ui-monospace,monospace}h1{font-size:30px;line-height:1.25;margin:12px 0}h2{font-size:18px;margin:30px 0 12px}.meta{color:var(--muted)}.verdict{display:inline-block;padding:5px 14px;border-radius:4px;font-weight:700}.ready{background:#d9eee6;color:#17573c}.needs-fixes{background:#fae0dc;color:#8e2820}.inconclusive{background:#faedcc;color:#74530b}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}.tile{border:1px solid var(--line);background:white;padding:16px}.tile b{font:30px ui-monospace,monospace;display:block}.tile span{color:var(--muted)}section{background:white;border:1px solid var(--line);padding:18px 20px;margin-top:16px}section h2:first-child{margin-top:0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{font-weight:650;background:#edf2ef}td{min-width:100px}tr[data-severity=P0]{border-left:4px solid #a62922}tr[data-severity=P1]{border-left:4px solid #c8601b}tr[data-severity=P2]{border-left:4px solid #c59b28}tr[data-severity=P3]{border-left:4px solid #6e8391}pre{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.filters{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}select{font:inherit;padding:4px;border:1px solid var(--line)}ul{padding-left:22px}.legend,footer{color:var(--muted);font-size:12px}summary{cursor:pointer;font-weight:650}@media(max-width:650px){main{padding:24px 12px}.tiles{grid-template-columns:repeat(2,1fr)}section{padding:12px}h1{font-size:25px}}@media print{.filters{display:none}main{padding:0}.scroll{overflow:visible}section{break-inside:avoid}body{background:white}}
+</style>
+<style>
+.filters label{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}.filters select{min-width:0;max-width:100%;flex:1}
+.cell{max-height:280px;min-width:100px;max-width:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{.cell{max-height:none;max-width:none;overflow:visible}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">CODING-PLAN / AUDIT</div><h1>ai-assisted-sync 代码审核</h1><span class="verdict inconclusive">验证不足，暂不能判断</span><p class="meta">同模型新上下文复审 · 生成于 2026-11-26T18:56:59+00:00</p><p>本地功能与阻塞代码问题已实现/修复；最终全量与六包竞态测试退出0，打包55例、JS语法及Windows交叉编译通过。真实服务、平台和模型质量门槛缺失，发布验收未完成。</p></header>
+<div class="tiles"><div class="tile"><b>0</b><span>P0 未关闭</span></div><div class="tile"><b>0</b><span>P1 未关闭</span></div><div class="tile"><b>0</b><span>P2 未关闭</span></div><div class="tile"><b>2</b><span>P3 未关闭</span></div></div>
+<section><h2>目标与实际检查范围</h2><pre>{
+  &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+  &quot;base&quot;: &quot;5098fd2e96d70eca2d82bf6272992cd511222aee&quot;,
+  &quot;head&quot;: &quot;fc0ad6b3d418782759591ae610c2fa22984e66ea&quot;
+}</pre><p>独立新上下文只读复核全分支 d8bdfd2b7，随后作者单次修复批次、真实局部复现与最终本机验证；不是外部服务/双平台发布证明。</p></section>
+<section><h2>验证缺口与恢复条件</h2><ul><li><strong>关键：</strong>真实 Responses/兼容服务、隔离飞书变更及完整接口矩阵未运行。</li><li><strong>关键：</strong>macOS/Windows 原生驱动、安全存储锁定、已安装包/升级及完整生命周期没有真机证据；Windows 仅编译。</li><li><strong>关键：</strong>独立标注分层120例以上、代表例三次、真实模型语义质量与硬门槛均无实际结果。</li><li><strong>一般：</strong>新鲜代理复核覆盖到 d8bdfd2b7；后续一次修复由作者以复现/全量/race 核验，没有第二代理复核。mode 同模型新上下文为保守标记，代理明确为 gpt-6.2-astra，不声称已取得跨模型证明。</li><li><strong>一般：</strong>任意语义正确性和上游最后检查/写入间的原子性不能由本机校验保证。</li><li><strong>一般：</strong>停止挂载时不主动重新挂载；完整离线正文诊断未交付。可选审阅模式明确拒绝。</li><li><strong>一般：</strong>混合语义/格式修复仅学习有独立格式证明的部分；目标系统不支持的原始样式不可承诺一键恢复，原件仍保留。</li><li><strong>一般：</strong>M01 状态展示、M03 描述符筛选是已知未关闭 Minor。</li></ul></section>
+<section><h2>需求覆盖</h2><div class="scroll"><table><thead><tr><th scope="col">需求</th><th scope="col">覆盖</th><th scope="col">依据</th></tr></thead><tbody><tr><td><div class="cell">R01</div></td><td><div class="cell">partial</div></td><td><div class="cell">Responses client/strict envelope/probe 已实现并有合成 transport 测试；真实官方及兼容服务尚未验证。</div></td></tr><tr><td><div class="cell">R02</div></td><td><div class="cell">partial</div></td><td><div class="cell">后台发现、runner、认证 IPC 和自动执行链已验证；停止挂载时等待 worker，packaged/native 生命周期仍缺外部验收。</div></td></tr><tr><td><div class="cell">R03</div></td><td><div class="cell">partial</div></td><td><div class="cell">来源/事实/独立变化/草稿/删改保护及自主决策已实现；真实模型语义质量没有独立标注评测结果。</div></td></tr><tr><td><div class="cell">R04</div></td><td><div class="cell">partial</div></td><td><div class="cell">格式 F0–F3、资源保留、模拟、创建前修复及混合冲突重规划已实现；真实云端矩阵尚未验收。</div></td></tr><tr><td><div class="cell">R05</div></td><td><div class="cell">implemented</div></td><td><div class="cell">F3 后固定 DSL 学习、窄发布、二样本推广、零模型复用和自动/手动隔离有实际 Store/Engine 测试；不宣称任意模式都能学习。</div></td></tr><tr><td><div class="cell">R06</div></td><td><div class="cell">partial</div></td><td><div class="cell">受限恢复/未知只读观察/目录/原 job F3/recipe 已实现；未实现的授权/维护动作不伪造，真实服务恢复矩阵仍待验。</div></td></tr><tr><td><div class="cell">R07</div></td><td><div class="cell">implemented</div></td><td><div class="cell">保存事务固定规则、schema floor5/备份、generation/draft/identity CAS、幂等 receipt、离线撤销与重启预算已覆盖。</div></td></tr><tr><td><div class="cell">R08</div></td><td><div class="cell">implemented</div></td><td><div class="cell">原执行器回读与 snapshot 是确认权威；补偿撤销保留后续编辑，错误规则有回放隔离；上游无原子 CAS 的固有限制保留。</div></td></tr><tr><td><div class="cell">R09</div></td><td><div class="cell">partial</div></td><td><div class="cell">私有配置/OS与会话存储实现、配置隔离、持久预算/保留策略均有代码和本机测试；Windows 仅交叉编译，双平台安全存储/驱动/安装未跑。</div></td></tr><tr><td><div class="cell">R10</div></td><td><div class="cell">partial</div></td><td><div class="cell">自动流程无需批准、完成记录/撤销和按偏好聚合通知已实现；M01/M03 的非阻塞展示/描述符细节延后。</div></td></tr></tbody></table></div></section>
+<section><h2>问题、争议与处置</h2><p class="legend">P0 紧急严重 · P1 高影响 · P2 一般 · P3 低影响；是否阻塞单独判断。true 已验证成立；false 已验证不成立；unverified 未能验证。fixed 保留已修复问题，not-an-issue 保留被推翻意见。</p>
+<div class="filters"><label>严重度 <select id="severity"><option value="">全部</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label><label>处置 <select id="status"><option value="">全部</option><option value="open">未关闭</option><option value="fixed">已修复</option><option value="not-an-issue">非问题</option></select></label><label>来源 <select id="source"><option value="">全部</option><option value="作者实际复验">作者实际复验</option><option value="独立新上下文复核 d8bdfd2b7">独立新上下文复核 d8bdfd2b7</option><option value="独立新上下文复核；作者保留为 Minor">独立新上下文复核；作者保留为 Minor</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>ID</th><th>严重度</th><th>阻塞</th><th>类型</th><th>问题</th><th>场景</th><th>位置</th><th>来源</th><th>核验</th><th>处置</th><th>证据 / 方法</th><th>动作</th></tr></thead><tbody id="findings"><tr data-severity="P1" data-status="fixed" data-source="作者实际复验"><td><div class="cell">REV-A01</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">IPC 从非 owner goroutine 直接改调度表</div></td><td><div class="cell">真实后台 Engine 与 AI 提交/恢复同时执行</div></td><td><div class="cell">internal/bridge/sync/ai_apply.go; internal/bridge/sync/ai_recovery.go; internal/bridge/sync/dispatch.go</div></td><td><div class="cell">作者实际复验</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/post-review-race.log&quot;,
+  &quot;logs/review-dispatch-race-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="作者实际复验"><td><div class="cell">REV-A02</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">非 HTTP 目的地址、inline code 和 HTML 可被编造</div></td><td><div class="cell">合并候选引入原文不存在的 mailto/相对链接/代码/脚本</div></td><td><div class="cell">internal/bridge/ai/validator.go</div></td><td><div class="cell">作者实际复验</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-facts-red.log&quot;,
+  &quot;logs/review-facts-rules-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="作者实际复验"><td><div class="cell">REV-A03</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">opaque 哈希数字被当作业务事实</div></td><td><div class="cell">模型把保护标记的哈希片段拼为新金额</div></td><td><div class="cell">internal/bridge/ai/validator.go</div></td><td><div class="cell">作者实际复验</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-opaque-fact-red.log&quot;,
+  &quot;logs/review-last-targeted.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-C01</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">格式修复覆盖已存在的远端修改</div></td><td><div class="cell">本地格式错误与远端独立追加并存</div></td><td><div class="cell">internal/bridge/sync/ai_apply.go; internal/bridge/store/ai_admission.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-content-red.log&quot;,
+  &quot;logs/review-content-green.log&quot;,
+  &quot;logs/review-due-compound-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-C02</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">删改、边界插入及冲突来源覆盖不足</div></td><td><div class="cell">删除与修改重叠、插入位于半开边界、用无关段落充当决策依据</div></td><td><div class="cell">internal/bridge/ai/validator.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-content-red.log&quot;,
+  &quot;logs/review-content-green.log&quot;,
+  &quot;logs/review-ledger-coverage-red.log&quot;,
+  &quot;logs/review-ledger-coverage-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-C03</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">撤销忽略新的人工草稿</div></td><td><div class="cell">已接受 AI 修改后用户仅在冲突草稿追加新内容</div></td><td><div class="cell">internal/bridge/sync/ai_undo.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-content-red.log&quot;,
+  &quot;logs/review-content-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-C04</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">能力探测期间撤权后继续发送正文</div></td><td><div class="cell">probe 等待时关闭 AI、移除范围或修改普通配置</div></td><td><div class="cell">internal/bridge/ai/client.go; internal/bridge/ai/pipeline.go; internal/bridge/manager/ai_ipc.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-policy-yaml-config-red.log&quot;,
+  &quot;logs/review-policy-privacy-green.log&quot;,
+  &quot;logs/review-client-revoke-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-C05</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">捕获未遵守 entry 和身份限制</div></td><td><div class="cell">关闭共享根、local-only 或账号身份变化后尚有旧冲突</div></td><td><div class="cell">internal/bridge/sync/ai_capture.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-content-red.log&quot;,
+  &quot;logs/review-content-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I01</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">新 generation 未在保存事务固定规则</div></td><td><div class="cell">保存后执行前发布新 learned/manual 语义</div></td><td><div class="cell">internal/bridge/manager/native.go; internal/bridge/store/jobs.go; internal/bridge/store/ai_rules.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-staging-red.log&quot;,
+  &quot;logs/review-staging-backup-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I03</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">旧基线、草稿链接及机器路径外发</div></td><td><div class="cell">signed URL、file URI 或本机路径出现在不同来源中</div></td><td><div class="cell">internal/bridge/ai/context.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-privacy-red.log&quot;,
+  &quot;logs/review-policy-privacy-green.log&quot;,
+  &quot;logs/review-extra-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I04</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">同目录多个配置共用设置和密钥引用</div></td><td><div class="cell">a.json 与 b.json 分别配置或轮换密钥</div></td><td><div class="cell">internal/bridge/config/ai_settings.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-policy-yaml-config-red.log&quot;,
+  &quot;logs/review-staging-backup-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I06</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">关闭 AI 丢失 receipt 协调且回读占满队列</div></td><td><div class="cell">已提交后关闭/取消、原 journal 已永久阻塞、20个纯观察任务</div></td><td><div class="cell">internal/bridge/ai/pipeline.go; internal/bridge/ai/repository.go; internal/bridge/manager/ai_ipc.go; internal/bridge/sync/ai_apply.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-lifecycle-cancel-red.log&quot;,
+  &quot;logs/review-lifecycle-cancel-green.log&quot;,
+  &quot;logs/review-retention-green.log&quot;,
+  &quot;logs/review-evaluation-contract-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I07</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">恢复取消及 recipe 隔离缺少身份</div></td><td><div class="cell">恢复 request 选定后取消、离线期间规则被撤销</div></td><td><div class="cell">internal/bridge/sync/ai_recovery.go; internal/bridge/store/ai_recovery.go; internal/bridge/ai/recovery.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-lifecycle-cancel-red.log&quot;,
+  &quot;logs/review-lifecycle-cancel-green.log&quot;,
+  &quot;logs/review-offline-quarantine-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I08</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">崩溃重放学习生成未固定的 active artifact</div></td><td><div class="cell">mount 已发布但 runner 尚未保存，重放后执行 GC</div></td><td><div class="cell">internal/bridge/sync/ai_rules.go; internal/bridge/store/ai_rules.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-rules-red.log&quot;,
+  &quot;logs/review-facts-rules-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I09</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">隔离误伤其它规则且缺少自动退化隔离</div></td><td><div class="cell">同 entry 同时有格式/恢复规则或确定性回放不成立</div></td><td><div class="cell">internal/bridge/store/ai_rules.go; internal/bridge/sync/ai_bundle_admission.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-quarantine-red.log&quot;,
+  &quot;logs/review-auto-quarantine-red.log&quot;,
+  &quot;logs/review-facts-rules-green.log&quot;,
+  &quot;logs/review-offline-quarantine-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I13</div></td><td><div class="cell">P1</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">数据保护/授权</div></td><td><div class="cell">模型质量门槛可被错误分母和不足样本通过</div></td><td><div class="cell">等待算完成、首次推断算复用、缺少类别/停止/硬安全条件</div></td><td><div class="cell">internal/bridge/ai/evaluation.go; internal/bridge/integration/ai_evaluation_test.go; internal/bridge/integration/ai_evaluation_execution_test.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-evaluation-red.log&quot;,
+  &quot;logs/review-evaluation-contract-green.log&quot;,
+  &quot;logs/review-evaluation-execution.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="作者实际复验"><td><div class="cell">REV-A04</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">保护引用拒绝被误归类为 worker 故障</div></td><td><div class="cell">候选移除已保护引用后反复等待同一个无效候选</div></td><td><div class="cell">internal/bridge/sync/ai_apply.go; internal/bridge/ai/context.go</div></td><td><div class="cell">作者实际复验</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-resource-feedback-red.log&quot;,
+  &quot;logs/review-notification-resource-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I02</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">YAML 初次读取退化为普通代码块</div></td><td><div class="cell">未指定投影的新文档含 YAML front matter</div></td><td><div class="cell">internal/bridge/markdown/codec.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-policy-yaml-config-red.log&quot;,
+  &quot;logs/review-policy-privacy-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I05</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">短暂 worker/runner 故障后任务无法恢复</div></td><td><div class="cell">相同输入连续三次离线以及后台 runner 退出</div></td><td><div class="cell">internal/bridge/ai/pipeline.go; internal/bridge/manager/worker.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-lifecycle-cancel-red.log&quot;,
+  &quot;logs/review-lifecycle-cancel-green.log&quot;,
+  &quot;logs/review-discovery.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I10</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">活动时间、方案、周期及错误重试预算缺口</div></td><td><div class="cell">仅剩一秒仍启动90秒调用、重启后的第四方案/周期、拒绝/schema重复</div></td><td><div class="cell">internal/bridge/ai/budget.go; internal/bridge/ai/pipeline.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-budget-red.log&quot;,
+  &quot;logs/review-retry-red.log&quot;,
+  &quot;logs/review-budget-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I11</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">大文档远隔小改动和草稿不可处理</div></td><td><div class="cell">两个远隔冲突总变化很小但单跨度超过64KiB</div></td><td><div class="cell">internal/bridge/ai/context.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-windows-red.log&quot;,
+  &quot;logs/review-windows-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I12</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">升级备份慢 I/O、残留和目录耐久性</div></td><td><div class="cell">大 mount 首次备份超时或 DB sync 阻塞保存</div></td><td><div class="cell">internal/bridge/store/ai_migration.go; internal/bridge/manager/native.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-backup-red.log&quot;,
+  &quot;logs/review-staging-backup-green.log&quot;,
+  &quot;logs/I14-backup-concurrency-red.log&quot;,
+  &quot;logs/I14-backup-concurrency-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I14</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">验收绕过生产发现及 IPC 链路</div></td><td><div class="cell">手动 Enqueue/Process/SyncEntry 掩盖 scanner/runner 接线故障</div></td><td><div class="cell">internal/bridge/manager/ai_discovery_test.go; internal/bridge/integration/README.md</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-discovery.log&quot;,
+  &quot;logs/review-dispatch-race-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I15</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">成功任务原始上下文和未引用 validation 永久保留</div></td><td><div class="cell">持续使用使任务扫描、内存和私有内容随历史线性增长</div></td><td><div class="cell">internal/bridge/ai/retention.go; internal/bridge/ai/repository.go; internal/bridge/ai/runner.go; internal/bridge/store/ai_records.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-retention-red.log&quot;,
+  &quot;logs/review-retention-green.log&quot;,
+  &quot;logs/review-extra-green.log&quot;,
+  &quot;logs/review-due-fairness-red.log&quot;,
+  &quot;logs/review-due-compound-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-I16</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">仅诊断仍要求可执行 merge probe</div></td><td><div class="cell">服务诊断可用但无法生成严格 patch</div></td><td><div class="cell">internal/bridge/ai/capabilities.go; internal/bridge/ai/probe_cache.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-diagnose-red.log&quot;,
+  &quot;logs/review-rules-diagnose-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P2" data-status="fixed" data-source="独立新上下文复核 d8bdfd2b7"><td><div class="cell">REV-M02</div></td><td><div class="cell">P2</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">通知忽略用户偏好且同故障按文档重复</div></td><td><div class="cell">一次凭据故障导致多个文件分别弹窗</div></td><td><div class="cell">internal/bridge/manager/ai_notifications.go</div></td><td><div class="cell">独立新上下文复核 d8bdfd2b7</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/review-notifications-red.log&quot;,
+  &quot;logs/review-notification-resource-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已在一次修复批次中处理；来源测试、故障复现和处置见日志。M02 依据用户减少交互目标由 Minor 重评为 Important。</div></td></tr><tr data-severity="P3" data-status="fixed" data-source="作者实际复验"><td><div class="cell">REV-A05</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">功能/生命周期</div></td><td><div class="cell">旧桌面测试复用已过期的发现上下文</div></td><td><div class="cell">独立的 start/stop 完成后状态断言仍复用最初一秒期限</div></td><td><div class="cell">internal/bridge/manager/desktop_test.go</div></td><td><div class="cell">作者实际复验</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;logs/release-code-full.log&quot;,
+  &quot;logs/release-code-race.log&quot;,
+  &quot;logs/review-desktop-deadline-repro.log&quot;,
+  &quot;logs/review-desktop-deadline-green.log&quot;,
+  &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+]</div></td><td><div class="cell">已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。</div></td></tr><tr data-severity="P3" data-status="open" data-source="独立新上下文复核；作者保留为 Minor"><td><div class="cell">REV-M01</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">非阻塞可用性</div></td><td><div class="cell">runner 不可用/会话密钥失效状态展示不够准确</div></td><td><div class="cell">runner 离线可被展示为空任务，session 引用不等于内存密钥仍在；仅诊断 probe 的摘要文案也可更明确</div></td><td><div class="cell">internal/bridge/manager/ai_settings.go; internal/bridge/ui/assets/ai-view.js</div></td><td><div class="cell">独立新上下文复核；作者保留为 Minor</div></td><td><div class="cell">true</div></td><td><div class="cell">open</div></td><td><div class="cell">[
+  &quot;review-original.md&quot;,
+  &quot;源码仍保留该展示/描述符边界；执行器约束不受影响。&quot;
+]</div></td><td><div class="cell">依 executing-plans 的 Minor 规则延后，不并入本次修复批次。</div></td></tr><tr data-severity="P3" data-status="open" data-source="独立新上下文复核；作者保留为 Minor"><td><div class="cell">REV-M03</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">非阻塞可用性</div></td><td><div class="cell">非目录对象仍会看到目录刷新 descriptor</div></td><td><div class="cell">worker 会拒绝不适用动作，但可能浪费一次模型规划/动作记录</div></td><td><div class="cell">internal/bridge/ai/recovery.go</div></td><td><div class="cell">独立新上下文复核；作者保留为 Minor</div></td><td><div class="cell">true</div></td><td><div class="cell">open</div></td><td><div class="cell">[
+  &quot;review-original.md&quot;,
+  &quot;源码仍保留该展示/描述符边界；执行器约束不受影响。&quot;
+]</div></td><td><div class="cell">依 executing-plans 的 Minor 规则延后，不并入本次修复批次。</div></td></tr></tbody></table></div></section>
+<section><h2>实际验证结果</h2><div class="scroll"><table><thead><tr><th scope="col">命令</th><th scope="col">必需</th><th scope="col">结果</th><th scope="col">退出码</th><th scope="col">证据 / 未运行原因</th></tr></thead><tbody><tr><td><div class="cell">go test ./internal/bridge/... ./cmd/feishu -count=1</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">logs/verified-final-full.log；最终代码 fc0ad6b3d，所有 bridge 包及 cmd/feishu 退出0。</div></td></tr><tr><td><div class="cell">go test -race ./internal/bridge/ai ./internal/bridge/markdown ./internal/bridge/store ./internal/bridge/sync ./internal/bridge/manager ./internal/bridge/integration -count=1</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">logs/verified-final-race.log；最终代码 fc0ad6b3d，六包全部通过，无 race 报告。macOS 链接器 LC_DYSYMTAB warning 保留在原日志。</div></td></tr><tr><td><div class="cell">GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c ./internal/bridge/manager -o /tmp/drivebridge-ai-manager-windows.exe</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">logs/release-code-windows.log；交叉编译，不是 Windows 运行证据。</div></td></tr><tr><td><div class="cell">python3 -m unittest discover -s packaging/drivebridge/tests -p &#x27;test_*.py&#x27;</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">logs/post-review-package.log；55 tests OK，后续代码未更改打包脚本/契约。</div></td></tr><tr><td><div class="cell">node --check internal/bridge/ui/assets/ai-view.js</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">本轮执行退出0；JS 自最后语法检查后未更改。</div></td></tr><tr><td><div class="cell">DRIVEBRIDGE_REQUIRE_LIVE=1 DRIVEBRIDGE_LIVE=0 go test ./internal/bridge/integration -run &#x27;^TestLiveAIAutonomy$&#x27; -count=1</div></td><td><div class="cell">False</div></td><td><div class="cell">failed</div></td><td><div class="cell">1</div></td><td><div class="cell">logs/release-required-live.log；有意缺少 opt-in 的预期拒绝，只证明 fail-closed，不是发布通过。</div></td></tr><tr><td><div class="cell">DRIVEBRIDGE_REQUIRE_NATIVE=1 DRIVEBRIDGE_NATIVE=0 go test ./internal/bridge/integration -run &#x27;^TestNativeAIAutonomy$&#x27; -count=1</div></td><td><div class="cell">False</div></td><td><div class="cell">failed</div></td><td><div class="cell">1</div></td><td><div class="cell">logs/release-required-native.log；预期拒绝。</div></td></tr><tr><td><div class="cell">DRIVEBRIDGE_AI_REQUIRE_EVALUATION=1 DRIVEBRIDGE_AI_EVALUATE=0 go test ./internal/bridge/integration -run &#x27;^TestAIModelEvaluation$&#x27; -count=1</div></td><td><div class="cell">False</div></td><td><div class="cell">failed</div></td><td><div class="cell">1</div></td><td><div class="cell">logs/release-required-evaluation.log；预期拒绝。</div></td></tr><tr><td><div class="cell">授权隔离资源下 TestLiveAIAutonomy：官方 Responses 与至少一种实际兼容服务</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">未提供并授权本轮使用的真实 URL/model、安全存储中的凭据及隔离云资源；没有发出实际模型或飞书写入。</div></td></tr><tr><td><div class="cell">macOS/Windows TestNativeAIAutonomy、原生安全存储锁定、已安装包与升级/恢复验收</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">未启用原生挂载和 Keychain opt-in，Windows 无实际运行机验证；没有安装/签名/提权。</div></td></tr><tr><td><div class="cell">独立分层标注语料 TestAIModelEvaluation：实际模型 + 本地执行器 + 第二输入复用</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">缺独立分层标注语料及真实模型运行。仓库 synthetic-120 明确未独立复核，不能替代85%/90%或零硬违规结果。</div></td></tr></tbody></table></div></section>
+<section><details><summary>完整记录、历史问题与审查者信息（已脱敏）</summary><pre>{
+  &quot;kind&quot;: &quot;audit&quot;,
+  &quot;work_id&quot;: &quot;ai-assisted-sync&quot;,
+  &quot;target&quot;: {
+    &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+    &quot;base&quot;: &quot;5098fd2e96d70eca2d82bf6272992cd511222aee&quot;,
+    &quot;head&quot;: &quot;fc0ad6b3d418782759591ae610c2fa22984e66ea&quot;
+  },
+  &quot;mode&quot;: &quot;same-model&quot;,
+  &quot;completed&quot;: true,
+  &quot;scope&quot;: &quot;独立新上下文只读复核全分支 d8bdfd2b7，随后作者单次修复批次、真实局部复现与最终本机验证；不是外部服务/双平台发布证明。&quot;,
+  &quot;verdict&quot;: &quot;inconclusive&quot;,
+  &quot;summary&quot;: &quot;本地功能与阻塞代码问题已实现/修复；最终全量与六包竞态测试退出0，打包55例、JS语法及Windows交叉编译通过。真实服务、平台和模型质量门槛缺失，发布验收未完成。&quot;,
+  &quot;requirements&quot;: [
+    {
+      &quot;id&quot;: &quot;R01&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;Responses client/strict envelope/probe 已实现并有合成 transport 测试；真实官方及兼容服务尚未验证。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R02&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;后台发现、runner、认证 IPC 和自动执行链已验证；停止挂载时等待 worker，packaged/native 生命周期仍缺外部验收。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R03&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;来源/事实/独立变化/草稿/删改保护及自主决策已实现；真实模型语义质量没有独立标注评测结果。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R04&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;格式 F0–F3、资源保留、模拟、创建前修复及混合冲突重规划已实现；真实云端矩阵尚未验收。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R05&quot;,
+      &quot;status&quot;: &quot;implemented&quot;,
+      &quot;evidence&quot;: &quot;F3 后固定 DSL 学习、窄发布、二样本推广、零模型复用和自动/手动隔离有实际 Store/Engine 测试；不宣称任意模式都能学习。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R06&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;受限恢复/未知只读观察/目录/原 job F3/recipe 已实现；未实现的授权/维护动作不伪造，真实服务恢复矩阵仍待验。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R07&quot;,
+      &quot;status&quot;: &quot;implemented&quot;,
+      &quot;evidence&quot;: &quot;保存事务固定规则、schema floor5/备份、generation/draft/identity CAS、幂等 receipt、离线撤销与重启预算已覆盖。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R08&quot;,
+      &quot;status&quot;: &quot;implemented&quot;,
+      &quot;evidence&quot;: &quot;原执行器回读与 snapshot 是确认权威；补偿撤销保留后续编辑，错误规则有回放隔离；上游无原子 CAS 的固有限制保留。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R09&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;私有配置/OS与会话存储实现、配置隔离、持久预算/保留策略均有代码和本机测试；Windows 仅交叉编译，双平台安全存储/驱动/安装未跑。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;R10&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;自动流程无需批准、完成记录/撤销和按偏好聚合通知已实现；M01/M03 的非阻塞展示/描述符细节延后。&quot;
+    }
+  ],
+  &quot;findings&quot;: [
+    {
+      &quot;id&quot;: &quot;REV-C01&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;格式修复覆盖已存在的远端修改&quot;,
+      &quot;scenario&quot;: &quot;本地格式错误与远端独立追加并存&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_apply.go; internal/bridge/store/ai_admission.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-content-red.log&quot;,
+        &quot;logs/review-content-green.log&quot;,
+        &quot;logs/review-due-compound-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-C02&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;删改、边界插入及冲突来源覆盖不足&quot;,
+      &quot;scenario&quot;: &quot;删除与修改重叠、插入位于半开边界、用无关段落充当决策依据&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/validator.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-content-red.log&quot;,
+        &quot;logs/review-content-green.log&quot;,
+        &quot;logs/review-ledger-coverage-red.log&quot;,
+        &quot;logs/review-ledger-coverage-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-C03&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;撤销忽略新的人工草稿&quot;,
+      &quot;scenario&quot;: &quot;已接受 AI 修改后用户仅在冲突草稿追加新内容&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_undo.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-content-red.log&quot;,
+        &quot;logs/review-content-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-C04&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;能力探测期间撤权后继续发送正文&quot;,
+      &quot;scenario&quot;: &quot;probe 等待时关闭 AI、移除范围或修改普通配置&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/client.go; internal/bridge/ai/pipeline.go; internal/bridge/manager/ai_ipc.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-policy-yaml-config-red.log&quot;,
+        &quot;logs/review-policy-privacy-green.log&quot;,
+        &quot;logs/review-client-revoke-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-C05&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;捕获未遵守 entry 和身份限制&quot;,
+      &quot;scenario&quot;: &quot;关闭共享根、local-only 或账号身份变化后尚有旧冲突&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_capture.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-content-red.log&quot;,
+        &quot;logs/review-content-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I01&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;新 generation 未在保存事务固定规则&quot;,
+      &quot;scenario&quot;: &quot;保存后执行前发布新 learned/manual 语义&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager/native.go; internal/bridge/store/jobs.go; internal/bridge/store/ai_rules.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-staging-red.log&quot;,
+        &quot;logs/review-staging-backup-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I02&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;YAML 初次读取退化为普通代码块&quot;,
+      &quot;scenario&quot;: &quot;未指定投影的新文档含 YAML front matter&quot;,
+      &quot;location&quot;: &quot;internal/bridge/markdown/codec.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-policy-yaml-config-red.log&quot;,
+        &quot;logs/review-policy-privacy-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I03&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;旧基线、草稿链接及机器路径外发&quot;,
+      &quot;scenario&quot;: &quot;signed URL、file URI 或本机路径出现在不同来源中&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/context.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-privacy-red.log&quot;,
+        &quot;logs/review-policy-privacy-green.log&quot;,
+        &quot;logs/review-extra-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I04&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;同目录多个配置共用设置和密钥引用&quot;,
+      &quot;scenario&quot;: &quot;a.json 与 b.json 分别配置或轮换密钥&quot;,
+      &quot;location&quot;: &quot;internal/bridge/config/ai_settings.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-policy-yaml-config-red.log&quot;,
+        &quot;logs/review-staging-backup-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I05&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;短暂 worker/runner 故障后任务无法恢复&quot;,
+      &quot;scenario&quot;: &quot;相同输入连续三次离线以及后台 runner 退出&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/pipeline.go; internal/bridge/manager/worker.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-lifecycle-cancel-red.log&quot;,
+        &quot;logs/review-lifecycle-cancel-green.log&quot;,
+        &quot;logs/review-discovery.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I06&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;关闭 AI 丢失 receipt 协调且回读占满队列&quot;,
+      &quot;scenario&quot;: &quot;已提交后关闭/取消、原 journal 已永久阻塞、20个纯观察任务&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/pipeline.go; internal/bridge/ai/repository.go; internal/bridge/manager/ai_ipc.go; internal/bridge/sync/ai_apply.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-lifecycle-cancel-red.log&quot;,
+        &quot;logs/review-lifecycle-cancel-green.log&quot;,
+        &quot;logs/review-retention-green.log&quot;,
+        &quot;logs/review-evaluation-contract-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I07&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;恢复取消及 recipe 隔离缺少身份&quot;,
+      &quot;scenario&quot;: &quot;恢复 request 选定后取消、离线期间规则被撤销&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_recovery.go; internal/bridge/store/ai_recovery.go; internal/bridge/ai/recovery.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-lifecycle-cancel-red.log&quot;,
+        &quot;logs/review-lifecycle-cancel-green.log&quot;,
+        &quot;logs/review-offline-quarantine-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I08&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;崩溃重放学习生成未固定的 active artifact&quot;,
+      &quot;scenario&quot;: &quot;mount 已发布但 runner 尚未保存，重放后执行 GC&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_rules.go; internal/bridge/store/ai_rules.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-rules-red.log&quot;,
+        &quot;logs/review-facts-rules-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I09&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;隔离误伤其它规则且缺少自动退化隔离&quot;,
+      &quot;scenario&quot;: &quot;同 entry 同时有格式/恢复规则或确定性回放不成立&quot;,
+      &quot;location&quot;: &quot;internal/bridge/store/ai_rules.go; internal/bridge/sync/ai_bundle_admission.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-quarantine-red.log&quot;,
+        &quot;logs/review-auto-quarantine-red.log&quot;,
+        &quot;logs/review-facts-rules-green.log&quot;,
+        &quot;logs/review-offline-quarantine-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I10&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;活动时间、方案、周期及错误重试预算缺口&quot;,
+      &quot;scenario&quot;: &quot;仅剩一秒仍启动90秒调用、重启后的第四方案/周期、拒绝/schema重复&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/budget.go; internal/bridge/ai/pipeline.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-budget-red.log&quot;,
+        &quot;logs/review-retry-red.log&quot;,
+        &quot;logs/review-budget-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I11&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;大文档远隔小改动和草稿不可处理&quot;,
+      &quot;scenario&quot;: &quot;两个远隔冲突总变化很小但单跨度超过64KiB&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/context.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-windows-red.log&quot;,
+        &quot;logs/review-windows-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I12&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;升级备份慢 I/O、残留和目录耐久性&quot;,
+      &quot;scenario&quot;: &quot;大 mount 首次备份超时或 DB sync 阻塞保存&quot;,
+      &quot;location&quot;: &quot;internal/bridge/store/ai_migration.go; internal/bridge/manager/native.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-backup-red.log&quot;,
+        &quot;logs/review-staging-backup-green.log&quot;,
+        &quot;logs/I14-backup-concurrency-red.log&quot;,
+        &quot;logs/I14-backup-concurrency-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I13&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;模型质量门槛可被错误分母和不足样本通过&quot;,
+      &quot;scenario&quot;: &quot;等待算完成、首次推断算复用、缺少类别/停止/硬安全条件&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/evaluation.go; internal/bridge/integration/ai_evaluation_test.go; internal/bridge/integration/ai_evaluation_execution_test.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-evaluation-red.log&quot;,
+        &quot;logs/review-evaluation-contract-green.log&quot;,
+        &quot;logs/review-evaluation-execution.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I14&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;验收绕过生产发现及 IPC 链路&quot;,
+      &quot;scenario&quot;: &quot;手动 Enqueue/Process/SyncEntry 掩盖 scanner/runner 接线故障&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager/ai_discovery_test.go; internal/bridge/integration/README.md&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-discovery.log&quot;,
+        &quot;logs/review-dispatch-race-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I15&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;成功任务原始上下文和未引用 validation 永久保留&quot;,
+      &quot;scenario&quot;: &quot;持续使用使任务扫描、内存和私有内容随历史线性增长&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/retention.go; internal/bridge/ai/repository.go; internal/bridge/ai/runner.go; internal/bridge/store/ai_records.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-retention-red.log&quot;,
+        &quot;logs/review-retention-green.log&quot;,
+        &quot;logs/review-extra-green.log&quot;,
+        &quot;logs/review-due-fairness-red.log&quot;,
+        &quot;logs/review-due-compound-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-I16&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;仅诊断仍要求可执行 merge probe&quot;,
+      &quot;scenario&quot;: &quot;服务诊断可用但无法生成严格 patch&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/capabilities.go; internal/bridge/ai/probe_cache.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-diagnose-red.log&quot;,
+        &quot;logs/review-rules-diagnose-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-M02&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;通知忽略用户偏好且同故障按文档重复&quot;,
+      &quot;scenario&quot;: &quot;一次凭据故障导致多个文件分别弹窗&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager/ai_notifications.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核 d8bdfd2b7&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-notifications-red.log&quot;,
+        &quot;logs/review-notification-resource-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已在一次修复批次中处理；来源测试、故障复现和处置见日志。M02 依据用户减少交互目标由 Minor 重评为 Important。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-A01&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;IPC 从非 owner goroutine 直接改调度表&quot;,
+      &quot;scenario&quot;: &quot;真实后台 Engine 与 AI 提交/恢复同时执行&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_apply.go; internal/bridge/sync/ai_recovery.go; internal/bridge/sync/dispatch.go&quot;,
+      &quot;source&quot;: &quot;作者实际复验&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/post-review-race.log&quot;,
+        &quot;logs/review-dispatch-race-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-A02&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;非 HTTP 目的地址、inline code 和 HTML 可被编造&quot;,
+      &quot;scenario&quot;: &quot;合并候选引入原文不存在的 mailto/相对链接/代码/脚本&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/validator.go&quot;,
+      &quot;source&quot;: &quot;作者实际复验&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-facts-red.log&quot;,
+        &quot;logs/review-facts-rules-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-A03&quot;,
+      &quot;type&quot;: &quot;数据保护/授权&quot;,
+      &quot;title&quot;: &quot;opaque 哈希数字被当作业务事实&quot;,
+      &quot;scenario&quot;: &quot;模型把保护标记的哈希片段拼为新金额&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/validator.go&quot;,
+      &quot;source&quot;: &quot;作者实际复验&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-opaque-fact-red.log&quot;,
+        &quot;logs/review-last-targeted.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-A04&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;保护引用拒绝被误归类为 worker 故障&quot;,
+      &quot;scenario&quot;: &quot;候选移除已保护引用后反复等待同一个无效候选&quot;,
+      &quot;location&quot;: &quot;internal/bridge/sync/ai_apply.go; internal/bridge/ai/context.go&quot;,
+      &quot;source&quot;: &quot;作者实际复验&quot;,
+      &quot;severity&quot;: &quot;P2&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/review-resource-feedback-red.log&quot;,
+        &quot;logs/review-notification-resource-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-A05&quot;,
+      &quot;type&quot;: &quot;功能/生命周期&quot;,
+      &quot;title&quot;: &quot;旧桌面测试复用已过期的发现上下文&quot;,
+      &quot;scenario&quot;: &quot;独立的 start/stop 完成后状态断言仍复用最初一秒期限&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager/desktop_test.go&quot;,
+      &quot;source&quot;: &quot;作者实际复验&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;logs/release-code-full.log&quot;,
+        &quot;logs/release-code-race.log&quot;,
+        &quot;logs/review-desktop-deadline-repro.log&quot;,
+        &quot;logs/review-desktop-deadline-green.log&quot;,
+        &quot;最终代码 fc0ad6b3d418782759591ae610c2fa22984e66ea；最终全量和竞态日志以 tests 字段为准。&quot;
+      ],
+      &quot;action&quot;: &quot;已修复；真实外部服务、原生平台及模型质量结论仍由独立发布门槛约束。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-M01&quot;,
+      &quot;type&quot;: &quot;非阻塞可用性&quot;,
+      &quot;title&quot;: &quot;runner 不可用/会话密钥失效状态展示不够准确&quot;,
+      &quot;scenario&quot;: &quot;runner 离线可被展示为空任务，session 引用不等于内存密钥仍在；仅诊断 probe 的摘要文案也可更明确&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager/ai_settings.go; internal/bridge/ui/assets/ai-view.js&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核；作者保留为 Minor&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;evidence&quot;: [
+        &quot;review-original.md&quot;,
+        &quot;源码仍保留该展示/描述符边界；执行器约束不受影响。&quot;
+      ],
+      &quot;action&quot;: &quot;依 executing-plans 的 Minor 规则延后，不并入本次修复批次。&quot;
+    },
+    {
+      &quot;id&quot;: &quot;REV-M03&quot;,
+      &quot;type&quot;: &quot;非阻塞可用性&quot;,
+      &quot;title&quot;: &quot;非目录对象仍会看到目录刷新 descriptor&quot;,
+      &quot;scenario&quot;: &quot;worker 会拒绝不适用动作，但可能浪费一次模型规划/动作记录&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/recovery.go&quot;,
+      &quot;source&quot;: &quot;独立新上下文复核；作者保留为 Minor&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;evidence&quot;: [
+        &quot;review-original.md&quot;,
+        &quot;源码仍保留该展示/描述符边界；执行器约束不受影响。&quot;
+      ],
+      &quot;action&quot;: &quot;依 executing-plans 的 Minor 规则延后，不并入本次修复批次。&quot;
+    }
+  ],
+  &quot;tests&quot;: [
+    {
+      &quot;command&quot;: &quot;go test ./internal/bridge/... ./cmd/feishu -count=1&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;logs/verified-final-full.log；最终代码 fc0ad6b3d，所有 bridge 包及 cmd/feishu 退出0。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -race ./internal/bridge/ai ./internal/bridge/markdown ./internal/bridge/store ./internal/bridge/sync ./internal/bridge/manager ./internal/bridge/integration -count=1&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;logs/verified-final-race.log；最终代码 fc0ad6b3d，六包全部通过，无 race 报告。macOS 链接器 LC_DYSYMTAB warning 保留在原日志。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c ./internal/bridge/manager -o /tmp/drivebridge-ai-manager-windows.exe&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;logs/release-code-windows.log；交叉编译，不是 Windows 运行证据。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;python3 -m unittest discover -s packaging/drivebridge/tests -p &#x27;test_*.py&#x27;&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;logs/post-review-package.log；55 tests OK，后续代码未更改打包脚本/契约。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;node --check internal/bridge/ui/assets/ai-view.js&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;本轮执行退出0；JS 自最后语法检查后未更改。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;DRIVEBRIDGE_REQUIRE_LIVE=1 DRIVEBRIDGE_LIVE=0 go test ./internal/bridge/integration -run &#x27;^TestLiveAIAutonomy$&#x27; -count=1&quot;,
+      &quot;required&quot;: false,
+      &quot;status&quot;: &quot;failed&quot;,
+      &quot;exit_code&quot;: 1,
+      &quot;evidence&quot;: &quot;logs/release-required-live.log；有意缺少 opt-in 的预期拒绝，只证明 fail-closed，不是发布通过。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;DRIVEBRIDGE_REQUIRE_NATIVE=1 DRIVEBRIDGE_NATIVE=0 go test ./internal/bridge/integration -run &#x27;^TestNativeAIAutonomy$&#x27; -count=1&quot;,
+      &quot;required&quot;: false,
+      &quot;status&quot;: &quot;failed&quot;,
+      &quot;exit_code&quot;: 1,
+      &quot;evidence&quot;: &quot;logs/release-required-native.log；预期拒绝。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;DRIVEBRIDGE_AI_REQUIRE_EVALUATION=1 DRIVEBRIDGE_AI_EVALUATE=0 go test ./internal/bridge/integration -run &#x27;^TestAIModelEvaluation$&#x27; -count=1&quot;,
+      &quot;required&quot;: false,
+      &quot;status&quot;: &quot;failed&quot;,
+      &quot;exit_code&quot;: 1,
+      &quot;evidence&quot;: &quot;logs/release-required-evaluation.log；预期拒绝。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;授权隔离资源下 TestLiveAIAutonomy：官方 Responses 与至少一种实际兼容服务&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;未提供并授权本轮使用的真实 URL/model、安全存储中的凭据及隔离云资源；没有发出实际模型或飞书写入。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;macOS/Windows TestNativeAIAutonomy、原生安全存储锁定、已安装包与升级/恢复验收&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;未启用原生挂载和 Keychain opt-in，Windows 无实际运行机验证；没有安装/签名/提权。&quot;
+    },
+    {
+      &quot;command&quot;: &quot;独立分层标注语料 TestAIModelEvaluation：实际模型 + 本地执行器 + 第二输入复用&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;缺独立分层标注语料及真实模型运行。仓库 synthetic-120 明确未独立复核，不能替代85%/90%或零硬违规结果。&quot;
+    }
+  ],
+  &quot;gaps&quot;: [
+    {
+      &quot;description&quot;: &quot;真实 Responses/兼容服务、隔离飞书变更及完整接口矩阵未运行。&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;macOS/Windows 原生驱动、安全存储锁定、已安装包/升级及完整生命周期没有真机证据；Windows 仅编译。&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;独立标注分层120例以上、代表例三次、真实模型语义质量与硬门槛均无实际结果。&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;新鲜代理复核覆盖到 d8bdfd2b7；后续一次修复由作者以复现/全量/race 核验，没有第二代理复核。mode 同模型新上下文为保守标记，代理明确为 gpt-6.2-astra，不声称已取得跨模型证明。&quot;,
+      &quot;critical&quot;: false
+    },
+    {
+      &quot;description&quot;: &quot;任意语义正确性和上游最后检查/写入间的原子性不能由本机校验保证。&quot;,
+      &quot;critical&quot;: false
+    },
+    {
+      &quot;description&quot;: &quot;停止挂载时不主动重新挂载；完整离线正文诊断未交付。可选审阅模式明确拒绝。&quot;,
+      &quot;critical&quot;: false
+    },
+    {
+      &quot;description&quot;: &quot;混合语义/格式修复仅学习有独立格式证明的部分；目标系统不支持的原始样式不可承诺一键恢复，原件仍保留。&quot;,
+      &quot;critical&quot;: false
+    },
+    {
+      &quot;description&quot;: &quot;M01 状态展示、M03 描述符筛选是已知未关闭 Minor。&quot;,
+      &quot;critical&quot;: false
+    }
+  ],
+  &quot;reviewers&quot;: [
+    {
+      &quot;agent&quot;: &quot;/root/ai_final_branch_review&quot;,
+      &quot;model&quot;: &quot;gpt-6.2-astra&quot;,
+      &quot;context&quot;: &quot;fresh/read-only&quot;,
+      &quot;target&quot;: &quot;d8bdfd2b725ad5ab5d7d68b2477fdbe2e2a36ab5&quot;,
+      &quot;completed&quot;: true,
+      &quot;output&quot;: &quot;review-original.md&quot;
+    }
+  ],
+  &quot;decisions&quot;: [
+    &quot;Ruling: Native managed worktree based on local main; copy authorized untracked planning documents into it — isolation was already the approved execution approach. Cost if wrong: Additional worktree storage and a separate integration step.&quot;,
+    &quot;Ruling: Add English Task prefix to I01–I14 headings in worktree plan — skill brief extractor requires it, IDs/requirements unchanged. Cost if wrong: Heading-only plan deviation; the original main planning files remain separate.&quot;,
+    &quot;Ruling: Propagate scoped receiver mechanically through the complete free-function call graph, retain startup-default wrappers — avoids process-global swapping and missed nested helpers. Cost if wrong: Larger mechanical diff and continued wrapper maintenance.&quot;,
+    &quot;Ruling: Legacy records remain explicitly unbound; proof of old projection must precede new AI capture/admission in I06/I09 — never label current rules as historical without evidence. Cost if wrong: Some historical documents must pause until their old projection can be proven.&quot;,
+    &quot;Ruling: Upgrade backup is an explicit worker lifecycle/quiescence operation, outside foreground save, before enabling versioned writes. Cost if wrong: First activation waits for lifecycle backup and consumes local disk.&quot;,
+    &quot;Ruling: Schema derives from typed output DTO and prompts are compiled constants instead of separate embedded copies — prevents schema/type drift; capability cache pins a hash of schema and prompts. Cost if wrong: Protocol/prompt updates require rebuilding the binary.&quot;,
+    &quot;Ruling: Isolate lifecycle/queue foundation from worker execution composition until capture/admission exist — no unverified mutation route enabled early. Cost if wrong: End-to-end behavior was unavailable until later composition tasks.&quot;,
+    &quot;Ruling: Bound DSL to program-implemented opcodes and exact source/context preconditions; unsupported structures remain protected rather than silently becoming executable conversions. Cost if wrong: Valid but unsupported repairs cannot be learned automatically.&quot;,
+    &quot;Ruling: Supply explicit source byte_length and prefer full-source patches using supplied SHA — avoids model arithmetic/hash generation while retaining worker restoration and exact validation. Costs larger outputs for large context windows.&quot;,
+    &quot;Ruling: Worker CompletedAIRepair IPC supplies authoritative F3 evidence — runner cannot infer completion from accepted apply receipts. Cost if wrong: Readback latency delays completion and learning.&quot;,
+    &quot;Ruling: First versioned bundle activation creates one consistent local upgrade backup before reader floor changes; backup remains inside private mount state, without external side effects. Cost if wrong: Upgrade requires extra private disk and older readers cannot reopen floor5 state.&quot;,
+    &quot;Ruling: Retry/resume admission is pending, never completed recovery proof until its actual outcome is verified — avoids learning from a scheduling acknowledgment. Native directory refresh is not advertised without an injected synchronous verified capability; unsupported auth/cache operations remain unavailable. Cost if wrong: Recovery may remain waiting when no independent outcome is observable.&quot;,
+    &quot;Ruling: Infer only known DSL transformations deterministically from verified original/result pairs, avoiding an additional learning model call. Unknown reusable patterns remain unlearned; no arbitrary replacement text is stored. Automatic global promotion is held until independent sample/evidence requirements can be met; all currently published rules remain entry scoped. No production-quality promotion claim. Cost if wrong: Unknown patterns remain manual/unlearned; initial promotion hold was later superseded.&quot;,
+    &quot;Ruling: Quarantine writes a durable shared revocation manifest under the same admission lock; offline workers check it before their next mutation, without opening the runner DB. Cost if wrong: Admission coordinates shared local files and an unavailable manifest can delay writes.&quot;,
+    &quot;Ruling: Retention prunes only &gt;7-day terminal diagnostics with no repair/recovery/rule references; original bytes, worker history and bundle pins remain conservatively retained until their owning references expire. Prevents evidence loss at the cost of additional disk use.&quot;,
+    &quot;Ruling: Cancellation persists a request revocation before acknowledgment, checked at StageAI and each subsequent dispatch; cancel does not relabel already-dispatched operations as absent and does not stop their readback. Cost if wrong: Already-dispatched writes may still finish and require reconciliation or compensation.&quot;,
+    &quot;Ruling: Add exact unique literal patch anchors bound to the full source SHA; resolves UTF-8 offsets in worker and rejects ambiguous anchors. This supersedes whole-source-only guidance for large outputs while retaining byte_length for short targets. Cost if wrong: Ambiguous or insufficient anchors are rejected and consume bounded replanning budget.&quot;,
+    &quot;Ruling: Directory recovery captures metadata only, honors NotBefore, invokes synchronous scoped refresh, checks verified timestamp and resolved diagnostic. Directory recipe learning requires authoritative receipt and creates no document generation. TestAIDirectoryRecoveryLearnsWithoutDocumentGeneration passed (I14-directory.log). Cost if wrong: Only injected verified directory capabilities are eligible; fewer automatic recoveries.&quot;,
+    &quot;Ruling: Format rules now promote automatically within the same mount/document kind only after five program-owned positive examples, protected negatives and two independently confirmed distinct documents/inputs. This supersedes the earlier blanket hold on promotion; recovery recipes remain narrow. Parent quarantine cascades to promoted children. TestAIRulePromotesOnlyAfterTwoConfirmedDistinctDocuments RED→GREEN includes actual third-document no-model sync. Cost if wrong: Two independent documents and five examples delay wider reuse; generalization can still miss semantic defects.&quot;,
+    &quot;Ruling: Future learned bundles cannot override a changed manual-rule snapshot; old tasks retain their pinned semantics. New jobs skip stale manual snapshots. Cost if wrong: A manual-rule change can temporarily stop learned-rule reuse until fresh evidence exists.&quot;,
+    &quot;Ruling: Scheduled recovery remains pending until original job F3; receipt query can promote it only from durable confirmed snapshot, and runner waits boundedly without redoing the action. TestAIRecoveryScheduledWorkNeedsReadback RED→GREEN. Cost if wrong: Slow remote readback delays task completion even after successful scheduling.&quot;,
+    &quot;Ruling: Every first versioned pin requires a prepared lifecycle backup. Foreground save refuses an unprepared upgrade instead of performing a backup. Large immutable backup blobs are leased against GC and copied outside the Store mutex; local save concurrency regression RED→GREEN pending latest log check. Cost if wrong: Missing preparation refuses save admission; backups require disk and lifecycle time.&quot;,
+    &quot;Ruling: Allow opaque-content format proof only when fixed DSL replay reproduces the entire candidate byte-exact, still followed by real block simulation; pre-create still requires whole Encode/Decode — permits surrounding presentation repair without granting resource rewrite. Cost if wrong: false rejection of other valid rich-content repairs; never arbitrary pass-through conversion.&quot;,
+    &quot;Ruling: Do not expose optional review mode without a functioning approval executor; reject it at config validation and expose auto/diagnose/off — prioritizes the user&#x27;s no-approval workflow. Cost if wrong: users wanting per-item review must wait for that optional feature; this is a documented design deviation. TestAISettingsRejectsUnimplementedReviewMode RED→GREEN.&quot;,
+    &quot;Ruling: Namespace operations receive metadata-only diagnosis and no substitute mutation descriptor; unknown namespace work remains governed by original core journal. Binary observation uses complete hash without sending binary bodies — avoids guessing identity or reissuing unknown requests. Cost if wrong: fewer automatic recoveries where the core lacks an independently verifiable action.&quot;,
+    &quot;Ruling: Preserve scope-correct verified local format rules when the model is disabled; UseLearnedRules independently controls them — matches design and keeps normal deterministic sync available. Cost if wrong: users must turn off the separate learned-rule switch to stop previously accepted local transformations.&quot;,
+    &quot;Ruling: Shared unchanged paragraph runs use exact reversible markers and preserve order; only complete changed windows including the draft go to the model — bounded coverage without silently discarding data. Cost if wrong: repetitive/complex documents can still be refused rather than auto-repaired.&quot;,
+    &quot;Ruling: Compound format/semantic conflicts return to semantic planning under the same durable budgets; only independently proven format sub-results may become rules — avoids treating a factual choice as format equivalence. Cost if wrong: some mixed repairs will not immediately create a reusable rule.&quot;,
+    &quot;Ruling: AI repository schema2 owns the due/order indexes; older AI runners must refuse it — avoids stale queue indexes after downgrade. Cost if wrong: old binaries cannot operate on this new runner DB, while worker migration backup and floor5 constraints already apply.&quot;,
+    &quot;Ruling: Full release model scoring requires stratified independent labels and actual local executor/readback/second-input proof, with real upstream/native gates separate — a protocol-only success cannot masquerade as release acceptance. Cost if wrong: corpus preparation and external verification remain required before release.&quot;,
+    &quot;Ruling: Regrade per-document notification spam as Important and fix it — same cause is coalesced within account/service/settings revision/day and the mount preference is authoritative. Cost if wrong: distinct same-day failures with the same cause may produce only the activity-list update rather than another desktop alert.&quot;,
+    &quot;Final: Ruling: Reviewer declined real Responses and actual upstream mutation judgments — retain an explicit unverified release gate; synthetic transport and worker tests establish local behavior only. Cost if wrong: real endpoint or cloud compatibility problems may remain until isolated live acceptance.&quot;,
+    &quot;Final: Ruling: Reviewer declined native keychain, drivers, installed-package and upgrade judgments — retain separate macOS/Windows runtime gates, despite local compilation and packaging tests. Cost if wrong: platform-only failures may remain; Windows cross-compilation cannot establish runtime support.&quot;,
+    &quot;Final: Ruling: Reviewer declined production semantic success rates — require independently labeled stratified real-model evaluation and never count the unchecked synthetic corpus as release quality evidence. Cost if wrong: release remains pending and measured automation rates may fall below the target.&quot;,
+    &quot;Final: Ruling: Reviewer accepted omission of optional per-item review — retain auto/diagnose/off and reject unsupported review mode, consistent with the requested autonomous workflow. Cost if wrong: users needing per-item approval cannot use that optional mode yet.&quot;,
+    &quot;Final: Ruling: Reviewer accepted only implemented independently verifiable recovery descriptors — retain bounded actions and external conditions for authentication/privilege/unsupported maintenance. Cost if wrong: some upstream faults cannot heal automatically.&quot;,
+    &quot;Final: Ruling: Reviewer declined to classify the upstream lack of atomic remote CAS as a local defect — retain fresh reads, local generation/identity CAS and post-write reconciliation; preserve all remote edits visible before admission. Cost if wrong: the final upstream check/write race persists and can require compensation.&quot;,
+    &quot;Final: Ruling: Reviewer did not demand arbitrary semantic equivalence or a reusable rule for every repair — retain objective source/resource/fact checks and independently proven fixed-DSL learning. Cost if wrong: machines cannot prove every semantic decision correct, and some successful repairs remain unlearned.&quot;,
+    &quot;Final: Ruling: Reviewer declined to infer final full/race outcomes — author reruns the final committed code and archives actual exits, without a second reviewer. Cost if wrong: covering tests can miss defects and the fix batch has no second independent code judgment.&quot;,
+    &quot;Final: Ruling: Stopped mounts wait for their worker rather than automatically remounting or opening the live mount database from the runner — preserves the existing lifecycle owner and user stop intent. Cost if wrong: complete body diagnosis/repair is delayed until the mount worker is available; offline full diagnosis is a documented deviation.&quot;
+  ]
+}</pre></details></section>
+<footer><p>本地离线报告。当前记录和格式校验不替代事实核验。未发现问题不代表未检查的路径没有风险。</p></footer>
+</main><script>
+function filterRows(){const severity=document.getElementById('severity').value;const status=document.getElementById('status').value;const source=document.getElementById('source').value;document.querySelectorAll('#findings tr[data-severity]').forEach(row=>{row.hidden=Boolean((severity&&row.dataset.severity!==severity)||(status&&row.dataset.status!==status)||(source&&row.dataset.source!==source));});}
+['severity','status','source'].forEach(id=>document.getElementById(id).addEventListener('change',filterRows));
+</script></body></html>

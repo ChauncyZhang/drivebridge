@@ -1,0 +1,5 @@
+--- FAIL: TestAIErrorSpecificRetryLimits (0.00s)
+    repository_test.go:149: retry limit not enforced refused planning
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.578s
+FAIL

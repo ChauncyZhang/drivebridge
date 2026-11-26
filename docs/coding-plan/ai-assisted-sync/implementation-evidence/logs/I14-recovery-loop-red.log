@@ -1,0 +1,5 @@
+--- FAIL: TestAIAutonomousEndToEnd (4.30s)
+    ai_autonomy_test.go:162: task completed before original recovery F3 queued <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/integration	4.905s
+FAIL

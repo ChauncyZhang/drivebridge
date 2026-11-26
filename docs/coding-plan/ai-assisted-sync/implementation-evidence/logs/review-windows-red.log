@@ -1,0 +1,5 @@
+--- FAIL: TestAIContextCoversDistantChangesAndDraftWithSeparateWindows (0.06s)
+    context_test.go:51: distant small changes unnecessarily stopped AI context cannot completely cover the change
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.530s
+FAIL

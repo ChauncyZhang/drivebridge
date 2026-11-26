@@ -1,0 +1,5 @@
+--- FAIL: TestDiagnoseProbeDoesNotRequireMergeCapability (0.03s)
+    client_test.go:225: diagnosis required executable merge diagnose_only 1 AI automatic budget exhausted
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.492s
+FAIL

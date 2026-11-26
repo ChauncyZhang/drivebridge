@@ -1,0 +1,31 @@
+--- FAIL: TestAIMergeDeleteVersusEditAndBoundaryInsertions (0.00s)
+    merge_test.go:113: accepted lost edit: "title\n"
+    merge_test.go:113: accepted lost edit: "title\n"
+    merge_test.go:113: accepted lost edit: "local\ntail\n"
+    merge_test.go:122: unaccounted conflict accepted
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.605s
+--- FAIL: TestAIFormatReconcilesIndependentRemoteBeforeAdmission (0.83s)
+    --- FAIL: TestAIFormatReconcilesIndependentRemoteBeforeAdmission/docx-local (0.20s)
+        ai_review_test.go:69: candidate erased captured remote change alpha changed
+            
+            beta two
+             <nil>
+    --- FAIL: TestAIFormatReconcilesIndependentRemoteBeforeAdmission/docx-draft (0.24s)
+        ai_review_test.go:69: candidate erased captured remote change alpha changed
+            
+            beta two
+             <nil>
+    --- FAIL: TestAIFormatReconcilesIndependentRemoteBeforeAdmission/file-local (0.16s)
+        ai_review_test.go:69: candidate erased captured remote change old
+             <nil>
+    --- FAIL: TestAIFormatReconcilesIndependentRemoteBeforeAdmission/file-draft (0.23s)
+        ai_review_test.go:69: candidate erased captured remote change old
+             <nil>
+--- FAIL: TestAICaptureHonorsEntryAndIdentityBeforeCollectingBodies (0.27s)
+    ai_review_test.go:97: excluded entry exported content 6bcf6705-92d4-4879-9c14-c3e77674c8bd <nil>
+--- FAIL: TestAIUndoKeepsNewerConflictDraft (0.84s)
+    ai_undo_test.go:77: undo discarded newer draft <title id="doc">Title</title><p id="new2">alpha local</p><p id="b">beta two</p>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.705s
+FAIL

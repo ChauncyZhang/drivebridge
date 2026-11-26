@@ -1,0 +1,6 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/ai_notifications_test.go:25:20: m.claimAITaskNotification undefined (type *Manager has no field or method claimAITaskNotification)
+internal/bridge/manager/ai_notifications_test.go:30:19: m.claimAITaskNotification undefined (type *Manager has no field or method claimAITaskNotification)
+internal/bridge/manager/ai_notifications_test.go:43:19: m.claimAITaskNotification undefined (type *Manager has no field or method claimAITaskNotification)
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

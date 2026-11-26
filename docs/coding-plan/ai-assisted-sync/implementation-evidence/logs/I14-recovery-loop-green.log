@@ -1,0 +1,4 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.652s
+ok  	github.com/rclone/rclone/internal/bridge/sync	6.346s
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.107s [no tests to run]
+ok  	github.com/rclone/rclone/internal/bridge/integration	5.838s

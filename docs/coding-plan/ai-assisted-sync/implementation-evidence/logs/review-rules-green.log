@@ -1,0 +1,13 @@
+--- FAIL: TestAIRulePromotesOnlyAfterTwoConfirmedDistinctDocuments (1.35s)
+    ai_promotion_test.go:130: promoted child survived parent quarantine
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.837s
+--- FAIL: TestAIStageSelectsAndPinsLearnedBundleInGenerationTransaction (0.14s)
+    ai_records_test.go:137: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_records_test.go:137
+        	Error:      	Received unexpected error:
+        	            	unsupported_content: invalid learned rule
+        	Test:       	TestAIStageSelectsAndPinsLearnedBundleInGenerationTransaction
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.293s
+FAIL

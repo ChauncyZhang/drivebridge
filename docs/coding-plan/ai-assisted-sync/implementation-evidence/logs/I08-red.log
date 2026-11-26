@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/markdown [github.com/rclone/rclone/internal/bridge/markdown.test]
+internal/bridge/markdown/transform_proof_test.go:13:15: c.CheckTransform undefined (type *Codec has no field or method CheckTransform)
+internal/bridge/markdown/transform_proof_test.go:14:13: c.CheckTransform undefined (type *Codec has no field or method CheckTransform)
+internal/bridge/markdown/transform_proof_test.go:15:13: c.CheckTransform undefined (type *Codec has no field or method CheckTransform)
+internal/bridge/markdown/transform_proof_test.go:19:27: b.Learned undefined (type RuleBundle has no field or method Learned)
+internal/bridge/markdown/transform_proof_test.go:22:13: c.CheckTransform undefined (type *Codec has no field or method CheckTransform)
+internal/bridge/markdown/transform_proof_test.go:28:16: c.Simulate undefined (type *Codec has no field or method Simulate)
+FAIL	github.com/rclone/rclone/internal/bridge/markdown [build failed]
+FAIL
