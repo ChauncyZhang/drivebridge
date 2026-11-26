@@ -62,6 +62,11 @@ func parser() goldmark.Markdown {
 
 // Encode returns an XML body fragment, with no title, IDs, or resource references.
 func (codec *Codec) Encode(b []byte) ([]byte, error) {
+	transformed, transformErr := codec.applyLearned(b)
+	if transformErr != nil {
+		return nil, transformErr
+	}
+	b = transformed
 	a, e := codec.parseMarkdown(b, nil)
 	if e != nil {
 		return nil, e

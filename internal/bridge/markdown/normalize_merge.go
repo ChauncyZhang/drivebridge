@@ -20,6 +20,11 @@ type normalizedPart struct {
 // links, images, escaped syntax or the contents of protected raw HTML blocks.
 // All matching uses original source positions; inserted targets are not replayed.
 func (codec *Codec) NormalizeForMerge(source []byte) ([]byte, error) {
+	transformed, transformErr := codec.applyLearned(source)
+	if transformErr != nil {
+		return nil, transformErr
+	}
+	source = transformed
 	first, err := codec.normalizeForMergePass(source)
 	if err != nil || bytes.Equal(first, source) {
 		return first, err

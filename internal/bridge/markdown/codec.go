@@ -21,12 +21,20 @@ func (c *Codec) Decode(xml []byte, revision string, opt Options) (model.DocView,
 	return c.DecodeWithOptions(xml, revision, opt)
 }
 func (c *Codec) PlanMerged(desired []byte, baseline, current model.DocView) (model.MergeResult, error) {
-	return c.PlanMergedStepWithBase(desired, baseline, current)
+	normalized, err := c.Normalize(desired)
+	if err != nil {
+		return model.MergeResult{}, err
+	}
+	return c.PlanMergedStepWithBase(normalized, baseline, current)
 }
 func (c *Codec) PlanAI(base, desired []byte, baseline, current model.DocView) (model.MergeResult, error) {
 	// AI intent uses only safe automatic mapping. It never borrows explicit
 	// human permission to remove rich or ambiguously identified objects.
-	return c.PlanMergedStepWithBase(desired, baseline, current)
+	normalized, err := c.Normalize(desired)
+	if err != nil {
+		return model.MergeResult{}, err
+	}
+	return c.PlanMergedStepWithBase(normalized, baseline, current)
 }
 func (c *Codec) ProjectHash(op model.Operation, before model.DocView) (model.Operation, error) {
 	return c.ProjectOperationHash(op, before)
