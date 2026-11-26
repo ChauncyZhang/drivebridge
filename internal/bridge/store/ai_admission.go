@@ -262,3 +262,20 @@ func aiOriginalInput(original model.Entry, validation model.AIValidation) model.
 	}
 	return original.Local
 }
+
+// AIFormatOutput is a validated format-only sub-result reconciled into the
+// admitted complete target, independently confirmed by its original job F3.
+func (s *Store) AIFormatOutput(ctx context.Context, id string) (out model.BlobID, err error) {
+	receipt, err := s.AIReceipt(ctx, id)
+	if err != nil {
+		return out, err
+	}
+	v, err := s.AIValidation(ctx, receipt.ValidationID)
+	if err != nil {
+		return out, err
+	}
+	if v.Converted != "" {
+		return v.Converted, nil
+	}
+	return v.Desired, nil
+}

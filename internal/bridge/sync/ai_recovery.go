@@ -100,6 +100,16 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	}
 	var started bool
 	err = e.withAIAdmission(ctx, func() error {
+		if e.deps.AIRequestAllowed != nil {
+			if er := e.deps.AIRequestAllowed(ctx, req.ActionID); er != nil {
+				return er
+			}
+		}
+		if req.RecipeID != "" && e.deps.AIAllowedRules != nil {
+			if er := e.deps.AIAllowedRules(ctx, []string{req.RecipeID}); er != nil {
+				return er
+			}
+		}
 		current, er := e.aiSettings(ctx, req.Expected.Target.MountID)
 		if er != nil {
 			return er
@@ -244,7 +254,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			dispatcher := e.dispatcher
 			e.dispatchMu.RUnlock()
 			if dispatcher != nil {
-				dispatcher.admit(en.ID, en.Generation)
+				_ = dispatcher.manual(ctx, en.ID, en.Generation)
 			}
 		}
 	default:

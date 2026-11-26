@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,40 +22,42 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
-	Losses            []string                    `json:"losses,omitempty"`
-	Replans           int                         `json:"replans,omitempty"`
-	ProposalRetries   int                         `json:"proposal_retries,omitempty"`
-	RecoveryHistory   []model.AICompletedRecovery `json:"recovery_history,omitempty"`
-	Previous          []model.AIActionResult      `json:"previous,omitempty"`
-	VerifyUntil       time.Time                   `json:"verify_until,omitempty"`
-	Rules             []model.AIRuleRecord        `json:"rules,omitempty"`
-	CompletedRecovery *model.AICompletedRecovery  `json:"completed_recovery,omitempty"`
-	ID                string                      `json:"id"`
-	Revision          uint64                      `json:"revision"`
-	Target            model.AITarget              `json:"target"`
-	Failure           string                      `json:"failure"`
-	InputHash         string                      `json:"input_hash"`
-	CycleID           string                      `json:"cycle_id"`
-	State             string                      `json:"state"`
-	LastError         string                      `json:"last_error"`
-	Failures          int                         `json:"failures"`
-	Completed         *model.AICompletedRepair    `json:"completed,omitempty"`
-	Summary           string                      `json:"summary"`
-	Capture           *model.AICapture            `json:"capture,omitempty"`
-	Response          *model.AIResponse           `json:"response,omitempty"`
-	Apply             *model.AIApplyRequest       `json:"apply,omitempty"`
-	Receipt           *model.AIApplyReceipt       `json:"receipt,omitempty"`
-	Recovery          *model.AIRecoveryRequest    `json:"recovery,omitempty"`
-	CreatedAt         time.Time                   `json:"created_at"`
-	UpdatedAt         time.Time                   `json:"updated_at"`
-	NextAt            time.Time                   `json:"next_at"`
+	CancellationRequested bool                        `json:"cancellation_requested,omitempty"`
+	ResumeState           string                      `json:"resume_state,omitempty"`
+	Losses                []string                    `json:"losses,omitempty"`
+	Replans               int                         `json:"replans,omitempty"`
+	ProposalRetries       int                         `json:"proposal_retries,omitempty"`
+	RecoveryHistory       []model.AICompletedRecovery `json:"recovery_history,omitempty"`
+	Previous              []model.AIActionResult      `json:"previous,omitempty"`
+	VerifyUntil           time.Time                   `json:"verify_until,omitempty"`
+	Rules                 []model.AIRuleRecord        `json:"rules,omitempty"`
+	CompletedRecovery     *model.AICompletedRecovery  `json:"completed_recovery,omitempty"`
+	ID                    string                      `json:"id"`
+	Revision              uint64                      `json:"revision"`
+	Target                model.AITarget              `json:"target"`
+	Failure               string                      `json:"failure"`
+	InputHash             string                      `json:"input_hash"`
+	CycleID               string                      `json:"cycle_id"`
+	State                 string                      `json:"state"`
+	LastError             string                      `json:"last_error"`
+	Failures              int                         `json:"failures"`
+	Completed             *model.AICompletedRepair    `json:"completed,omitempty"`
+	Summary               string                      `json:"summary"`
+	Capture               *model.AICapture            `json:"capture,omitempty"`
+	Response              *model.AIResponse           `json:"response,omitempty"`
+	Apply                 *model.AIApplyRequest       `json:"apply,omitempty"`
+	Receipt               *model.AIApplyReceipt       `json:"receipt,omitempty"`
+	Recovery              *model.AIRecoveryRequest    `json:"recovery,omitempty"`
+	CreatedAt             time.Time                   `json:"created_at"`
+	UpdatedAt             time.Time                   `json:"updated_at"`
+	NextAt                time.Time                   `json:"next_at"`
 }
 type Repository struct {
 	db  *bolt.DB
 	dir string
 }
 
-var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins"}
+var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order"}
 
 func OpenRepository(dir string) (*Repository, error) {
 	if !filepath.IsAbs(dir) {
@@ -79,10 +82,32 @@ func OpenRepository(dir string) (*Repository, error) {
 		}
 		meta := tx.Bucket([]byte("meta"))
 		version := meta.Get([]byte("schema_version"))
-		if len(version) > 0 && string(version) != "1" {
+		if len(version) > 0 && string(version) != "1" && string(version) != "2" {
 			return errors.New("unsupported AI repository schema")
 		}
-		return meta.Put([]byte("schema_version"), []byte("1"))
+		if meta.Get([]byte("task_index_v2")) == nil {
+			for _, name := range []string{"due_tasks", "task_order"} {
+				if er := tx.DeleteBucket([]byte(name)); er != nil {
+					return er
+				}
+				if _, er := tx.CreateBucket([]byte(name)); er != nil {
+					return er
+				}
+			}
+			if er := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
+				var t Task
+				if er := json.Unmarshal(raw, &t); er != nil {
+					return er
+				}
+				return indexTaskTx(tx, t, nil)
+			}); er != nil {
+				return er
+			}
+			if er := meta.Put([]byte("task_index_v2"), []byte("1")); er != nil {
+				return er
+			}
+		}
+		return meta.Put([]byte("schema_version"), []byte("2"))
 	})
 	if err == nil {
 		err = platform.SecurePrivate(path, false)
@@ -105,9 +130,21 @@ func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) 
 		if terminal(t.State) {
 			return nil
 		}
+		old := t
 		t.State = "canceled"
+		t.CancellationRequested = true
+		if t.Apply != nil {
+			t.State = "verifying"
+		} else if t.Recovery != nil {
+			t.State = "verifying_recovery"
+			t.VerifyUntil = time.Now().Add(5 * time.Minute)
+		}
+		t.NextAt = time.Time{}
 		t.Revision++
 		t.UpdatedAt = time.Now().UTC()
+		if er := indexTaskTx(tx, t, &old); er != nil {
+			return er
+		}
 		return aiPut(tx, "tasks", id, t)
 	})
 	return
@@ -150,7 +187,7 @@ func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if !terminal(t.State) {
+			if activeAdmission(t) {
 				pending++
 			}
 			return nil
@@ -166,6 +203,9 @@ func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget
 		task = Task{ID: uuid.NewString(), Revision: 1, Target: target, Failure: failure, InputHash: inputHash, CycleID: cycle, State: "queued", CreatedAt: now, UpdatedAt: now}
 		if err := aiPut(tx, "tasks", task.ID, task); err != nil {
 			return err
+		}
+		if er := indexTaskTx(tx, task, nil); er != nil {
+			return er
 		}
 		return index.Put([]byte(key), []byte(task.ID))
 	})
@@ -220,6 +260,9 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 		}
 		t.Revision++
 		t.UpdatedAt = time.Now().UTC()
+		if er := indexTaskTx(tx, t, &old); er != nil {
+			return er
+		}
 		return aiPut(tx, "tasks", t.ID, t)
 	})
 	return t, err
@@ -293,4 +336,81 @@ func (r *Repository) Artifact(ctx context.Context, id string) ([]byte, error) {
 		return nil, errors.New("AI artifact integrity mismatch")
 	}
 	return raw, nil
+}
+
+func passiveReceipt(t Task) bool {
+	repair := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning"))
+	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && t.ResumeState == "verifying_recovery")
+	return repair || recovery
+}
+func activeAdmission(t Task) bool {
+	return !terminal(t.State) && !passiveReceipt(t) && t.State != "waiting_worker"
+}
+
+func dueKey(t Task) string {
+	at := max(int64(0), t.UpdatedAt.UnixNano())
+	if !t.NextAt.IsZero() {
+		at = max(0, t.NextAt.UnixNano())
+	}
+	return fmt.Sprintf("%020d:%s", at, t.ID)
+}
+func orderKey(t Task) string { return fmt.Sprintf("%020d:%s", max(0, t.CreatedAt.UnixNano()), t.ID) }
+func indexTaskTx(tx *bolt.Tx, t Task, old *Task) error {
+	due := tx.Bucket([]byte("due_tasks"))
+	if old != nil {
+		if er := due.Delete([]byte(dueKey(*old))); er != nil {
+			return er
+		}
+	}
+	if !terminal(t.State) {
+		if er := due.Put([]byte(dueKey(t)), []byte(t.ID)); er != nil {
+			return er
+		}
+	}
+	return tx.Bucket([]byte("task_order")).Put([]byte(orderKey(t)), []byte(t.ID))
+}
+func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (out []Task, err error) {
+	if err = ctx.Err(); err != nil {
+		return
+	}
+	err = r.db.View(func(tx *bolt.Tx) error {
+		cursor := tx.Bucket([]byte("due_tasks")).Cursor()
+		ceiling := fmt.Sprintf("%020d:", now.UnixNano())
+		for k, id := cursor.First(); k != nil && len(out) < limit; k, id = cursor.Next() {
+			if len(k) < 21 {
+				return ErrTaskChanged
+			}
+			if string(k[:21]) > ceiling {
+				break
+			}
+			var t Task
+			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
+				return er
+			}
+			if !terminal(t.State) {
+				out = append(out, t)
+			}
+		}
+		return nil
+	})
+	return
+}
+func (r *Repository) RecentTasks(ctx context.Context, limit int) (out []Task, err error) {
+	out = []Task{}
+	if err = ctx.Err(); err != nil {
+		return
+	}
+	err = r.db.View(func(tx *bolt.Tx) error {
+		cursor := tx.Bucket([]byte("task_order")).Cursor()
+		for k, id := cursor.Last(); k != nil && len(out) < limit; k, id = cursor.Prev() {
+			var t Task
+			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
+				return er
+			}
+			out = append(out, t)
+		}
+		return nil
+	})
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
+	return
 }

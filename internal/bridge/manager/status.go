@@ -102,6 +102,12 @@ func errorFromCode(code string) error {
 		return model.ErrVersionChanged
 	case "unsupported_content":
 		return model.ErrUnsupportedContent
+	case "ai_format_needs_merge":
+		return model.ErrAIFormatNeedsMerge
+	case "ai_receipt_absent":
+		return model.ErrAIReceiptAbsent
+	case "ai_job_blocked":
+		return model.ErrAIJobBlocked
 	case "ai_no_new_evidence":
 		return model.ErrAIRepeatedAction
 	case "ai_validation_rejected":

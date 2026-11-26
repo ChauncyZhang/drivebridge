@@ -1,10 +1,15 @@
 package store
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
+	"os"
+	"path/filepath"
 )
 
 func (s *Store) AIRules(ctx context.Context) (out []model.AIRuleRecord, err error) {
@@ -38,7 +43,7 @@ func (s *Store) PublishAIRules(ctx context.Context, expected model.AIBundleRef, 
 			}
 			var old model.AIRuleRecord
 			if er := get(tx, "ai_rules", r.Rule.ID, &old); er == nil {
-				if old.Quarantined {
+				if old.Quarantined || old.Bundle != r.Bundle {
 					return model.ErrVersionChanged
 				}
 				continue
@@ -55,6 +60,9 @@ func (s *Store) PublishAIRules(ctx context.Context, expected model.AIBundleRef, 
 			}
 		}
 		if records[0].Bundle.ID != "" {
+			if er := s.pinAIBundleTx(tx, "active:"+string(records[0].Rule.EntryID)+":"+records[0].Bundle.ID, records[0].Bundle); er != nil {
+				return er
+			}
 			return put(tx, "meta", key, records[0].Bundle)
 		}
 		return nil
@@ -94,29 +102,90 @@ func (s *Store) AIQuarantined(ctx context.Context, ref model.AIBundleRef) (found
 	return
 }
 func (s *Store) QuarantineAIRule(ctx context.Context, id, reason string) error {
+	records, err := s.AIRules(ctx)
+	if err != nil {
+		return err
+	}
+	denied := map[string]bool{id: true}
+	found := false
+	for _, r := range records {
+		found = found || r.Rule.ID == id
+	}
+	if !found {
+		return ErrNotFound
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, r := range records {
+			if denied[r.Rule.ID] {
+				continue
+			}
+			for _, parent := range r.Parents {
+				if denied[parent] {
+					denied[r.Rule.ID] = true
+					changed = true
+					break
+				}
+			}
+		}
+	}
+	expected := map[model.EntryID]model.AIBundleRef{}
+	replacement := map[model.EntryID]model.AIBundleRef{}
+	for _, r := range records {
+		if !denied[r.Rule.ID] || r.Rule.Kind != "format" {
+			continue
+		}
+		scope := r.Rule.EntryID
+		if _, ok := expected[scope]; ok {
+			continue
+		}
+		old, er := s.ActiveAIBundle(ctx, scope)
+		if errors.Is(er, ErrNotFound) {
+			continue
+		}
+		if er != nil {
+			return er
+		}
+		expected[scope] = old
+		raw, er := os.ReadFile(s.blobPath(model.BlobID(old.ID)))
+		if er != nil {
+			return er
+		}
+		var bundle markdown.RuleBundle
+		if json.Unmarshal(raw, &bundle) != nil {
+			return ErrIntegrity
+		}
+		bundle.ID = old.ID
+		codec, er := markdown.NewCodec(bundle)
+		if er != nil {
+			return er
+		}
+		bundle = codec.Bundle()
+		bundle.ID = ""
+		survivors := []model.AILearnedRule{}
+		for _, rule := range bundle.Learned {
+			if !denied[rule.ID] {
+				survivors = append(survivors, rule)
+			}
+		}
+		bundle.Learned = survivors
+		codec, er = markdown.NewCodec(bundle)
+		if er != nil {
+			return er
+		}
+		if _, er = s.PutBlob(ctx, bytes.NewReader(codec.Artifact())); er != nil {
+			return er
+		}
+		replacement[scope] = codec.Ref()
+	}
 	return s.update(ctx, func(tx *bolt.Tx) error {
-		var root model.AIRuleRecord
-		if err := get(tx, "ai_rules", id, &root); err != nil {
-			return err
-		}
-		var records []model.AIRuleRecord
-		if err := each[model.AIRuleRecord](tx, "ai_rules", func(r model.AIRuleRecord) error { records = append(records, r); return nil }); err != nil {
-			return err
-		}
-		denied := map[string]bool{id: true}
-		for changed := true; changed; {
-			changed = false
-			for _, r := range records {
-				if denied[r.Rule.ID] {
-					continue
-				}
-				for _, parent := range r.Parents {
-					if denied[parent] {
-						denied[r.Rule.ID] = true
-						changed = true
-						break
-					}
-				}
+		for scope, old := range expected {
+			var current model.AIBundleRef
+			if er := get(tx, "meta", "ai_active:"+string(scope), &current); er != nil {
+				return er
+			}
+			if current != old {
+				return model.ErrVersionChanged
 			}
 		}
 		for _, r := range records {
@@ -125,13 +194,48 @@ func (s *Store) QuarantineAIRule(ctx context.Context, id, reason string) error {
 			}
 			r.Quarantined = true
 			r.Reason = reason
-			if err := put(tx, "ai_rules", r.Rule.ID, r); err != nil {
-				return err
+			if er := put(tx, "ai_rules", r.Rule.ID, r); er != nil {
+				return er
 			}
-			if err := tx.Bucket([]byte("meta")).Delete([]byte("ai_active:" + string(r.Rule.EntryID))); err != nil {
-				return err
+		}
+		for scope, ref := range replacement {
+			if er := s.pinAIBundleTx(tx, "active:"+string(scope)+":"+ref.ID, ref); er != nil {
+				return er
+			}
+			if er := put(tx, "meta", "ai_active:"+string(scope), ref); er != nil {
+				return er
 			}
 		}
 		return nil
 	})
+}
+
+func (s *Store) stagingBundleTx(tx *bolt.Tx, entry model.Entry) (model.AIBundleRef, error) {
+	fallback := s.currentAIBundle()
+	if fallback.ID == "" || s.useLearnedAIBundle != nil && !s.useLearnedAIBundle() || entry.Kind != model.KindDocx {
+		return fallback, nil
+	}
+	for _, id := range []model.EntryID{entry.ID, ""} {
+		var active model.AIBundleRef
+		if err := get(tx, "meta", "ai_active:"+string(id), &active); errors.Is(err, ErrNotFound) {
+			continue
+		} else if err != nil {
+			return fallback, err
+		}
+		var baseline, candidate struct {
+			Rules json.RawMessage `json:"rules"`
+		}
+		a, er := os.ReadFile(filepath.Join(s.dir, "blobs", fallback.ID))
+		if er != nil {
+			return fallback, er
+		}
+		b, er := os.ReadFile(filepath.Join(s.dir, "blobs", active.ID))
+		if er != nil {
+			return fallback, er
+		}
+		if json.Unmarshal(a, &baseline) == nil && json.Unmarshal(b, &candidate) == nil && bytes.Equal(baseline.Rules, candidate.Rules) {
+			return active, nil
+		}
+	}
+	return fallback, nil
 }

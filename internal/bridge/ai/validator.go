@@ -12,6 +12,9 @@ import (
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 )
 
 var ErrInvalidProposal = errors.New("AI proposal failed deterministic validation")
@@ -107,7 +110,7 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 			}
 		}
 	}
-	if len(patches) > 0 && r.Kind == "merge" && len(r.Decisions) == 0 {
+	if r.Kind == "merge" && len(r.Decisions) == 0 && (len(patches) > 0 || !bytes.Equal(source.Body, sources["remote"].Body)) {
 		return candidate, ErrInvalidProposal
 	}
 	if !factsHaveSources(result, sources) {
@@ -124,7 +127,7 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 			if d.Choice == "selected_remote" && span.SourceRef != "remote" {
 				return candidate, ErrInvalidProposal
 			}
-			for _, fact := range factNumbers.FindAll(sources[span.SourceRef].Body[span.Start:span.End], -1) {
+			for _, fact := range numericFacts(sources[span.SourceRef].Body[span.Start:span.End]) {
 				if !bytes.Contains(result, fact) {
 					return candidate, ErrInvalidProposal
 				}
@@ -134,11 +137,11 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 	if r.Kind == "merge" {
 		baseFacts := map[string]bool{}
 		if base, ok := sources["base"]; ok {
-			for _, fact := range factNumbers.FindAll(base.Body, -1) {
+			for _, fact := range numericFacts(base.Body) {
 				baseFacts[string(fact)] = true
 			}
 		}
-		for _, fact := range factNumbers.FindAll(source.Body, -1) {
+		for _, fact := range numericFacts(source.Body) {
 			if !baseFacts[string(fact)] && !bytes.Contains(result, fact) {
 				return candidate, ErrInvalidProposal
 			}
@@ -150,6 +153,9 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 				effective[ref] = s
 			}
 			effective["local"] = sources["draft"]
+		}
+		if err = checkConflictLedger(effective, result, r.Decisions); err != nil {
+			return candidate, err
 		}
 		if err = preserveIndependent(effective, result); err != nil {
 			return candidate, err
@@ -166,14 +172,25 @@ func factsHaveSources(body []byte, sources map[string]model.AISource) bool {
 	for _, re := range []*regexp.Regexp{factNumbers, factURLs} {
 		known := map[string]bool{}
 		for _, source := range sources {
-			for _, fact := range re.FindAll(source.Body, -1) {
+			for _, fact := range re.FindAll(withoutOpaqueMarkers(source.Body), -1) {
 				known[string(fact)] = true
 			}
 		}
-		for _, fact := range re.FindAll(body, -1) {
+		for _, fact := range re.FindAll(withoutOpaqueMarkers(body), -1) {
 			if !known[string(fact)] {
 				return false
 			}
+		}
+	}
+	knownAST := map[string]bool{}
+	for _, source := range sources {
+		for _, fact := range syntaxFacts(source.Body) {
+			knownAST[fact] = true
+		}
+	}
+	for _, fact := range syntaxFacts(body) {
+		if !knownAST[fact] {
+			return false
 		}
 	}
 	knownCode := map[string]bool{}
@@ -228,8 +245,9 @@ func fencedCode(body []byte) []string {
 }
 
 type sourceEdit struct {
-	start, end int
-	text       string
+	start, end             int
+	text                   string
+	sourceStart, sourceEnd int
 }
 
 func lineEdits(base, changed []string) ([]sourceEdit, error) {
@@ -246,7 +264,7 @@ func lineEdits(base, changed []string) ([]sourceEdit, error) {
 		return nil, nil
 	}
 	if a == prefix || b == prefix {
-		return []sourceEdit{{prefix, a, strings.Join(changed[prefix:b], "")}}, nil
+		return []sourceEdit{{prefix, a, strings.Join(changed[prefix:b], ""), prefix, b}}, nil
 	}
 	if int64(a-prefix)*int64(b-prefix) > 4_000_000 {
 		return nil, ErrContextLimit
@@ -260,18 +278,24 @@ func lineEdits(base, changed []string) ([]sourceEdit, error) {
 			// an unrelated remote update on the next line.
 			if op.Tag == 'r' && op.I2-op.I1 == op.J2-op.J1 {
 				for offset := 0; offset < op.I2-op.I1; offset++ {
-					out = append(out, sourceEdit{prefix + op.I1 + offset, prefix + op.I1 + offset + 1, changed[prefix+op.J1+offset]})
+					out = append(out, sourceEdit{prefix + op.I1 + offset, prefix + op.I1 + offset + 1, changed[prefix+op.J1+offset], prefix + op.J1 + offset, prefix + op.J1 + offset + 1})
 				}
 				continue
 			}
-			out = append(out, sourceEdit{prefix + op.I1, prefix + op.I2, strings.Join(changed[prefix+op.J1:prefix+op.J2], "")})
+			out = append(out, sourceEdit{prefix + op.I1, prefix + op.I2, strings.Join(changed[prefix+op.J1:prefix+op.J2], ""), prefix + op.J1, prefix + op.J2})
 		}
 	}
 	return out, nil
 }
 func editsOverlap(a, b sourceEdit) bool {
-	if a.start == a.end || b.start == b.end {
-		return a.start <= b.end && b.start <= a.end
+	if a.start == a.end && b.start == b.end {
+		return a.start == b.start
+	}
+	if a.start == a.end {
+		return b.start < a.start && a.start < b.end
+	}
+	if b.start == b.end {
+		return a.start < b.start && b.start < a.end
 	}
 	return a.start < b.end && b.start < a.end
 }
@@ -306,6 +330,9 @@ func preserveIndependent(sources map[string]model.AISource, result []byte) error
 			conflict := false
 			for _, other := range pair[1] {
 				if editsOverlap(edit, other) {
+					if edit.text == "" && other.text != "" && !bytes.Contains(result, []byte(other.text)) {
+						return ErrInvalidProposal
+					}
 					conflict = true
 					break
 				}
@@ -348,3 +375,109 @@ func preserveIndependent(sources map[string]model.AISource, result []byte) error
 	}
 	return nil
 }
+
+func syntaxFacts(body []byte) []string {
+	out := []string{}
+	root := goldmark.DefaultParser().Parse(text.NewReader(body))
+	_ = ast.Walk(root, func(n ast.Node, enter bool) (ast.WalkStatus, error) {
+		if !enter {
+			return ast.WalkContinue, nil
+		}
+		switch v := n.(type) {
+		case *ast.Link:
+			out = append(out, "link:"+string(v.Destination))
+		case *ast.Image:
+			out = append(out, "image:"+string(v.Destination))
+		case *ast.AutoLink:
+			out = append(out, "link:"+string(v.URL(body)))
+		case *ast.CodeSpan:
+			out = append(out, "code:"+string(v.Text(body)))
+		case *ast.HTMLBlock:
+			out = append(out, "htmlblock:"+string(v.Text(body)))
+		case *ast.RawHTML:
+			for i := 0; i < v.Segments.Len(); i++ {
+				seg := v.Segments.At(i)
+				out = append(out, "html:"+string(seg.Value(body)))
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	return out
+}
+
+func checkConflictLedger(sources map[string]model.AISource, result []byte, decisions []model.AIDecision) error {
+	base, ok := sources["base"]
+	if !ok {
+		return nil
+	}
+	baseLines := strings.SplitAfter(string(base.Body), "\n")
+	local, remote := sources["local"], sources["remote"]
+	left, err := lineEdits(baseLines, strings.SplitAfter(string(local.Body), "\n"))
+	if err != nil {
+		return err
+	}
+	right, err := lineEdits(baseLines, strings.SplitAfter(string(remote.Body), "\n"))
+	if err != nil {
+		return err
+	}
+	covers := func(span model.AISourceRange, source model.AISource, edit sourceEdit) bool {
+		if span.SourceRef != source.Ref {
+			return false
+		}
+		lines := strings.SplitAfter(string(source.Body), "\n")
+		start, end := 0, 0
+		for i, line := range lines {
+			if i < edit.sourceStart {
+				start += len(line)
+			}
+			if i < edit.sourceEnd {
+				end += len(line)
+			}
+		}
+		return span.Start <= start && span.End >= end
+	}
+	for _, pair := range []struct {
+		source       model.AISource
+		edits, other []sourceEdit
+		choice       string
+	}{{local, left, right, "selected_local"}, {remote, right, left, "selected_remote"}} {
+		for _, edit := range pair.edits {
+			if edit.text == "" {
+				continue
+			}
+			conflicting := false
+			for _, other := range pair.other {
+				if editsOverlap(edit, other) && edit.text != other.text {
+					conflicting = true
+					break
+				}
+			}
+			if !conflicting {
+				continue
+			}
+			covered := false
+			for _, decision := range decisions {
+				for _, span := range decision.Sources {
+					if covers(span, pair.source, edit) {
+						covered = true
+						if decision.Choice == pair.choice && !bytes.Contains(result, []byte(edit.text)) {
+							return ErrInvalidProposal
+						}
+					}
+				}
+				for _, span := range decision.Discarded {
+					covered = covered || covers(span, pair.source, edit)
+				}
+			}
+			if !covered {
+				return ErrInvalidProposal
+			}
+		}
+	}
+	return nil
+}
+
+var opaqueFactMarker = regexp.MustCompile(`DBAI_REF_[a-f0-9]{24}`)
+
+func withoutOpaqueMarkers(body []byte) []byte { return opaqueFactMarker.ReplaceAll(body, nil) }
+func numericFacts(body []byte) [][]byte       { return factNumbers.FindAll(withoutOpaqueMarkers(body), -1) }

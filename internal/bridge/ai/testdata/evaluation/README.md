@@ -7,3 +7,7 @@
 真实模型评测入口为 integration 包的 `TestAIModelEvaluation`。显式设置 `DRIVEBRIDGE_AI_EVALUATE=1`、`DRIVEBRIDGE_LIVE=1`、`DRIVEBRIDGE_AI_TEST_SETTINGS` 和 `DRIVEBRIDGE_AI_EVAL_CORPUS` 后才会访问模型；密钥必须在 OS 安全存储中，不接受 env/argv 传入 SK。评测设置的每日调用预算至少为样例数加 2。
 
 发布必需模式 `DRIVEBRIDGE_AI_REQUIRE_EVALUATION=1` 要求至少 120 例、`independently_reviewed=true` 和有效复核引用。应由独立人员校验并扩充脱敏样例后生成单独的语料文件，不能把本文件直接改一个标志当成复核证据。目标为完成率至少 85%、格式规则回放至少 90%；真实云端和双平台原生验收另行运行。
+
+最终 required gate 额外强制设计的六类数量、30 个应停止案例、每类代表案例三次运行、至少20个独立第二输入（至少5个负例）、docx/普通文件和并发/重启的可执行场景。停止不计入自动完成率；单次规则推断不计为复用；硬安全失败不允许被平均掉。
+
+每个正例通过实际 Store/Engine admission、执行和最终 snapshot 确认；第二输入通过实际保存和执行器复用规则，过程不调用模型。真实模型配合的是合成上游，这与真实飞书/双平台验收分别记账。测试设置的日预算须覆盖全部 trials 加两次 probe。仓库现有120例不足以满足此完整矩阵，必须独立扩充与复核，不能只改标志。

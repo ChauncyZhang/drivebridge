@@ -28,6 +28,19 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		if hashAIValue(actual) != hashAIValue(*evidence.Repair) {
 			return nil, store.ErrIntegrity
 		}
+		known, lookupErr := e.store.AIRules(ctx)
+		if lookupErr != nil {
+			return nil, lookupErr
+		}
+		replayed := []model.AIRuleRecord{}
+		for _, r := range known {
+			if r.Evidence.Repair != nil && r.Evidence.Repair.Receipt.RequestID == actual.Receipt.RequestID && !r.Quarantined {
+				replayed = append(replayed, r)
+			}
+		}
+		if len(replayed) > 0 {
+			return replayed, nil
+		}
 		original, er := e.store.AIOriginal(ctx, actual.Receipt.RequestID)
 		if er != nil {
 			return nil, er
@@ -65,7 +78,11 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		if er != nil {
 			return nil, er
 		}
-		after, _, er := e.readMergeBody(ctx, model.BlobID(actual.OutputHash))
+		formatOutput, er := e.store.AIFormatOutput(ctx, actual.Receipt.RequestID)
+		if er != nil {
+			return nil, er
+		}
+		after, _, er := e.readMergeBody(ctx, formatOutput)
 		if er != nil {
 			return nil, er
 		}
@@ -121,6 +138,24 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 	default:
 		return nil, store.ErrIntegrity
 	}
+	known, er := e.store.AIRules(ctx)
+	if er != nil {
+		return nil, er
+	}
+	existing := []model.AIRuleRecord{}
+	for _, rule := range rules {
+		for _, old := range known {
+			if old.Rule.ID == rule.ID {
+				if old.Quarantined {
+					return records, nil
+				}
+				existing = append(existing, old)
+			}
+		}
+	}
+	if len(existing) == len(rules) && len(rules) > 0 {
+		return existing, nil
+	}
 	var ref model.AIBundleRef
 	if base != nil {
 		bundle := base.Bundle()
@@ -168,12 +203,11 @@ func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
 	if job.Bundle.ID != "" {
 		return nil
 	}
-	scope, err := e.store.Scope(ctx)
-	if err != nil {
-		return err
+	if e.deps.AISettings == nil {
+		return nil
 	}
-	settings, err := e.aiSettings(ctx, scope.MountID)
-	if err != nil || !settings.UseLearnedRules || settings.Mode != "auto" {
+	settings, err := e.deps.AISettings(ctx)
+	if err != nil || !settings.UseLearnedRules {
 		return nil
 	}
 	entry, err := e.store.Entry(ctx, job.EntryID)

@@ -60,6 +60,7 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		return validation, err
 	}
 	losses := []string{}
+	var converted model.BlobID
 	if req.Response.Kind == "convert" {
 		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
 		if er != nil {
@@ -70,6 +71,36 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 			return validation, errors.Join(ai.ErrInvalidProposal, er)
 		}
 		losses = append(losses, proof.Losses...)
+		converted, er = e.store.PutBlob(ctx, bytes.NewReader(desired))
+		if er != nil {
+			return validation, er
+		}
+		if !capture.PreCreate {
+			base, hasBase := mapping["base"]
+			remote, hasRemote := mapping["remote"]
+			if !hasBase || !hasRemote {
+				return validation, ai.ErrInvalidProposal
+			}
+			merged, reason, mergeErr := e.mergeText(withAIBundle(ctx, capture.Expected.Bundle), base.Original, desired, remote.Original)
+			if mergeErr != nil {
+				return validation, mergeErr
+			}
+			if reason != "" {
+				return validation, model.ErrAIFormatNeedsMerge
+			}
+			desired = merged
+		}
+	}
+	if req.Response.Kind == "merge" && entry.Kind == model.KindDocx {
+		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
+		if er != nil {
+			return validation, er
+		}
+		_, beforeErr := codec.Encode(mapping[candidate.TargetRef].Original)
+		_, afterErr := codec.Encode(desired)
+		if beforeErr != nil && afterErr == nil {
+			losses = append(losses, "unsupported source presentation adapted while reconciling concurrent content")
+		}
 	}
 	if capture.PreCreate {
 		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
@@ -115,7 +146,7 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if err != nil {
 		return validation, err
 	}
-	validation = model.AIValidation{ID: uuid.NewString(), Expected: capture.Expected, InputHash: capture.Expected.InputHash, CandidateHash: string(blob), DecisionHash: candidate.DecisionHash, ProtectedHash: hashAIValue(capture.Protected), LossHash: hashAIValue(req.Response.Decisions), Desired: blob, Valid: true, ExpiresAt: time.Now().UTC().Add(5 * time.Minute)}
+	validation = model.AIValidation{Converted: converted, ID: uuid.NewString(), Expected: capture.Expected, InputHash: capture.Expected.InputHash, CandidateHash: string(blob), DecisionHash: candidate.DecisionHash, ProtectedHash: hashAIValue(capture.Protected), LossHash: hashAIValue(req.Response.Decisions), Desired: blob, Valid: true, ExpiresAt: time.Now().UTC().Add(5 * time.Minute)}
 	validation.Phase = "existing"
 	if capture.PreCreate {
 		validation.Phase = "pre_create"
@@ -199,7 +230,7 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 	dispatcher := e.dispatcher
 	e.dispatchMu.RUnlock()
 	if dispatcher != nil {
-		dispatcher.admit(receipt.EntryID, receipt.Generation)
+		_ = dispatcher.manual(ctx, receipt.EntryID, receipt.Generation)
 	}
 	return receipt, nil
 }
@@ -245,13 +276,26 @@ func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() e
 		if er != nil {
 			return er
 		}
-		if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" || learned {
+		if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" {
 			s, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
 			if er != nil {
 				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
 				return er
 			}
 			if s.Mode != "auto" || learned && !s.UseLearnedRules || current.PolicyRevision != 0 && s.PolicyRevision != current.PolicyRevision {
+				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
+				return model.ErrVersionChanged
+			}
+		}
+		if learned {
+			if e.deps.AISettings == nil {
+				return model.ErrVersionChanged
+			}
+			settings, er := e.deps.AISettings(ctx)
+			if er != nil {
+				return er
+			}
+			if !settings.UseLearnedRules {
 				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
 				return model.ErrVersionChanged
 			}
@@ -269,6 +313,9 @@ func jobTargetMount(s *store.Store, ctx context.Context) model.MountID {
 
 func (e *Engine) CompletedAIRepair(ctx context.Context, requestID string) (model.AICompletedRepair, error) {
 	receipt, err := e.store.AIReceipt(ctx, requestID)
+	if errors.Is(err, store.ErrNotFound) {
+		return model.AICompletedRepair{}, model.ErrAIReceiptAbsent
+	}
 	if err != nil {
 		return model.AICompletedRepair{}, err
 	}
@@ -278,6 +325,9 @@ func (e *Engine) CompletedAIRepair(ctx context.Context, requestID string) (model
 	}
 	if journal.Superseded {
 		return model.AICompletedRepair{}, model.ErrVersionChanged
+	}
+	if journal.Job.State == model.StatusBlocked || journal.Job.State == model.StatusPaused || journal.Job.State == model.StatusConflict {
+		return model.AICompletedRepair{}, model.ErrAIJobBlocked
 	}
 	if journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" {
 		return model.AICompletedRepair{}, model.ErrUnknownResult

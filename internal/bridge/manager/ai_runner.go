@@ -278,6 +278,15 @@ func aiMountAllowed(s config.AISettings, id model.MountID) bool {
 }
 
 func aiWorkerErrorInfo(err error) *Error {
+	if errors.Is(err, model.ErrAIFormatNeedsMerge) {
+		return &Error{Code: "ai_format_needs_merge", Message: "格式已校验，需要先协调并发内容变化"}
+	}
+	if errors.Is(err, model.ErrAIReceiptAbsent) {
+		return &Error{Code: "ai_receipt_absent", Message: "该请求没有已接受的执行记录"}
+	}
+	if errors.Is(err, model.ErrAIJobBlocked) {
+		return &Error{Code: "ai_job_blocked", Message: "已提交任务当前无法继续同步，保留原始记录"}
+	}
 	if errors.Is(err, model.ErrAIRepeatedAction) {
 		return &Error{Code: "ai_no_new_evidence", Message: "相同输入上的相同恢复动作已执行，等待新证据"}
 	}

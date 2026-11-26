@@ -90,3 +90,23 @@ func TestTransformBundleCannotBeMutatedThroughExport(t *testing.T) {
 		t.Fatalf("caller changed immutable rules: %s %v", got, err)
 	}
 }
+
+func TestCodecAutoDetectsYAMLButPreservesExplicitHistoricalProjection(t *testing.T) {
+	c, err := NewCodec(StartupRuleBundle())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := []byte("---\ntitle: Example\n---\n\nbody\n")
+	xml, err := c.Encode(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := c.Decode(xml, "1", Options{})
+	if err != nil || view.ProjectionVersion != 3 || !c.Matches(body, view) {
+		t.Fatal("first decode lost front matter", view.ProjectionVersion, err, string(view.Markdown))
+	}
+	old, err := c.Decode(xml, "1", Options{ProjectionVersion: 2})
+	if err != nil || old.ProjectionVersion != 2 {
+		t.Fatal("explicit old projection changed", old.ProjectionVersion, err)
+	}
+}

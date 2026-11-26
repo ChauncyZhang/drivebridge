@@ -217,13 +217,7 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	release()
 	release = nil
 	w.log("ready")
-	if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && settings.Mode != "off" && aiMountAllowed(settings, id) {
-		go func() {
-			readyCtx, cancel := context.WithTimeout(engineCtx, 10*time.Second)
-			defer cancel()
-			_ = m.EnsureAIRunner(readyCtx)
-		}()
-	}
+	go m.superviseAIRunner(engineCtx, id, 30*time.Second)
 
 	select {
 	case <-ctx.Done():
@@ -641,4 +635,21 @@ func resumeUserStoppedWork(ctx context.Context, s *store.Store) error {
 		}
 	}
 	return s.ResumeStoppedNamespaces(ctx)
+}
+
+func (m *Manager) superviseAIRunner(ctx context.Context, id model.MountID, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && settings.Mode != "off" && aiMountAllowed(settings, id) {
+			call, stop := context.WithTimeout(ctx, 10*time.Second)
+			_ = m.EnsureAIRunner(call)
+			stop()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

@@ -25,7 +25,7 @@ func (p ProbeResult) Matches(endpoint, model string, config, key uint64) bool {
 }
 func protocolRevision() string {
 	raw, _ := json.Marshal(decisionSchema())
-	raw = append(raw, []byte("input-v5:draft-intent:pre-create-metadata-domains-kind-byte-length-literal-anchors")...)
+	raw = append(raw, []byte("input-v6:shared-windows-recipe-provenance-draft-intent:pre-create-metadata-domains-kind-byte-length-literal-anchors")...)
 	for _, kind := range []string{"diagnose", "merge", "convert", "recover", "verify", "learn_rule"} {
 		raw = append(raw, []byte(promptFor(kind))...)
 	}
@@ -35,7 +35,10 @@ func protocolRevision() string {
 func (c *Client) Probe(ctx context.Context, r ProbeRequest) (p ProbeResult, err error) {
 	return c.probe(ctx, c, r)
 }
-func (c *Client) probe(ctx context.Context, caller DecisionModel, r ProbeRequest) (p ProbeResult, err error) {
+func (c *Client) probe(ctx context.Context, caller DecisionModel, r ProbeRequest) (ProbeResult, error) {
+	return c.probeLevel(ctx, caller, r, true)
+}
+func (c *Client) probeLevel(ctx context.Context, caller DecisionModel, r ProbeRequest, autonomous bool) (p ProbeResult, err error) {
 	now := time.Now().UTC()
 	p = ProbeResult{Level: "unavailable", Endpoint: c.Endpoint(), Model: c.options.Model, ProtocolRevision: protocolRevision(), ConfigRevision: r.ConfigRevision, KeyRevision: r.KeyRevision, CheckedAt: now, ExpiresAt: now.Add(24 * time.Hour)}
 	var nonce [16]byte
@@ -51,6 +54,9 @@ func (c *Client) probe(ctx context.Context, caller DecisionModel, r ProbeRequest
 	if reply.Summary != code || reply.Assessment != "repairable" {
 		p.ErrorCode = "probe_echo_mismatch"
 		return p, &Error{Code: p.ErrorCode}
+	}
+	if !autonomous {
+		return p, nil
 	}
 	source := []byte("alpha\n")
 	hash := sha256.Sum256(source)
@@ -70,4 +76,11 @@ func (c *Client) probe(ctx context.Context, caller DecisionModel, r ProbeRequest
 	}
 	p.Level = "autonomous_ready"
 	return p, nil
+}
+
+func (p ProbeResult) MatchesLevel(endpoint, model string, config, key uint64, autonomous bool) bool {
+	if autonomous {
+		return p.Matches(endpoint, model, config, key)
+	}
+	return (p.Level == "diagnose_only" || p.Level == "autonomous_ready") && p.ProtocolRevision == protocolRevision() && p.Endpoint == endpoint && p.Model == model && p.ConfigRevision == config && p.KeyRevision == key && p.ExpiresAt.After(time.Now())
 }

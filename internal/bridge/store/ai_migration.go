@@ -39,6 +39,13 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 	if err = os.Mkdir(destination, 0700); err != nil {
 		return
 	}
+	// This call owns the newly created directory; incomplete copies cannot
+	// accumulate across lifecycle retries.
+	defer func() {
+		if err != nil {
+			_ = os.RemoveAll(destination)
+		}
+	}()
 	// Missing manifest denotes an interrupted backup. Never reuse the directory.
 	if err = platform.SecurePrivate(destination, true); err != nil {
 		return
@@ -79,16 +86,18 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 			er = closeErr
 		}
 		if er == nil {
-			manifest.Files[filepath.ToSlash(rel)] = hex.EncodeToString(h.Sum(nil))
+			er = s.io.SyncDir(filepath.Dir(path))
+			if er == nil {
+				manifest.Files[filepath.ToSlash(rel)] = hex.EncodeToString(h.Sum(nil))
+			}
 		}
 		return er
 	}
-	err = write("store.db", func(w io.Writer) error {
-		return s.db.View(func(tx *bolt.Tx) error { _, er := tx.WriteTo(w); return er })
-	})
-	if err != nil {
-		return
+	snapshot, beginErr := s.db.Begin(false)
+	if beginErr != nil {
+		return manifest, beginErr
 	}
+	defer snapshot.Rollback()
 	var files []os.DirEntry
 	files, err = os.ReadDir(filepath.Join(s.dir, "blobs"))
 	if err != nil {
@@ -116,6 +125,17 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 			}
 		}
 	}()
+	err = write("store.db", func(w io.Writer) error {
+		_, er := snapshot.WriteTo(w)
+		closeErr := snapshot.Rollback()
+		if er != nil {
+			return er
+		}
+		return closeErr
+	})
+	if err != nil {
+		return
+	}
 	for _, entry := range files {
 		if !blobName.MatchString(entry.Name()) {
 			continue
@@ -158,6 +178,9 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 	}
 	if err == nil {
 		err = s.io.SyncDir(destination)
+	}
+	if err == nil {
+		err = s.io.SyncDir(filepath.Dir(destination))
 	}
 	return
 }

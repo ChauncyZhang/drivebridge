@@ -84,6 +84,18 @@ func (e *Engine) codecForBundle(ctx context.Context, ref model.AIBundleRef) (*ma
 func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture model.AICapture, mapping ai.SourceMap, err error) {
 	ctx, cancel := context.WithTimeout(ctx, e.opt.InteractiveTimeout)
 	defer cancel()
+	if err = e.check(ctx); err != nil {
+		return capture, nil, err
+	}
+	if e.deps.ShouldSync != nil {
+		allowed, er := e.deps.ShouldSync(ctx, target.EntryID)
+		if er != nil {
+			return capture, nil, er
+		}
+		if !allowed {
+			return capture, nil, model.ErrIdentityChanged
+		}
+	}
 	if target.NamespaceID != "" {
 		return e.captureAIMetadata(ctx, target)
 	}
@@ -317,7 +329,13 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		}
 		for _, r := range rules {
 			if !r.Quarantined && r.Rule.Kind == "recovery" && r.Rule.MountID == en.MountID && r.Rule.EntryID == en.ID && r.Rule.Context == failure.Cause {
+				if e.deps.AIAllowedRules != nil && e.deps.AIAllowedRules(ctx, []string{r.Rule.ID}) != nil {
+					continue
+				}
 				capture.Recipes = append(capture.Recipes, r.Rule.Actions...)
+				for range r.Rule.Actions {
+					capture.RecipeIDs = append(capture.RecipeIDs, r.Rule.ID)
+				}
 			}
 		}
 	}

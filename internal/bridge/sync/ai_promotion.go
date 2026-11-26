@@ -47,7 +47,11 @@ func (e *Engine) promoteAIFormatRule(ctx context.Context, narrow model.AIRuleRec
 		if er != nil {
 			continue
 		}
-		after, _, er := e.readMergeBody(ctx, model.BlobID(proof.OutputHash))
+		formatOutput, er := e.store.AIFormatOutput(ctx, proof.Receipt.RequestID)
+		if er != nil {
+			continue
+		}
+		after, _, er := e.readMergeBody(ctx, formatOutput)
 		if er != nil {
 			continue
 		}

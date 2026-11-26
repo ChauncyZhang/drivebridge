@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
-  const labels={queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
+  const labels={waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     let settings=null,loaded=false,flight=null;

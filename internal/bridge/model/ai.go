@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+var ErrAIFormatNeedsMerge = errors.New("format repair requires semantic reconciliation")
+
+var ErrAIReceiptAbsent = errors.New("AI execution receipt is absent")
+
+var ErrAIJobBlocked = errors.New("accepted AI job is blocked")
+
 var ErrAIRepeatedAction = errors.New("AI action has no new evidence")
 
 // AIBundleRef identifies immutable conversion semantics, independently of the
@@ -48,6 +54,7 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
+	RecipeIDs      []string           `json:"recipe_ids,omitempty"`
 	PreCreate      bool               `json:"pre_create"`
 	RecoveryDomain string             `json:"recovery_domain"`
 	Kind           Kind               `json:"kind"`
@@ -89,6 +96,7 @@ type AIRecoveryAction struct {
 	ExpectedEffect    string       `json:"expected_effect"`
 }
 type AIRecoveryRequest struct {
+	RecipeID     string           `json:"recipe_id,omitempty"`
 	FailureCause string           `json:"failure_cause"`
 	ActionID     string           `json:"action_id"`
 	ActionHash   string           `json:"action_hash"`
@@ -125,6 +133,7 @@ type AIResponse struct {
 	StopReason      *string            `json:"stop_reason"`
 }
 type AIValidation struct {
+	Converted     BlobID     `json:"converted,omitempty"`
 	Phase         string     `json:"phase,omitempty"`
 	Losses        []string   `json:"losses,omitempty"`
 	UndoOf        string     `json:"undo_of,omitempty"`

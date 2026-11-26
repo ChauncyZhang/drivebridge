@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"bytes"
 	_ "github.com/rclone/rclone/backend/local"
 	"github.com/rclone/rclone/cmd/mountlib"
 	"github.com/rclone/rclone/fs"
@@ -21,6 +22,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/overlay"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -207,7 +209,14 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	if err != nil {
 		return nil, err
 	}
-	s, err := store.Open(spec.Paths.Root)
+	startupCodec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	if err != nil {
+		return nil, err
+	}
+	s, err := store.OpenWithOptions(spec.Paths.Root, store.Options{CurrentAIBundle: func() model.AIBundleRef { return startupCodec.Ref() }, UseLearnedAIBundle: func() bool {
+		settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		return er == nil && settings.UseLearnedRules
+	}})
 	if err != nil {
 		return nil, err
 	}
@@ -221,6 +230,16 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return nil, err
 	}
 	if err = s.Validate(ctx); err != nil {
+		return nil, err
+	}
+	// Prepared once under the worker lifecycle, before exposing foreground saves.
+	if err = s.EnsureAIUpgradeBackup(ctx); err != nil {
+		return nil, err
+	}
+	if _, err = s.PutBlob(ctx, bytes.NewReader(startupCodec.Artifact())); err != nil {
+		return nil, err
+	}
+	if err = s.PinAIBundle(ctx, "staging-default:"+startupCodec.Ref().ID, startupCodec.Ref()); err != nil {
 		return nil, err
 	}
 	account, err := m.accountOptions(ctx, spec)

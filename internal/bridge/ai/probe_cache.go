@@ -20,7 +20,12 @@ func (m budgetedModel) Decide(ctx context.Context, r DecisionRequest) (response 
 	if err != nil {
 		return
 	}
-	response, usage, err = m.client.Decide(ctx, r)
+	call, stop, contextErr := m.repo.CallContext(ctx, id)
+	if contextErr != nil {
+		return response, usage, contextErr
+	}
+	response, usage, err = m.client.Decide(call, r)
+	stop()
 	if finish := m.repo.FinishCall(context.WithoutCancel(ctx), id, usage, time.Now()); finish != nil && err == nil {
 		err = finish
 	}
@@ -30,10 +35,10 @@ func (m budgetedModel) Decide(ctx context.Context, r DecisionRequest) (response 
 func (r *Repository) EnsureProbe(ctx context.Context, c *Client, s config.AISettings, cycle string) (ProbeResult, error) {
 	var cached ProbeResult
 	err := r.db.View(func(tx *bolt.Tx) error { return aiGet(tx, "meta", "probe", &cached) })
-	if err == nil && cached.Matches(c.Endpoint(), s.Model, s.Revision, s.Revision) {
+	if err == nil && cached.MatchesLevel(c.Endpoint(), s.Model, s.Revision, s.Revision, s.Mode != "diagnose") {
 		return cached, nil
 	}
-	result, err := c.probe(ctx, budgetedModel{c, r, cycle, s.Budgets}, ProbeRequest{s.Revision, s.Revision})
+	result, err := c.probeLevel(ctx, budgetedModel{c, r, cycle, s.Budgets}, ProbeRequest{s.Revision, s.Revision}, s.Mode != "diagnose")
 	if err != nil {
 		return result, err
 	}

@@ -3,6 +3,8 @@ package config
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -50,7 +53,21 @@ func DefaultAISettings() AISettings {
 	return AISettings{SchemaVersion: 1, Mode: "off", AllowedMounts: []model.MountID{}, MergePolicy: "preserve_local_intent", FormatPolicy: "preserve_content", LearnRules: true, UseLearnedRules: true, Budgets: AIBudgets{100, 8, 2, 64 << 10, 20}}
 }
 func AISettingsPath(configFile string) string {
-	return filepath.Join(filepath.Dir(configFile), "ai-settings.json")
+	canonical := filepath.Clean(configFile)
+	if dir, err := filepath.EvalSymlinks(filepath.Dir(canonical)); err == nil {
+		canonical = filepath.Join(dir, filepath.Base(canonical))
+	}
+	if resolved, err := filepath.EvalSymlinks(canonical); err == nil {
+		canonical = resolved
+	}
+	if runtime.GOOS == "windows" {
+		canonical = strings.ToLower(canonical)
+	}
+	if filepath.Base(canonical) == "config.json" {
+		return filepath.Join(filepath.Dir(canonical), "ai-settings.json")
+	}
+	sum := sha256.Sum256([]byte(canonical))
+	return filepath.Join(filepath.Dir(canonical), "ai-settings-"+hex.EncodeToString(sum[:])[:24]+".json")
 }
 
 func NormalizeAIEndpoint(raw string) (string, error) {

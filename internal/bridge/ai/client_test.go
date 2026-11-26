@@ -6,11 +6,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -178,5 +182,90 @@ func TestResponsesProbeRequiresEchoAndExecutablePatch(t *testing.T) {
 	}
 	if !p.Matches(c.Endpoint(), "model", 7, 3) || p.Matches(c.Endpoint(), "model", 8, 3) || p.Matches(c.Endpoint(), "model", 7, 4) {
 		t.Fatalf("capability binding failed: %+v", p)
+	}
+}
+
+func TestDiagnoseProbeDoesNotRequireMergeCapability(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		var payload struct {
+			Input []struct {
+				Content []struct {
+					Text string `json:"text"`
+				} `json:"content"`
+			} `json:"input"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&payload)
+		var request struct {
+			Kind      string `json:"task_kind"`
+			Objective string `json:"objective"`
+		}
+		_ = json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &request)
+		response := goodDecision
+		if request.Kind == "diagnose" {
+			nonce := strings.Split(strings.Split(request.Objective, "exactly ")[1], " and ")[0]
+			response = strings.Replace(response, `"summary":"ready"`, `"summary":"`+nonce+`"`, 1)
+		}
+		_, _ = w.Write([]byte(responseText(response, "completed")))
+	}))
+	defer server.Close()
+	client, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", Secrets: testSecrets{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	s := config.DefaultAISettings()
+	s.Model = "model"
+	s.Mode = "diagnose"
+	s.Budgets.CycleCalls = 1
+	p, err := repo.EnsureProbe(context.Background(), client, s, "cycle")
+	if err != nil || p.Level != "diagnose_only" || calls != 1 {
+		t.Fatal("diagnosis required executable merge", p.Level, calls, err)
+	}
+}
+
+func TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch(t *testing.T) {
+	var revoked atomic.Bool
+	var requests atomic.Int32
+	entered := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(entered)
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+	c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", Secrets: testSecrets{}, CheckPolicy: func(context.Context) error {
+		if revoked.Load() {
+			return errors.New("revoked")
+		}
+		return nil
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { _, _, er := c.Decide(context.Background(), DecisionRequest{Kind: "diagnose"}); done <- er }()
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("request did not enter")
+	}
+	revoked.Store(true)
+	select {
+	case er := <-done:
+		if er == nil {
+			t.Fatal("revoked response accepted")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("inflight call was not canceled")
+	}
+	if _, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose"}); err == nil || requests.Load() != 1 {
+		t.Fatal("revoked policy dispatched subsequent request", requests.Load(), err)
 	}
 }

@@ -22,6 +22,18 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 		return result, false, ErrIntegrity
 	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
+		if tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+req.ActionID)) != nil {
+			return model.ErrVersionChanged
+		}
+		if req.RecipeID != "" {
+			var rule model.AIRuleRecord
+			if er := get(tx, "ai_rules", req.RecipeID, &rule); er != nil {
+				return er
+			}
+			if rule.Quarantined {
+				return model.ErrVersionChanged
+			}
+		}
 		b := tx.Bucket([]byte("ai_recovery_receipts"))
 		var old aiRecoveryRecord
 		if raw := b.Get([]byte(req.ActionID)); raw != nil {

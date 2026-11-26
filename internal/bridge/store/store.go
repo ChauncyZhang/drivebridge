@@ -90,23 +90,25 @@ func (nativeIO) SyncDir(p string) error    { return platform.SyncDir(p) }
 // SpacePolicy admits additional snapshots; it must never remove accepted data.
 type SpacePolicy func(context.Context, string, int64) error
 type Options struct {
-	CurrentAIBundle func() model.AIBundleRef
-	IO              PersistenceIO
-	SpacePolicy     SpacePolicy
+	UseLearnedAIBundle func() bool
+	CurrentAIBundle    func() model.AIBundleRef
+	IO                 PersistenceIO
+	SpacePolicy        SpacePolicy
 }
 type Store struct {
-	aiMigrationMu   sync.Mutex
-	currentAIBundle func() model.AIBundleRef
-	mu              sync.Mutex
-	db              *bolt.DB
-	dir             string
-	lock            *flock.Flock
-	scope           Scope
-	bound, closed   bool
-	changed         chan struct{}
-	io              PersistenceIO
-	space           SpacePolicy
-	leases          map[model.BlobID]int
+	useLearnedAIBundle func() bool
+	aiMigrationMu      sync.Mutex
+	currentAIBundle    func() model.AIBundleRef
+	mu                 sync.Mutex
+	db                 *bolt.DB
+	dir                string
+	lock               *flock.Flock
+	scope              Scope
+	bound, closed      bool
+	changed            chan struct{}
+	io                 PersistenceIO
+	space              SpacePolicy
+	leases             map[model.BlobID]int
 }
 
 func Open(dir string) (*Store, error) { return OpenWithOptions(dir, Options{}) }
@@ -220,7 +222,7 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 		l.Unlock()
 		return nil, err
 	}
-	return &Store{currentAIBundle: o.CurrentAIBundle, db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}, nil
+	return &Store{useLearnedAIBundle: o.UseLearnedAIBundle, currentAIBundle: o.CurrentAIBundle, db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}, nil
 }
 func (s *Store) Close() error {
 	s.mu.Lock()

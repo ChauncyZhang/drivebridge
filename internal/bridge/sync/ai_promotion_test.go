@@ -126,7 +126,17 @@ func TestAIRulePromotesOnlyAfterTwoConfirmedDistinctDocuments(t *testing.T) {
 	if err = e.QuarantineAIRule(bg, firstRule, "regression"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.ActiveAIBundle(bg, ""); err == nil {
-		t.Fatal("promoted child survived parent quarantine")
+	remaining, err := s.ActiveAIBundle(bg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rebuilt, err := e.codecForBundle(bg, remaining)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rule := range rebuilt.Bundle().Learned {
+		if rule.ID == global.ID || rule.EntryID == "" {
+			t.Fatal("promoted child survived parent quarantine")
+		}
 	}
 }

@@ -20,6 +20,7 @@ type SecretProvider interface {
 	Load(context.Context, string) ([]byte, error)
 }
 type ClientOptions struct {
+	CheckPolicy                func(context.Context) error
 	Endpoint, Model, SecretRef string
 	Secrets                    SecretProvider
 	Transport                  http.RoundTripper
@@ -79,6 +80,29 @@ func NewClient(o ClientOptions) (*Client, error) {
 func (c *Client) Endpoint() string { return c.options.Endpoint }
 func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AIResponse, usage Usage, err error) {
 	usage.Unknown = true
+	if c.options.CheckPolicy != nil {
+		if er := c.options.CheckPolicy(ctx); er != nil {
+			return result, usage, &Error{Code: "policy_revoked"}
+		}
+		callCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		ctx = callCtx
+		go func() {
+			ticker := time.NewTicker(100 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					if c.options.CheckPolicy(ctx) != nil {
+						cancel()
+						return
+					}
+				}
+			}
+		}()
+	}
 	if !validKind(r.Kind) {
 		return result, usage, &Error{Code: "invalid_task"}
 	}
@@ -105,6 +129,11 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+string(key))
+	if c.options.CheckPolicy != nil {
+		if er := c.options.CheckPolicy(ctx); er != nil {
+			return result, usage, &Error{Code: "policy_revoked"}
+		}
+	}
 	res, err := c.http.Do(req)
 	if err != nil {
 		code := "transport_error"
@@ -185,6 +214,12 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		return result, usage, &Error{Code: "empty_or_ambiguous_output"}
 	}
 	result, err = parseDecision([]byte(text.String()), r.Kind)
+	if c.options.CheckPolicy != nil {
+		if er := c.options.CheckPolicy(ctx); er != nil {
+			result = model.AIResponse{}
+			err = &Error{Code: "policy_revoked"}
+		}
+	}
 	return
 }
 

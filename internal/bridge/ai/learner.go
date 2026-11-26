@@ -53,6 +53,10 @@ func EvaluateFormatRule(base markdown.RuleBundle, rule model.AILearnedRule, befo
 		return err
 	}
 	base.ID = ""
+	predecessor, err := markdown.NewCodec(base)
+	if err != nil {
+		return err
+	}
 	base.Learned = append(base.Learned, rule)
 	codec, err := markdown.NewCodec(base)
 	if err != nil {
@@ -94,6 +98,10 @@ func EvaluateFormatRule(base markdown.RuleBundle, rule model.AILearnedRule, befo
 	once, err := codec.Normalize(before)
 	if err != nil {
 		return err
+	}
+	prior, priorErr := predecessor.Normalize(before)
+	if priorErr == nil && bytes.Equal(prior, once) {
+		return errors.New("learned operator has no attributable effect on confirmed input")
 	}
 	twice, err := codec.Normalize(once)
 	if err != nil || !bytes.Equal(once, twice) {

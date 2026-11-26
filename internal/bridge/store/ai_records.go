@@ -88,7 +88,7 @@ func aiProtectedTx(tx *bolt.Tx, mark func(model.BlobID)) error {
 	}); err != nil {
 		return err
 	}
-	return each[model.AIValidation](tx, "ai_validations", func(v model.AIValidation) error { mark(v.Desired); return nil })
+	return each[model.AIValidation](tx, "ai_validations", func(v model.AIValidation) error { mark(v.Desired); mark(v.Converted); return nil })
 }
 func (s *Store) SaveAIValidation(ctx context.Context, v model.AIValidation) error {
 	if !canonicalUUID(v.ID) || !v.Valid || v.Desired == "" || !blobName.MatchString(v.CandidateHash) || !v.ExpiresAt.After(time.Now()) {
@@ -97,6 +97,11 @@ func (s *Store) SaveAIValidation(ctx context.Context, v model.AIValidation) erro
 	return s.update(ctx, func(tx *bolt.Tx) error {
 		if err := s.checkBlob(v.Desired); err != nil {
 			return err
+		}
+		if v.Converted != "" {
+			if err := s.checkBlob(v.Converted); err != nil {
+				return err
+			}
 		}
 		var old model.AIValidation
 		if err := get(tx, "ai_validations", v.ID, &old); err == nil {
@@ -117,4 +122,29 @@ func (s *Store) AIValidation(ctx context.Context, id string) (v model.AIValidati
 func (s *Store) AIReceipt(ctx context.Context, id string) (r model.AIApplyReceipt, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error { return get(tx, "ai_receipts", id, &r) })
 	return
+}
+
+func pruneAIValidationsTx(tx *bolt.Tx, now time.Time) error {
+	accepted := map[string]bool{}
+	if er := each[model.AIApplyReceipt](tx, "ai_receipts", func(r model.AIApplyReceipt) error { accepted[r.ValidationID] = true; return nil }); er != nil {
+		return er
+	}
+	var expired []string
+	if er := each[model.AIValidation](tx, "ai_validations", func(v model.AIValidation) error {
+		if !accepted[v.ID] && !v.ExpiresAt.After(now) {
+			expired = append(expired, v.ID)
+		}
+		return nil
+	}); er != nil {
+		return er
+	}
+	for _, id := range expired {
+		if er := tx.Bucket([]byte("ai_validations")).Delete([]byte(id)); er != nil {
+			return er
+		}
+		if er := tx.Bucket([]byte("ai_pins")).Delete([]byte("validation:" + id)); er != nil {
+			return er
+		}
+	}
+	return nil
 }

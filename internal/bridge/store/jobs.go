@@ -108,7 +108,10 @@ func (s *Store) stageBlob(tx *bolt.Tx, id model.EntryID, expected *uint64, b mod
 	e.Status = model.StatusQueued
 	j = model.Job{ID: model.JobID(uuid.NewString()), EntryID: e.ID, Generation: e.Generation, Local: b, BaseLocal: e.LocalCheckpoint, BaseRemote: e.RemoteCheckpoint, State: model.StatusQueued}
 	if s.currentAIBundle != nil {
-		j.Bundle = s.currentAIBundle()
+		j.Bundle, err = s.stagingBundleTx(tx, e)
+		if err != nil {
+			return
+		}
 		if j.Bundle.ID != "" {
 			if err = s.pinAIBundleTx(tx, "job:"+string(j.ID), j.Bundle); err != nil {
 				return

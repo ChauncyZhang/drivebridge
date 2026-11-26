@@ -14,11 +14,13 @@ import (
 var ErrBudget = errors.New("AI automatic budget exhausted")
 
 type budgetCount struct {
+	Plans    []string
 	Calls    int
 	Learning int
 	Active   time.Duration
 }
 type attempt struct {
+	Budget          time.Duration
 	ID, Cycle, Kind string
 	Started         time.Time
 	Finished        bool
@@ -77,7 +79,7 @@ func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits
 			return err
 		}
 		id = uuid.NewString()
-		return aiPut(tx, "attempts", id, attempt{ID: id, Cycle: cycle, Kind: kind, Started: now})
+		return aiPut(tx, "attempts", id, attempt{ID: id, Cycle: cycle, Kind: kind, Started: now, Budget: min(90*time.Second, 5*time.Minute-active)})
 	})
 	return
 }
@@ -111,5 +113,66 @@ func (r *Repository) FinishCall(ctx context.Context, id string, usage Usage, now
 			return err
 		}
 		return aiPut(tx, "attempts", id, a)
+	})
+}
+
+func (r *Repository) CallContext(ctx context.Context, id string) (context.Context, context.CancelFunc, error) {
+	var a attempt
+	err := r.db.View(func(tx *bolt.Tx) error { return aiGet(tx, "attempts", id, &a) })
+	if err != nil {
+		return ctx, func() {}, err
+	}
+	remaining := a.Budget - time.Since(a.Started)
+	if remaining <= 0 {
+		return ctx, func() {}, ErrBudget
+	}
+	call, cancel := context.WithTimeout(ctx, remaining)
+	return call, cancel, nil
+}
+func (r *Repository) ReservePlan(ctx context.Context, cycle, plan string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return r.db.Update(func(tx *bolt.Tx) error {
+		var c budgetCount
+		key := "cycle:" + cycle
+		if er := aiGet(tx, "budgets", key, &c); er != nil && !errors.Is(er, ErrNotFound) {
+			return er
+		}
+		for _, id := range c.Plans {
+			if id == plan {
+				return nil
+			}
+		}
+		if len(c.Plans) >= 3 {
+			return ErrBudget
+		}
+		c.Plans = append(c.Plans, plan)
+		return aiPut(tx, "budgets", key, c)
+	})
+}
+func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string, now time.Time) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return r.db.Update(func(tx *bolt.Tx) error {
+		key := "entry-cycles:" + entry
+		cycles := map[string]time.Time{}
+		if er := aiGet(tx, "budgets", key, &cycles); er != nil && !errors.Is(er, ErrNotFound) {
+			return er
+		}
+		for id, at := range cycles {
+			if now.Sub(at) >= 24*time.Hour {
+				delete(cycles, id)
+			}
+		}
+		if _, ok := cycles[cycle]; ok {
+			return nil
+		}
+		if len(cycles) >= 3 {
+			return ErrBudget
+		}
+		cycles[cycle] = now
+		return aiPut(tx, "budgets", key, cycles)
 	})
 }

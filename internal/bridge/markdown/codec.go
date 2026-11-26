@@ -16,7 +16,11 @@ func (c *Codec) Normalize(source []byte) ([]byte, error) { return c.NormalizeFor
 func (c *Codec) Equivalent(a, b []byte) bool             { return c.EquivalentForSync(a, b) }
 func (c *Codec) Decode(xml []byte, revision string, opt Options) (model.DocView, error) {
 	if opt.ProjectionVersion == 0 {
-		opt.ProjectionVersion = c.bundle.ProjectionVersion
+		if HasYAMLFrontMatterXML(xml) {
+			opt.ProjectionVersion = 3
+		} else {
+			opt.ProjectionVersion = c.bundle.ProjectionVersion
+		}
 	}
 	return c.DecodeWithOptions(xml, revision, opt)
 }

@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -10,12 +11,16 @@ import (
 )
 
 type pipelineWorker struct {
+	captureErr  error
 	validateErr error
 	applies     int
 	complete    bool
 }
 
 func (w *pipelineWorker) CaptureAI(context.Context, model.AITarget) (model.AICapture, error) {
+	if w.captureErr != nil {
+		return model.AICapture{}, w.captureErr
+	}
 	return model.AICapture{RemoteFresh: true}, nil
 }
 func (w *pipelineWorker) ValidateAI(_ context.Context, r model.AIPlanRequest) (model.AIValidation, error) {
@@ -163,4 +168,85 @@ func pipelineDir(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return filepath.Join(root, "ai")
+}
+
+func TestAIPolicyChangedDuringProbePreventsDocumentDispatch(t *testing.T) {
+	repo, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	s := config.DefaultAISettings()
+	s.Mode = "auto"
+	s.AllowedMounts = []model.MountID{"mount"}
+	m := &pipelineModel{}
+	p := Pipeline{Repository: repo, Worker: &pipelineWorker{}, Model: m, Settings: func(context.Context) (config.AISettings, error) { return s, nil }, Ready: func(context.Context, config.AISettings, string) error { s.Mode = "off"; s.PolicyRevision++; return nil }}
+	task := Task{State: "diagnosing", Target: model.AITarget{MountID: "mount"}, CycleID: "cycle", Capture: &model.AICapture{}}
+	_, _ = p.Process(context.Background(), task)
+	if m.calls != 0 {
+		t.Fatal("document dispatched after probe-time revocation")
+	}
+}
+
+func TestAIWorkerOutageRemainsResumableAndOffReconcilesReceipt(t *testing.T) {
+	repo, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	s := config.DefaultAISettings()
+	s.Mode = "auto"
+	s.AllowedMounts = []model.MountID{"mount"}
+	w := &pipelineWorker{captureErr: errors.New("worker offline")}
+	p := Pipeline{Repository: repo, Worker: w, Model: &pipelineModel{}, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	task := Task{State: "queued", Target: model.AITarget{MountID: "mount"}, CycleID: "cycle"}
+	for i := 0; i < 4; i++ {
+		task, err = p.Process(context.Background(), task)
+		if err != nil || terminal(task.State) {
+			t.Fatal("temporary worker outage terminal", task.State, err)
+		}
+	}
+	w.captureErr = nil
+	for i := 0; i < 3 && task.State != "diagnosing"; i++ {
+		task, err = p.Process(context.Background(), task)
+	}
+	if task.State != "diagnosing" {
+		t.Fatal("worker return did not resume", task.State, err)
+	}
+	s.Mode = "off"
+	w.complete = true
+	task = Task{State: "verifying", Target: model.AITarget{MountID: "mount"}, Apply: &model.AIApplyRequest{RequestID: "accepted"}, Receipt: &model.AIApplyReceipt{RequestID: "accepted"}}
+	task, err = p.Process(context.Background(), task)
+	if err != nil || task.Completed == nil {
+		t.Fatal("off discarded accepted receipt", task.State, err)
+	}
+}
+
+func TestAICancelAcceptedRequestStillReconcilesItsReceipt(t *testing.T) {
+	ctx := context.Background()
+	r, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	task, err := r.Enqueue(ctx, model.AITarget{MountID: "mount", EntryID: "entry"}, "conflict", "input")
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.State = "executing"
+	task.Apply = &model.AIApplyRequest{RequestID: "accepted"}
+	task, err = r.SaveTask(ctx, task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err = r.Cancel(ctx, task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	p := Pipeline{Repository: r, Worker: &pipelineWorker{complete: true}, Settings: func(context.Context) (config.AISettings, error) { return settings, nil }}
+	task, err = p.Process(ctx, task)
+	if err != nil || task.Completed == nil || task.State == "canceled" {
+		t.Fatal("accepted request lost reconciliation after cancellation", task.State, err)
+	}
 }

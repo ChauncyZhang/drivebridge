@@ -1,9 +1,11 @@
 package manager
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -82,7 +84,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if r.Method != "GET" {
 			return nil, ErrConfig
 		}
-		tasks, err := repo.Tasks(ctx)
+		tasks, err := repo.RecentTasks(ctx, 100)
 		if len(tasks) > 100 {
 			tasks = tasks[len(tasks)-100:]
 		}
@@ -128,6 +130,11 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 				return nil, err
 			}
 		}
+		if t.Recovery != nil {
+			if err = m.cancelAIRequest(ctx, t.Target.MountID, t.Recovery.ActionID); err != nil {
+				return nil, err
+			}
+		}
 		runner.Cancel(t.ID)
 		return repo.Cancel(ctx, t.ID)
 	case "/secret":
@@ -156,17 +163,38 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 		if err != nil {
 			return t, err
 		}
-		if settings.Mode == "off" || !aiMountAllowed(settings, t.Target.MountID) {
+		passive := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning")) || t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && t.ResumeState == "verifying_recovery")
+		if (settings.Mode == "off" || !aiMountAllowed(settings, t.Target.MountID)) && !passive {
 			t.State = "canceled"
 			return t, nil
 		}
-		client, err := ai.NewClient(ai.ClientOptions{Endpoint: settings.Endpoint, Model: settings.Model, SecretRef: settings.SecretRef, Secrets: secrets})
-		if err != nil {
-			return t, err
+		var client *ai.Client
+		if !passive {
+			corePolicy, readErr := os.ReadFile(m.options.ConfigFile)
+			if readErr != nil {
+				return t, readErr
+			}
+			client, err = ai.NewClient(ai.ClientOptions{Endpoint: settings.Endpoint, Model: settings.Model, SecretRef: settings.SecretRef, Secrets: secrets, CheckPolicy: func(ctx context.Context) error {
+				coreCurrent, readErr := os.ReadFile(m.options.ConfigFile)
+				if readErr != nil || !bytes.Equal(coreCurrent, corePolicy) {
+					return config.ErrAISettingsChanged
+				}
+				current, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+				if er != nil {
+					return er
+				}
+				if current.Revision != settings.Revision || current.PolicyRevision != settings.PolicyRevision || current.Mode == "off" || !aiMountAllowed(current, t.Target.MountID) {
+					return config.ErrAISettingsChanged
+				}
+				return nil
+			}})
+			if err != nil {
+				return t, err
+			}
 		}
 		pipeline := ai.Pipeline{Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
 			current, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-			if err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
+			if !passive && err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
 				err = config.ErrAISettingsChanged
 			}
 			return current, err

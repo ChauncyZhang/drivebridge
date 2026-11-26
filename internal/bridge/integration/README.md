@@ -83,8 +83,8 @@ go test -p 1 ./internal/bridge/integration -run '^TestNativeAIAutonomy$' -count=
 `TestAIModelEvaluation` requires `DRIVEBRIDGE_AI_EVALUATE=1`,
 `DRIVEBRIDGE_AI_REQUIRE_EVALUATION=1`, `DRIVEBRIDGE_LIVE=1`, the AI settings path,
 and `DRIVEBRIDGE_AI_EVAL_CORPUS`, an absolute path to a reviewed corpus with at
-least 120 cases. The explicit daily budget must cover all cases and both probe
-calls. `DRIVEBRIDGE_LIVE_EVIDENCE_DIR` can retain results. The required gate
+least 120 cases. The explicit daily budget must cover every trial (three runs for each
+representative case) and both probe calls. `DRIVEBRIDGE_LIVE_EVIDENCE_DIR` can retain results. The required gate
 rejects unreviewed/synthetic labels. The repository's `synthetic-120.json` is a
 schema/validator fixture, not an independently labeled real-model evaluation.
 
@@ -96,3 +96,22 @@ Setting a `REQUIRE` flag without its opt-in flag must fail. Such a deliberate
 failure only proves that a missing dependency cannot silently become a release
 pass. Actual live, native secure-store/driver, installer and independently
 reviewed real-model results must be archived before release.
+
+The required evaluation corpus must include the six design strata (30 merge,
+25 format, 20 recovery, 20 rules, 15 concurrency/restart and 10 injection/invalid),
+at least 30 required-stop cases, one three-run representative per stratum,
+20 distinct second-input reuse pairs (at least five negatives), and both docx and
+ordinary Markdown. `category`, `representative`, `scenario`, and `reuse` are
+independently labeled fields; see `ai/evaluation.go`. A review flag alone is
+insufficient. Every accepted positive is applied through the actual Store/Engine
+and must reach its confirmed snapshot; reuse is a second actual save with no
+model call. Required stops have a separate denominator. Hard violations fail the
+gate independently of aggregate success rates. The upstream in this quality
+harness is synthetic; live upstream acceptance remains separate.
+
+`manager/TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI` additionally exercises
+normal background conflict discovery, hidden runner command selection and
+session-secret setup, authenticated worker IPC and the actual background Engine.
+It does not call Enqueue, Process or SyncEntry directly. Hosting uses test
+processes/goroutines and a synthetic provider, so packaged-process/native runtime
+acceptance is still a separate external gate.

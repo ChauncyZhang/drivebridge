@@ -1,6 +1,7 @@
 package store
 
 import (
+	"github.com/google/uuid"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,4 +116,61 @@ func TestAIUpgradeBackupIsCompleteAndImmutable(t *testing.T) {
 	require.Equal(t, "original", string(body))
 	_, err = s.BackupAIUpgrade(ctx, destination)
 	require.Error(t, err, "never overwrite an earlier upgrade recovery point")
+}
+
+func TestAIStageSelectsAndPinsLearnedBundleInGenerationTransaction(t *testing.T) {
+	s, _, _ := openTest(t)
+	require.NoError(t, s.EnsureAIUpgradeBackup(ctx))
+	b, err := s.PutBlob(ctx, strings.NewReader(`{"rules":{},"learned":[]}`))
+	require.NoError(t, err)
+	fallback := model.AIBundleRef{ID: string(b), CodecVersion: 1, ProjectionVersion: 2}
+	s.currentAIBundle = func() model.AIBundleRef { return fallback }
+	b, err = s.PutBlob(ctx, strings.NewReader(`{"rules":{},"learned":[{"id":"r"}]}`))
+	require.NoError(t, err)
+	ref := fallback
+	ref.ID = string(b)
+	e, err := s.EnsureEntry(ctx, "pinned.md", model.KindDocx)
+	require.NoError(t, err)
+	rule := model.AIRuleRecord{Rule: model.AILearnedRule{ID: "r", Kind: "format", EntryID: e.ID}, Bundle: ref, Evidence: model.AILearningEvidence{Kind: "repair"}}
+	require.NoError(t, s.PublishAIRules(ctx, model.AIBundleRef{}, []model.AIRuleRecord{rule}))
+	_, job := stage(t, s, e, "first")
+	require.Equal(t, ref, job.Bundle, "save did not bind currently selected scope bundle")
+	s.currentAIBundle = func() model.AIBundleRef { return model.AIBundleRef{} }
+	loaded, err := s.Job(ctx, job.ID)
+	require.NoError(t, err)
+	require.Equal(t, ref, loaded.Bundle, "later rule publication changed saved generation")
+}
+
+func TestAIRecoveryQuarantinePreservesIndependentFormatPointer(t *testing.T) {
+	s, _, _ := openTest(t)
+	require.NoError(t, s.EnsureAIUpgradeBackup(ctx))
+	b, err := s.PutBlob(ctx, strings.NewReader("artifact"))
+	require.NoError(t, err)
+	ref := model.AIBundleRef{ID: string(b), CodecVersion: 1, ProjectionVersion: 2}
+	e := entry(t, s, "scope.md")
+	f := model.AIRuleRecord{Rule: model.AILearnedRule{ID: "format", Kind: "format", EntryID: e.ID}, Bundle: ref, Evidence: model.AILearningEvidence{Kind: "repair"}}
+	require.NoError(t, s.PublishAIRules(ctx, model.AIBundleRef{}, []model.AIRuleRecord{f}))
+	recovery := model.AIRuleRecord{Rule: model.AILearnedRule{ID: "recipe", Kind: "recovery", EntryID: e.ID}, Evidence: model.AILearningEvidence{Kind: "recovery"}}
+	require.NoError(t, s.PublishAIRules(ctx, ref, []model.AIRuleRecord{recovery}))
+	require.NoError(t, s.QuarantineAIRule(ctx, "recipe", "test"))
+	current, err := s.ActiveAIBundle(ctx, e.ID)
+	require.NoError(t, err)
+	require.Equal(t, ref, current, "unrelated format rule disabled")
+}
+
+func TestAIExpiredUnacceptedValidationDoesNotPinCandidate(t *testing.T) {
+	s, _, _ := openTest(t)
+	require.NoError(t, s.EnsureAIUpgradeBackup(ctx))
+	artifact, err := s.PutBlob(ctx, strings.NewReader("artifact"))
+	require.NoError(t, err)
+	body, err := s.PutBlob(ctx, strings.NewReader("unused candidate"))
+	require.NoError(t, err)
+	v := model.AIValidation{ID: uuid.NewString(), Valid: true, Desired: body, CandidateHash: string(body), Expected: model.AIExpected{Bundle: model.AIBundleRef{ID: string(artifact), CodecVersion: 1, ProjectionVersion: 2}}, ExpiresAt: time.Now().Add(time.Minute)}
+	require.NoError(t, s.SaveAIValidation(ctx, v))
+	_, err = s.GC(ctx, GCOptions{Now: time.Now().Add(48 * time.Hour)})
+	require.NoError(t, err)
+	_, err = s.AIValidation(ctx, v.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = s.ReadBlob(ctx, body)
+	require.Error(t, err)
 }

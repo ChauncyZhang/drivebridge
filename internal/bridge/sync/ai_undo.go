@@ -57,7 +57,11 @@ func (e *Engine) UndoAIPlan(ctx context.Context, req model.AIUndoRequest) (model
 	if err != nil {
 		return model.AIApplyReceipt{}, err
 	}
-	local, ok := mapping["local"]
+	primary := "local"
+	if capture.DraftEdited {
+		primary = "draft"
+	}
+	local, ok := mapping[primary]
 	if !ok {
 		return model.AIApplyReceipt{}, store.ErrIntegrity
 	}

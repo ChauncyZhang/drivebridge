@@ -90,3 +90,26 @@ func TestAISettingsRejectsUnimplementedReviewMode(t *testing.T) {
 		t.Fatal("accepted mode without an approval executor")
 	}
 }
+
+func TestAISiblingConfigurationsHaveIndependentSettings(t *testing.T) {
+	dir := t.TempDir()
+	a, b := AISettingsPath(filepath.Join(dir, "a.json")), AISettingsPath(filepath.Join(dir, "b.json"))
+	if a == b {
+		t.Fatal("sibling configs share settings")
+	}
+	s := DefaultAISettings()
+	s.Endpoint = "https://a.example/v1"
+	s.SecretRef = "ai/a/key"
+	if _, err := SaveAISettings(context.Background(), a, 0, s); err != nil {
+		t.Fatal(err)
+	}
+	s.Endpoint = "https://b.example/v1"
+	s.SecretRef = "ai/b/key"
+	if _, err := SaveAISettings(context.Background(), b, 0, s); err != nil {
+		t.Fatal(err)
+	}
+	first, err := LoadAISettings(a)
+	if err != nil || first.SecretRef != "ai/a/key" || !strings.Contains(first.Endpoint, "a.example") {
+		t.Fatal("second configuration overwrote first", first, err)
+	}
+}

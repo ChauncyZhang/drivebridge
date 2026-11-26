@@ -48,7 +48,7 @@ func (r *Runner) Tick(ctx context.Context) error {
 	if r.Process == nil {
 		return nil
 	}
-	tasks, err := r.Repository.Tasks(ctx)
+	tasks, err := r.Repository.DueTasks(ctx, time.Now(), 1)
 	if err != nil {
 		return err
 	}

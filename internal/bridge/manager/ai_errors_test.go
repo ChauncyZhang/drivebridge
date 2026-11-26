@@ -9,7 +9,7 @@ import (
 )
 
 func TestAIWorkerErrorsRetainRejectionSemantics(t *testing.T) {
-	for _, original := range []error{model.ErrUnsupportedContent, ai.ErrInvalidProposal} {
+	for _, original := range []error{model.ErrUnsupportedContent, ai.ErrInvalidProposal, model.ErrAIJobBlocked, model.ErrAIReceiptAbsent, model.ErrAIFormatNeedsMerge} {
 		raw, err := json.Marshal(aiWorkerErrorInfo(original))
 		if err != nil {
 			t.Fatal(err)

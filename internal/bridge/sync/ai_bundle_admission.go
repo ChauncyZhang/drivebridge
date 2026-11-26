@@ -3,6 +3,7 @@ package syncer
 import (
 	"context"
 	"errors"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -41,6 +42,58 @@ func (e *Engine) checkAIBundle(ctx context.Context, ref model.AIBundleRef) (lear
 	}
 	if e.deps.AIAllowedRules != nil {
 		err = e.deps.AIAllowedRules(ctx, ids)
+		if err != nil {
+			for _, id := range ids {
+				if e.deps.AIAllowedRules(ctx, []string{id}) != nil {
+					_ = e.store.QuarantineAIRule(ctx, id, "shared durable revocation")
+				}
+			}
+			return
+		}
+	}
+	for _, record := range records {
+		included := false
+		for _, id := range ids {
+			included = included || id == record.Rule.ID
+		}
+		if !included || record.Quarantined || record.Rule.Kind != "format" || record.Evidence.Repair == nil {
+			continue
+		}
+		original, er := e.store.AIOriginalInput(ctx, record.Evidence.Repair.Receipt.RequestID)
+		if er != nil {
+			return learned, er
+		}
+		output, er := e.store.AIFormatOutput(ctx, record.Evidence.Repair.Receipt.RequestID)
+		if er != nil {
+			return learned, er
+		}
+		before, _, er := e.readMergeBody(ctx, original)
+		if er != nil {
+			return learned, er
+		}
+		after, _, er := e.readMergeBody(ctx, output)
+		if er != nil {
+			return learned, er
+		}
+		historical, er := e.codecForBundle(ctx, record.Bundle)
+		if er != nil {
+			return learned, er
+		}
+		baseline := historical.Bundle()
+		baseline.ID = ""
+		remaining := []model.AILearnedRule{}
+		for _, rule := range baseline.Learned {
+			if rule.ID != record.Rule.ID {
+				remaining = append(remaining, rule)
+			}
+		}
+		baseline.Learned = remaining
+		if er = ai.EvaluateFormatRule(baseline, record.Rule, before, after); er != nil {
+			if revoke := e.store.QuarantineAIRule(ctx, record.Rule.ID, "confirmed replay failed deterministic invariants"); revoke != nil {
+				return learned, revoke
+			}
+			return learned, model.ErrUnsupportedContent
+		}
 	}
 	return
 }

@@ -68,6 +68,9 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		mark(b)
 	}
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if er := pruneAIValidationsTx(tx, o.Now); er != nil {
+			return er
+		}
 		if er := historyProtectedTx(tx, mark); er != nil {
 			return er
 		}

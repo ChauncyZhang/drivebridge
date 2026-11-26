@@ -118,3 +118,25 @@ func TestAIRecoveryUnknownNeverReplays(t *testing.T) {
 		}
 	}
 }
+
+func TestAIRecoveryCancellationIsCheckedBeforeAdmission(t *testing.T) {
+	s, e, _, en := setup(t, model.KindDocx)
+	defer s.Close()
+	settings := config.DefaultAISettings()
+	settings.Mode = "auto"
+	settings.PolicyRevision = 1
+	settings.AllowedMounts = []model.MountID{en.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: en.MountID, EntryID: en.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected, Action: model.AIRecoveryAction{DescriptorID: "refresh_document", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: en.ID}}}
+	req.ActionHash = ai.RecoveryHash(req)
+	if err = s.CancelAIRequest(bg, req.ActionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = e.ExecuteAIRecovery(bg, req); err == nil {
+		t.Fatal("canceled recovery executed")
+	}
+}

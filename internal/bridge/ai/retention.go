@@ -22,8 +22,28 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 			if err := json.Unmarshal(v, &t); err != nil {
 				return err
 			}
+			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && (t.Receipt != nil || t.CompletedRecovery != nil || len(t.Rules) > 0) {
+				t.Capture = nil
+				t.Apply = nil
+				if t.CompletedRecovery != nil {
+					t.Recovery = nil
+				}
+				if t.Response != nil {
+					t.Response.Patches = nil
+					t.Response.Evidence = nil
+				}
+				if er := aiPut(tx, "tasks", t.ID, t); er != nil {
+					return er
+				}
+			}
 			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && t.Receipt == nil && t.Recovery == nil && len(t.Rules) == 0 {
 				remove[string(k)] = true
+				if er := tx.Bucket([]byte("due_tasks")).Delete([]byte(dueKey(t))); er != nil {
+					return er
+				}
+				if er := tx.Bucket([]byte("task_order")).Delete([]byte(orderKey(t))); er != nil {
+					return er
+				}
 			}
 			return nil
 		}); err != nil {
