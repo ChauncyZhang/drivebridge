@@ -145,11 +145,15 @@ func TestDesktopStopSerializesWithAutomaticStart(t *testing.T) {
 	if err := <-stopped; err != nil {
 		t.Fatal(err)
 	}
-	mounts, err := m.DesktopMounts(ctx)
+	// ctx above bounds endpoint discovery only; start/stop deliberately use
+	// their own contexts and can finish after that discovery deadline.
+	assertCtx, assertCancel := context.WithTimeout(context.Background(), time.Second)
+	defer assertCancel()
+	mounts, err := m.DesktopMounts(assertCtx)
 	if err != nil || mounts[0].Desired {
 		t.Fatalf("stop raced away: %+v %v", mounts, err)
 	}
-	state, err := m.StartDesktopMount(ctx, id)
+	state, err := m.StartDesktopMount(assertCtx, id)
 	if err != nil || state.Running {
 		t.Fatalf("recovered stopped worker: %+v %v", state, err)
 	}
