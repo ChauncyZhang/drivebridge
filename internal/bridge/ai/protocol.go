@@ -1,0 +1,176 @@
+package ai
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"reflect"
+	"strings"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+func validKind(kind string) bool {
+	switch kind {
+	case "diagnose", "merge", "convert", "recover", "verify", "learn_rule":
+		return true
+	}
+	return false
+}
+func schemaFor(t reflect.Type) map[string]any {
+	if t.Kind() == reflect.Pointer {
+		return map[string]any{"anyOf": []any{schemaFor(t.Elem()), map[string]any{"type": "null"}}}
+	}
+	switch t.Kind() {
+	case reflect.Struct:
+		properties := map[string]any{}
+		required := []string{}
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			if name == "" || name == "-" {
+				continue
+			}
+			properties[name] = schemaFor(f.Type)
+			required = append(required, name)
+		}
+		return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
+	case reflect.Slice:
+		return map[string]any{"type": "array", "items": schemaFor(t.Elem())}
+	case reflect.Bool:
+		return map[string]any{"type": "boolean"}
+	case reflect.Int, reflect.Int64, reflect.Uint32, reflect.Uint64:
+		return map[string]any{"type": "integer"}
+	default:
+		return map[string]any{"type": "string"}
+	}
+}
+func decisionSchema() map[string]any {
+	s := schemaFor(reflect.TypeOf(model.AIResponse{}))
+	p := s["properties"].(map[string]any)
+	p["schema_version"] = map[string]any{"type": "string", "enum": []string{"1"}}
+	p["task_kind"] = map[string]any{"type": "string", "enum": []string{"diagnose", "merge", "convert", "recover", "verify", "learn_rule"}}
+	p["assessment"] = map[string]any{"type": "string", "enum": []string{"repairable", "needs_observation", "wait_external", "unsupported"}}
+	return s
+}
+
+// Reject duplicate keys before unmarshalling; last-key-wins is not an execution
+// policy. Require every schema field, including empty arrays and nullable data.
+func uniqueJSON(raw []byte) bool {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var value func() bool
+	value = func() bool {
+		t, err := d.Token()
+		if err != nil {
+			return false
+		}
+		delim, ok := t.(json.Delim)
+		if !ok {
+			return true
+		}
+		switch delim {
+		case '{':
+			seen := map[string]bool{}
+			for d.More() {
+				key, err := d.Token()
+				if err != nil {
+					return false
+				}
+				s, ok := key.(string)
+				if !ok || seen[s] {
+					return false
+				}
+				seen[s] = true
+				if !value() {
+					return false
+				}
+			}
+			end, err := d.Token()
+			return err == nil && end == json.Delim('}')
+		case '[':
+			for d.More() {
+				if !value() {
+					return false
+				}
+			}
+			end, err := d.Token()
+			return err == nil && end == json.Delim(']')
+		}
+		return false
+	}
+	if !value() {
+		return false
+	}
+	_, err := d.Token()
+	return err == io.EOF
+}
+func requiredJSON(raw json.RawMessage, t reflect.Type) bool {
+	if t.Kind() == reflect.Pointer {
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return true
+		}
+		return requiredJSON(raw, t.Elem())
+	}
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return false
+	}
+	if t.Kind() == reflect.Struct {
+		var object map[string]json.RawMessage
+		if json.Unmarshal(raw, &object) != nil || object == nil {
+			return false
+		}
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			r, ok := object[name]
+			if !ok || !requiredJSON(r, f.Type) {
+				return false
+			}
+		}
+		return len(object) == t.NumField()
+	}
+	if t.Kind() == reflect.Slice {
+		var items []json.RawMessage
+		if json.Unmarshal(raw, &items) != nil {
+			return false
+		}
+		for _, item := range items {
+			if !requiredJSON(item, t.Elem()) {
+				return false
+			}
+		}
+	}
+	return true
+}
+func parseDecision(raw []byte, kind string) (r model.AIResponse, err error) {
+	if !uniqueJSON(raw) || !requiredJSON(raw, reflect.TypeOf(r)) {
+		return r, &Error{Code: "invalid_output"}
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if d.Decode(&r) != nil {
+		return r, &Error{Code: "invalid_output"}
+	}
+	if r.SchemaVersion != "1" || r.Kind != kind || !validKind(r.Kind) || len(r.Summary) > 8000 {
+		return r, &Error{Code: "invalid_output"}
+	}
+	switch r.Assessment {
+	case "repairable", "needs_observation", "wait_external", "unsupported":
+	default:
+		return r, &Error{Code: "invalid_output"}
+	}
+	if (kind == "diagnose" || kind == "verify") && (len(r.Patches) > 0 || len(r.Actions) > 0 || r.Rule != nil) {
+		return r, &Error{Code: "invalid_output"}
+	}
+	if kind == "learn_rule" && (len(r.Patches) > 0 || len(r.Actions) > 0) {
+		return r, &Error{Code: "invalid_output"}
+	}
+	if (kind == "merge" || kind == "convert") && (len(r.Actions) > 0 || r.Rule != nil) {
+		return r, &Error{Code: "invalid_output"}
+	}
+	if kind == "recover" && (len(r.Patches) > 0 || r.Rule != nil) {
+		return r, &Error{Code: "invalid_output"}
+	}
+	return r, nil
+}

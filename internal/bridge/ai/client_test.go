@@ -1,0 +1,182 @@
+package ai
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+type testSecrets struct{}
+
+func (testSecrets) Load(context.Context, string) ([]byte, error) {
+	return []byte("sk-unit-secret"), nil
+}
+func responseText(body string, status string) string {
+	raw, _ := json.Marshal(map[string]any{"id": "resp_test", "status": status, "output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": body}}}}, "usage": map[string]any{"input_tokens": 10, "output_tokens": 5}})
+	return string(raw)
+}
+
+const goodDecision = `{"schema_version":"1","task_kind":"diagnose","assessment":"repairable","summary":"ready","evidence_refs":[],"patches":[],"decisions":[],"recovery_actions":[],"rule_proposal":null,"missing_evidence":[],"stop_reason":null}`
+
+func TestResponsesEnvelopeAndProbe(t *testing.T) {
+	for _, tt := range []struct {
+		name, body string
+		ok         bool
+	}{
+		{"complete", responseText(goodDecision, "completed"), true},
+		{"incomplete", responseText(goodDecision, "incomplete"), false},
+		{"refused", `{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"refusal","refusal":"no"}]}]}`, false},
+		{"html", "<html>gateway</html>", false},
+		{"sse", "data: {}\n\n", false},
+		{"empty", `{"status":"completed","output":[]}`, false},
+		{"extra", responseText(strings.Replace(goodDecision, `"summary":"ready"`, `"summary":"ready","arbitrary_command":"erase"`, 1), "completed"), false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/responses" || r.Header.Get("Authorization") != "Bearer sk-unit-secret" {
+					t.Error("wrong protocol target/authorization")
+				}
+				var payload map[string]json.RawMessage
+				if json.NewDecoder(r.Body).Decode(&payload) != nil {
+					t.Error("invalid request")
+				}
+				if string(payload["store"]) != "false" || string(payload["stream"]) != "false" {
+					t.Error("request privacy/protocol changed")
+				}
+				var text struct {
+					Format struct {
+						Type   string         `json:"type"`
+						Schema map[string]any `json:"schema"`
+					} `json:"format"`
+				}
+				if json.Unmarshal(payload["text"], &text) != nil || text.Format.Type != "json_schema" || text.Format.Schema["type"] != "object" {
+					t.Error("missing actual structured schema")
+				}
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer server.Close()
+			c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "configured-model", SecretRef: "ai/test", Secrets: testSecrets{}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, usage, err := c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{}})
+			if (err == nil) != tt.ok {
+				t.Fatalf("result: %+v, %v", got, err)
+			}
+			if tt.ok && (got.Summary != "ready" || usage.InputTokens != 10 || usage.OutputTokens != 5) {
+				t.Fatalf("unexpected content/usage: %+v %+v", got, usage)
+			}
+		})
+	}
+}
+
+func TestAIEndpointAndCapabilityBinding(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "600")
+		w.WriteHeader(429)
+		_, _ = w.Write([]byte("sk-unit-secret must never escape"))
+	}))
+	defer server.Close()
+	c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", SecretRef: "ai/test", Secrets: testSecrets{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose"})
+	var api *Error
+	if !errors.As(err, &api) || api.Code != "rate_limited" || api.RetryAfter.Seconds() < 600 {
+		t.Fatalf("missing structured cooldown: %v", err)
+	}
+	if strings.Contains(err.Error(), "sk-unit-secret") {
+		t.Fatal("raw upstream error leaked")
+	}
+	probe := ProbeResult{Endpoint: c.Endpoint(), Model: "model", ConfigRevision: 1, KeyRevision: 2}
+	if probe.Matches(c.Endpoint(), "different", 1, 2) {
+		t.Fatal("model change kept capabilities")
+	}
+}
+
+func TestAIContextUsesReadableText(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Input []struct {
+				Content []struct {
+					Text string `json:"text"`
+				} `json:"content"`
+			} `json:"input"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Error(err)
+		}
+		var input struct {
+			Capture struct {
+				Sources []struct {
+					Body string `json:"body"`
+				} `json:"sources"`
+			} `json:"capture"`
+		}
+		if json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &input) != nil || len(input.Capture.Sources) != 1 || input.Capture.Sources[0].Body != "请保留原文" {
+			t.Error("model received base64 instead of document text")
+		}
+		_, _ = w.Write([]byte(responseText(goodDecision, "completed")))
+	}))
+	defer server.Close()
+	c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", Secrets: testSecrets{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{Sources: []model.AISource{{Ref: "local", Body: []byte("请保留原文")}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestResponsesProbeRequiresEchoAndExecutablePatch(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Input []struct {
+				Content []struct {
+					Text string `json:"text"`
+				} `json:"content"`
+			} `json:"input"`
+		}
+		if json.NewDecoder(r.Body).Decode(&payload) != nil {
+			t.Fatal("invalid request")
+		}
+		var request struct {
+			Kind      string `json:"task_kind"`
+			Objective string `json:"objective"`
+		}
+		_ = json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &request)
+		var response map[string]any
+		_ = json.Unmarshal([]byte(goodDecision), &response)
+		if request.Kind == "diagnose" {
+			response["summary"] = strings.Split(strings.Split(request.Objective, "exactly ")[1], " and ")[0]
+		} else {
+			h := sha256.Sum256([]byte("alpha\n"))
+			response["task_kind"] = "merge"
+			response["patches"] = []any{map[string]any{"range": map[string]any{"source_ref": "local", "start": 0, "end": 6}, "before_sha256": hex.EncodeToString(h[:]), "replacement": "alpha\nbeta\n", "transform_id": ""}}
+		}
+		body, _ := json.Marshal(response)
+		_, _ = w.Write([]byte(responseText(string(body), "completed")))
+	}))
+	defer server.Close()
+	c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", Secrets: testSecrets{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := c.Probe(context.Background(), ProbeRequest{ConfigRevision: 7, KeyRevision: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Matches(c.Endpoint(), "model", 7, 3) || p.Matches(c.Endpoint(), "model", 8, 3) || p.Matches(c.Endpoint(), "model", 7, 4) {
+		t.Fatalf("capability binding failed: %+v", p)
+	}
+}
