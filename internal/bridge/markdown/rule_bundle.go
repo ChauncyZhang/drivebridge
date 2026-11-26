@@ -58,3 +58,9 @@ func (c *Codec) Bundle() RuleBundle {
 	b.Rules = bytes.Clone(b.Rules)
 	return b
 }
+
+// Artifact is the canonical body addressed by Ref().ID, without a self-hash.
+func (c *Codec) Artifact() []byte { b := c.Bundle(); b.ID = ""; raw, _ := json.Marshal(b); return raw }
+func StartupRuleBundle() RuleBundle {
+	return RuleBundle{CodecVersion: 1, ProjectionVersion: 2, Rules: currentConversionRules().EffectiveDocumentJSON()}
+}

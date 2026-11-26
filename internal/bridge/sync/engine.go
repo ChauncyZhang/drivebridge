@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/cloud"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
 )
@@ -20,6 +21,7 @@ type PublisherFunc func(context.Context, model.PublishCandidate) error
 func (f PublisherFunc) Publish(ctx context.Context, c model.PublishCandidate) error { return f(ctx, c) }
 
 type Dependencies struct {
+	AISettings           func(context.Context) (config.AISettings, error)
 	BeforeCreateRecovery func(context.Context, model.Entry) error
 	DeletionCommit       func(context.Context, model.Entry, func() (bool, error)) error
 	CheckIdentity        func(context.Context) error

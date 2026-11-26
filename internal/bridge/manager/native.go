@@ -321,7 +321,9 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		native.Unmount()
 		return nil, ErrConfig
 	}
-	engine, err := syncer.New(syncer.Dependencies{BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
+	engine, err := syncer.New(syncer.Dependencies{AISettings: func(context.Context) (config.AISettings, error) {
+		return config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	}, BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
 		return m.archiveCreationRecovery(ctx, spec.Profile.ID, s, en)
 	}, DeletionCommit: deletionCommit, CheckIdentity: func(ctx context.Context) error {
 		binding, err := a.Resolve(ctx, spec.Profile.ID)
@@ -364,7 +366,7 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return err
 	}, 5*time.Minute)
 	success = true
-	return &workerServices{restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
+	return &workerServices{captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
 		allowed, e := overlayFS.SyncPathAllowed(ctx, req.ExpectedPath)
 		if e != nil {
 			return out, e

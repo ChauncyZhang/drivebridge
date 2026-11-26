@@ -41,11 +41,14 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
-	Expected  AIExpected      `json:"expected"`
-	Sources   []AISource      `json:"sources"`
-	Failure   OnlineFailure   `json:"failure"`
-	Coverage  []AISourceRange `json:"coverage"`
-	Protected []AISourceRange `json:"protected"`
+	Status      Status          `json:"status"`
+	RemoteFresh bool            `json:"remote_fresh"`
+	DraftEdited bool            `json:"draft_edited"`
+	Expected    AIExpected      `json:"expected"`
+	Sources     []AISource      `json:"sources"`
+	Failure     OnlineFailure   `json:"failure"`
+	Coverage    []AISourceRange `json:"coverage"`
+	Protected   []AISourceRange `json:"protected"`
 }
 type AIPatch struct {
 	Range        AISourceRange `json:"range"`

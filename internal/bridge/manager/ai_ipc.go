@@ -151,3 +151,8 @@ func eligibleAIIssue(issue model.SyncIssue, now time.Time) bool {
 	}
 	return issue.Online != nil && issue.Online.First != nil && issue.Online.RequestFailures >= 3 && now.Sub(issue.Online.First.At) >= 5*time.Minute
 }
+
+func (m *Manager) CaptureAI(ctx context.Context, target model.AITarget) (out model.AICapture, err error) {
+	err = m.call(ctx, target.MountID, "/ai/capture", target, &out)
+	return
+}
