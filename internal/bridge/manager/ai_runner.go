@@ -1,0 +1,277 @@
+package manager
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gofrs/flock"
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
+)
+
+func hashConfig(path string) string {
+	path = filepath.Clean(path)
+	if runtime.GOOS == "windows" {
+		path = strings.ToLower(path)
+	}
+	sum := sha256.Sum256([]byte(path))
+	return hex.EncodeToString(sum[:])
+}
+
+func (m *Manager) aiRoot(ctx context.Context) (string, error) {
+	c, err := m.LoadConfig(ctx)
+	if err != nil {
+		return "", err
+	}
+	paths, err := config.DefaultPaths()
+	if err != nil {
+		return "", err
+	}
+	if c.StateDir != "" {
+		paths.StateDir = c.StateDir
+	}
+	return filepath.Join(paths.StateDir, "ai", hashConfig(m.options.ConfigFile)), nil
+}
+func (m *Manager) readAIEndpoint(ctx context.Context) (endpoint, string, error) {
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		return endpoint{}, "", err
+	}
+	for _, name := range []string{"endpoint.json", "control.key"} {
+		if err := platform.CheckNoSymlinks(filepath.Join(root, name)); err != nil {
+			return endpoint{}, "", err
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "endpoint.json"))
+	if err != nil {
+		return endpoint{}, "", err
+	}
+	var ep endpoint
+	if len(raw) > 64<<10 || json.Unmarshal(raw, &ep) != nil || ep.SchemaVersion != 1 || ep.ConfigFile != m.options.ConfigFile || ep.MountID != "" || !validID(ep.InstanceID) || ep.PID <= 0 || ep.KeyRef != "control.key" {
+		return ep, "", ErrInstanceChanged
+	}
+	u, err := url.Parse(ep.Address)
+	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return ep, "", ErrInstanceChanged
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil || port < 1 || port > 65535 {
+		return ep, "", ErrInstanceChanged
+	}
+	key, err := os.ReadFile(filepath.Join(root, "control.key"))
+	if err != nil || len(key) != 64 {
+		return ep, "", ErrInstanceChanged
+	}
+	if _, err = hex.DecodeString(string(key)); err != nil {
+		return ep, "", ErrInstanceChanged
+	}
+	return ep, string(key), nil
+}
+func (m *Manager) callAI(ctx context.Context, route string, input, output any) error {
+	ep, key, err := m.readAIEndpoint(ctx)
+	if err != nil {
+		return err
+	}
+	return callEndpoint(ctx, ep, key, route, input, output)
+}
+func (m *Manager) EnsureAIRunner(ctx context.Context) error {
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		return err
+	}
+	if err = platform.EnsurePrivateDir(root); err != nil {
+		return err
+	}
+	lockPath := filepath.Join(root, "start.lock")
+	if err = platform.CheckNoSymlinks(lockPath); err != nil {
+		return err
+	}
+	lock := flock.New(lockPath)
+	readyCtx, cancel := context.WithTimeout(ctx, m.options.ReadyTimeout)
+	defer cancel()
+	ok, err := lock.TryLockContext(readyCtx, 20*time.Millisecond)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrReadyTimeout
+	}
+	defer lock.Unlock()
+	_ = platform.SecurePrivate(lockPath, false)
+	probeCtx, probeCancel := context.WithTimeout(readyCtx, time.Second)
+	err = m.callAI(probeCtx, "/status", nil, nil)
+	probeCancel()
+	if err == nil {
+		return nil
+	}
+	args := []string{"feishu", "--bridge-config", m.options.ConfigFile}
+	if m.options.CLIExecutable != "" {
+		args = append(args, "--lark-cli", m.options.CLIExecutable)
+	}
+	args = append(args, "_ai_runner")
+	if _, err = m.spawn(readyCtx, args, filepath.Join(root, "runner.log")); err != nil {
+		return err
+	}
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		if err = m.callAI(readyCtx, "/status", nil, nil); err == nil {
+			return nil
+		}
+		select {
+		case <-readyCtx.Done():
+			return ErrReadyTimeout
+		case <-tick.C:
+		}
+	}
+}
+func (m *Manager) RunAIRunner(ctx context.Context) error {
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		return err
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		return err
+	}
+	defer repo.Close()
+	secrets := platform.NewAISecrets()
+	defer secrets.Close()
+	runner := &ai.Runner{Repository: repo}
+	// Task execution is composed in the manager; the repository has no mount DB.
+	runner.Process = m.aiProcessor(repo, secrets)
+	closeServer, err := m.serveAI(ctx, root, repo, secrets, runner)
+	if err != nil {
+		return err
+	}
+	defer closeServer()
+	scanCtx, stopScan := context.WithCancel(ctx)
+	var scanWG sync.WaitGroup
+	scanWG.Add(1)
+	go func() {
+		defer scanWG.Done()
+		tick := time.NewTicker(10 * time.Second)
+		defer tick.Stop()
+		for {
+			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
+			_ = m.pollAIFailures(callCtx, repo)
+			cancel()
+			select {
+			case <-scanCtx.Done():
+				return
+			case <-tick.C:
+			}
+		}
+	}()
+	defer func() { stopScan(); scanWG.Wait() }()
+	return runner.Run(ctx)
+}
+
+func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	var nonce [32]byte
+	if _, err = rand.Read(nonce[:]); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	key := hex.EncodeToString(nonce[:])
+	ep := endpoint{SchemaVersion: 1, ConfigFile: m.options.ConfigFile, InstanceID: uuid.NewString(), PID: os.Getpid(), Address: "http://" + listener.Addr().String(), KeyRef: "control.key"}
+	keyPath := filepath.Join(root, "control.key")
+	if err = platform.CheckNoSymlinks(keyPath); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	if err = os.WriteFile(keyPath, []byte(key), 0600); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	if err = platform.SecurePrivate(keyPath, false); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	if err = atomicJSON(filepath.Join(root, "endpoint.json"), ep); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		out := envelope{InstanceID: ep.InstanceID, PID: ep.PID, ConfigFile: ep.ConfigFile, Ready: true}
+		if r.Header.Get("Origin") != "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+key)) != 1 || r.Header.Get("X-DriveBridge-Instance") != ep.InstanceID {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		value, err := m.aiDispatch(r, repo, secrets, runner)
+		if err != nil {
+			out.Error = aiErrorInfo(err)
+		} else {
+			out.Data, _ = json.Marshal(value)
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
+	go func() { _ = server.Serve(listener) }()
+	return func() {
+		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = server.Shutdown(shutdown)
+		_ = server.Close()
+		_ = os.Remove(filepath.Join(root, "endpoint.json"))
+		_ = os.Remove(keyPath)
+	}, nil
+}
+func aiErrorInfo(err error) *Error {
+	var upstream *ai.Error
+	if errors.As(err, &upstream) {
+		return &Error{Code: upstream.Code, Retryable: upstream.Code == "rate_limited" || upstream.Code == "transport_error", Message: "AI 服务暂不可用"}
+	}
+	if errors.Is(err, ai.ErrBudget) {
+		return &Error{Code: "ai_budget", Message: "自动处理预算已用尽"}
+	}
+	if errors.Is(err, ai.ErrNotFound) {
+		return &Error{Code: "ai_not_found", Message: "未找到 AI 任务"}
+	}
+	return ErrorInfo(err)
+}
+func (m *Manager) AIEnqueue(ctx context.Context, target model.AITarget, failure, inputHash string) (task ai.Task, err error) {
+	s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	if err != nil {
+		return task, err
+	}
+	if s.Mode == "off" || !aiMountAllowed(s, target.MountID) {
+		return task, ErrUnavailable
+	}
+	if err = m.EnsureAIRunner(ctx); err != nil {
+		return task, err
+	}
+	err = m.callAI(ctx, "/enqueue", aiEnqueueRequest{target, failure, inputHash}, &task)
+	return
+}
+func aiMountAllowed(s config.AISettings, id model.MountID) bool {
+	for _, allowed := range s.AllowedMounts {
+		if id == allowed {
+			return true
+		}
+	}
+	return false
+}
