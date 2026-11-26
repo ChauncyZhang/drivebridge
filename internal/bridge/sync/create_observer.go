@@ -34,7 +34,17 @@ type CreationObservation struct {
 
 // ObserveCreation only observes the original operation. It neither binds a
 // candidate nor finishes the journal, even when its content and name match.
-func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op model.CreateOp, input []byte) (CreationObservation, error) {
+func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op model.CreateOp, input []byte, codecs ...*markdown.Codec) (CreationObservation, error) {
+	codec, codecErr := markdown.NewCodec(markdown.StartupRuleBundle())
+	if len(codecs) > 1 {
+		return CreationObservation{}, model.ErrUnsupportedContent
+	}
+	if len(codecs) == 1 {
+		codec = codecs[0]
+	}
+	if codecErr != nil || codec == nil || op.Bundle.ID != "" && codec.Ref() != op.Bundle {
+		return CreationObservation{}, model.ErrUnsupportedContent
+	}
 	out := CreationObservation{Phase: "list_parent"}
 	fail := func(phase string, err error) (CreationObservation, error) {
 		out.Phase = phase
@@ -142,16 +152,16 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 		if len(d.Warnings) > 0 {
 			return fail("conversion", model.ErrUnsupportedContent)
 		}
-		view, decodeErr := markdown.DecodeWithOptions(d.XML, d.Revision, markdown.Options{SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
+		view, decodeErr := codec.DecodeWithOptions(d.XML, d.Revision, markdown.Options{SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
 		if decodeErr != nil {
 			return fail("conversion", errors.Join(model.ErrUnsupportedContent, decodeErr))
 		}
-		if !markdown.MatchesEncodedIntent(input, view) {
-			wanted, encodeErr := markdown.Encode(input)
+		if !codec.Matches(input, view) {
+			wanted, encodeErr := codec.Encode(input)
 			if encodeErr != nil {
 				return fail("conversion", encodeErr)
 			}
-			actual, encodeErr := markdown.Encode(view.Markdown)
+			actual, encodeErr := codec.Encode(view.Markdown)
 			if encodeErr != nil {
 				return fail("conversion", encodeErr)
 			}

@@ -158,6 +158,7 @@ type Job struct {
 }
 
 type Conflict struct {
+	DraftEdited    bool       `json:"draft_edited,omitempty"`
 	ID             ConflictID `json:"id"`
 	EntryID        EntryID    `json:"entry_id"`
 	Generation     uint64     `json:"generation"`
@@ -222,37 +223,38 @@ type CreateRecoveryInfo struct {
 }
 
 type CreateOp struct {
-	RecoveryVersion     int       `json:"recovery_version,omitempty"`
-	EffectiveChecks     int       `json:"effective_checks,omitempty"`
-	RequestFailures     int       `json:"request_failures,omitempty"`
-	LegacyCheckAttempts int       `json:"legacy_check_attempts,omitempty"`
-	UnclassifiedProbes  int       `json:"unclassified_probes,omitempty"`
-	NextCheckAt         time.Time `json:"next_check_at,omitempty"`
-	DiagnosticCycle     string    `json:"diagnostic_cycle,omitempty"`
-	PausedReason        string    `json:"paused_reason,omitempty"`
-	ObservationOnly     bool      `json:"observation_only,omitempty"`
-	ObservationReady    bool      `json:"observation_ready,omitempty"`
-	NeedsAttention      bool      `json:"needs_attention,omitempty"`
-	CheckAttempts       int       `json:"check_attempts,omitempty"`
-	FirstUncertainAt    time.Time `json:"first_uncertain_at,omitempty"`
-	LastCheckedAt       time.Time `json:"last_checked_at,omitempty"`
-	FailureCode         string    `json:"failure_code,omitempty"`
-	CheckReason         string    `json:"check_reason,omitempty"`
-	CandidateToken      string    `json:"candidate_token,omitempty"`
-	CandidateRevision   string    `json:"candidate_revision,omitempty"`
-	ReplacedBy          JobID     `json:"replaced_by,omitempty"`
-	ID                  string    `json:"id"`
-	JobID               JobID     `json:"job_id"`
-	EntryID             EntryID   `json:"entry_id"`
-	Generation          uint64    `json:"generation"`
-	Kind                Kind      `json:"kind"`
-	ParentToken         string    `json:"parent_token"`
-	TemporaryName       string    `json:"temporary_name"`
-	FinalName           string    `json:"final_name"`
-	Token               string    `json:"token"`
-	Revision            string    `json:"revision"`
-	Input               BlobID    `json:"input"`
-	State               string    `json:"state"`
+	Bundle              AIBundleRef `json:"bundle,omitzero"`
+	RecoveryVersion     int         `json:"recovery_version,omitempty"`
+	EffectiveChecks     int         `json:"effective_checks,omitempty"`
+	RequestFailures     int         `json:"request_failures,omitempty"`
+	LegacyCheckAttempts int         `json:"legacy_check_attempts,omitempty"`
+	UnclassifiedProbes  int         `json:"unclassified_probes,omitempty"`
+	NextCheckAt         time.Time   `json:"next_check_at,omitempty"`
+	DiagnosticCycle     string      `json:"diagnostic_cycle,omitempty"`
+	PausedReason        string      `json:"paused_reason,omitempty"`
+	ObservationOnly     bool        `json:"observation_only,omitempty"`
+	ObservationReady    bool        `json:"observation_ready,omitempty"`
+	NeedsAttention      bool        `json:"needs_attention,omitempty"`
+	CheckAttempts       int         `json:"check_attempts,omitempty"`
+	FirstUncertainAt    time.Time   `json:"first_uncertain_at,omitempty"`
+	LastCheckedAt       time.Time   `json:"last_checked_at,omitempty"`
+	FailureCode         string      `json:"failure_code,omitempty"`
+	CheckReason         string      `json:"check_reason,omitempty"`
+	CandidateToken      string      `json:"candidate_token,omitempty"`
+	CandidateRevision   string      `json:"candidate_revision,omitempty"`
+	ReplacedBy          JobID       `json:"replaced_by,omitempty"`
+	ID                  string      `json:"id"`
+	JobID               JobID       `json:"job_id"`
+	EntryID             EntryID     `json:"entry_id"`
+	Generation          uint64      `json:"generation"`
+	Kind                Kind        `json:"kind"`
+	ParentToken         string      `json:"parent_token"`
+	TemporaryName       string      `json:"temporary_name"`
+	FinalName           string      `json:"final_name"`
+	Token               string      `json:"token"`
+	Revision            string      `json:"revision"`
+	Input               BlobID      `json:"input"`
+	State               string      `json:"state"`
 }
 
 // Operation.ID is a local journal ID, never a server idempotency key.

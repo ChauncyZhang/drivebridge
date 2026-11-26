@@ -183,6 +183,7 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 	for _, r := range g.creates {
 		if !p.creates[r.ID] {
 			b(r.Input)
+			b(model.BlobID(r.Bundle.ID))
 		}
 	}
 	for _, c := range g.conflicts {

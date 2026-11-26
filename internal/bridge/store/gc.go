@@ -139,7 +139,7 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		}); er != nil {
 			return er
 		}
-		if er := each[model.CreateOp](tx, "createops", func(r model.CreateOp) error { mark(r.Input); return nil }); er != nil {
+		if er := each[model.CreateOp](tx, "createops", func(r model.CreateOp) error { mark(r.Input); mark(model.BlobID(r.Bundle.ID)); return nil }); er != nil {
 			return er
 		}
 		if er := each[recoveryRecord](tx, "recovery", func(r recoveryRecord) error {

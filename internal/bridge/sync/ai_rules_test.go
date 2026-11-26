@@ -82,6 +82,14 @@ func TestAILearnOnlyConfirmedThenReuse(t *testing.T) {
 	if source.writes != writes {
 		t.Fatal("quarantined artifact admitted another mutation")
 	}
+	blocked, err := s.Journal(bg, third.ID)
+	if err != nil || blocked.Job.State != model.StatusBlocked {
+		t.Fatal("quarantine did not expose a replannable paused job", blocked.Job.State, err)
+	}
+	fresh, err := e.CaptureAI(bg, model.AITarget{MountID: en.MountID, EntryID: en.ID, JobID: third.ID})
+	if err != nil || fresh.Expected.Bundle == blocked.Job.Bundle {
+		t.Fatal("new AI plan retained quarantined semantics", fresh.Expected.Bundle, err)
+	}
 }
 
 func TestAILearnRecoveryWithoutGeneration(t *testing.T) {

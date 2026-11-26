@@ -143,7 +143,15 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 				return candidate, ErrInvalidProposal
 			}
 		}
-		if err = preserveIndependent(sources, result); err != nil {
+		effective := sources
+		if c.DraftEdited {
+			effective = make(map[string]model.AISource, len(sources))
+			for ref, s := range sources {
+				effective[ref] = s
+			}
+			effective["local"] = sources["draft"]
+		}
+		if err = preserveIndependent(effective, result); err != nil {
 			return candidate, err
 		}
 	}

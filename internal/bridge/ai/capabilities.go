@@ -25,7 +25,7 @@ func (p ProbeResult) Matches(endpoint, model string, config, key uint64) bool {
 }
 func protocolRevision() string {
 	raw, _ := json.Marshal(decisionSchema())
-	raw = append(raw, []byte("input-v3:metadata-domains-kind-byte-length-literal-anchors")...)
+	raw = append(raw, []byte("input-v5:draft-intent:pre-create-metadata-domains-kind-byte-length-literal-anchors")...)
 	for _, kind := range []string{"diagnose", "merge", "convert", "recover", "verify", "learn_rule"} {
 		raw = append(raw, []byte(promptFor(kind))...)
 	}

@@ -79,3 +79,14 @@ func TestAIEndpointRejectsUnsafeTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestAISettingsRejectsUnimplementedReviewMode(t *testing.T) {
+	s := DefaultAISettings()
+	s.Mode = "review"
+	s.Endpoint = "https://provider.example/v1/responses"
+	s.Model = "model"
+	s.AllowedMounts = []model.MountID{model.MountID(uuid.NewString())}
+	if err := validateAISettings(s); err == nil {
+		t.Fatal("accepted mode without an approval executor")
+	}
+}

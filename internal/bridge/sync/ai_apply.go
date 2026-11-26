@@ -34,11 +34,14 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if err != nil {
 		return validation, err
 	}
-	if capture.Expected != req.Expected || !capture.RemoteFresh || capture.RemoteSnapshot == "" {
+	if capture.Expected != req.Expected || !capture.PreCreate && (!capture.RemoteFresh || capture.RemoteSnapshot == "") {
 		return validation, model.ErrVersionChanged
 	}
 	if capture.Failure.Outcome == "dispatched_unconfirmed" {
 		return validation, model.ErrUnknownResult
+	}
+	if capture.PreCreate && req.Response.Kind != "convert" {
+		return validation, model.ErrUnsupportedContent
 	}
 	settings, err := e.aiSettings(ctx, capture.Expected.Target.MountID)
 	if err != nil {
@@ -56,16 +59,33 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if err != nil {
 		return validation, err
 	}
+	losses := []string{}
 	if req.Response.Kind == "convert" {
 		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
 		if er != nil {
 			return validation, er
 		}
-		if _, er = codec.CheckTransform(mapping[candidate.TargetRef].Original, desired); er != nil {
+		proof, er := codec.CheckTransform(mapping[candidate.TargetRef].Original, desired)
+		if er != nil {
+			return validation, errors.Join(ai.ErrInvalidProposal, er)
+		}
+		losses = append(losses, proof.Losses...)
+	}
+	if capture.PreCreate {
+		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
+		if er != nil {
 			return validation, er
 		}
+		xml, er := codec.Encode(desired)
+		if er != nil {
+			return validation, er
+		}
+		view, er := codec.Decode(xml, "pre-create-validation", markdown.Options{})
+		if er != nil || !codec.Matches(desired, view) {
+			return validation, model.ErrUnsupportedContent
+		}
 	}
-	if entry.Kind == model.KindDocx {
+	if entry.Kind == model.KindDocx && !capture.PreCreate {
 		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
 		if er != nil {
 			return validation, er
@@ -96,6 +116,12 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		return validation, err
 	}
 	validation = model.AIValidation{ID: uuid.NewString(), Expected: capture.Expected, InputHash: capture.Expected.InputHash, CandidateHash: string(blob), DecisionHash: candidate.DecisionHash, ProtectedHash: hashAIValue(capture.Protected), LossHash: hashAIValue(req.Response.Decisions), Desired: blob, Valid: true, ExpiresAt: time.Now().UTC().Add(5 * time.Minute)}
+	validation.Phase = "existing"
+	if capture.PreCreate {
+		validation.Phase = "pre_create"
+	}
+	validation.Losses = losses
+	validation.LossHash = hashAIValue(losses)
 	if err = e.store.SaveAIValidation(ctx, validation); err != nil {
 		return validation, err
 	}
@@ -137,12 +163,15 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 	if err != nil {
 		return receipt, err
 	}
-	if capture.Expected != req.Expected || !capture.RemoteFresh {
+	if capture.Expected != req.Expected || !capture.PreCreate && !capture.RemoteFresh {
 		return receipt, model.ErrVersionChanged
 	}
-	remote, err := e.store.Snapshot(ctx, capture.RemoteSnapshot)
-	if err != nil {
-		return receipt, err
+	var remote model.Snapshot
+	if !capture.PreCreate {
+		remote, err = e.store.Snapshot(ctx, capture.RemoteSnapshot)
+		if err != nil {
+			return receipt, err
+		}
 	}
 	err = e.withAIAdmission(ctx, func() error {
 		if e.deps.AIRequestAllowed != nil {
@@ -181,69 +210,49 @@ func (e *Engine) withAIAdmission(ctx context.Context, fn func() error) error {
 	return fn()
 }
 func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() error) error {
+	journal, err := e.store.Journal(ctx, job.ID)
+	if err != nil {
+		return err
+	}
+	if job.Bundle.ID == "" && journal.ResolutionOrigin == "" {
+		return fn()
+	}
 	return e.withAIAdmission(ctx, func() error {
-		requestID, canceled, er := e.store.AIJobRequest(ctx, job.ID)
+		request, canceled, er := e.store.AIJobRequest(ctx, job.ID)
 		if er != nil {
 			return er
 		}
 		if canceled {
+			e.pauseAIAdmission(ctx, job, "ai_canceled")
 			return model.ErrVersionChanged
 		}
-		if requestID != "" && e.deps.AIRequestAllowed != nil {
-			if er = e.deps.AIRequestAllowed(ctx, requestID); er != nil {
+		if request != "" && e.deps.AIRequestAllowed != nil {
+			if er = e.deps.AIRequestAllowed(ctx, request); er != nil {
+				e.pauseAIAdmission(ctx, job, "ai_canceled")
 				return er
 			}
 		}
-		quarantined, err := e.store.AIQuarantined(ctx, job.Bundle)
-		if err != nil {
-			return err
+		learned, er := e.checkAIBundle(ctx, job.Bundle)
+		if er != nil {
+			code := "ai_rule_unavailable"
+			if errors.Is(er, model.ErrUnsupportedContent) {
+				code = "ai_rule_quarantined"
+			}
+			e.pauseAIAdmission(ctx, job, code)
+			return er
 		}
-		if quarantined {
-			return model.ErrUnsupportedContent
+		current, er := e.store.Journal(ctx, job.ID)
+		if er != nil {
+			return er
 		}
-		journal, err := e.store.Journal(ctx, job.ID)
-		if err != nil {
-			return err
-		}
-		learned := false
-		if job.Bundle.ID != "" {
-			codec, er := e.codecForBundle(ctx, job.Bundle)
+		if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" || learned {
+			s, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
 			if er != nil {
+				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
 				return er
 			}
-			ids := []string{}
-			for _, rule := range codec.Bundle().Learned {
-				ids = append(ids, rule.ID)
-			}
-			learned = len(ids) > 0
-			records, er := e.store.AIRules(ctx)
-			if er != nil {
-				return er
-			}
-			for _, record := range records {
-				if record.Quarantined {
-					for _, id := range ids {
-						if record.Rule.ID == id {
-							return model.ErrUnsupportedContent
-						}
-					}
-				}
-			}
-			if e.deps.AIAllowedRules != nil {
-				if er = e.deps.AIAllowedRules(ctx, ids); er != nil {
-					return er
-				}
-			}
-		}
-		if journal.ResolutionOrigin == "ai" || journal.ResolutionOrigin == "ai_undo" || learned {
-			settings, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
-			if er != nil {
-				return er
-			}
-			if settings.Mode != "auto" || learned && !settings.UseLearnedRules {
-				return model.ErrVersionChanged
-			}
-			if journal.PolicyRevision != 0 && settings.PolicyRevision != journal.PolicyRevision {
+			if s.Mode != "auto" || learned && !s.UseLearnedRules || current.PolicyRevision != 0 && s.PolicyRevision != current.PolicyRevision {
+				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
 				return model.ErrVersionChanged
 			}
 		}
@@ -266,6 +275,9 @@ func (e *Engine) CompletedAIRepair(ctx context.Context, requestID string) (model
 	journal, err := e.store.Journal(ctx, receipt.JobID)
 	if err != nil {
 		return model.AICompletedRepair{}, err
+	}
+	if journal.Superseded {
+		return model.AICompletedRepair{}, model.ErrVersionChanged
 	}
 	if journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" {
 		return model.AICompletedRepair{}, model.ErrUnknownResult

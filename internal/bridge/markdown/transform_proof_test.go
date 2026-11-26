@@ -27,6 +27,21 @@ func TestAIFormatFirstRepairWithoutLearnedRule(t *testing.T) {
 	}
 }
 
+func TestAIFormatProofKeepsOpaqueResourcesByteExact(t *testing.T) {
+	c, err := NewCodec(StartupRuleBundle())
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := []byte("hello <mark>world</mark>\n\n![asset](opaque-resource.png)\n")
+	after := []byte("hello world\n\n![asset](opaque-resource.png)\n")
+	if proof, err := c.CheckTransform(before, after); err != nil || !proof.Valid {
+		t.Fatal("unchanged opaque resource blocked a known minimal repair", proof, err)
+	}
+	if _, err = c.CheckTransform(before, []byte("hello world\n\n![asset](different-resource.png)\n")); err == nil {
+		t.Fatal("opaque resource target changed")
+	}
+}
+
 func TestTransformLearnedRulesPreserveCodeAndLinks(t *testing.T) {
 	b := StartupRuleBundle()
 	b.Learned = []model.AILearnedRule{{ID: "mark", Version: 1, Kind: "format", NodeKind: "html_inline", Context: "paragraph", Source: "<mark>", Opcode: "unwrap_supported_inline_preserve_text"}}

@@ -27,6 +27,7 @@ type HistoryEvent struct {
 }
 
 type AIHistoryTrace struct {
+	Losses       []string    `json:"losses,omitempty"`
 	RequestID    string      `json:"request_id"`
 	Origin       string      `json:"origin"`
 	JobID        JobID       `json:"job_id"`

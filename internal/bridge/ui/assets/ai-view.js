@@ -18,6 +18,7 @@
         const [tasks,rules]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules')]);$('ai-tasks').replaceChildren();
         for(const task of (Array.isArray(tasks)?tasks:[]).slice().reverse()){
           const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',task.summary||task.last_error||'后台处理中'));
+          if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
           if(task.last_error)card.append(make('p','状态：'+task.last_error));
           if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}
           if(task.completed&&task.receipt&&!task.receipt.original_request_id){const undo=make('button','撤销本次 AI 修改');undo.className='button small';undo.addEventListener('click',async()=>{undo.disabled=true;try{await api('/api/ai/undo','POST',{task_id:task.id,request_id:crypto.randomUUID()});notice('已创建补偿修改；后续编辑会保留，等待后台回读。');}catch(e){notice(e.message,true);}finally{undo.disabled=false;}});card.append(undo);}

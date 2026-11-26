@@ -186,7 +186,11 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			err = model.ErrUnknownResult
 			break
 		}
-		if j.Job.State == model.StatusAwaitingVerification {
+		knownCreate := false
+		if op, er := e.store.CreateForJob(ctx, j.Job.ID); er == nil {
+			knownCreate = op.ObservationReady && !op.NeedsAttention
+		}
+		if j.Job.State == model.StatusAwaitingVerification && !knownCreate {
 			err = model.ErrUnknownResult
 			break
 		}
@@ -198,10 +202,32 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			if s.Mode != "auto" || s.PolicyRevision != req.Expected.PolicyRevision {
 				return model.ErrVersionChanged
 			}
+			originalRequest, canceled, er := e.store.AIJobRequest(ctx, j.Job.ID)
+			if er != nil {
+				return er
+			}
+			if canceled {
+				return model.ErrVersionChanged
+			}
+			if originalRequest != "" && e.deps.AIRequestAllowed != nil {
+				if er = e.deps.AIRequestAllowed(ctx, originalRequest); er != nil {
+					return er
+				}
+			}
+			learned, er := e.checkAIBundle(ctx, j.Job.Bundle)
+			if er != nil {
+				return er
+			}
+			if learned && !s.UseLearnedRules {
+				return model.ErrUnsupportedContent
+			}
+			if er = e.store.ReauthorizeAIJob(ctx, req.Expected, req.ActionID); er != nil {
+				return er
+			}
 			if j.Job.State == model.StatusPaused || j.Job.State == model.StatusBlocked {
 				return e.store.ResumeJob(ctx, j.Job.ID)
 			}
-			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading {
+			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading || knownCreate && j.Job.State == model.StatusAwaitingVerification {
 				return nil
 			}
 			return model.ErrUnknownResult

@@ -36,10 +36,14 @@ func (e *Engine) promoteAIFormatRule(ctx context.Context, narrow model.AIRuleRec
 		if er != nil {
 			continue
 		}
-		if inputs[string(original.Local)] || entries[original.ID] {
+		originalInput, er := e.store.AIOriginalInput(ctx, proof.Receipt.RequestID)
+		if er != nil {
 			continue
 		}
-		before, _, er := e.readMergeBody(ctx, original.Local)
+		if inputs[string(originalInput)] || entries[original.ID] {
+			continue
+		}
+		before, _, er := e.readMergeBody(ctx, originalInput)
 		if er != nil {
 			continue
 		}
@@ -50,7 +54,7 @@ func (e *Engine) promoteAIFormatRule(ctx context.Context, narrow model.AIRuleRec
 		if er = ai.EvaluateFormatRule(markdown.StartupRuleBundle(), narrow.Rule, before, after); er != nil {
 			continue
 		}
-		inputs[string(original.Local)] = true
+		inputs[string(originalInput)] = true
 		entries[original.ID] = true
 		supporting = append(supporting, r.Evidence)
 		parents = append(parents, r.Rule.ID)

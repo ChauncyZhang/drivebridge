@@ -67,7 +67,11 @@ func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op mod
 			return e.failedCreateCheck(ctx, op, "local_state_corrupt", online.AtPhase(err, "create", "local_commit"))
 		}
 	}
-	observed, err := ObserveCreation(ctx, e.source, op, body)
+	codec, err := e.codecForBundle(ctx, j.Bundle)
+	if err != nil {
+		return err
+	}
+	observed, err := ObserveCreation(ctx, e.source, op, body, codec)
 	if err == nil {
 		err = online.AtPhase(e.check(ctx), "create", "identity_check")
 	}

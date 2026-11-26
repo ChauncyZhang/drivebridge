@@ -52,6 +52,10 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 			failure.Outcome = "dispatched_unconfirmed"
 		}
 		binding = work
+		target.DiagnosticCycle = work.Op.ID
+		if work.Online != nil && work.Online.CycleID != "" {
+			target.DiagnosticCycle = work.Online.CycleID
+		}
 		domain = "namespace"
 	} else {
 		entry, err = e.store.Entry(ctx, target.EntryID)
@@ -77,6 +81,10 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 		}
 		if target.JobID == "" {
 			target.JobID = job.ID
+		}
+		target, err = e.canonicalAICycle(ctx, target, job)
+		if err != nil {
+			return capture, nil, err
 		}
 		ref = job.Bundle
 		binding = job

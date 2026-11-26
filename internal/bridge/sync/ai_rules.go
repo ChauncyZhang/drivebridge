@@ -57,7 +57,11 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		if er != nil {
 			return nil, er
 		}
-		before, _, er := e.readMergeBody(ctx, original.Local)
+		originalInput, er := e.store.AIOriginalInput(ctx, actual.Receipt.RequestID)
+		if er != nil {
+			return nil, er
+		}
+		before, _, er := e.readMergeBody(ctx, originalInput)
 		if er != nil {
 			return nil, er
 		}
@@ -179,6 +183,13 @@ func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
 	if entry.Kind != model.KindDocx {
 		return nil
 	}
+	journal, err := e.store.Journal(ctx, job.ID)
+	if err != nil {
+		return err
+	}
+	if journal.Job.Plan != "" || len(journal.Operations) > 0 {
+		return nil
+	}
 	ref, err := e.store.ActiveAIBundle(ctx, job.EntryID)
 	if errors.Is(err, store.ErrNotFound) {
 		ref, err = e.store.ActiveAIBundle(ctx, "")
@@ -200,6 +211,12 @@ func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
 	}
 	if !bytes.Equal(codec.Bundle().Rules, startup.Bundle().Rules) {
 		return nil
+	}
+	if _, er := e.checkAIBundle(ctx, ref); er != nil {
+		if errors.Is(er, model.ErrUnsupportedContent) {
+			return nil
+		}
+		return er
 	}
 	if err = e.store.BindAIJobBundle(ctx, job.ID, ref); err != nil {
 		return err

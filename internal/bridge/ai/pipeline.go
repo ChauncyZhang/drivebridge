@@ -87,6 +87,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return p.workerError(t, er)
 		}
 		t.Capture = &capture
+		t.CycleID = hashJSON([]any{capture.Expected.Target.MountID, capture.Expected.Target.EntryID, capture.Expected.Target.DiagnosticCycle})
 		t.State = "diagnosing"
 		if s.Mode == "auto" && s.UseLearnedRules && len(capture.Recipes) == 1 {
 			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected, FailureCause: capture.Failure.Cause, Action: capture.Recipes[0]}
@@ -137,7 +138,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		if t.State == "planning" {
 			kind = "merge"
-			if t.Failure == "unsupported_content" {
+			if t.Failure == "unsupported_content" || t.Failure == "ai_rule_quarantined" {
 				kind = "convert"
 			}
 		}
@@ -166,7 +167,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.LastError = "external_condition"
 				return t, nil
 			}
-			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh || t.Failure != "conflict" && t.Failure != "unsupported_content" {
+			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh && !t.Capture.PreCreate || t.Failure != "conflict" && t.Failure != "unsupported_content" && t.Failure != "ai_rule_quarantined" {
 				t.State = "recovering"
 			} else {
 				t.State = "planning"
@@ -207,6 +208,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.LastError = "validation_rejected"
 			return t, nil
 		}
+		t.Losses = append([]string(nil), validation.Losses...)
 		t.Apply = &model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: validation.ID, CandidateHash: validation.CandidateHash, Expected: validation.Expected}
 		if s.Mode == "review" {
 			t.State = "awaiting_review"
@@ -227,6 +229,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	case "verifying":
 		completed, er := p.Worker.CompletedAI(ctx, t.Target.MountID, t.Apply.RequestID)
 		if er != nil {
+			if errors.Is(er, model.ErrVersionChanged) {
+				t.State = "stale"
+				t.LastError = "superseded_by_newer_plan"
+				return t, nil
+			}
 			t.NextAt = time.Now().Add(10 * time.Second)
 			t.LastError = "awaiting_readback"
 			return t, nil

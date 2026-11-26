@@ -434,6 +434,7 @@ func (s *Store) Job(ctx context.Context, id model.JobID) (j model.Job, err error
 }
 
 type JobJournal struct {
+	Superseded         bool
 	ConfirmedSnapshot  model.SnapshotID
 	ResolutionOrigin   string
 	PolicyRevision     uint64
@@ -455,7 +456,7 @@ type JobJournal struct {
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		r, er := jobTx(tx, id)
-		j = JobJournal{ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+		j = JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
 		return er
 	})
 	return

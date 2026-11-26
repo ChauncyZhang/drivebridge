@@ -66,6 +66,9 @@ func (s *Store) BindAIJobBundle(ctx context.Context, id model.JobID, ref model.A
 		if err != nil {
 			return err
 		}
+		if j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading || j.Job.State == model.StatusAwaitingVerification {
+			return ErrBusy
+		}
 		if j.Job.Bundle == ref {
 			return nil
 		}

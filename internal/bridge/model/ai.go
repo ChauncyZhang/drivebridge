@@ -24,6 +24,7 @@ type AITarget struct {
 	DiagnosticCycle string     `json:"diagnostic_cycle"`
 }
 type AIExpected struct {
+	DraftEdited    bool        `json:"draft_edited"`
 	Target         AITarget    `json:"target"`
 	Generation     uint64      `json:"generation"`
 	IdentityDigest string      `json:"identity_digest"`
@@ -47,6 +48,7 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
+	PreCreate      bool               `json:"pre_create"`
 	RecoveryDomain string             `json:"recovery_domain"`
 	Kind           Kind               `json:"kind"`
 	Recipes        []AIRecoveryAction `json:"recipes"`
@@ -123,6 +125,8 @@ type AIResponse struct {
 	StopReason      *string            `json:"stop_reason"`
 }
 type AIValidation struct {
+	Phase         string     `json:"phase,omitempty"`
+	Losses        []string   `json:"losses,omitempty"`
 	UndoOf        string     `json:"undo_of,omitempty"`
 	ID            string     `json:"id"`
 	InputHash     string     `json:"input_hash"`

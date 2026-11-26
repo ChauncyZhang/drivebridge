@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -46,6 +47,17 @@ func TestAIMergePreservesNewLocalNumericIntent(t *testing.T) {
 		t.Fatal("default local-intent policy silently discarded new local amount")
 	}
 }
+
+func TestAIMergeEditedDraftSupersedesEarlierLocalIntent(t *testing.T) {
+	c := mergeCapture(t, "heading\n\namount 100\n", "heading\n\namount 120\n", "heading\n\namount 100\n")
+	draft := []byte("heading\n\namount 130\n")
+	c.DraftEdited = true
+	c.Sources = append(c.Sources, model.AISource{Ref: "draft", Side: "draft", Body: draft, SHA256: hashBytes(draft), Complete: true})
+	r := model.AIResponse{SchemaVersion: "1", Kind: "merge", Assessment: "repairable", Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "draft", End: len(draft)}, BeforeSHA256: hashBytes(draft), Replacement: string(draft)}}, Decisions: []model.AIDecision{{HunkID: "edited-draft", Choice: "selected_local", Sources: []model.AISourceRange{{SourceRef: "draft", End: len(draft)}}}}}
+	if _, err := ValidateProposal(c, r, config.DefaultAISettings()); err != nil {
+		t.Fatal("earlier local value overrode the user's newer draft", err)
+	}
+}
 func TestAIMergePreservesIndependentRemoteChange(t *testing.T) {
 	c := mergeCapture(t, "amount 100\n\nold contact\n", "amount 120\n\nold contact\n", "amount 110\n\nnew contact\n")
 	response := wholePatch(c, "amount 120\n\nnew contact\n")
@@ -75,5 +87,17 @@ func TestAIMergeChoiceMustMatchItsSource(t *testing.T) {
 	c := mergeCapture(t, "amount 100\n", "amount 120\n", "amount 110\n")
 	if _, err := ValidateProposal(c, wholePatch(c, "amount 110\n"), config.DefaultAISettings()); err == nil {
 		t.Fatal("selected_local decision published the remote factual value")
+	}
+}
+
+func TestAILearnsMinimalFormatWithOpaqueResource(t *testing.T) {
+	before := []byte("hello <mark>world</mark>\n\n![asset](opaque-resource.png)\n")
+	after := []byte("hello world\n\n![asset](opaque-resource.png)\n")
+	rules, err := InferFormatRules(markdown.StartupRuleBundle(), before, after, "mount", "entry")
+	if err != nil || len(rules) != 1 {
+		t.Fatal("known repair was not reusable with byte-exact resource", rules, err)
+	}
+	if err = EvaluateFormatRule(markdown.StartupRuleBundle(), rules[0], before, []byte("hello world\n\n![asset](other.png)\n")); err == nil {
+		t.Fatal("changed resource accepted by learned rule")
 	}
 }

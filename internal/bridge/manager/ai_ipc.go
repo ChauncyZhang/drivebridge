@@ -263,7 +263,7 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository) error
 
 func eligibleAIIssue(issue model.SyncIssue, now time.Time) bool {
 	switch issue.Code {
-	case "unsupported_content", "unknown_result", "protocol_error", "api_error_unknown", "unclassified_error":
+	case "ai_policy_changed", "ai_rule_quarantined", "ai_rule_unavailable", "unsupported_content", "unknown_result", "protocol_error", "api_error_unknown", "unclassified_error":
 		return true
 	}
 	return issue.Online != nil && issue.Online.First != nil && issue.Online.RequestFailures >= 3 && now.Sub(issue.Online.First.At) >= 5*time.Minute

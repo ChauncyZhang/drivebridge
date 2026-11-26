@@ -45,7 +45,11 @@ func (e *Engine) UndoAIPlan(ctx context.Context, req model.AIUndoRequest) (model
 	if capture.Expected != req.Expected || !capture.RemoteFresh || capture.Failure.Outcome == "dispatched_unconfirmed" {
 		return model.AIApplyReceipt{}, model.ErrVersionChanged
 	}
-	before, _, err := e.readMergeBody(ctx, original.Local)
+	originalInput, er := e.store.AIOriginalInput(ctx, req.OriginalRequestID)
+	if er != nil {
+		return model.AIApplyReceipt{}, er
+	}
+	before, _, err := e.readMergeBody(ctx, originalInput)
 	if err != nil {
 		return model.AIApplyReceipt{}, err
 	}

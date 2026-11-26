@@ -33,6 +33,10 @@ func (e *Engine) captureAIDirectory(ctx context.Context, target model.AITarget, 
 			failure.RetryAfterSeconds = int64(math.Ceil(metadata.DirectoryOnline.NotBefore.Sub(e.now()).Seconds()))
 		}
 	}
+	target.DiagnosticCycle = string(entry.ID)
+	if metadata.DirectoryOnline != nil && metadata.DirectoryOnline.CycleID != "" {
+		target.DiagnosticCycle = metadata.DirectoryOnline.CycleID
+	}
 	ref, err := e.installStartupAIBundle(ctx)
 	if err != nil {
 		return capture, nil, err

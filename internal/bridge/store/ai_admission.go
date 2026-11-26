@@ -33,7 +33,7 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 	if !canonicalUUID(apply.RequestID) || !canonicalUUID(apply.ValidationID) {
 		return receipt, ErrIntegrity
 	}
-	if req.Remote.ID == "" || req.Bundle != apply.Expected.Bundle {
+	if req.Bundle != apply.Expected.Bundle {
 		return receipt, ErrIntegrity
 	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
@@ -102,17 +102,47 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		} else if apply.Expected.DraftHash != "" {
 			return model.ErrVersionChanged
 		}
-		if req.Remote.Token != current.Token || req.Remote.ConflictVersion() != apply.Expected.RemoteRevision || req.Remote.ContentBlob() == "" {
+		if conflict.ID != "" && (conflict.DraftEdited || conflict.Draft != "" && conflict.Draft != conflict.Local) != apply.Expected.DraftEdited {
 			return model.ErrVersionChanged
 		}
-		if current.Kind != model.KindDocx && !model.IsMarkdownFile(current) {
-			return model.ErrUnsupportedContent
+		preCreate := validation.Phase == "pre_create"
+		if preCreate {
+			if current.Kind != model.KindDocx || current.Token != "" || current.RemoteCheckpoint != "" || req.Remote.ID != "" || apply.Expected.Target.JobID == "" || apply.Expected.RemoteRevision != "" {
+				return model.ErrVersionChanged
+			}
+			old, er := jobTx(tx, apply.Expected.Target.JobID)
+			if er != nil {
+				return er
+			}
+			if old.Job.Plan != "" || len(old.Operations) > 0 {
+				return model.ErrUnknownResult
+			}
+			hasCreate := false
+			if er = each[model.CreateOp](tx, "createops", func(op model.CreateOp) error {
+				if op.JobID == old.Job.ID {
+					hasCreate = true
+				}
+				return nil
+			}); er != nil {
+				return er
+			}
+			if hasCreate {
+				return model.ErrUnknownResult
+			}
+		} else {
+			if req.Remote.Token != current.Token || req.Remote.ConflictVersion() != apply.Expected.RemoteRevision || req.Remote.ContentBlob() == "" {
+				return model.ErrVersionChanged
+			}
+			if current.Kind != model.KindDocx && !model.IsMarkdownFile(current) {
+				return model.ErrUnsupportedContent
+			}
+			if er = s.saveSnapshot(tx, req.Remote); er != nil {
+				return er
+			}
+			current.LocalCheckpoint = req.Remote.ContentBlob()
+			current.RemoteCheckpoint = req.Remote.ID
 		}
-		if er = s.saveSnapshot(tx, req.Remote); er != nil {
-			return er
-		}
-		current.LocalCheckpoint = req.Remote.ContentBlob()
-		current.RemoteCheckpoint = req.Remote.ID
+
 		if er = saveEntry(tx, current); er != nil {
 			return er
 		}
@@ -158,7 +188,7 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		if er = put(tx, "ai_receipts", apply.RequestID, receipt); er != nil {
 			return er
 		}
-		trace := model.AIHistoryTrace{RequestID: receipt.RequestID, Origin: receipt.Origin, JobID: job.ID, UndoOf: validation.UndoOf, ValidationID: validation.ID, DecisionHash: validation.DecisionHash, LossHash: validation.LossHash, Original: original.Local, Candidate: validation.Desired, Bundle: req.Bundle}
+		trace := model.AIHistoryTrace{Losses: validation.Losses, RequestID: receipt.RequestID, Origin: receipt.Origin, JobID: job.ID, UndoOf: validation.UndoOf, ValidationID: validation.ID, DecisionHash: validation.DecisionHash, LossHash: validation.LossHash, Original: aiOriginalInput(original, validation), Candidate: validation.Desired, Bundle: req.Bundle}
 		if er = put(tx, "meta", fmt.Sprintf("ai_trace:%s:%d", current.ID, job.Generation), trace); er != nil {
 			return er
 		}
@@ -201,4 +231,34 @@ func (s *Store) AIOriginal(ctx context.Context, id string) (out model.Entry, err
 		return nil
 	})
 	return
+}
+
+// AIOriginalInput returns the actual primary source, including explicit drafts.
+func (s *Store) AIOriginalInput(ctx context.Context, id string) (out model.BlobID, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var r recoveryRecord
+		if er := get(tx, "recovery", "ai:"+id, &r); er != nil {
+			return er
+		}
+		if len(r.Entries) != 1 {
+			return ErrIntegrity
+		}
+		var receipt model.AIApplyReceipt
+		if er := get(tx, "ai_receipts", id, &receipt); er != nil {
+			return er
+		}
+		var validation model.AIValidation
+		if er := get(tx, "ai_validations", receipt.ValidationID, &validation); er != nil {
+			return er
+		}
+		out = aiOriginalInput(r.Entries[0], validation)
+		return nil
+	})
+	return
+}
+func aiOriginalInput(original model.Entry, validation model.AIValidation) model.BlobID {
+	if validation.Expected.DraftEdited && validation.Expected.DraftHash != "" {
+		return model.BlobID(validation.Expected.DraftHash)
+	}
+	return original.Local
 }

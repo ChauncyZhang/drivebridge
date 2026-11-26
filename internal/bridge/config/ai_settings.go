@@ -79,7 +79,7 @@ func validateAISettings(s AISettings) error {
 	if s.SchemaVersion != 1 || s.Revision == ^uint64(0) || s.PolicyRevision == ^uint64(0) {
 		return ErrAISettingsInvalid
 	}
-	if s.Mode != "off" && s.Mode != "auto" && s.Mode != "diagnose" && s.Mode != "review" {
+	if s.Mode != "off" && s.Mode != "auto" && s.Mode != "diagnose" {
 		return ErrAISettingsInvalid
 	}
 	if s.Endpoint != "" {

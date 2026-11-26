@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"context"
 	"github.com/rclone/rclone/internal/bridge/history"
-	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 func (e *Engine) retryCompatibilityConflict(ctx context.Context, j model.Job) (model.Job, error) {
+	codec, err := e.codecForBundle(ctx, j.Bundle)
+	if err != nil {
+		return j, err
+	}
 	conflicts, err := e.store.Conflicts(ctx)
 	if err != nil {
 		return j, err
@@ -29,23 +32,23 @@ func (e *Engine) retryCompatibilityConflict(ctx context.Context, j model.Job) (m
 			if er != nil {
 				return j, er
 			}
-			normalizedLocal, er = markdown.NormalizeForMerge(local)
+			normalizedLocal, er = codec.Normalize(local)
 			if er != nil {
 				continue
 			}
-			normalizedDraft, er = markdown.NormalizeForMerge(draft)
+			normalizedDraft, er = codec.Normalize(draft)
 			if er != nil {
 				continue
 			}
 			equivalentDraft = bytes.Equal(normalizedLocal, normalizedDraft)
-			if !equivalentDraft && markdown.EquivalentForSync(normalizedLocal, normalizedDraft) {
+			if !equivalentDraft && codec.Equivalent(normalizedLocal, normalizedDraft) {
 				// Use equal validated codec bodies as the transaction proof;
 				// the stored original Markdown and draft remain unchanged.
-				normalizedLocal, er = markdown.Encode(normalizedLocal)
+				normalizedLocal, er = codec.Encode(normalizedLocal)
 				if er != nil {
 					continue
 				}
-				normalizedDraft, er = markdown.Encode(normalizedDraft)
+				normalizedDraft, er = codec.Encode(normalizedDraft)
 				if er != nil {
 					continue
 				}
@@ -76,7 +79,7 @@ func (e *Engine) retryCompatibilityConflict(ctx context.Context, j model.Job) (m
 				return j, readErr
 			}
 			for i, b := range [][]byte{base, local, remote} {
-				n, er := markdown.NormalizeForMerge(b)
+				n, er := codec.Normalize(b)
 				if er != nil {
 					return j, er
 				}

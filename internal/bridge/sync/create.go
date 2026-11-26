@@ -8,7 +8,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
 )
@@ -36,6 +35,11 @@ func cloudName(en model.Entry) string {
 	return name
 }
 func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model.Entry, error) {
+	ctx = withAIBundle(ctx, j.Bundle)
+	codec, err := e.codecForBundle(ctx, j.Bundle)
+	if err != nil {
+		return en, err
+	}
 	creates, err := e.store.PendingCreates(ctx)
 	if err != nil {
 		return en, err
@@ -68,11 +72,11 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 	}
 	var body []byte
 	if en.Kind == model.KindDocx {
-		input, err = markdown.NormalizeForMerge(input)
+		input, err = codec.Normalize(input)
 		if err != nil {
 			return en, e.pause(ctx, j, err)
 		}
-		body, err = markdown.Encode(input)
+		body, err = codec.Encode(input)
 		if err != nil {
 			return en, e.pause(ctx, j, err)
 		}
@@ -86,20 +90,26 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		if err != nil {
 			return en, err
 		}
-		if journal.Job.Plan == "" {
-			if err = e.store.RecordPlan(ctx, j.ID, nil, j.Local); err != nil {
-				return en, err
-			}
-		} else if journal.Desired != j.Local || len(journal.Operations) != 0 {
-			return en, model.ErrUnknownResult
-		}
+
 		name := cloudName(en)
 		if journal.HumanResolution && en.CloudName != "" {
 			// Restoring a deleted resource retains its original cloud name;
 			// the local spelling may contain escaping or a collision suffix.
 			name = en.CloudName
 		}
-		created, err := e.store.PrepareCreate(ctx, j.ID, parent, name)
+		var created model.CreateOp
+		err = e.admitAIMutation(ctx, j, func() error {
+			if journal.Job.Plan == "" {
+				if err = e.store.RecordPlan(ctx, j.ID, nil, j.Local); err != nil {
+					return err
+				}
+			} else if journal.Desired != j.Local || len(journal.Operations) != 0 {
+				return model.ErrUnknownResult
+			}
+			var er error
+			created, er = e.store.PrepareCreate(ctx, j.ID, parent, name)
+			return er
+		})
 		if err != nil {
 			return en, err
 		}
@@ -212,7 +222,7 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		if op.State == "renaming" {
 			return en, e.failedCreateCheck(ctx, *op, "rename_unconfirmed", model.ErrUnknownResult)
 		}
-		if err = e.store.MarkCreateRenaming(ctx, op.ID); err != nil {
+		if err = e.admitAIMutation(ctx, j, func() error { return e.store.MarkCreateRenaming(ctx, op.ID) }); err != nil {
 			return en, err
 		}
 		renameErr := e.source.Rename(ctx, op.Token, en.Kind, op.FinalName)
@@ -245,19 +255,24 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 	return e.store.Entry(ctx, en.ID)
 }
 func (e *Engine) verifyCreated(ctx context.Context, op model.CreateOp, token string, input []byte) (string, error) {
+	ctx = withAIBundle(ctx, op.Bundle)
+	codec, err := e.codecForBundle(ctx, op.Bundle)
+	if err != nil {
+		return "", err
+	}
 	if op.Kind == model.KindDocx {
 		sn, view, err := e.fetchDoc(ctx, token)
 		if err != nil {
 			return "", err
 		}
-		if markdown.MatchesEncodedIntent(input, view) {
+		if codec.Matches(input, view) {
 			return sn.Revision, nil
 		}
-		wanted, err := markdown.Encode(input)
+		wanted, err := codec.Encode(input)
 		if err != nil {
 			return "", err
 		}
-		actual, err := markdown.Encode(view.Markdown)
+		actual, err := codec.Encode(view.Markdown)
 		if err != nil {
 			return "", err
 		}

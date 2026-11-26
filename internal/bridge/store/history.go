@@ -227,6 +227,13 @@ func captureHistoryTx(tx *bolt.Tx, id model.EntryID, conflict *model.Conflict) e
 				revision = v.RemoteSnapshot.FileIdentity.Version
 			}
 		}
+		// Explicit intent is an admission fact, not another content version.
+		// Preserve it on the live conflict without duplicating identical bytes.
+		if v.Conflict != nil {
+			copied := *v.Conflict
+			copied.DraftEdited = false
+			v.Conflict = &copied
+		}
 		raw, _ := json.Marshal(struct {
 			Path, Token, Revision string
 			Kind                  model.Kind

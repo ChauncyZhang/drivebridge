@@ -44,12 +44,27 @@ func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpect
 		return out, err
 	}
 	out.Capture = &capture
-	if capture.RemoteFresh && (capture.Status == model.StatusConflict || capture.Failure.Cause == "unsupported_content") {
+	if capture.RemoteFresh && (capture.Status == model.StatusConflict || capture.Failure.Cause == "unsupported_content" || capture.Failure.Cause == "ai_rule_quarantined") {
 		out.PlanKind = "merge"
-		if capture.Failure.Cause == "unsupported_content" {
+		if capture.Failure.Cause == "unsupported_content" || capture.Failure.Cause == "ai_rule_quarantined" {
 			out.PlanKind = "convert"
 		}
 		return out, nil
+	}
+	if target.JobID != "" {
+		journal, er := e.store.Journal(ctx, target.JobID)
+		if er != nil {
+			return out, er
+		}
+		if capture.RemoteFresh && journal.Job.Bundle != capture.Expected.Bundle {
+			out.PlanKind = "convert"
+			return out, nil
+		}
+		if op, er := e.store.CreateForJob(ctx, target.JobID); er == nil && op.ObservationReady && !op.NeedsAttention {
+			out.PlanKind = "recover"
+			out.NextAction = "resume_dependency"
+			return out, nil
+		}
 	}
 	out.PlanKind = "recover"
 	if capture.Failure.Outcome == "dispatched_unconfirmed" {

@@ -459,7 +459,7 @@ func method(w http.ResponseWriter, allow string) {
 }
 func safeCode(s string) string {
 	switch s {
-	case "credential_unavailable", "creation_needs_attention", "creation_unconfirmed", "creation_recreated", "request_timeout", "remote_drift", "history_git_unavailable", "", "offline", "auth_required", "permission_denied", "version_changed", "identity_changed", "worker_unavailable", "blocked", "pending", "unsupported_content", "network_or_protocol", "rate_limited", "canceled", "empty_file_unsupported", "unknown_result", "capability_unverified", "driver_unavailable", "unauthorized", "config", "starting":
+	case "ai_policy_changed", "ai_rule_quarantined", "ai_rule_unavailable", "ai_canceled", "credential_unavailable", "creation_needs_attention", "creation_unconfirmed", "creation_recreated", "request_timeout", "remote_drift", "history_git_unavailable", "", "offline", "auth_required", "permission_denied", "version_changed", "identity_changed", "worker_unavailable", "blocked", "pending", "unsupported_content", "network_or_protocol", "rate_limited", "canceled", "empty_file_unsupported", "unknown_result", "capability_unverified", "driver_unavailable", "unauthorized", "config", "starting":
 		return s
 	}
 	return "operation_failed"

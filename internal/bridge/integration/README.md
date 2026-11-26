@@ -44,3 +44,55 @@ This helper does **not** satisfy the complete live LV-01–LV-05 matrix: credent
 ## Coverage limits
 
 The default tests prove application composition and durable bytes under controlled synthetic failures; they are not kernel, account, provider atomicity, request-causality, signing or installer evidence. A default suite success cannot authorize any production mutation capability. Human-readable conflict copies are independent immutable files under the Store's conflict UUID/version directory. Upgrade fixtures verify backed-up conflict source bytes can regenerate those copies; user-edited export files are not claimed to be part of the current config/DB/blob-only migration bundle, and original state is never removed by the restore helper.
+
+## AI autonomous synchronization
+
+`TestAIAutonomousEndToEnd` uses the real Responses HTTP adapter, runner pipeline,
+Store/Overlay/VFS/Engine and controlled upstream. It covers first format repair,
+verified learning, zero-model reuse, restart, autonomous merge, compensating undo
+and original-job readback after recovery. It uses synthetic model and provider
+responses; it does not establish real-model quality or native-driver behavior.
+
+```sh
+go test ./internal/bridge/integration -run '^TestAIAutonomousEndToEnd$' -count=1
+```
+
+`TestLiveAIAutonomy` requires all live flags and isolated resource settings listed
+above, plus `DRIVEBRIDGE_AI_TEST_SETTINGS`, an absolute path to secret-free AI
+settings containing an OS secure-store reference, configured endpoint and model.
+The installed CLI must have independently pinned mutation capability. The test
+creates a uniquely named disposable document, runs real model format repair,
+verifies remote completion and zero-model rule reuse, and only cleans up the
+independently identified owned resource. Never put the SK in environment or argv.
+
+```sh
+go test -p 1 ./internal/bridge/integration -run '^TestLiveAIAutonomy$' -count=1 -timeout=20m
+```
+
+`TestNativeAIAutonomy` additionally requires
+`DRIVEBRIDGE_NATIVE_ALLOW_KEYCHAIN=1`. It creates and deletes a temporary synthetic
+credential in the OS secure store, mounts the actual native adapter, writes through
+the OS filesystem, and checks autonomous repair/learning. Use the native flags
+above and the appropriate compiled driver (`-tags cmount` where needed). Run
+separately on macOS and Windows; cross-compilation is not runtime acceptance.
+
+```sh
+go test -p 1 ./internal/bridge/integration -run '^TestNativeAIAutonomy$' -count=1 -timeout=10m
+```
+
+`TestAIModelEvaluation` requires `DRIVEBRIDGE_AI_EVALUATE=1`,
+`DRIVEBRIDGE_AI_REQUIRE_EVALUATION=1`, `DRIVEBRIDGE_LIVE=1`, the AI settings path,
+and `DRIVEBRIDGE_AI_EVAL_CORPUS`, an absolute path to a reviewed corpus with at
+least 120 cases. The explicit daily budget must cover all cases and both probe
+calls. `DRIVEBRIDGE_LIVE_EVIDENCE_DIR` can retain results. The required gate
+rejects unreviewed/synthetic labels. The repository's `synthetic-120.json` is a
+schema/validator fixture, not an independently labeled real-model evaluation.
+
+```sh
+go test -p 1 ./internal/bridge/integration -run '^TestAIModelEvaluation$' -count=1 -timeout=35m
+```
+
+Setting a `REQUIRE` flag without its opt-in flag must fail. Such a deliberate
+failure only proves that a missing dependency cannot silently become a release
+pass. Actual live, native secure-store/driver, installer and independently
+reviewed real-model results must be archived before release.

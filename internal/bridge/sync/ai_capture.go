@@ -171,6 +171,10 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if target.ConflictID != "" && conflict.ID == "" {
 		return capture, nil, model.ErrVersionChanged
 	}
+	target, err = e.canonicalAICycle(ctx, target, job)
+	if err != nil {
+		return capture, nil, err
+	}
 	var failure model.OnlineFailure
 	if job.ID != "" {
 		j, er := e.store.Journal(ctx, job.ID)
@@ -198,7 +202,10 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 			return capture, nil, err
 		}
 	}
-	ref := job.Bundle
+	ref, planErr := e.currentPlanBundle(ctx, job, settings.UseLearnedRules)
+	if planErr != nil {
+		return capture, nil, planErr
+	}
 	if ref.ID == "" {
 		ref, err = e.installStartupAIBundle(ctx)
 		if err != nil {
@@ -247,7 +254,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		}
 		bodies[ref] = body
 	}
-	draftEdited := draftID != "" && draftID != localID
+	draftEdited := conflict.DraftEdited || draftID != "" && draftID != localID
 	if draftEdited {
 		body, er := e.read(ctx, draftID)
 		if er != nil {
@@ -264,8 +271,17 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if _, err = e.codecForBundle(ctx, ref); err != nil {
 		return capture, nil, err
 	}
-	expected := model.AIExpected{Target: target, Generation: en.Generation, IdentityDigest: scope.IdentityHash, DraftHash: string(draftID), RemoteRevision: remote.ConflictVersion(), Bundle: ref, PolicyRevision: settings.PolicyRevision}
-	input, _ := json.Marshal([]any{expected, baseID, localID, remoteID, remote.XML, failure.ID, failure.Outcome})
+	preCreate := false
+	if en.Kind == model.KindDocx && en.Token == "" && en.RemoteCheckpoint == "" && job.ID != "" {
+		journal, er := e.store.Journal(ctx, job.ID)
+		if er != nil {
+			return capture, nil, er
+		}
+		_, createErr := e.store.CreateForJob(ctx, job.ID)
+		preCreate = errors.Is(createErr, store.ErrNotFound) && journal.Job.Plan == "" && len(journal.Operations) == 0 && failure.Outcome != "dispatched_unconfirmed"
+	}
+	expected := model.AIExpected{Target: target, Generation: en.Generation, IdentityDigest: scope.IdentityHash, DraftHash: string(draftID), DraftEdited: draftEdited, RemoteRevision: remote.ConflictVersion(), Bundle: ref, PolicyRevision: settings.PolicyRevision}
+	input, _ := json.Marshal([]any{expected, baseID, localID, remoteID, remote.XML, failure.Cause, failure.Outcome, failure.APICode, preCreate})
 	sum := sha256.Sum256(input)
 	expected.InputHash = hex.EncodeToString(sum[:])
 	protected := []string{en.Token}
@@ -288,6 +304,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		return capture, nil, err
 	}
 	capture.RemoteSnapshot = remote.ID
+	capture.PreCreate = preCreate
 	capture.Kind = en.Kind
 	capture.Status = en.Status
 	capture.Failure = failure

@@ -58,12 +58,16 @@ func EvaluateFormatRule(base markdown.RuleBundle, rule model.AILearnedRule, befo
 	if err != nil {
 		return err
 	}
-	left, err := codec.Encode(before)
-	if err != nil {
-		return err
-	}
-	right, err := codec.Encode(after)
-	if err != nil || !bytes.Equal(left, right) {
+	left, leftErr := codec.Encode(before)
+	right, rightErr := codec.Encode(after)
+	if leftErr != nil || rightErr != nil {
+		// Opaque content stays immutable. Only exact replay of this single fixed
+		// operator can stand in for whole-document encoding of an existing doc.
+		replay, er := codec.Normalize(before)
+		if er != nil || bytes.Equal(before, after) || !bytes.Equal(replay, after) {
+			return errors.New("learned rule cannot reproduce opaque result byte-exact")
+		}
+	} else if !bytes.Equal(left, right) {
 		return errors.New("learned rule does not reproduce confirmed output")
 	}
 	for _, value := range []string{"plain text", "中文内容😀", "value 1729", "a & b", "quoted 'value'"} {
