@@ -1,6 +1,11 @@
 package model
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+var ErrAIRepeatedAction = errors.New("AI action has no new evidence")
 
 // AIBundleRef identifies immutable conversion semantics, independently of the
 // currently active rules. References must remain readable until their jobs end.
@@ -11,6 +16,7 @@ type AIBundleRef struct {
 }
 
 type AITarget struct {
+	NamespaceID     string     `json:"namespace_id,omitempty"`
 	MountID         MountID    `json:"mount_id"`
 	EntryID         EntryID    `json:"entry_id"`
 	JobID           JobID      `json:"job_id"`
@@ -41,6 +47,8 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
+	RecoveryDomain string             `json:"recovery_domain"`
+	Kind           Kind               `json:"kind"`
 	Recipes        []AIRecoveryAction `json:"recipes"`
 	RemoteSnapshot SnapshotID         `json:"-"`
 	Status         Status             `json:"status"`
@@ -53,6 +61,7 @@ type AICapture struct {
 	Protected      []AISourceRange    `json:"protected"`
 }
 type AIPatch struct {
+	BeforeText   *string       `json:"before_text"`
 	Range        AISourceRange `json:"range"`
 	BeforeSHA256 string        `json:"before_sha256"`
 	Replacement  string        `json:"replacement"`
@@ -179,6 +188,14 @@ type AICompletedRecovery struct {
 	Outcome            string     `json:"outcome"`
 	CompletedAt        time.Time  `json:"completed_at"`
 }
+
+type AIRecoveryProgress struct {
+	Done       bool       `json:"done"`
+	Stale      bool       `json:"stale"`
+	PlanKind   string     `json:"plan_kind"`
+	NextAction string     `json:"next_action"`
+	Capture    *AICapture `json:"capture,omitempty"`
+}
 type AILearningEvidence struct {
 	Kind     string               `json:"kind"`
 	Repair   *AICompletedRepair   `json:"repair"`
@@ -191,10 +208,12 @@ type AIUndoRequest struct {
 }
 
 type AIRuleRecord struct {
-	Rule        AILearnedRule      `json:"rule"`
-	Bundle      AIBundleRef        `json:"bundle"`
-	Evidence    AILearningEvidence `json:"evidence"`
-	Quarantined bool               `json:"quarantined"`
-	Reason      string             `json:"reason"`
-	CreatedAt   time.Time          `json:"created_at"`
+	Parents     []string             `json:"parents,omitempty"`
+	Supporting  []AILearningEvidence `json:"supporting,omitempty"`
+	Rule        AILearnedRule        `json:"rule"`
+	Bundle      AIBundleRef          `json:"bundle"`
+	Evidence    AILearningEvidence   `json:"evidence"`
+	Quarantined bool                 `json:"quarantined"`
+	Reason      string               `json:"reason"`
+	CreatedAt   time.Time            `json:"created_at"`
 }

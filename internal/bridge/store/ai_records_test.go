@@ -67,6 +67,7 @@ func TestAIPinsSurviveCrashAndGC(t *testing.T) {
 
 func TestAIStageCapturesBundle(t *testing.T) {
 	s, _, _ := openTest(t)
+	require.NoError(t, s.EnsureAIUpgradeBackup(ctx))
 	b, err := s.PutBlob(ctx, strings.NewReader("fixed rule artifact"))
 	require.NoError(t, err)
 	ref := model.AIBundleRef{ID: string(b), CodecVersion: 1, ProjectionVersion: 2}
@@ -83,6 +84,21 @@ func TestAIStageCapturesBundle(t *testing.T) {
 	loaded, err := s.Job(ctx, j.ID)
 	require.NoError(t, err)
 	require.Equal(t, string(b), loaded.Bundle.ID)
+}
+
+func TestAIStageRequiresPreparedUpgradeBackup(t *testing.T) {
+	s, _, _ := openTest(t)
+	blob, err := s.PutBlob(ctx, strings.NewReader("immutable bundle"))
+	require.NoError(t, err)
+	s.currentAIBundle = func() model.AIBundleRef {
+		return model.AIBundleRef{ID: string(blob), CodecVersion: 1, ProjectionVersion: 2}
+	}
+	e := entry(t, s, "first.md")
+	_, _, err = s.Stage(ctx, e.ID, nil, strings.NewReader("new body"))
+	require.Error(t, err, "foreground save must not upgrade without a lifecycle backup")
+	current, err := s.Entry(ctx, e.ID)
+	require.NoError(t, err)
+	require.Equal(t, e.Generation, current.Generation)
 }
 
 func TestAIUpgradeBackupIsCompleteAndImmutable(t *testing.T) {

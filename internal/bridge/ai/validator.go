@@ -54,6 +54,22 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 		return candidate, ErrInvalidProposal
 	}
 	patches := append([]model.AIPatch(nil), r.Patches...)
+	for i := range patches {
+		p := &patches[i]
+		if p.BeforeText != nil {
+			literal := []byte(*p.BeforeText)
+			if len(literal) == 0 || p.Range.SourceRef != target || p.BeforeSHA256 != source.SHA256 || bytes.Count(source.Body, literal) != 1 {
+				return candidate, ErrInvalidProposal
+			}
+			at := bytes.Index(source.Body, literal)
+			if (p.Range.Start != 0 || p.Range.End != 0) && (p.Range.Start != at || p.Range.End != at+len(literal)) {
+				return candidate, ErrInvalidProposal
+			}
+			p.Range.Start = at
+			p.Range.End = at + len(literal)
+			p.BeforeSHA256 = hashBytes(literal)
+		}
+	}
 	sort.Slice(patches, func(i, j int) bool { return patches[i].Range.Start < patches[j].Range.Start })
 	var body bytes.Buffer
 	position := 0
@@ -116,6 +132,17 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 		}
 	}
 	if r.Kind == "merge" {
+		baseFacts := map[string]bool{}
+		if base, ok := sources["base"]; ok {
+			for _, fact := range factNumbers.FindAll(base.Body, -1) {
+				baseFacts[string(fact)] = true
+			}
+		}
+		for _, fact := range factNumbers.FindAll(source.Body, -1) {
+			if !baseFacts[string(fact)] && !bytes.Contains(result, fact) {
+				return candidate, ErrInvalidProposal
+			}
+		}
 		if err = preserveIndependent(sources, result); err != nil {
 			return candidate, err
 		}

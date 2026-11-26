@@ -31,7 +31,9 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
-	undoAI func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
+	recoveryProgressAI func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
+	recoveryReceiptAI  func(context.Context, string) (model.AICompletedRecovery, error)
+	undoAI             func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
 
 	learnAI      func(context.Context, model.AILearningEvidence) ([]model.AIRuleRecord, error)
 	quarantineAI func(context.Context, string, string) error

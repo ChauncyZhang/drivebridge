@@ -31,6 +31,13 @@ func (e *Engine) UndoAIPlan(ctx context.Context, req model.AIUndoRequest) (model
 	if err != nil {
 		return model.AIApplyReceipt{}, err
 	}
+	currentEntry, err := e.store.Entry(ctx, req.Expected.Target.EntryID)
+	if err != nil {
+		return model.AIApplyReceipt{}, err
+	}
+	if currentEntry.Token != original.Token || currentEntry.Kind != original.Kind || currentEntry.MountID != original.MountID {
+		return model.AIApplyReceipt{}, model.ErrIdentityChanged
+	}
 	capture, mapping, err := e.captureAI(ctx, req.Expected.Target)
 	if err != nil {
 		return model.AIApplyReceipt{}, err

@@ -27,6 +27,9 @@ func (e *Engine) codecForContext(ctx context.Context) (*markdown.Codec, error) {
 }
 
 func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (validation model.AIValidation, err error) {
+	if req.Expected.Target.NamespaceID != "" {
+		return validation, model.ErrUnsupportedContent
+	}
 	capture, mapping, err := e.captureAI(ctx, req.Expected.Target)
 	if err != nil {
 		return validation, err
@@ -53,16 +56,21 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if err != nil {
 		return validation, err
 	}
+	if req.Response.Kind == "convert" {
+		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
+		if er != nil {
+			return validation, er
+		}
+		if _, er = codec.CheckTransform(mapping[candidate.TargetRef].Original, desired); er != nil {
+			return validation, er
+		}
+	}
 	if entry.Kind == model.KindDocx {
 		codec, er := e.codecForBundle(ctx, capture.Expected.Bundle)
 		if er != nil {
 			return validation, er
 		}
-		if req.Response.Kind == "convert" {
-			if _, er = codec.CheckTransform(mapping[candidate.TargetRef].Original, desired); er != nil {
-				return validation, er
-			}
-		}
+
 		_, current, er := e.loadDoc(ctx, capture.RemoteSnapshot)
 		if er != nil {
 			return validation, er

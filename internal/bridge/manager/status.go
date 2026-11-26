@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"io"
 	"os"
 	"path/filepath"
@@ -99,6 +100,12 @@ func errorFromCode(code string) error {
 		return model.ErrIdentityChanged
 	case "version_changed":
 		return model.ErrVersionChanged
+	case "unsupported_content":
+		return model.ErrUnsupportedContent
+	case "ai_no_new_evidence":
+		return model.ErrAIRepeatedAction
+	case "ai_validation_rejected":
+		return ai.ErrInvalidProposal
 	case "driver_unavailable":
 		return ErrDriver
 	case "unauthorized":

@@ -21,27 +21,32 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
-	Rules             []model.AIRuleRecord       `json:"rules,omitempty"`
-	CompletedRecovery *model.AICompletedRecovery `json:"completed_recovery,omitempty"`
-	ID                string                     `json:"id"`
-	Revision          uint64                     `json:"revision"`
-	Target            model.AITarget             `json:"target"`
-	Failure           string                     `json:"failure"`
-	InputHash         string                     `json:"input_hash"`
-	CycleID           string                     `json:"cycle_id"`
-	State             string                     `json:"state"`
-	LastError         string                     `json:"last_error"`
-	Failures          int                        `json:"failures"`
-	Completed         *model.AICompletedRepair   `json:"completed,omitempty"`
-	Summary           string                     `json:"summary"`
-	Capture           *model.AICapture           `json:"capture,omitempty"`
-	Response          *model.AIResponse          `json:"response,omitempty"`
-	Apply             *model.AIApplyRequest      `json:"apply,omitempty"`
-	Receipt           *model.AIApplyReceipt      `json:"receipt,omitempty"`
-	Recovery          *model.AIRecoveryRequest   `json:"recovery,omitempty"`
-	CreatedAt         time.Time                  `json:"created_at"`
-	UpdatedAt         time.Time                  `json:"updated_at"`
-	NextAt            time.Time                  `json:"next_at"`
+	Replans           int                         `json:"replans,omitempty"`
+	ProposalRetries   int                         `json:"proposal_retries,omitempty"`
+	RecoveryHistory   []model.AICompletedRecovery `json:"recovery_history,omitempty"`
+	Previous          []model.AIActionResult      `json:"previous,omitempty"`
+	VerifyUntil       time.Time                   `json:"verify_until,omitempty"`
+	Rules             []model.AIRuleRecord        `json:"rules,omitempty"`
+	CompletedRecovery *model.AICompletedRecovery  `json:"completed_recovery,omitempty"`
+	ID                string                      `json:"id"`
+	Revision          uint64                      `json:"revision"`
+	Target            model.AITarget              `json:"target"`
+	Failure           string                      `json:"failure"`
+	InputHash         string                      `json:"input_hash"`
+	CycleID           string                      `json:"cycle_id"`
+	State             string                      `json:"state"`
+	LastError         string                      `json:"last_error"`
+	Failures          int                         `json:"failures"`
+	Completed         *model.AICompletedRepair    `json:"completed,omitempty"`
+	Summary           string                      `json:"summary"`
+	Capture           *model.AICapture            `json:"capture,omitempty"`
+	Response          *model.AIResponse           `json:"response,omitempty"`
+	Apply             *model.AIApplyRequest       `json:"apply,omitempty"`
+	Receipt           *model.AIApplyReceipt       `json:"receipt,omitempty"`
+	Recovery          *model.AIRecoveryRequest    `json:"recovery,omitempty"`
+	CreatedAt         time.Time                   `json:"created_at"`
+	UpdatedAt         time.Time                   `json:"updated_at"`
+	NextAt            time.Time                   `json:"next_at"`
 }
 type Repository struct {
 	db  *bolt.DB
@@ -123,6 +128,12 @@ func aiGet(tx *bolt.Tx, bucket, key string, value any) error {
 	return json.Unmarshal(raw, value)
 }
 func (r *Repository) Enqueue(ctx context.Context, target model.AITarget, failure, inputHash string) (task Task, err error) {
+	return r.EnqueueWithLimit(ctx, target, failure, inputHash, 20)
+}
+func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget, failure, inputHash string, limit int) (task Task, err error) {
+	if limit < 1 || limit > 1000 {
+		return task, ErrQueueFull
+	}
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -146,7 +157,7 @@ func (r *Repository) Enqueue(ctx context.Context, target model.AITarget, failure
 		if err != nil {
 			return err
 		}
-		if pending >= 20 {
+		if pending >= limit {
 			return ErrQueueFull
 		}
 		now := time.Now().UTC()

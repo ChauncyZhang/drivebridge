@@ -55,13 +55,41 @@ func (r *Repository) Quarantine(ctx context.Context, id, reason string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	records, err := r.Rules(ctx)
+	if err != nil {
+		return err
+	}
+	denied := map[string]bool{id: true}
+	for changed := true; changed; {
+		changed = false
+		for _, record := range records {
+			if denied[record.Rule.ID] {
+				continue
+			}
+			for _, parent := range record.Parents {
+				if denied[parent] {
+					denied[record.Rule.ID] = true
+					changed = true
+					break
+				}
+			}
+		}
+	}
 	return r.db.Update(func(tx *bolt.Tx) error {
-		var record model.AIRuleRecord
-		if err := aiGet(tx, "registry", id, &record); err != nil {
+		var root model.AIRuleRecord
+		if err := aiGet(tx, "registry", id, &root); err != nil {
 			return err
 		}
-		record.Quarantined = true
-		record.Reason = reason
-		return aiPut(tx, "registry", id, record)
+		for _, record := range records {
+			if !denied[record.Rule.ID] {
+				continue
+			}
+			record.Quarantined = true
+			record.Reason = reason
+			if err := aiPut(tx, "registry", record.Rule.ID, record); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }

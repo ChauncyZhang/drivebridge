@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	bolt "go.etcd.io/bbolt"
 )
@@ -43,7 +44,12 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		return
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	locked := true
+	defer func() {
+		if locked {
+			s.mu.Unlock()
+		}
+	}()
 	if !s.bound {
 		return manifest, ErrUnbound
 	}
@@ -66,7 +72,7 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		h := sha256.New()
 		er = copyBody(io.MultiWriter(f, h))
 		if er == nil {
-			er = f.Sync()
+			er = s.io.SyncFile(f)
 		}
 		closeErr := f.Close()
 		if er == nil {
@@ -88,6 +94,28 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 	if err != nil {
 		return
 	}
+	// The database copy and blob set describe the same instant. Immutable blobs
+	// are leased against GC, allowing ordinary saves while large bodies copy.
+	var leased []model.BlobID
+	for _, entry := range files {
+		if blobName.MatchString(entry.Name()) {
+			id := model.BlobID(entry.Name())
+			s.leases[id]++
+			leased = append(leased, id)
+		}
+	}
+	locked = false
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for _, id := range leased {
+			s.leases[id]--
+			if s.leases[id] == 0 {
+				delete(s.leases, id)
+			}
+		}
+	}()
 	for _, entry := range files {
 		if !blobName.MatchString(entry.Name()) {
 			continue
@@ -101,7 +129,7 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 				return er
 			}
 			defer f.Close()
-			_, er = io.Copy(w, f)
+			_, er = io.Copy(w, aiBackupReader{ctx, f})
 			return er
 		})
 		if err != nil {
@@ -122,7 +150,7 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 	}
 	_, err = f.Write(data)
 	if err == nil {
-		err = f.Sync()
+		err = s.io.SyncFile(f)
 	}
 	closeErr := f.Close()
 	if err == nil {
@@ -132,6 +160,18 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		err = s.io.SyncDir(destination)
 	}
 	return
+}
+
+type aiBackupReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r aiBackupReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
 }
 
 // EnsureAIUpgradeBackup runs only in background/lifecycle AI admission. It is

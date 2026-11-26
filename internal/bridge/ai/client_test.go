@@ -162,7 +162,7 @@ func TestResponsesProbeRequiresEchoAndExecutablePatch(t *testing.T) {
 		} else {
 			h := sha256.Sum256([]byte("alpha\n"))
 			response["task_kind"] = "merge"
-			response["patches"] = []any{map[string]any{"range": map[string]any{"source_ref": "local", "start": 0, "end": 6}, "before_sha256": hex.EncodeToString(h[:]), "replacement": "alpha\nbeta\n", "transform_id": ""}}
+			response["patches"] = []any{map[string]any{"range": map[string]any{"source_ref": "local", "start": 0, "end": 6}, "before_text": nil, "before_sha256": hex.EncodeToString(h[:]), "replacement": "alpha\nbeta\n", "transform_id": ""}}
 		}
 		body, _ := json.Marshal(response)
 		_, _ = w.Write([]byte(responseText(string(body), "completed")))

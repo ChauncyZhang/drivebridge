@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"html"
 	"strings"
 )
 
@@ -64,6 +65,27 @@ func EvaluateFormatRule(base markdown.RuleBundle, rule model.AILearnedRule, befo
 	right, err := codec.Encode(after)
 	if err != nil || !bytes.Equal(left, right) {
 		return errors.New("learned rule does not reproduce confirmed output")
+	}
+	for _, value := range []string{"plain text", "中文内容😀", "value 1729", "a & b", "quoted 'value'"} {
+		var input, expected string
+		switch rule.Opcode {
+		case "unwrap_supported_inline_preserve_text":
+			input = "prefix " + rule.Source + value + "</" + strings.Trim(rule.Source, "<>") + "> suffix\n"
+			expected = "prefix " + value + " suffix\n"
+		case "html_paragraph_to_native":
+			input = "<" + rule.Source + " style=\"color:red\">" + html.EscapeString(value) + "</" + rule.Source + ">\n"
+			expected = value + "\n"
+		case "normalize_list_structure":
+			input = rule.Source + value + "\n"
+			expected = "- " + value + "\n"
+		default:
+			continue
+		}
+		a, ea := codec.Encode([]byte(input))
+		b, eb := codec.Encode([]byte(expected))
+		if ea != nil || eb != nil || !bytes.Equal(a, b) {
+			return errors.New("learned rule failed independent positive replay")
+		}
 	}
 	once, err := codec.Normalize(before)
 	if err != nil {

@@ -276,3 +276,16 @@ func aiMountAllowed(s config.AISettings, id model.MountID) bool {
 	}
 	return false
 }
+
+func aiWorkerErrorInfo(err error) *Error {
+	if errors.Is(err, model.ErrAIRepeatedAction) {
+		return &Error{Code: "ai_no_new_evidence", Message: "相同输入上的相同恢复动作已执行，等待新证据"}
+	}
+	if errors.Is(err, model.ErrUnsupportedContent) {
+		return &Error{Code: "unsupported_content", Message: "候选内容、映射或已验证云端能力不支持此操作"}
+	}
+	if errors.Is(err, ai.ErrInvalidProposal) {
+		return &Error{Code: "ai_validation_rejected", Message: "候选未通过来源和内容保留校验"}
+	}
+	return ErrorInfo(err)
+}

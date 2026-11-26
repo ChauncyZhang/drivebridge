@@ -223,6 +223,9 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 		}
 		if err != nil {
 			out.Error = ErrorInfo(err)
+			if strings.HasPrefix(r.URL.Path, "/ai/") {
+				out.Error = aiWorkerErrorInfo(err)
+			}
 		} else {
 			out.Data, _ = json.Marshal(value)
 		}
@@ -266,7 +269,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -275,6 +278,45 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/ai/recovery-progress":
+		var in model.AIExpected
+		if decodeInput(r, &in) != nil || in.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.recoveryProgressAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryProgressAI(ctx, in)
+	case "/ai/namespace-target":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		work, err := s.store.NamespaceJournal(ctx, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(work.Before) == 0 {
+			return nil, ErrUnavailable
+		}
+		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: work.Before[0].ID, NamespaceID: in.ID}, nil
+	case "/ai/directory-target":
+		var in struct {
+			Remote string `json:"remote"`
+		}
+		if decodeInput(r, &in) != nil {
+			return nil, ErrConfig
+		}
+		en, err := s.store.EntryByRemote(ctx, in.Remote)
+		if err != nil {
+			return nil, err
+		}
+		if en.Kind != model.KindFolder {
+			return nil, ErrConfig
+		}
+		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: en.ID}, nil
 	case "/ai/cancel":
 		var in struct {
 			ID string `json:"id"`
@@ -336,7 +378,10 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if decodeInput(r, &in) != nil || !validID(in.ID) {
 			return nil, ErrConfig
 		}
-		return s.store.AIRecoveryReceipt(ctx, in.ID)
+		if s.recoveryReceiptAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryReceiptAI(ctx, in.ID)
 	case "/ai/validate":
 		var in model.AIPlanRequest
 		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {

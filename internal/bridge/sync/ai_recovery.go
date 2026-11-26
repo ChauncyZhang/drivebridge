@@ -11,13 +11,43 @@ import (
 )
 
 func (e *Engine) AIRecoveryDescriptors() []ai.ActionDescriptor {
-	return ai.RecoveryDescriptors(e.deps.RefreshDirectories != nil)
+	return ai.RecoveryDescriptors(e.deps.AIRefreshDirectory != nil)
 }
 func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AICompletedRecovery, error) {
-	return e.store.AIRecoveryReceipt(ctx, id)
+	proof, err := e.store.AIRecoveryReceipt(ctx, id)
+	if !errors.Is(err, model.ErrUnknownResult) {
+		return proof, err
+	}
+	intent, err := e.store.AIRecoveryIntent(ctx, id)
+	if err != nil {
+		return proof, err
+	}
+	switch intent.Action.DescriptorID {
+	case "retry_not_dispatched", "replan_latest", "resume_dependency", "observe_pending_operation":
+	default:
+		return proof, model.ErrUnknownResult
+	}
+	journal, err := e.store.Journal(ctx, intent.Expected.Target.JobID)
+	if err != nil {
+		return proof, err
+	}
+	if journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" {
+		return proof, model.ErrUnknownResult
+	}
+	snapshot, err := e.store.Snapshot(ctx, journal.ConfirmedSnapshot)
+	if err != nil {
+		return proof, err
+	}
+	proof = model.AICompletedRecovery{ActionID: id, DescriptorID: intent.Action.DescriptorID, DescriptorVersion: intent.Action.DescriptorVersion, Expected: intent.Expected, BeforeEvidenceHash: intent.Expected.InputHash, AfterEvidenceHash: hashAIValue(snapshot), Outcome: "completed", CompletedAt: e.now()}
+	proof.VerificationHash = hashAIValue([]any{intent.ActionHash, proof.BeforeEvidenceHash, proof.AfterEvidenceHash})
+	err = e.store.FinishAIRecovery(ctx, id, model.AIActionResult{ActionID: id, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}}, &proof)
+	return proof, err
 }
 
 func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequest) (result model.AIActionResult, err error) {
+	if req.Expected.Target.NamespaceID != "" {
+		return result, model.ErrUnsupportedContent
+	}
 	if req.ActionHash != ai.RecoveryHash(req) || req.Action.Arguments.EntryID != req.Expected.Target.EntryID || req.Action.Arguments.Remote != "" || req.Action.Arguments.OperationID != "" || req.Action.DescriptorVersion != 1 {
 		return result, model.ErrUnsupportedContent
 	}
@@ -41,6 +71,9 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		return result, err
 	}
 	if capture.Expected != req.Expected {
+		return result, model.ErrVersionChanged
+	}
+	if req.FailureCause != capture.Failure.Cause || req.Action.Arguments.DiagnosticCycle != "" && req.Action.Arguments.DiagnosticCycle != req.Expected.Target.DiagnosticCycle {
 		return result, model.ErrVersionChanged
 	}
 	settings, err := e.aiSettings(ctx, req.Expected.Target.MountID)
@@ -84,7 +117,13 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	var effect any
 	verified := true
 	switch req.Action.DescriptorID {
-	case "refresh_document":
+	case "refresh_document", "refresh_metadata":
+		if en.Kind == model.KindFile && !model.IsMarkdownFile(en) {
+			snapshot, er := e.observeFile(ctx, en.Token)
+			err = er
+			effect = snapshot
+			break
+		}
 		if !capture.RemoteFresh || capture.RemoteSnapshot == "" {
 			err = model.ErrUnknownResult
 			break
@@ -93,12 +132,35 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		err = er
 		effect = sn
 	case "refresh_directory":
-		err = e.deps.RefreshDirectories(ctx)
+		if en.Kind != model.KindFolder || e.deps.AIRefreshDirectory == nil {
+			err = model.ErrUnsupportedContent
+			break
+		}
+		before, er := e.store.Metadata(ctx, en.ID)
+		if er != nil {
+			err = er
+			break
+		}
+		err = e.deps.AIRefreshDirectory(ctx, en.ID)
 		if err == nil {
+			latest, er := e.store.Entry(ctx, en.ID)
+			if er != nil {
+				err = er
+				break
+			}
+			after, er := e.store.Metadata(ctx, en.ID)
+			if er != nil {
+				err = er
+				break
+			}
+			if latest.Token != en.Token || latest.Remote != en.Remote || !after.DirectoryVerifiedAt.After(before.DirectoryVerifiedAt) || after.DirectoryOnline != nil && !after.DirectoryOnline.Resolved {
+				err = model.ErrUnknownResult
+				break
+			}
 			effect = struct {
-				Mount model.MountID
-				At    time.Time
-			}{req.Expected.Target.MountID, e.now()}
+				Entry      model.EntryID
+				VerifiedAt time.Time
+			}{en.ID, after.DirectoryVerifiedAt}
 		}
 	case "observe_pending_operation":
 		effect, err = e.observeAIPending(ctx, en, req.Expected.Target.JobID)
@@ -120,6 +182,10 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		if err != nil {
 			break
 		}
+		if en.Kind == model.KindFile && j.Job.Plan != "" {
+			err = model.ErrUnknownResult
+			break
+		}
 		if j.Job.State == model.StatusAwaitingVerification {
 			err = model.ErrUnknownResult
 			break
@@ -132,7 +198,13 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			if s.Mode != "auto" || s.PolicyRevision != req.Expected.PolicyRevision {
 				return model.ErrVersionChanged
 			}
-			return e.store.ResumeJob(ctx, j.Job.ID)
+			if j.Job.State == model.StatusPaused || j.Job.State == model.StatusBlocked {
+				return e.store.ResumeJob(ctx, j.Job.ID)
+			}
+			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading {
+				return nil
+			}
+			return model.ErrUnknownResult
 		})
 		if err == nil {
 			effect = struct {
@@ -190,6 +262,23 @@ func (e *Engine) observeAIPending(ctx context.Context, en model.Entry, id model.
 			return nil, er
 		}
 		return e.store.CreateForJob(ctx, id)
+	}
+	if en.Kind == model.KindFile {
+		desired := journal.Desired
+		if desired == "" {
+			desired = journal.Job.Local
+		}
+		snapshot, er := e.observeFile(ctx, en.Token)
+		if er != nil {
+			return nil, er
+		}
+		if snapshot.FileData != desired {
+			return nil, model.ErrUnknownResult
+		}
+		if er = e.confirm(ctx, journal.Job, snapshot); er != nil {
+			return nil, er
+		}
+		return snapshot, nil
 	}
 	if en.Kind != model.KindDocx {
 		return nil, model.ErrUnknownResult

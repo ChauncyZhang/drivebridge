@@ -21,6 +21,10 @@ type LearningPort interface {
 	LearnAIResult(context.Context, model.MountID, model.AILearningEvidence) ([]model.AIRuleRecord, error)
 }
 
+type RecoveryProgressPort interface {
+	AIRecoveryProgress(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
+}
+
 type RecoveryPort interface {
 	AIRecoveryActions(context.Context, model.MountID) ([]ActionDescriptor, error)
 	RecoverAI(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
@@ -53,9 +57,14 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.State = "canceled"
 		return t, nil
 	}
-	if t.Capture != nil && t.Capture.Expected.PolicyRevision != s.PolicyRevision && t.State != "verifying" {
-		t.State = "stale"
-		t.LastError = "policy_changed"
+	if t.Capture != nil && t.Capture.Expected.PolicyRevision != s.PolicyRevision && t.State != "verifying" && t.State != "verifying_recovery" && t.State != "learning" {
+		t.Replans++
+		t.State = "queued"
+		t.Capture = nil
+		t.Response = nil
+		t.Apply = nil
+		t.Recovery = nil
+		t.LastError = "policy_changed_recapture"
 		return t, nil
 	}
 	t.NextAt = time.Time{}
@@ -86,6 +95,14 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.LastError = ""
 	case "diagnosing", "planning", "recovering":
+		fresh, er := p.Worker.CaptureAI(ctx, t.Target)
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		if t.Capture == nil || fresh.Expected != t.Capture.Expected {
+			return p.workerError(t, model.ErrVersionChanged)
+		}
+		t.Capture = &fresh
 		if p.Ready != nil {
 			if er := p.Ready(ctx, s, t.CycleID); er != nil {
 				return p.modelError(t, er)
@@ -105,6 +122,18 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if err != nil {
 				return p.workerError(t, err)
 			}
+			actions = ScopedRecoveryDescriptors(t.Capture.Kind, actions)
+			if t.Capture.RecoveryDomain == "namespace" {
+				actions = nil
+			}
+			if len(actions) == 0 {
+				t.State = "stopped"
+				t.LastError = "no_implemented_recovery_action"
+				return t, nil
+			}
+			if err != nil {
+				return p.workerError(t, err)
+			}
 		}
 		if t.State == "planning" {
 			kind = "merge"
@@ -116,7 +145,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if er != nil {
 			return p.modelError(t, er)
 		}
-		response, usage, er := p.Model.Decide(ctx, DecisionRequest{Kind: kind, Capture: *t.Capture, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. For content patches use the complete supplied source: start=0, end=byte_length, before_sha256=the supplied source SHA256. Preserve protected markers exactly."})
+		response, usage, er := p.Model.Decide(ctx, DecisionRequest{Kind: kind, Capture: *t.Capture, Previous: t.Previous, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. Use full-source patches for short targets or exact unique before_text anchors for long targets, following the system protocol. Use supplied SHA256 values. Preserve protected markers exactly. Previous validation feedback: " + t.LastError})
 		finishErr := p.Repository.FinishCall(context.WithoutCancel(ctx), id, usage, time.Now())
 		if finishErr != nil {
 			return t, finishErr
@@ -146,6 +175,15 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if len(response.Actions) != 1 || response.StopReason != nil {
 				t.State = "stopped"
 				t.LastError = "recovery_evidence_required"
+				return t, nil
+			}
+			advertised := false
+			for _, descriptor := range actions {
+				advertised = advertised || descriptor.ID == response.Actions[0].DescriptorID && descriptor.Version == response.Actions[0].DescriptorVersion
+			}
+			if !advertised {
+				t.State = "stopped"
+				t.LastError = "unadvertised_recovery_action"
 				return t, nil
 			}
 			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: response.Actions[0]}
@@ -215,6 +253,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.State = "verifying_recovery"
+		t.VerifyUntil = time.Now().Add(5 * time.Minute)
 	case "verifying_recovery":
 		port, ok := p.Worker.(RecoveryPort)
 		if !ok || t.Recovery == nil {
@@ -223,33 +262,67 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		proof, er := port.CompletedRecoveryAI(ctx, t.Target.MountID, t.Recovery.ActionID)
 		if er != nil {
+			if !t.VerifyUntil.IsZero() && time.Now().Before(t.VerifyUntil) {
+				t.NextAt = time.Now().Add(10 * time.Second)
+				t.LastError = "awaiting_recovery_readback"
+				return t, nil
+			}
 			t.State = "stopped"
 			t.LastError = "recovery_unconfirmed"
 			return t, nil
 		}
 		t.CompletedRecovery = &proof
+		if progressPort, ok := p.Worker.(RecoveryProgressPort); ok {
+			progress, er := progressPort.AIRecoveryProgress(ctx, proof.Expected)
+			if er != nil {
+				return p.workerError(t, er)
+			}
+			if progress.Stale {
+				t.State = "stale"
+				t.LastError = "input_changed"
+				return t, nil
+			}
+			if !progress.Done {
+				if s.LearnRules {
+					p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "recovery", Recovery: &proof})
+				}
+				t.RecoveryHistory = append(t.RecoveryHistory, proof)
+				t.Previous = append(t.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}})
+				t.CompletedRecovery = nil
+				t.Capture = progress.Capture
+				t.Recovery = nil
+				if t.Capture == nil {
+					return p.workerError(t, model.ErrVersionChanged)
+				}
+				if progress.NextAction != "" {
+					t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: model.AIRecoveryAction{DescriptorID: progress.NextAction, DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: t.Capture.Expected.Target.EntryID}, ExpectedEffect: "verify implemented descriptor postconditions"}}
+					t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
+					t.State = "executing_recovery"
+				} else if progress.PlanKind == "merge" || progress.PlanKind == "convert" {
+					t.State = "planning"
+					t.Failure = "conflict"
+					if progress.PlanKind == "convert" {
+						t.Failure = "unsupported_content"
+					}
+				} else {
+					t.State = "recovering"
+				}
+				return t, nil
+			}
+		}
 		t.State = "learning"
 		t.LastError = ""
 	case "learning":
 		t.State = "completed"
 		t.LastError = ""
 		if s.LearnRules {
-			if port, ok := p.Worker.(LearningPort); ok {
-				kind := "repair"
-				if t.CompletedRecovery != nil {
-					kind = "recovery"
-				}
-				records, er := port.LearnAIResult(ctx, t.Target.MountID, model.AILearningEvidence{Kind: kind, Repair: t.Completed, Recovery: t.CompletedRecovery})
-				if er != nil {
-					t.LastError = "learning_not_published"
-				} else {
-					t.Rules = records
-					if er = p.Repository.PublishRules(ctx, records); er != nil {
-						t.LastError = "learning_registry_unavailable"
-					}
-				}
+			kind := "repair"
+			if t.CompletedRecovery != nil {
+				kind = "recovery"
 			}
+			p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: kind, Repair: t.Completed, Recovery: t.CompletedRecovery})
 		}
+
 	case "awaiting_review":
 		t.NextAt = time.Now().Add(24 * time.Hour)
 	default:
@@ -260,12 +333,38 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 }
 func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	t.Failures++
+	if errors.Is(err, model.ErrAIRepeatedAction) {
+		t.State = "stopped"
+		t.LastError = "recovery_no_new_evidence"
+		return t, nil
+	}
+	if errors.Is(err, model.ErrVersionChanged) && t.State != "queued" && t.Receipt == nil {
+		t.Replans++
+		t.State = "queued"
+		t.Capture = nil
+		t.Response = nil
+		t.Apply = nil
+		t.Recovery = nil
+		t.NextAt = time.Now().Add(10 * time.Second)
+		if t.Replans > 2 {
+			t.NextAt = time.Now().Add(30 * time.Second)
+		}
+		t.LastError = "input_changed_recapturing"
+		return t, nil
+	}
+	if t.State == "validating" && (errors.Is(err, ErrInvalidProposal) || errors.Is(err, model.ErrUnsupportedContent)) && t.ProposalRetries < 2 {
+		t.ProposalRetries++
+		t.State = "planning"
+		t.Response = nil
+		t.LastError = "candidate_failed_source_format_or_capability_checks_rebuild_minimally"
+		return t, nil
+	}
 	if errors.Is(err, model.ErrVersionChanged) {
 		t.State = "stale"
 		t.LastError = "input_changed"
 		return t, nil
 	}
-	if errors.Is(err, model.ErrUnsupportedContent) || t.Failures >= 3 {
+	if errors.Is(err, model.ErrUnsupportedContent) || errors.Is(err, ErrInvalidProposal) || t.Failures >= 3 {
 		t.State = "stopped"
 		t.LastError = "validation_or_worker_rejected"
 		return t, nil
@@ -297,4 +396,20 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 		t.State = "stopped"
 	}
 	return t, nil
+}
+
+func (p *Pipeline) learnEvidence(ctx context.Context, t *Task, evidence model.AILearningEvidence) {
+	port, ok := p.Worker.(LearningPort)
+	if !ok {
+		return
+	}
+	records, err := port.LearnAIResult(ctx, t.Target.MountID, evidence)
+	if err != nil {
+		t.LastError = "learning_not_published"
+		return
+	}
+	t.Rules = append(t.Rules, records...)
+	if err = p.Repository.PublishRules(ctx, records); err != nil {
+		t.LastError = "learning_registry_unavailable"
+	}
 }

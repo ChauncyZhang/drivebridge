@@ -10,6 +10,8 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+var ErrAIUpgradeBackupRequired = errors.New("AI upgrade requires a prepared lifecycle backup")
+
 func validBundle(ref model.AIBundleRef) bool {
 	return blobName.MatchString(ref.ID) && ref.CodecVersion == 1 && ref.ProjectionVersion >= 1 && ref.ProjectionVersion <= 3
 }
@@ -23,6 +25,9 @@ func (s *Store) pinAIBundleTx(tx *bolt.Tx, owner string, ref model.AIBundleRef) 
 	}
 	if err := s.checkBlob(model.BlobID(ref.ID)); err != nil {
 		return err
+	}
+	if tx.Bucket([]byte("meta")).Get([]byte("ai_upgrade_backup")) == nil {
+		return ErrAIUpgradeBackupRequired
 	}
 	var old model.AIBundleRef
 	err := get(tx, "ai_pins", owner, &old)

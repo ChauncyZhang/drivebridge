@@ -92,15 +92,43 @@ func (s *Store) AIQuarantined(ctx context.Context, ref model.AIBundleRef) (found
 }
 func (s *Store) QuarantineAIRule(ctx context.Context, id, reason string) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
-		var r model.AIRuleRecord
-		if err := get(tx, "ai_rules", id, &r); err != nil {
+		var root model.AIRuleRecord
+		if err := get(tx, "ai_rules", id, &root); err != nil {
 			return err
 		}
-		r.Quarantined = true
-		r.Reason = reason
-		if err := put(tx, "ai_rules", id, r); err != nil {
+		var records []model.AIRuleRecord
+		if err := each[model.AIRuleRecord](tx, "ai_rules", func(r model.AIRuleRecord) error { records = append(records, r); return nil }); err != nil {
 			return err
 		}
-		return tx.Bucket([]byte("meta")).Delete([]byte("ai_active:" + string(r.Rule.EntryID)))
+		denied := map[string]bool{id: true}
+		for changed := true; changed; {
+			changed = false
+			for _, r := range records {
+				if denied[r.Rule.ID] {
+					continue
+				}
+				for _, parent := range r.Parents {
+					if denied[parent] {
+						denied[r.Rule.ID] = true
+						changed = true
+						break
+					}
+				}
+			}
+		}
+		for _, r := range records {
+			if !denied[r.Rule.ID] {
+				continue
+			}
+			r.Quarantined = true
+			r.Reason = reason
+			if err := put(tx, "ai_rules", r.Rule.ID, r); err != nil {
+				return err
+			}
+			if err := tx.Bucket([]byte("meta")).Delete([]byte("ai_active:" + string(r.Rule.EntryID))); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }

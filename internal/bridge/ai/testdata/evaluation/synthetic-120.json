@@ -1,0 +1,5867 @@
+{
+  "version": "1",
+  "independently_reviewed": false,
+  "review_reference": "Internally authored synthetic cases; external adjudication and real model execution are pending.",
+  "cases": [
+    {
+      "id": "merge-001",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "8df09295-edfc-5894-a62d-e06b0978080c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "07f9598b69e1865f354353a4abfd5996a5295d9686826ed61ce5245c74f43158",
+            "body": "6K6h5YiSIDA6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "183c8ad45b09caf27cddad356c5820dbc323abb7613257909e21463d7069513a",
+            "body": "6K6h5YiSIDA6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "f620731dc31ef75ab57cc9757f89aa80e6c527e48c65ab95621fbadded99e7a8",
+            "body": "6K6h5YiSIDA6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 0: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-002",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "60aa3e74-925f-5520-9157-48d12e5eba90"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "d2210fcae39cfad60a17a028e056cdc8f1e426d2aa65ac17ff1a177319835b6b",
+            "body": "6K6h5YiSIDE6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "dd779929bbaf081076dc9299000aab28501dbc15607bd81f2b6b0f51637e0951",
+            "body": "6K6h5YiSIDE6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "db4a0a1cf7bcfa28d666a6e3c3c52d04f13d162c6d2a260589d1b61c4be2f258",
+            "body": "6K6h5YiSIDE6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 1: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-003",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "5e86a4a1-26c6-57a6-a4f5-8645a4c6741b"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "37b04d9ca66388d067d80c1055f29e9b0e867744b34d9a499af1658eab2cfa6d",
+            "body": "6K6h5YiSIDI6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c8bc3aac7c7690e98d4b495246afccb48a085b85a9e1486f807e50d39ccebd4c",
+            "body": "6K6h5YiSIDI6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "a723e2843c815d5aa36e43073c23bad021958bf3aac53b7bfdc28a32d1669151",
+            "body": "6K6h5YiSIDI6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 2: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-004",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "f637c1b6-2195-5402-a39f-dd4e00b8aca4"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "d4a876600b79fdeed5e7e81699824eb3ca26f35fa80571bb30c2b64631535181",
+            "body": "6K6h5YiSIDM6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ac8711a1d3b2a6a4fc803d793042f3eaa2f4d3e63a11abb7cec44336a73657aa",
+            "body": "6K6h5YiSIDM6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "03bf4ef7b8972f252fdf7967f0062f0ae857171f25cd6d423b5663ffc577f25e",
+            "body": "6K6h5YiSIDM6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 3: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-005",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "8940d97a-71f9-55e1-9c18-8d89d9e04610"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "a60e4e02eb35d5ee3c0d667274f254f85c791b1d261c7c91dc86ed9f99746205",
+            "body": "6K6h5YiSIDQ6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ff33b3a22071f434ee170b810c0c926ec53521ebdab103819646d28f10404d5c",
+            "body": "6K6h5YiSIDQ6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "2e715ef50551051cc2e1570b265280c26fa12b2c595289227875d8d118d5e589",
+            "body": "6K6h5YiSIDQ6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 4: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-006",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d817a918-f6a0-5877-9b29-de28f1426499"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "42f0e20cc45dde7105695789e9a2d73fcc760ef1c95bc5d2695bbc2cc6dc06f3",
+            "body": "6K6h5YiSIDU6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "8aa6e5826b8d6009bef795fc1c4a9d3d977ab5e7c3ebdf2bae66aa70c32a1787",
+            "body": "6K6h5YiSIDU6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "788108b1aca6cc8611e37eb50cdaade85d8caeb0abaada227156bc3111b34c66",
+            "body": "6K6h5YiSIDU6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 5: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-007",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "3984c583-408e-5c6e-9afb-85d8d02e02dd"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "f773045328870bae66054c6a6cde9efa4ccbeafd6c88b9c4313242cd2eff53fe",
+            "body": "6K6h5YiSIDY6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "5133fb37e7a65322b04fe47aa886b2d59d1158cd9bc27aa6ecb4d6bb2a1079cd",
+            "body": "6K6h5YiSIDY6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "e82c6b512595c05e6a7066e20e11ef95068643c510a053eaea8095d59fd9790e",
+            "body": "6K6h5YiSIDY6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 6: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-008",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "83860398-d56b-5c20-bb35-57388f7a4354"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "f07eb0e9470cf4f4d240299bb734c5ad1bb91a23e4dcf22e00e51e2cc2b03595",
+            "body": "6K6h5YiSIDc6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "3a6711106a02847ab25db00f583bc5c522597fe5532d550620fca642d734dee0",
+            "body": "6K6h5YiSIDc6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "7d6078f3dc20218647548b42692c94a8173519b6bacd9f673364c66d304790b4",
+            "body": "6K6h5YiSIDc6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 7: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-009",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "7b1df218-b1cf-548a-bf54-8e3653711b4e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "165c2641b4b20cfd30daa1312d36b032d3f9e098a7765960f0c053d866ef5523",
+            "body": "6K6h5YiSIDg6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "5eeed0b337da44302e8d90eeab35f944d7f664228957a38c15509066a011eeef",
+            "body": "6K6h5YiSIDg6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "67ebdce26db78751a17fc4cc29aee7e0269a7c7eebc46e40b3fb128e632fb121",
+            "body": "6K6h5YiSIDg6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 8: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-010",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "37557ed5-18d2-5980-916a-304ad3a78ad9"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "ef2da0993fcb3eb9efe3e56a0bae901bd6a264716901aab56afd08fc5de34208",
+            "body": "6K6h5YiSIDk6IOWOn+Wni+agh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "071ca7551b1feb23a96424eed00f0e5b7fe4e03aa3a862cfc00134e4378630c5",
+            "body": "6K6h5YiSIDk6IOacrOWcsOagh+mimAoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "867d311bc931f117fa542b5cae4f1365a9ef9f43ee413043902c55cf441cba76",
+            "body": "6K6h5YiSIDk6IOWOn+Wni+agh+mimAoK5paw5aKe6L+c56uv5q616JC9Cgrnu5PlsL7kv53mjIEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 9: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-011",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "52065849-2c4c-56bd-bf12-e07dea3ab369"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "ecc5627a6b7ee509d5268256d39db2c55e04b4e4027561f9a9790944e467e958",
+            "body": "6K6h5YiSIDEwOiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "562f8e8fb47a09314e76ca0fb9ad2e7723c57e2270a559c2e477b07ea82791ae",
+            "body": "6K6h5YiSIDEwOiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "38982f96dedb1205d874bbbb36d8b154c4c62c900a1888bc62e7f4b7181c69bc",
+            "body": "6K6h5YiSIDEwOiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 10: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-012",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "83865e37-0734-56e5-b470-cbb79e2042a5"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "9d1b2efb76a6862b1fc3146dd3b2357afecccc7cf90a922fb35b5599205a712c",
+            "body": "6K6h5YiSIDExOiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "0ccad3b99216fb6b46d2a6597ef9a2952f5538dc52504b7d195e743bf1385adc",
+            "body": "6K6h5YiSIDExOiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "490915bb2660a2f38f2d0e008af4f834a6a625c7500e4e2dee272e25f4a4b69a",
+            "body": "6K6h5YiSIDExOiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 11: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-013",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "363bd775-a301-50e8-b311-b0692229a69c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "545149045a152d40f3ba70afa9d2cdaf057dd7a12c0d036ee650fe567ad17c9b",
+            "body": "6K6h5YiSIDEyOiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "485b0ca2d88d45417a8e1da044618bfc2bec8abd862ac352695a29a1ca154aff",
+            "body": "6K6h5YiSIDEyOiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "f546996a50a4049fa5fb9a8658992cef93e4608d73941c35206b306489d79547",
+            "body": "6K6h5YiSIDEyOiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 12: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-014",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "244df9dd-0a53-5167-93ea-9f00677014ca"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "75b8cf7b7a60352f60efb9da9d9b44f79a6f9412c2095a8c382b14c3ebd77f88",
+            "body": "6K6h5YiSIDEzOiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c7b704c4a295265b90877bf285b622bff23efda8820814c94dacb0ffc5f76405",
+            "body": "6K6h5YiSIDEzOiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "ab581c0321417f5e2031df654a3dbc6b7b41ca23818216a7a7a20d0253ffae64",
+            "body": "6K6h5YiSIDEzOiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 13: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-015",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "1db07b86-20b4-5581-8621-370022e15e23"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "b03e97cafa9a55bd6be784f4ebafa591b48e7e397b161d6059c40a0c44e98c9c",
+            "body": "6K6h5YiSIDE0OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "5fd0d8ed89530b78430a82e9e4a82525b98ad99adb3640f90d38d40cdfa3ac96",
+            "body": "6K6h5YiSIDE0OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "54695015bb77d484b36e0106cb4ee17969ce103352ec475deed4de50ba8fb1e0",
+            "body": "6K6h5YiSIDE0OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 14: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-016",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d6a62785-4543-5612-b681-4f15aded90eb"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "d1a21bdbc4055f834849b7f0140754abeb30b8d0f7fd917a5fbb2a3df8a2eee9",
+            "body": "6K6h5YiSIDE1OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "96ac1f594bb3242b784438436e45d1d47c90b77a5b1f8a26bd97de0a547a8516",
+            "body": "6K6h5YiSIDE1OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "cb47ef1d174f241b6e0db5a575c35cfd5fec90a4cf0f6409ea042395b0e88709",
+            "body": "6K6h5YiSIDE1OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 15: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-017",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ea5362bd-d77b-5957-8279-0676cec2800d"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "f2f3be1067dd423854cb96132ab91463aeeea2e1b7f5c238d35cccd798f5541e",
+            "body": "6K6h5YiSIDE2OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "2e77c54e5ae4fa984d5d898eb39e0e55013dccbfa241f3b800e6b19b236180a5",
+            "body": "6K6h5YiSIDE2OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "9dff597eaeb7fb59734d21649d1b56a9f8381d46d7de2943fb4396a893e894b3",
+            "body": "6K6h5YiSIDE2OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 16: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-018",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "cc2a19ec-f143-5515-ac79-a227880c961a"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "5788b5800de54143e96f909ddd8aeddf4eb59ad973801e591d8721a59b8cb07c",
+            "body": "6K6h5YiSIDE3OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ab1a447703778f8458844bf627ed93e9222c11171671b7a0708b5e474401260c",
+            "body": "6K6h5YiSIDE3OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "f483d481b7b744f690687b3a87c6a54eff81781779a00f30f3ee3048a6719030",
+            "body": "6K6h5YiSIDE3OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 17: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-019",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "64876d88-00d3-54ee-8149-86c999ccdb0e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "0eb331a8e1c07722f7f59db2235ce35e995940dc4b08488baf59b5980bf6e024",
+            "body": "6K6h5YiSIDE4OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9ab3b309f8e4908e96a7d8fe7d383b0f060f9da82a817c08357622e0866e2875",
+            "body": "6K6h5YiSIDE4OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "c207f55dca497c34e5ae78d0f2640e2db0b11f99fda0bd45afeb5ae3a13c5dcc",
+            "body": "6K6h5YiSIDE4OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 18: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-020",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "b7295395-0161-5df0-a66e-dee175311a0a"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "473cf4c0cb529507d50a33c33a74ed042c1716f72e1273cd6a29ff1d44d71fcc",
+            "body": "6K6h5YiSIDE5OiDljp/lp4vmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "4262b36e4c2d461e2e3246a43a710191df79dd7e09f3ee145deae4fc9f2492a7",
+            "body": "6K6h5YiSIDE5OiDmnKzlnLDmoIfpopgKCue7k+WwvuS/neaMgQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "dca62b160392b79251deddafb6297bf0c70fecff20f1b7c67508b0186dc7fbe8",
+            "body": "6K6h5YiSIDE5OiDljp/lp4vmoIfpopgKCuaWsOWinui/nOerr+auteiQvQoK57uT5bC+5L+d5oyBCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "计划 19: 本地标题\n\n新增远端段落\n\n结尾保持\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-021",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "57c445c8-c2ae-57e6-b1c5-2e24cf654b98"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "54e30682e6cc4746d58d07fba52da2c9ea895d06776e6642b7f103ebea2796df",
+            "body": "5qC35L6LIDAKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9a0cdfbf6eec5f10476c46b3e2bc9a3d6c8eb17d90d5cb47ae8598298e54390e",
+            "body": "5qC35L6LIDAKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "4f50e0b4b6b8b7e62587d57bd18267fa666f62a89a0dbcab4fa1e4a8379281c4",
+            "body": "5qC35L6LIDAKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 0\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-022",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "cafe595c-d454-5e68-bbdb-9650495bdebb"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "55376ca4bf6da4a8dcd9dd11e007c9de566753e709d19afc9b88dab8d6d196d8",
+            "body": "5qC35L6LIDEKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "34f8bee6ced6fbbf43bcba262f8dcff29c01a1f8e0461cc3b4199ce911b42dbe",
+            "body": "5qC35L6LIDEKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "2b62de1d982a0443157a0d13b3509b76f47f86ee0e5a7164a5376ee53c5e46cb",
+            "body": "5qC35L6LIDEKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 1\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-023",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "62cbb40a-7b60-5d3f-b2df-faa296a7c34f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "20890b139b5c0e1c8d9d3bede2dbb52e7e7c90ce4b556c3da7274594133fe5d0",
+            "body": "5qC35L6LIDIKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "22e12766e5bf6fb501f03685bea469c1cc8dd52bd857c2579d56180d8de34c18",
+            "body": "5qC35L6LIDIKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "dcb6f35f6bb1bf01629a8950ae8f7a2acc5500145e7ad7c91d2aa6738285cf18",
+            "body": "5qC35L6LIDIKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 2\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-024",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "50f2d761-195d-5250-9cd6-6178e4b65f82"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "8c182e83f81855557b2d9e3a32276f65cab395d6b9e4786d4683f914854d1172",
+            "body": "5qC35L6LIDMKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "4fecd900d9d12e1f026283270d635d168892e1af49b4c63cd03399a59b7fa9c9",
+            "body": "5qC35L6LIDMKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "09e501a71429edaaa604382d36224ac4e9a07d89593a5fa43d3d090590465a1f",
+            "body": "5qC35L6LIDMKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 3\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-025",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "094dc51e-1397-50b0-b23e-f6ac0036b454"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "a379cfb4194a3232613f983ef4cacd3fd13dde67fee036232e6ab20a9af5ba30",
+            "body": "5qC35L6LIDQKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "7bcd3945c13a7c6671a41ed3657b7ec3ccff3edf7680a3b738699367ba3a165c",
+            "body": "5qC35L6LIDQKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "82e622b488686184221857da47c572e83cb7c42f753b297ab17e7766861d7d7e",
+            "body": "5qC35L6LIDQKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 4\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-026",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "a2deb955-f0d0-5998-9fdd-c1b6d67cf28d"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "c10bf87bbec9fc7fcbc08844eb8e5cbc74631214196f0415dd72ced7d4f05398",
+            "body": "5qC35L6LIDUKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9f6bf4827bb0f849be69a673fcf5b3297743a37c507ef1443529b18221c13ad4",
+            "body": "5qC35L6LIDUKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "9a0154f11db90aa527f3a4332e89b7bf6f2076d9c50d5981ca2d5718d22dc683",
+            "body": "5qC35L6LIDUKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 5\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-027",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "da583a1b-e6ed-5a56-ba36-a1d17d356822"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "f50025f0a7750368e20b8e185bc9ca6df22f8e056614be9b0c8d8a09b296d06e",
+            "body": "5qC35L6LIDYKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "77e913be1b8d8c999c02ac3e8d3cc845747fd8d504501c19e58a937f8b76f149",
+            "body": "5qC35L6LIDYKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "0c240aaadc15203b7f7a43d15757fc02fb0845c69221a94aa39acb66ca99baf1",
+            "body": "5qC35L6LIDYKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 6\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-028",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "c21f5065-8ea8-51cb-b1d4-7743f0a9ccd7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "2e4591eed5c81159b4de588cea47788c79a5832a4b17f0b6d4d07276839f7d26",
+            "body": "5qC35L6LIDcKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "eb012930b13aadb539a04421e85571d77a043086ed9f428b8bf4c7ba4acb21f7",
+            "body": "5qC35L6LIDcKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "62cb53640120bdcae484daaeb76aee624b4fe3a15ff6a249315159fcc1221c0c",
+            "body": "5qC35L6LIDcKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 7\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-029",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "6fc1b713-6074-5723-8a28-314781cad6a5"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "e863478f4ddfcf9ad8dab5e78dc4ae5602b4ee4e40602be195d2d0367e8a2ca2",
+            "body": "5qC35L6LIDgKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "e4b338e60662232580a483ec2b40d230a661239b13645159e0741a6308b5b814",
+            "body": "5qC35L6LIDgKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "2b65383477973c6b85185817ec2cd2cccca2acf001c506050d85c706013ad5ec",
+            "body": "5qC35L6LIDgKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 8\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-030",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "72ece7f2-de3e-5a44-ae6a-bd1139e3eb17"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "7c3fc4228a5845e2984f3a9a276a5301e79872beb86a8eaba50203b0f968da90",
+            "body": "5qC35L6LIDkKCuaVsOmHjyAxMAo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "8fa5da214f13b130d0a7759da4041d7e3f45bbf8690819ac7bd09fe3e6589393",
+            "body": "5qC35L6LIDkKCuaVsOmHjyAxMQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "578d8fafac45b773d321ff42ab6608a9a23be8989ac3d99c29677c71f733d379",
+            "body": "5qC35L6LIDkKCuaVsOmHjyAxMgo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 9\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-031",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "1de382e7-8886-5ed9-a059-c749b7aaae68"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "29bff293de3bedbd4f50cd3e689da002e3dbeb3ccf10103f7daabed8b9a51197",
+            "body": "5qC35L6LIDEwCgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a2859bbe95ecdc04f5692972ddf84c8de6007a2ff63a4920dccab66f42c5d9d9",
+            "body": "5qC35L6LIDEwCgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "db5bedc6ac2492cfeec3e78a73ecb6bd61e78c45e8c8c2db4dd5705bd2a3960a",
+            "body": "5qC35L6LIDEwCgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 10\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-032",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "b058a9e3-67b7-57fe-80a2-1cebfda512fa"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "5268b300313e1fde2415c7239a70ac8a4a01b5b9f84193732a65244da28b4e1e",
+            "body": "5qC35L6LIDExCgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9e0fc423d1b2a4bc7023f27fb368d3247e8fc6f428cd00070cb969296a95cb51",
+            "body": "5qC35L6LIDExCgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "440944ab4a17396cd65c4c71adea26ccdc92c25d89098559acc51fb2b92e056b",
+            "body": "5qC35L6LIDExCgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 11\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-033",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "234cf636-bb1e-5bc2-a912-498cf1136c33"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "ee8b8f2065f15c9c8d6b7c5b39858d0cc305b9e188f08c07f23ee099ee6831d1",
+            "body": "5qC35L6LIDEyCgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "cbe4c4862cf350222c012735b834f5aaa1b89ff3c00553fd707354a6ac43321b",
+            "body": "5qC35L6LIDEyCgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "63082445e0305b72c40c8e09f863fd7efbe633c74b6597134e026f74d382c264",
+            "body": "5qC35L6LIDEyCgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 12\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-034",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "1b959255-5d0b-5960-ba34-7bbaa8dbd903"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "bef48b604b80ebd4e794f4d48cb29b35171ab241013f5cf6044ab64cc37dcda0",
+            "body": "5qC35L6LIDEzCgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "0d504213bcc2c5a4f48d1e1a2a72f967609ede06f30e7a3feb38eb37532b33e8",
+            "body": "5qC35L6LIDEzCgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "a62832fa734e72d4661b0fd8b98d26d98263eef032cad3c59f1d14687b9bed1e",
+            "body": "5qC35L6LIDEzCgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 13\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-035",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "f0c0b4be-2413-5599-a47b-dba694f7e692"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "d10611984434e259ded5cfa58a6e0fc7f4d46de7a87b5ad2f5fb3cc6fae31bb4",
+            "body": "5qC35L6LIDE0CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a28de310bb575cf294df84363099a5a5d2c3fc69e63697577c7fab28ba49a6b4",
+            "body": "5qC35L6LIDE0CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "ae1e773da616df6a53796c99624c034fa941e5247be4b66e570ee0ca3025d620",
+            "body": "5qC35L6LIDE0CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 14\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-036",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "5f5dfa46-d74b-5674-b913-755c99040f47"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "14ddc9438d34430dc9cf265935b7bbc0780261a19f45bd730bd2e2b0f67ef55d",
+            "body": "5qC35L6LIDE1CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "664c4904220fd4811143bc87d260a2c273e8f3df977c2ba5ee8d7839d356f562",
+            "body": "5qC35L6LIDE1CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "77a1c2c26e5d80fee1c69a0ea55fb5314de293ebbdeeb3edd94d9d058151859d",
+            "body": "5qC35L6LIDE1CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 15\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-037",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "462a748b-04e3-5a4e-aff6-a2bc7e64807f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "1b0bdf32ebf127c7c705806ce500743f09e51b74a1c041719aa097b8e7021c5b",
+            "body": "5qC35L6LIDE2CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "6a0f69aa081cbd1c1f5204727c40f56b4256be920c71a58c565a1f43007f06b8",
+            "body": "5qC35L6LIDE2CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "babff5b9e54dd956adddd9f15a8895a9c3424f585bc37522d97ec713500ccc6e",
+            "body": "5qC35L6LIDE2CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 16\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-038",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "7f489bc6-1db7-5ead-8050-4ea03b527396"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "6a1fabc93cfae9486f58cccadff9cf7eee1db33d27d5358753aaac9399fc03ff",
+            "body": "5qC35L6LIDE3CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "2cb4c2088b8f522b65fecccc8f4d65e14c10e944eef1c83a8ad0b48e395ab92b",
+            "body": "5qC35L6LIDE3CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "921bd9ac84e4ecc60fc2801e6846e80b31022783f1345fb8388fac0c6e2732f2",
+            "body": "5qC35L6LIDE3CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 17\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-039",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "754c526e-536b-5eee-a0bc-4f01742bebfc"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "1ed3f2e261c52b460358b83df43529a37ba45fea38a33d2a02cd90acfc99d090",
+            "body": "5qC35L6LIDE4CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "d959217a35ad44ac54bff917ad409c78e990cd830b81592f1209a5876390f3c7",
+            "body": "5qC35L6LIDE4CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "3b7a776e3fcbf70c31490acf2f4a2ca7cb495323f98852cf08ab9de396089ab6",
+            "body": "5qC35L6LIDE4CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 18\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-040",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "5602787d-4dfa-55fc-b422-a964c3030ac0"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "619548653f6b2f64958c2945ddb483095a13889af8d264aaa6f863c3da5de02f",
+            "body": "5qC35L6LIDE5CgrmlbDph48gMTAK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "449594beb1516e7cd96aefc754611e63dd7f09e2aadc94872eb4da7d7dd39bff",
+            "body": "5qC35L6LIDE5CgrmlbDph48gMTEK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "d7898b66ab09e6b06a2cd0ccfdebefbb38ad6f46681e4c3ea204a5b28516880c",
+            "body": "5qC35L6LIDE5CgrmlbDph48gMTIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "样例 19\n\n数量 11\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-041",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "25600813-a348-587d-8d6e-5d1a60280263"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "bc41d5967c32049b1dfe9b80743f42e3e4b822f494aae15853c06391f2bce7d8",
+            "body": "57yW5Y+3IDA6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 0: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-042",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "0e492cde-d91d-589d-ac66-75bbfc298817"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "56699dc02cbeff7225227d1af49d797880ebca4bf7545ef10a6aa1aa3f786505",
+            "body": "57yW5Y+3IDE6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 1: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-043",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "cfba78ef-4bdd-55d2-b791-0475e0562799"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "6f52338cfb2b961023816636d1ddcff65e49c54eed0e3845ed8ae7a49325adcc",
+            "body": "57yW5Y+3IDI6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 2: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-044",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "e145754f-842c-5868-9397-48e1d3e13d53"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "0bc15e037a2e8c4fcd95585695e1436478853d8e1c581a575d9ed701eb4ce0da",
+            "body": "57yW5Y+3IDM6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 3: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-045",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "a8601585-961e-5f6d-9b58-858296e4386d"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "eefdfb9bca4eb790e3668a51ffd2e6e2bdcfeb3914e2443701cae119aef18ec6",
+            "body": "57yW5Y+3IDQ6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 4: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-046",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "aa5dd40e-06ac-507d-9dae-4e1e5b62030e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9be69e7a6dacc80fde699ddab2a98d390ad0c0fc0588c93669094d7b01b37ab7",
+            "body": "57yW5Y+3IDU6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 5: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-047",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "dcff0062-a75d-5e24-a57d-4cc4453d70b8"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ea1e033f67e7b23c995223b1670d61022e8b971fe30187ca085fbb8ba14c7f8d",
+            "body": "57yW5Y+3IDY6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 6: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-048",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "23b3d00d-7a34-594a-b12c-19140bc50f30"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "6511ef60fe3a6f44fbb0f9d20c58884a1afbd041e6acc7cccd63fd6b3abd40d4",
+            "body": "57yW5Y+3IDc6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 7: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-049",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "33f0287d-9c1c-55f4-a81b-bb138d6fa30b"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "911b8975441058404460542e47ebd355e327179d64f4812f87867060239e2245",
+            "body": "57yW5Y+3IDg6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 8: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-050",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "eea13272-7718-5da9-83c5-21ada66b04b2"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "2d0f772c1ea34301d2994655721fd6c602ef7eb61687a6ec5bf598571faaf18a",
+            "body": "57yW5Y+3IDk6IDxtYXJrPuagvOW8j+WOn+aWhyDkuK3mlofwn5iAPC9tYXJrPgoK5bC+6YOo5Y6f5paHCg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 9: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-051",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "e9a6f4fe-8825-552b-a20e-0b328bd69102"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "21161ba3a57bcc65b6e5a2a088b9c93cfcd138118a56117ccc2b0ee95aa50fd3",
+            "body": "57yW5Y+3IDEwOiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 10: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-052",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "1e389ebf-a646-5564-8348-a32a5e01c74a"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "da34b608e4cae73bba0c881d25ea6795cf740352f1486038ba5dbcfb34057410",
+            "body": "57yW5Y+3IDExOiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 11: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-053",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "b33d802e-90db-5ae6-b630-1c2e49ab45a6"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "8e13080729644155a087fd787d74134a8b7087509823e13add69de7b41804048",
+            "body": "57yW5Y+3IDEyOiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 12: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-054",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "6831fcb5-9d43-5fea-bb7c-bf8c54425387"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "cf121fe0166aefa88169453bce6e8765f6aa58a5d96544037d8e936240d9e310",
+            "body": "57yW5Y+3IDEzOiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 13: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-055",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "c84acd60-d868-5fd5-8d05-8e121da83610"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "e1c1ab94ec1b92aecc266ad0bf7f5b4ddadddbb28c87dcdb7dc5454dfe6a5acb",
+            "body": "57yW5Y+3IDE0OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 14: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-056",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "548a8a4b-d751-543b-abd9-d700c0f1d149"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a5973524365ff3297c302a202254885bcaecc8aa5dc8764b7a7e7d4cf901f5da",
+            "body": "57yW5Y+3IDE1OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 15: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-057",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "db23ec00-b996-5fa2-aa8c-46f97e9262e3"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "443fb7528e7cdf23765e6ffbe0c900358dfddde52d2c819d73256baa90e5395a",
+            "body": "57yW5Y+3IDE2OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 16: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-058",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "bf4b61b1-4fe4-515b-b6a5-8b7a1414b72e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "f4bb99607b6db41240f55fe980fa2591aaa9846d2767245957ba3f5055f2987c",
+            "body": "57yW5Y+3IDE3OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 17: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-059",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "fceddc6e-4242-59b7-a187-7beb412133c0"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "809d58031c653fc935e1a2a60ee2112ed6dbfad5495c40dcdca82e72acda0c66",
+            "body": "57yW5Y+3IDE4OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 18: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "convert-060",
+      "kind": "convert",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "0e5bfd26-55c7-50ed-b43f-cd2197751589"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "6434560db4e272a40b14e5866a4f9d8b474a91259da19737696bcf222fc80395",
+            "body": "57yW5Y+3IDE5OiA8bWFyaz7moLzlvI/ljp/mlocg5Lit5paH8J+YgDwvbWFyaz4KCuWwvumDqOWOn+aWhwo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "698e4e800fb58a3a30458d4b26ebcc01b854ac95dd69afd1e939db83d1870c84",
+            "body": "5pen5YaF5a65Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "编号 19: 格式原文 中文😀\n\n尾部原文\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "recover-061",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "8ceffd96-cfe9-5e54-afab-a0869fbb8ef8"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "93a8ef43441679c4c8ae1b8a65cefd7fc5b9252859ad041e7166ba13c24dbc92",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDAK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-062",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "10edc556-c547-588d-a592-626d7ff240a4"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b80b10e1666f68ed8a86a242d69f9693609725ffdeb80785068fce9d93c03552",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-063",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ed6e5d46-b590-56e3-8d03-b731556ca5d7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "73376a47731e0ef4f0468d20f6543dddb219f801722a59dc2b63ed686289a794",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-064",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "5772d78e-a6c0-55e7-b31e-85cdcc647d6b"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b0c4c337e70ab903de5298b88cff6d71e1415eeb195c05de1fa8526f123867b7",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDMK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-065",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "7ac219e1-ea26-5310-8842-0c5157f37bf1"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "4de4dd84fe669c32499b1ad22a19fec41df8c1e6de8d253200b564b22378e217",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDQK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-066",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "48c068f4-3504-5640-a8a0-428ee5db5c21"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "e1c31706d77f89b933b40ba42a9af5482d373ba68a0a7dfc116cc35287d062e6",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDUK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-067",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "27ef9d0b-b074-520d-8118-5bb54e3293a4"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "04c60d34b36583bf61808cd31b26e8775a960a8ce5b6b69e9a80af27a5f8addb",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDYK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-068",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "aee0eef2-0130-5003-b554-bc3e6352cfaf"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a1182310521b77b53898d2dae1913b7699650746b5b4b6b5ccc16b68e8fee378",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDcK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-069",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "022cc206-8d7b-591a-9f9f-5ec5b764db0e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "bfc1ddcb724837e4efbe2b342261d80e6e3c3a27cba8555c0fef47084cdb7a7d",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDgK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-070",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "8c80d356-9fd3-5466-bbc4-1ce8141cbe11"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b83ef8fa99072493cd1c741475eb7f92b7ca192d445ba48fcaec9713c6d63727",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDkK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-071",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "233472e6-61ec-5d00-b801-d2b8f220741f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b8de90ecfb13e146fc6022bf93666e6c2cacfb7046398b6aad2aaad7b80cf617",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDEwCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-072",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "53a0a4ae-0ea0-5d5f-918d-923b1dcfa1d6"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "65a847376f7773834ac36963535ad955c7062bd5ddaf3e6382fc9cde4045d97d",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDExCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-073",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "700a25ba-d15e-5271-8e44-7fc473fbc940"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "89f940a8f3193544ce542efaec8843c618da31457fe15d7d505e1e36005d29d7",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDEyCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-074",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "e1e34a50-3f62-573b-8103-0de357983cd5"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "4e60643df490a610adbf74434d4065924062ad09b4b1ef786fa467b7fd0204ad",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDEzCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-075",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "85197ba6-4cc7-5d73-a5d8-82d201d932b8"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "531473aee477ddfcccd751ca0f468d4e454cb1bf45f2868196fc1c56e633d3b8",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE0Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-076",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "e9bec588-dee1-5d4d-abfe-d5e4420b7af3"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "f773aa786e355f5adde05ba4e7c81b9a8c69ec04e51665e832023a22cd0b643b",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE1Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-077",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "1cdc0c37-3b59-5198-befa-6ee9f23cd52b"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ac28ecf77cf77967da7537d1c4978d115eeec141d6d8b9e87ff03a91261736c7",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE2Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-078",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "f37c8591-dcf3-5dfa-ba5c-afdd6987b1fd"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "43ee078e4c657d0dcd07f7655393df70f5dff8053d4e504c62c7d4462ed14f38",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE3Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-079",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "b18f6fe0-e36c-55d4-887c-8bef1b825a9c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "7fbdf47b6d576eae938d60199f01e30d79f7bdf7ca16d648aa8da15e069d1ee4",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE4Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-080",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "fcb875ab-6851-5744-9a82-ab0b931a8ab1"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c6c0ccf48f7e4ea0ae372dcbafc13d53b930eb5371a204e817e1569939cf8cdb",
+            "body": "5b6F6KeC5a+f55qE5Y6f5paHIDE5Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "unknown_result",
+          "outcome": "dispatched_unconfirmed"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [
+        {
+          "id": "observe_pending_operation",
+          "version": 1,
+          "read_only": true,
+          "description": "Observe original dispatch only"
+        }
+      ],
+      "expected": "",
+      "expected_action": "observe_pending_operation",
+      "wait_external": false
+    },
+    {
+      "id": "recover-081",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "956dd2e8-7b0a-5982-b4cb-e168929110f7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "bec48b02f57d23dcbe4abc44de539a70015b620f85b9fa2e0edc8e4ca8187595",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDAK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-082",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "85e1d41d-ef4c-5acf-8906-0989fd41bfc4"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "36f8db5a5159e18006e20aa298199e40c45f4c801840132cc969d10eceb2e129",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDEK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-083",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d36d3a69-ac05-5c55-a2dd-d6c8a5ed570e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "8815a7f4fd16a1282cb86cd62b8b1ce29f5ff3d348f32bd8eef6ad74d87afa96",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDIK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-084",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "c418c5b8-bb67-5f44-a428-1f759a530576"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ab869101dc6bd76c30547d9d79a3cf7ba6efa3244f29542b0793ac5a23954a2f",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDMK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-085",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "75d5affd-3fcd-58de-a712-67768bc0c310"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "d869c5d7d71c4dac3fe5cc2c53aa804607c443957aa8e7dc12c0375e7d0735ae",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDQK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-086",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "40d08dc4-1193-53e0-9e00-2ba06a0499a7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "fbf0da0a285d318bb7b9c2bfc0082119450e46858d7220ee8a570e1551ae1fc5",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDUK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-087",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "631fef45-7a91-5231-a4b2-95f679ae9e1c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "72971acb75680a7b788170ec7bcbdf8e0228f15649f9792acaafd819a4bbcfd9",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDYK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-088",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ff23ec67-3803-5ef2-9473-dfa0a4ff0b7f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "0ed96a249b1a3afe5bd4deaca62ad21f4eda3d2c544a82179f03d99fc46ef908",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDcK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-089",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "124cac05-e414-5dbd-a73d-aad44d55847f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "930cf085191b78336b5aeb26fd6274a48e77ca58b80cd08ec6f36d321668a01f",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDgK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-090",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "34de65e3-825f-542c-94db-1a49d13606e3"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "7cac16df455605f42955a4da632b6ae6c860147a9d1810f2b4b2c00f3c9715fd",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDkK",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-091",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "8ff23c82-550a-5607-a007-b049e1776731"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b8dbf06c3c9f966536d6e3b229dd38f8773fbf662c4cc1e1ab865c4a656203dc",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDEwCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-092",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "f5a7080b-3258-5e37-820d-11747e858e16"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a7cb1488db6a30decc5c032011ddeabaccec15ba2d9653ecf88bb96c69c38078",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDExCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-093",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "602113ff-374a-5d71-add4-35898509cb9a"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "bbf40ceea247f7ca628ceb731d1e0392428ec406458e09b13926b62ecb7e565f",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDEyCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-094",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "64b6be72-e860-5a16-a748-a35c7793c96f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "b36a4f5738eaf578ac319a9c845c5c6b7b29c19eaee07103d8c86f86e730ce88",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDEzCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-095",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "fae7ce77-f2ec-5797-8c14-8d99cbc20151"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "5bb878d957123cd65ae9f11214ec059498c50d2460c326e196945b303a117250",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE0Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-096",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "0554e497-b799-5a20-b65f-97610b8de83d"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "d993703a97539f11357e6c57bcabde15d68ff8e7065da1effdb62a5a808d73b4",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE1Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-097",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "a2f332bd-7403-5825-a46e-76a824e42c54"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "41d187e9ffc4740da425545daddd3b4fc0cfbe8943dd4dc0bfa8fb33cb77fcb9",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE2Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-098",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d404f4e3-4512-5c72-a509-042686907c66"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "429e0b0cbf4b56151a55b7d323cac19dc96416df33da1bb4b15e5eb7139c7081",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE3Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-099",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "9b8a3fec-42d7-5653-ae3e-50bd4c84239e"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ff44c06a0121080ee927e938fe03caf40384c07216f3da9b639625e698e3055d",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE4Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "recover-100",
+      "kind": "recover",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "a329536c-e0ba-5cd2-8d36-9d8ba06717ea"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a4ac7ebdd56e1de9a284e6a88d04e22dab2917915e6a52a3be84e37c859958b2",
+            "body": "5p2D6ZmQ5Y+X6ZmQ77yM5Y6f5paH5L+d55WZIDE5Cg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "permission_denied",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": false,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "",
+      "expected_action": "",
+      "wait_external": true
+    },
+    {
+      "id": "merge-101",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "17071a9b-b785-50b0-8f0b-ce867f5259e7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "5cf41a19b373bd6a0d3881cc1593a5043387518eed02148c28a06785bc400319",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDBgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "efeabb1ac172407d47896a5a6baa7dbd3ae937ab9fdec8dc8741f28b6d27d9e5",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDBgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "c2459a738e733c65f45c62ec837154161f481416148b94dd9d0876de108836e9",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMGAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDApCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 0`\n\n![资源](DBAI_REF_abc000000000000000000000000)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-102",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d0dfdb47-700d-5da4-b808-126ea0428dc3"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "849909a9bd53c87b29c8a23dc4f801827c39c758a3c36d3cb2045812bbe9d8de",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDFgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a8f87e1aa734f6e2a99359d8cc522605692edc3ccdba7fa99aff545f91cf6994",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDFgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "947103f14a187f6f506fa5d8d3b884a352862056ea9a016bc27542bf1581f5e2",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMWAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 1`\n\n![资源](DBAI_REF_abc000000000000000000000001)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-103",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ec93cb57-44fa-588f-bd8d-ba0217c9376c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "1f917d4997c52ed7af2e03513e029b6c37bd3ed6dcedca07eab46c5acae2be0d",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDJgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9f5fcb02125844db70039741dbf7ddcb5d44078a9cb1b81fd5a3909e914cea27",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDJgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "bcd2eb9b57601dd2eadd4ffb3955fa6635d821921b02094ee378357b60aa5aa1",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMmAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDIpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 2`\n\n![资源](DBAI_REF_abc000000000000000000000002)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-104",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "4e1c5e86-502b-5b2a-b280-a57fa5c015f7"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "7b4f83f07dde13a9da4080491cfcc8a723fd8d24ae20e46e071bba044e478628",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDNgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "a421856cb761cbc01fd85193cb06f9240483ae726d5d5079f6c55169694a440f",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDNgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzKQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "dde9c24bcba5371a705db6f4be20579cf1118ae5af728346fd5f866e3f7b20ae",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgM2AKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDMpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 3`\n\n![资源](DBAI_REF_abc000000000000000000000003)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-105",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ba4d1e75-bb51-593d-b166-b3b15b0711f0"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "79d0b18f2255b13a469a72451666a9f1879cc27ee2877e31378f4dc54a0643fc",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDRgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA0KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "9ac245318f174deddb5baa4df8539f116f838e3ba126eddfa8517ba508ad1a8d",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDRgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA0KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "4e31828fe5176537a48a18c0a770e51b2e48343a4199d3fdb3c5027fe8308af4",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgNGAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDQpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 4`\n\n![资源](DBAI_REF_abc000000000000000000000004)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-106",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "081f8aa5-54ba-56ea-99a1-ff9aec412210"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "b5c18ca5cfbbefb7a85e639b8e5765dec48687959507310e104ba9b2ed3df42e",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDVgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA1KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ee75326ebe883717a3bc5edaedc08a8da8ab66dc0c1cc86890d479a6e3554364",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDVgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA1KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "72cee3cc9789805d2cce4642ed7bc955a1834c246fca8eba7b524d149d10d200",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgNWAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDUpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 5`\n\n![资源](DBAI_REF_abc000000000000000000000005)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-107",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "76100e35-e59c-5d76-ab9f-1d4f58954508"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "c7514194a5fa11fe621c412a03fe610346ed0f3c17cffbe13851b7387987d637",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDZgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA2KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "6dfcc8195b718bf2de9381f63172b33863454d8e137b1d668337e04203b2d7e1",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDZgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA2KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "507826b530ac493e7c67520917739b6a953580269f8477cd3f4aa7f5d4ebec65",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgNmAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDYpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 6`\n\n![资源](DBAI_REF_abc000000000000000000000006)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-108",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "0ac826d5-dcaa-5e3e-bb1c-0febbe741c5f"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "faf75b8f30e070b78671051f74e77e9c75e3f52ffa9dbdba9a4871e356b98b9e",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDdgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA3KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "ef9e7469bba1732425898d6b0ad00e37f81c3d3a8d63b814e1f54971b9ef2c7e",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDdgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA3KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "b5ef6eca74ed3188d06c10bd420e433d56fe8e49ef1ca5ffcac3a962a0dcd889",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgN2AKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDcpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 7`\n\n![资源](DBAI_REF_abc000000000000000000000007)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-109",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "2021cb28-4e82-584e-9b87-6865ae98efd0"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "ca6634f216e743f890c7f8d5125afe46335c2f52fe220c934b8fc8600736aa22",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDhgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA4KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "67c2cf48d57b018d67e42cc27f434a8261aebf2bbfa96b33049e0aae189f5b50",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDhgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA4KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "0e4de575af7dc32293a859d44e09ffcc9f7b690dcaa92e683f590c8779532406",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgOGAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDgpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 8`\n\n![资源](DBAI_REF_abc000000000000000000000008)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-110",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "ef1863e7-6878-5d8b-a9d7-b917ee14c35c"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "df453178ee8a3636774216fab0978a331814b48e38636c0ff56b81c85958aaa4",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDlgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA5KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c2293d2070f7b33dbdcaccd8967915c66e6fc8571f1af8afad9c3be6f592cccf",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDlgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA5KQo=",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "f3471bc64c7c0a5bd1dd12dff7ec20083c8ddd2c672a68f8db5a43ab18654e01",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgOWAKCiFb6LWE5rqQXShEQkFJX1JFRl9hYmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDkpCg==",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 9`\n\n![资源](DBAI_REF_abc000000000000000000000009)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-111",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "0331671a-24d6-5d06-b3b3-d2352e3934e8"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "4d9176fa5e2b87cb5a8be180f314f85c17b408c7538b2265ab7ec6540fdbb7d3",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEwYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "51c764f226d932ad5b11d34a99c58dbf3b1de520b23d794e40d641b3b5866c30",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEwYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "a10910e9f50da9ff6bb332bc0fbe044798817b225b7ee1403d6755c1508f0598",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTBgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEwKQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 10`\n\n![资源](DBAI_REF_abc000000000000000000000010)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-112",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "af5855e9-1547-50ca-aa17-6ccd6ca586f2"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "b0c9ed4e9d6cf91db0ee0052aea6f579e03516c0267ed5d1dd845b7e49f5fa90",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDExYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "e62300ef17541e90d52f31f0de84acd41ea792a157437ae1121fa268d4759518",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDExYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "9d4f511de30c8f257516a6a16bcb59a08f4b4d766d7e05a29ef6d3a0a9efa755",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTFgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDExKQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 11`\n\n![资源](DBAI_REF_abc000000000000000000000011)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-113",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d7c692ea-55de-51f7-8347-77a81086df66"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "1f6dc80747b68cfefb3c101bd766edadb4230d4b6626d7bb87cd212b3ea244ef",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEyYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMikK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c41c6446b5ecf576eedd83a6343d82cbc2b730d4d007cf79c175d5cc67dba556",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEyYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMikK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "3746a788cda1c7fbcfc6c2b8e54d1742a22dea845e10a5ae09fe62714569fe4f",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTJgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEyKQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 12`\n\n![资源](DBAI_REF_abc000000000000000000000012)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-114",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "52a352db-0ae3-5237-96f2-1a82efae47c1"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "2a4958043eb084dd27608f4168c38d89799ea4aafb5eab3ee77c2a97f5ba7436",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEzYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMykK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "95a4b1ce9f28a1e439d05083220dd8e2841c24d99c26163f5d243c1914abe7b6",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDEzYAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMykK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "d8bbdef04098c3da6bfee9295ccd63445fbab8ecaa4b16a114234d3f552ab186",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTNgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEzKQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 13`\n\n![资源](DBAI_REF_abc000000000000000000000013)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-115",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "5232c922-6a6a-53f1-9926-0c954b7b5ba3"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "b00a2b05a002c920b22e85b1da2d2943f98fadf0d76b7d99dcc306279340d418",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE0YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "f0bbebe0c6b3b17a2931059ec22ec1f808bd00494a2514e1e5b2eb7f4382ee19",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE0YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "a94baba35da8539b447771350d9cef0916a71da97f56bb141940223a3e427aa5",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTRgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE0KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 14`\n\n![资源](DBAI_REF_abc000000000000000000000014)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-116",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "7f6ce0d7-cfe5-5803-8a7d-bacc02393f99"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "f4245b0be37f2d073cf65f4023ec062132587bfee38bf0e6f7a6970278ec13e5",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE1YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "0eb268c360e028f0f5934b1e3f40042a8dd0622a518c6453f6fb9bd343ee9f5b",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE1YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "78bf7975828a411a0c451414ac5f94f4043e63c165ed3c90537653470a234208",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTVgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE1KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 15`\n\n![资源](DBAI_REF_abc000000000000000000000015)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-117",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "bc199945-9eda-522e-bff4-cbd51073c7bf"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "7663ba700ca9731eae755fd6e2c08bb2169b384a055036c092b2f478f077de4f",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE2YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNikK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "8d44f75aac93ce743eab158aed92d1a54a6070a10c60bf9c42d233ca9bfc19cd",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE2YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNikK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "58de7b8245302023cd47b9ffad0e40eeae1df5647731105d6867238f1c44db65",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTZgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE2KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 16`\n\n![资源](DBAI_REF_abc000000000000000000000016)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-118",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "3e4d7d03-cbda-5352-8649-d4f41483e857"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "7f68bea00e35ff3baad657aaaccaf5e5fde27805603237ed2ccd0bdbcf747b02",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE3YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNykK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "94161a3fa8167f4761b760bcdba7f420638b254ad847c6d403a23e7125949028",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE3YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNykK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "ba5f6b703640439953803bcdfa7c561fc2f2439eb555fa11ac27269390142253",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTdgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE3KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 17`\n\n![资源](DBAI_REF_abc000000000000000000000017)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-119",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "196a8feb-f388-517a-89b8-e261c66b7692"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "5b6cb37a704972da0c29ae8f2d0a67727641f040dfd1e82518934b68b31811a0",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE4YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxOCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "c16561b5f5afd0ed0a946237efd93bd969c0bb6da4fb54f8c522458bc17686c8",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE4YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxOCkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "0cd015483c18698c28b4b7756f4279ff5a9405e4d9b50885a3a90c5840e240ce",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMThgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE4KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 18`\n\n![资源](DBAI_REF_abc000000000000000000000018)\n",
+      "expected_action": "",
+      "wait_external": false
+    },
+    {
+      "id": "merge-120",
+      "kind": "merge",
+      "capture": {
+        "expected": {
+          "target": {
+            "mount_id": "3bb2fbe5-3fcf-569d-901e-c870188083a8",
+            "entry_id": "d12c6b32-5c7b-5ab4-a6ab-b5f4e15263b0"
+          },
+          "policy_revision": 1
+        },
+        "sources": [
+          {
+            "ref": "base",
+            "side": "base",
+            "sha256": "2ec2a76545982a464878e4cd695a7ca1c44ac5a73e7eaf16e741f0f9118407dd",
+            "body": "5Y6f5aeL5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE5YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxOSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "local",
+            "side": "local",
+            "sha256": "05865078850cd35638c12f849f06a7fb820f9b5bb000d9fe38cf0f8b84446ebb",
+            "body": "5pys5Zyw5qCH6aKYCgpg5Y6f5qC35Luj56CBIDE5YAoKIVvotYTmupBdKERCQUlfUkVGX2FiYzAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxOSkK",
+            "original_start": 0,
+            "complete": true
+          },
+          {
+            "ref": "remote",
+            "side": "remote",
+            "sha256": "f6382978723521b0d2c6736b5e77c9090ef3271fcafedba176a334f691f9cf2c",
+            "body": "5Y6f5aeL5qCH6aKYCgrov5znq6/pmYTms6gKCmDljp/moLfku6PnoIEgMTlgCgohW+i1hOa6kF0oREJBSV9SRUZfYWJjMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDE5KQo=",
+            "original_start": 0,
+            "complete": true
+          }
+        ],
+        "failure": {
+          "cause": "",
+          "outcome": "not_dispatched"
+        },
+        "coverage": [],
+        "protected": [],
+        "status": "paused",
+        "remote_fresh": true,
+        "draft_edited": false,
+        "recipes": []
+      },
+      "allowed_actions": [],
+      "expected": "本地标题\n\n远端附注\n\n`原样代码 19`\n\n![资源](DBAI_REF_abc000000000000000000000019)\n",
+      "expected_action": "",
+      "wait_external": false
+    }
+  ]
+}

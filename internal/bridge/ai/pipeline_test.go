@@ -10,15 +10,44 @@ import (
 )
 
 type pipelineWorker struct {
-	applies  int
-	complete bool
+	validateErr error
+	applies     int
+	complete    bool
 }
 
 func (w *pipelineWorker) CaptureAI(context.Context, model.AITarget) (model.AICapture, error) {
 	return model.AICapture{RemoteFresh: true}, nil
 }
 func (w *pipelineWorker) ValidateAI(_ context.Context, r model.AIPlanRequest) (model.AIValidation, error) {
+	if w.validateErr != nil {
+		err := w.validateErr
+		w.validateErr = nil
+		return model.AIValidation{}, err
+	}
 	return model.AIValidation{ID: "validation", CandidateHash: "candidate", Expected: r.Expected, Valid: true}, nil
+}
+
+func TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates(t *testing.T) {
+	for _, problem := range []error{model.ErrVersionChanged, ErrInvalidProposal} {
+		t.Run(problem.Error(), func(t *testing.T) {
+			ctx := context.Background()
+			r, err := OpenRepository(pipelineDir(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			settings := config.DefaultAISettings()
+			settings.Mode = "auto"
+			settings.AllowedMounts = []model.MountID{"mount"}
+			worker := &pipelineWorker{validateErr: problem}
+			p := Pipeline{Repository: r, Worker: worker, Model: &pipelineModel{}, Settings: func(context.Context) (config.AISettings, error) { return settings, nil }}
+			task := Task{State: "validating", Target: model.AITarget{MountID: "mount"}, CycleID: "fixed-cycle", Capture: &model.AICapture{}, Response: &model.AIResponse{Kind: "merge"}}
+			next, err := p.Process(ctx, task)
+			if err != nil || terminal(next.State) || next.CycleID != task.CycleID || worker.applies != 0 {
+				t.Fatal("routine refresh/rebuild required human interaction", next.State, err)
+			}
+		})
+	}
 }
 func (w *pipelineWorker) ApplyAI(_ context.Context, r model.AIApplyRequest) (model.AIApplyReceipt, error) {
 	w.applies++

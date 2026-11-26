@@ -109,6 +109,7 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		}
 		action := intent.Action
 		action.Arguments = model.AIActionArgs{EntryID: entry.ID}
+		action.ExpectedEffect = "verify implemented descriptor postconditions"
 		rule := model.AILearnedRule{Kind: "recovery", Version: 1, MountID: entry.MountID, EntryID: entry.ID, NodeKind: string(entry.Kind), Context: intent.FailureCause, Source: action.DescriptorID, Actions: []model.AIRecoveryAction{action}}
 		rule.ID = hashAIValue([]any{rule.Kind, rule.MountID, rule.EntryID, rule.Context, rule.Source})
 		rules = []model.AILearnedRule{rule}
@@ -147,6 +148,15 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		}
 		return e.store.PublishAIRules(ctx, expected, records)
 	})
+	if err == nil {
+		initial := append([]model.AIRuleRecord(nil), records...)
+		for _, record := range initial {
+			promoted, er := e.promoteAIFormatRule(ctx, record)
+			if er == nil && promoted != nil {
+				records = append(records, *promoted)
+			}
+		}
+	}
 	return
 }
 
@@ -162,15 +172,34 @@ func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
 	if err != nil || !settings.UseLearnedRules || settings.Mode != "auto" {
 		return nil
 	}
+	entry, err := e.store.Entry(ctx, job.EntryID)
+	if err != nil {
+		return err
+	}
+	if entry.Kind != model.KindDocx {
+		return nil
+	}
 	ref, err := e.store.ActiveAIBundle(ctx, job.EntryID)
+	if errors.Is(err, store.ErrNotFound) {
+		ref, err = e.store.ActiveAIBundle(ctx, "")
+	}
+
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if _, err = e.codecForBundle(ctx, ref); err != nil {
+	codec, err := e.codecForBundle(ctx, ref)
+	if err != nil {
 		return err
+	}
+	startup, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(codec.Bundle().Rules, startup.Bundle().Rules) {
+		return nil
 	}
 	if err = e.store.BindAIJobBundle(ctx, job.ID, ref); err != nil {
 		return err

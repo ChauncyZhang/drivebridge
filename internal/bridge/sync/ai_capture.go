@@ -84,6 +84,9 @@ func (e *Engine) codecForBundle(ctx context.Context, ref model.AIBundleRef) (*ma
 func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture model.AICapture, mapping ai.SourceMap, err error) {
 	ctx, cancel := context.WithTimeout(ctx, e.opt.InteractiveTimeout)
 	defer cancel()
+	if target.NamespaceID != "" {
+		return e.captureAIMetadata(ctx, target)
+	}
 	en, err := e.store.Entry(ctx, target.EntryID)
 	if err != nil {
 		return capture, nil, err
@@ -94,6 +97,12 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	settings, err := e.aiSettings(ctx, en.MountID)
 	if err != nil {
 		return capture, nil, err
+	}
+	if en.Kind == model.KindFolder {
+		return e.captureAIDirectory(ctx, target, en, settings)
+	}
+	if en.Kind == model.KindFile && !model.IsMarkdownFile(en) {
+		return e.captureAIMetadata(ctx, target)
 	}
 	if en.Kind != model.KindDocx && !model.IsMarkdownFile(en) {
 		return capture, nil, model.ErrUnsupportedContent
@@ -279,6 +288,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		return capture, nil, err
 	}
 	capture.RemoteSnapshot = remote.ID
+	capture.Kind = en.Kind
 	capture.Status = en.Status
 	capture.Failure = failure
 	capture.RemoteFresh = remoteFresh

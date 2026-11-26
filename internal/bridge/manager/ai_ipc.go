@@ -30,7 +30,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if s.Mode == "off" || len(s.AllowedMounts) == 0 {
 			return nil, ErrUnavailable
 		}
-		return repo.Enqueue(ctx, model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}, "probe", fmt.Sprint(s.Revision))
+		return repo.EnqueueWithLimit(ctx, model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}, "probe", fmt.Sprint(s.Revision), s.Budgets.QueueSize)
 	case "/secret-delete":
 		var in struct {
 			Ref string `json:"ref"`
@@ -102,7 +102,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if s.Mode == "off" || !aiMountAllowed(s, in.Target.MountID) {
 			return nil, ErrUnavailable
 		}
-		return repo.Enqueue(ctx, in.Target, in.Failure, in.InputHash)
+		return repo.EnqueueWithLimit(ctx, in.Target, in.Failure, fmt.Sprintf("%s:%d", in.InputHash, s.PolicyRevision), s.Budgets.QueueSize)
 	case "/task":
 		var in struct {
 			ID string `json:"id"`
@@ -165,7 +165,11 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			return t, err
 		}
 		pipeline := ai.Pipeline{Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
-			return config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+			current, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+			if err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
+				err = config.ErrAISettingsChanged
+			}
+			return current, err
 		}, Ready: func(ctx context.Context, s config.AISettings, cycle string) error {
 			_, err := repo.EnsureProbe(ctx, client, s, cycle)
 			return err
@@ -205,7 +209,31 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository) error
 		if err != nil || !status.Running {
 			continue
 		}
+		if directory := status.DirectoryIndex; directory != nil && directory.Online != nil && !directory.Online.Resolved && directory.Online.Last != nil {
+			for _, recent := range directory.Recent {
+				if recent.State != "failed" && recent.State != "waiting" {
+					continue
+				}
+				var target model.AITarget
+				er := m.call(ctx, id, "/ai/directory-target", struct {
+					Remote string `json:"remote"`
+				}{recent.Remote}, &target)
+				if er != nil {
+					continue
+				}
+				target.DiagnosticCycle = directory.Online.CycleID
+				_, _ = repo.EnqueueWithLimit(ctx, target, directory.Online.Last.Cause, fmt.Sprintf("directory:%s:%s:%d", recent.Remote, directory.Online.Last.ID, s.PolicyRevision), s.Budgets.QueueSize)
+			}
+		}
 		for _, issue := range status.Issues {
+			if issue.EntryID == "" && issue.NamespaceID != "" {
+				var target model.AITarget
+				if er := m.call(ctx, id, "/ai/namespace-target", struct {
+					ID string `json:"id"`
+				}{issue.NamespaceID}, &target); er == nil {
+					issue.EntryID = target.EntryID
+				}
+			}
 			if issue.EntryID == "" || !eligibleAIIssue(issue, time.Now()) {
 				continue
 			}
@@ -217,15 +245,15 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository) error
 			if issue.Online != nil && issue.Online.CycleID != "" {
 				cycle = issue.Online.CycleID
 			}
-			target := model.AITarget{MountID: id, EntryID: issue.EntryID, JobID: issue.JobID, DiagnosticCycle: cycle}
-			_, _ = repo.Enqueue(ctx, target, failure, strings.Join([]string{string(issue.JobID), failure}, ":"))
+			target := model.AITarget{MountID: id, EntryID: issue.EntryID, JobID: issue.JobID, NamespaceID: issue.NamespaceID, DiagnosticCycle: cycle}
+			_, _ = repo.EnqueueWithLimit(ctx, target, failure, fmt.Sprintf("%s:%s:%d", issue.JobID, failure, s.PolicyRevision), s.Budgets.QueueSize)
 		}
 		conflicts, err := m.Conflicts(ctx, id)
 		if err == nil {
 			for _, view := range conflicts {
 				c := view.Conflict
 				target := model.AITarget{MountID: id, EntryID: c.EntryID, ConflictID: c.ID, DiagnosticCycle: string(c.ID)}
-				_, _ = repo.Enqueue(ctx, target, "conflict", strings.Join([]string{string(c.Local), string(c.Remote), string(c.Draft)}, ":"))
+				_, _ = repo.EnqueueWithLimit(ctx, target, "conflict", fmt.Sprintf("%s:%s:%s:%d", c.Local, c.Remote, c.Draft, s.PolicyRevision), s.Budgets.QueueSize)
 			}
 		}
 
@@ -291,4 +319,9 @@ func publicAITask(t ai.Task) ai.Task {
 		t.Response = &response
 	}
 	return t
+}
+
+func (m *Manager) AIRecoveryProgress(ctx context.Context, in model.AIExpected) (out model.AIRecoveryProgress, err error) {
+	err = m.call(ctx, in.Target.MountID, "/ai/recovery-progress", in, &out)
+	return
 }

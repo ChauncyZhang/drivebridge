@@ -375,6 +375,7 @@ func (p *persistence) Rename(a, b string) error { return platform.ReplaceFile(a,
 func (p *persistence) SyncDir(pth string) error { return platform.SyncDir(pth) }
 
 type harness struct {
+	aiSettings                     *config.AISettings
 	t                              *testing.T
 	ctx                            context.Context
 	root, dir, docToken, fileToken string
@@ -464,7 +465,18 @@ func (h *harness) open() {
 		})
 	}
 	h.overlay.SetDeletionCommit(deletionCommit)
-	h.engine, err = syncer.New(syncer.Dependencies{DeletionCommit: deletionCommit, Store: h.store, Source: engineSource{h.cloud}, Publisher: syncer.PublisherFunc(func(ctx context.Context, c model.PublishCandidate) error {
+	h.engine, err = syncer.New(syncer.Dependencies{AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
+		en, er := h.store.Entry(ctx, id)
+		if er != nil {
+			return er
+		}
+		return h.overlay.RefreshDirectory(ctx, en.Remote)
+	}, AISettings: func(context.Context) (config.AISettings, error) {
+		if h.aiSettings != nil {
+			return *h.aiSettings, nil
+		}
+		return config.DefaultAISettings(), nil
+	}, DeletionCommit: deletionCommit, Store: h.store, Source: engineSource{h.cloud}, Publisher: syncer.PublisherFunc(func(ctx context.Context, c model.PublishCandidate) error {
 		entry, err := h.store.Entry(ctx, c.EntryID)
 		if err != nil {
 			return err

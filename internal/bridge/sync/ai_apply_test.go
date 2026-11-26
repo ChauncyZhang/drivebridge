@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -140,5 +141,35 @@ func TestAIPolicyRevocationAndInFlight(t *testing.T) {
 	_ = e.SyncEntry(bg, en.ID)
 	if source.writes != 0 {
 		t.Fatal("revoked AI policy dispatched mutation")
+	}
+}
+
+func TestAIPolicyOffStillVerifiesPreviouslyDispatchedWrite(t *testing.T) {
+	e, en, req, source, settings := aiPlanFixture(t)
+	defer e.store.Close()
+	receipt, err := e.ApplyAIPlan(bg, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.applyHook = func() {
+		settings.Mode = "off"
+		settings.PolicyRevision++
+		source.readErr = errors.New("temporarily unavailable readback")
+	}
+	_ = e.SyncEntry(bg, en.ID)
+	writes := source.writes
+	if writes != 1 {
+		t.Fatal("expected one already-dispatched write", writes)
+	}
+	source.readErr = nil
+	if err = e.SyncEntry(bg, en.ID); err != nil {
+		t.Fatal(err)
+	}
+	if source.writes != writes {
+		t.Fatal("disabled mode replayed a write")
+	}
+	proof, err := e.CompletedAIRepair(bg, receipt.RequestID)
+	if err != nil || proof.FinalSnapshot == "" {
+		t.Fatal("disabled mode failed to record real readback", proof, err)
 	}
 }

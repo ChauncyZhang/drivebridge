@@ -25,7 +25,7 @@
           $('ai-tasks').append(card);
         }
         if(!tasks?.length)$('ai-tasks').append(make('p','暂无 AI 任务；符合范围的异常会由后台自动发现。'));
-        $('ai-rules').replaceChildren();for(const record of Array.isArray(rules)?rules:[]){const row=make('p',`${record.quarantined?'已隔离':'已生效'} · ${record.rule.kind==='recovery'?'恢复步骤':'格式规则'} · ${record.rule.source} · 原文档范围`);if(!record.quarantined){const button=make('button','停用');button.className='button small';button.addEventListener('click',async()=>{try{await api('/api/ai/quarantine','POST',{id:record.rule.id});await refresh();}catch(e){notice(e.message,true);}});row.append(' ',button);}$('ai-rules').append(row);}
+        $('ai-rules').replaceChildren();for(const record of Array.isArray(rules)?rules:[]){const row=make('p',`${record.quarantined?'已隔离':'已生效'} · ${record.rule.kind==='recovery'?'恢复步骤':'格式规则'} · ${record.rule.source} · ${record.rule.entry_id?"原文档范围":"当前挂载的同类文档"}`);if(!record.quarantined){const button=make('button','停用');button.className='button small';button.addEventListener('click',async()=>{try{await api('/api/ai/quarantine','POST',{id:record.rule.id});await refresh();}catch(e){notice(e.message,true);}});row.append(' ',button);}$('ai-rules').append(row);}
       }catch(e){notice(e.message,true);}
     }
     function load(){if(flight)return flight;flight=(async()=>{try{const [view,config]=await Promise.all([api('/api/ai/settings'),api('/api/config')]);render(view,config);loaded=true;await refresh();}catch(e){notice(e.message,true);}finally{flight=null;}})();return flight;}

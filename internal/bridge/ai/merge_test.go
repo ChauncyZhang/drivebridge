@@ -35,6 +35,17 @@ func TestAIMergeChoosesExistingFacts(t *testing.T) {
 		t.Fatalf("valid autonomous choice rejected: %+v %v", got, err)
 	}
 }
+
+func TestAIMergePreservesNewLocalNumericIntent(t *testing.T) {
+	c := mergeCapture(t, "amount 100\n", "amount 120\n", "amount 110\n")
+	r := wholePatch(c, "amount 110\n")
+	r.Decisions[0].Choice = "selected_remote"
+	r.Decisions[0].Sources = []model.AISourceRange{{SourceRef: "remote", End: len("amount 110\n")}}
+	r.Decisions[0].Discarded = []model.AISourceRange{{SourceRef: "local", End: len("amount 120\n")}}
+	if _, err := ValidateProposal(c, r, config.DefaultAISettings()); err == nil {
+		t.Fatal("default local-intent policy silently discarded new local amount")
+	}
+}
 func TestAIMergePreservesIndependentRemoteChange(t *testing.T) {
 	c := mergeCapture(t, "amount 100\n\nold contact\n", "amount 120\n\nold contact\n", "amount 110\n\nnew contact\n")
 	response := wholePatch(c, "amount 120\n\nnew contact\n")

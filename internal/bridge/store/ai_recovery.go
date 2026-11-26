@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -31,6 +33,17 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 			}
 			result = old.Result
 			return nil
+		}
+		args := req.Action.Arguments
+		args.DiagnosticCycle = req.Expected.Target.DiagnosticCycle
+		raw, _ := json.Marshal([]any{req.Expected.InputHash, req.Expected.Target, req.Action.DescriptorID, req.Action.DescriptorVersion, args})
+		sum := sha256.Sum256(raw)
+		key := []byte("ai_action_input:" + hex.EncodeToString(sum[:]))
+		if previous := tx.Bucket([]byte("meta")).Get(key); previous != nil && string(previous) != req.ActionID {
+			return model.ErrAIRepeatedAction
+		}
+		if err := tx.Bucket([]byte("meta")).Put(key, []byte(req.ActionID)); err != nil {
+			return err
 		}
 		result = model.AIActionResult{ActionID: req.ActionID, Outcome: "pending"}
 		started = true

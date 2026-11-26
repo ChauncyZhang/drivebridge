@@ -21,6 +21,7 @@ type PublisherFunc func(context.Context, model.PublishCandidate) error
 func (f PublisherFunc) Publish(ctx context.Context, c model.PublishCandidate) error { return f(ctx, c) }
 
 type Dependencies struct {
+	AIRefreshDirectory   func(context.Context, model.EntryID) error
 	AIRequestAllowed     func(context.Context, string) error
 	AIAllowedRules       func(context.Context, []string) error
 	AIAdmission          func(context.Context, func() error) error
