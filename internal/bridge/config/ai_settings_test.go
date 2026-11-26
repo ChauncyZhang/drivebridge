@@ -1,0 +1,81 @@
+package config
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+func TestAISettingsNeverPersistSecret(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "ai-settings.json")
+	s, err := LoadAISettings(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Mode != "off" || s.Revision != 0 {
+		t.Fatalf("unsafe fresh settings: %+v", s)
+	}
+	s.Endpoint = "https://provider.example/v1"
+	s.Model = "configured-model"
+	s.Mode = "auto"
+	s.SecretRef = "ai/config/service/1"
+	s.AllowedMounts = []model.MountID{model.MountID(uuid.NewString())}
+	s, err = SaveAISettings(context.Background(), path, 0, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Endpoint != "https://provider.example/v1/responses" || s.Revision != 1 {
+		t.Fatalf("saved settings: %+v", s)
+	}
+	s.Endpoint = "https://other.example/responses"
+	s, err = SaveAISettings(context.Background(), path, 1, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.SecretRef != "" {
+		t.Fatal("changed origin retained old key")
+	}
+	if _, err = SaveAISettings(context.Background(), path, 1, s); !errors.Is(err, ErrAISettingsChanged) {
+		t.Fatalf("revision conflict: %v", err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "sk-") {
+		t.Fatal("unexpected secret")
+	}
+	// A future/malicious document must not get normalized into an accepted key.
+	if err = os.WriteFile(path, []byte(`{"schema_version":1,"sk":"sk-must-not-be-accepted"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = LoadAISettings(path); !errors.Is(err, ErrAISettingsInvalid) {
+		t.Fatalf("secret field accepted: %v", err)
+	}
+	if strings.Contains(err.Error(), "sk-must-not-be-accepted") {
+		t.Fatal("error exposed secret")
+	}
+}
+
+func TestAIEndpointRejectsUnsafeTargets(t *testing.T) {
+	for _, raw := range []string{"http://provider.example/v1", "https://user:secret@provider.example/v1", "https://host/v1?key=secret", "https://169.254.169.254/responses", "file:///tmp/api", "https://host/#fragment"} {
+		if _, err := NormalizeAIEndpoint(raw); err == nil {
+			t.Errorf("accepted %q", raw)
+		}
+	}
+	for _, raw := range []string{"http://127.0.0.1:8080/v1", "http://[::1]:8080/responses", "https://internal.example/custom"} {
+		if _, err := NormalizeAIEndpoint(raw); err != nil {
+			t.Errorf("rejected allowed target %q: %v", raw, err)
+		}
+	}
+}
