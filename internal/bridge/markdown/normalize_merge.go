@@ -19,12 +19,12 @@ type normalizedPart struct {
 // NormalizeForMerge edits background copies only. Rules cannot reach code,
 // links, images, escaped syntax or the contents of protected raw HTML blocks.
 // All matching uses original source positions; inserted targets are not replayed.
-func NormalizeForMerge(source []byte) ([]byte, error) {
-	first, err := normalizeForMergePass(source)
+func (codec *Codec) NormalizeForMerge(source []byte) ([]byte, error) {
+	first, err := codec.normalizeForMergePass(source)
 	if err != nil || bytes.Equal(first, source) {
 		return first, err
 	}
-	second, err := normalizeForMergePass(first)
+	second, err := codec.normalizeForMergePass(first)
 	if err != nil {
 		return nil, err
 	}
@@ -33,31 +33,31 @@ func NormalizeForMerge(source []byte) ([]byte, error) {
 	}
 	return first, nil
 }
-func normalizeForMergePass(source []byte) ([]byte, error) {
-	html, err := normalizeForMergeOnce(source, true, false)
+func (codec *Codec) normalizeForMergePass(source []byte) ([]byte, error) {
+	html, err := codec.normalizeForMergeOnce(source, true, false)
 	if err != nil {
 		return nil, err
 	}
-	if !bytes.Equal(html, source) && !EquivalentForSync(source, html) {
+	if !bytes.Equal(html, source) && !codec.EquivalentForSync(source, html) {
 		html = source
 	}
-	return normalizeForMergeOnce(html, false, true)
+	return codec.normalizeForMergeOnce(html, false, true)
 }
 
 // EquivalentForSync ignores only codec-equivalent spelling, never unsupported
 // structures or protected rich resources. It does not rewrite either input.
-func EquivalentForSync(a, b []byte) bool {
+func (codec *Codec) EquivalentForSync(a, b []byte) bool {
 	if bytes.Equal(a, b) {
 		return true
 	}
-	left, err := Encode(a)
+	left, err := codec.Encode(a)
 	if err != nil {
 		return false
 	}
-	right, err := Encode(b)
+	right, err := codec.Encode(b)
 	return err == nil && bytes.Equal(left, right)
 }
-func normalizeForMergeOnce(source []byte, htmlRules, literalRules bool) ([]byte, error) {
+func (codec *Codec) normalizeForMergeOnce(source []byte, htmlRules, literalRules bool) ([]byte, error) {
 	if err := validate(source); err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func normalizeForMergeOnce(source []byte, htmlRules, literalRules bool) ([]byte,
 	if err != nil {
 		return nil, err
 	}
-	rules := currentConversionRules()
+	rules := codec.rules
 	root := parser().Parser().Parse(text.NewReader(maskYAMLFrontMatter(source, frontEnd)))
 	var parts []normalizedPart
 	projectedSize := len(source)
@@ -211,3 +211,16 @@ func (w *normalizationWriter) Write(b []byte) (int, error) {
 	return w.Buffer.Write(b)
 }
 func (w *normalizationWriter) WriteString(s string) (int, error) { return w.Write([]byte(s)) }
+func NormalizeForMerge(source []byte) ([]byte, error) {
+	return defaultCodec().NormalizeForMerge(source)
+}
+func normalizeForMergePass(source []byte) ([]byte, error) {
+	return defaultCodec().normalizeForMergePass(source)
+}
+func EquivalentForSync(a,
+	b []byte) bool {
+	return defaultCodec().EquivalentForSync(a, b)
+}
+func normalizeForMergeOnce(source []byte, htmlRules, literalRules bool) ([]byte, error) {
+	return defaultCodec().normalizeForMergeOnce(source, htmlRules, literalRules)
+}

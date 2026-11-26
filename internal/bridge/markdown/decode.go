@@ -116,17 +116,19 @@ func parseXML(b []byte) ([]*xnode, error) {
 	}
 	return roots, nil
 }
-func Decode(b []byte, r string) (model.DocView, error) { return DecodeWithOptions(b, r, Options{}) }
-func DecodeWithOptions(b []byte, r string, o Options) (model.DocView, error) {
+func (codec *Codec) decodeDefault(b []byte, r string) (model.DocView, error) {
+	return codec.DecodeWithOptions(b, r, Options{})
+}
+func (codec *Codec) DecodeWithOptions(b []byte, r string, o Options) (model.DocView, error) {
 	if o.ProjectionVersion == 0 && HasYAMLFrontMatterXML(b) {
 		o.ProjectionVersion = 3
 	}
 	if o.ProjectionVersion != 1 {
-		return decodeReadable(b, r, o)
+		return codec.decodeReadable(b, r, o)
 	}
-	return decodeLegacy(b, r, o)
+	return codec.decodeLegacy(b, r, o)
 }
-func decodeLegacy(b []byte, r string, o Options) (model.DocView, error) {
+func (codec *Codec) decodeLegacy(b []byte, r string, o Options) (model.DocView, error) {
 	d := model.DocView{ProjectionVersion: 1, XML: bytes.Clone(b), Revision: r, SourceURL: o.SourceURL, ReferenceMap: append(json.RawMessage(nil), o.ReferenceMap...)}
 	if len(b) > 8*MaxMarkdownBytes {
 		return d, &ContentError{"body_too_large", "XML exceeds codec limit"}
@@ -153,7 +155,7 @@ func decodeLegacy(b []byte, r string, o Options) (model.DocView, error) {
 		if n.tag == "fragment" || n.tag == "excerpt" {
 			return d, unsupported("partial document response")
 		}
-		if (n.tag == "ul" || n.tag == "ol") && simpleList(n) && projectableList(n) {
+		if (n.tag == "ul" || n.tag == "ol") && simpleList(n) && codec.projectableList(n) {
 			for i, c := range elements(n) {
 				start := 1
 				if n.tag == "ol" {
@@ -185,7 +187,7 @@ func decodeLegacy(b []byte, r string, o Options) (model.DocView, error) {
 			}
 		}
 		if e == nil {
-			aa, err := parseMarkdown([]byte(md), nil)
+			aa, err := codec.parseMarkdown([]byte(md), nil)
 			if err != nil || len(aa) != 1 {
 				e = unsupported("unrepresentable Markdown")
 			} else {
@@ -235,7 +237,7 @@ func decodeLegacy(b []byte, r string, o Options) (model.DocView, error) {
 			b.Hash = digest("opaque\x00" + opaqueSemantic(roots[0]))
 			continue
 		}
-		a, e := parseMarkdown(d.Markdown[b.Start:b.End], nil)
+		a, e := codec.parseMarkdown(d.Markdown[b.Start:b.End], nil)
 		if e != nil || len(a) != 1 {
 			return d, unsupported("remote Markdown cannot be represented exactly")
 		}
@@ -748,7 +750,7 @@ func opaqueSemantic(n *xnode) string {
 
 // A list with an unsupported child is one opaque subtree. Splitting it would
 // expose an editable sibling whose parent contains unmapped resource semantics.
-func projectableList(n *xnode) bool {
+func (codec *Codec) projectableList(n *xnode) bool {
 	for _, c := range elements(n) {
 		md, e := xmlMarkdown(c)
 		if e != nil {
@@ -758,7 +760,7 @@ func projectableList(n *xnode) bool {
 		if n.tag == "ol" {
 			marker = "1. "
 		}
-		a, e := parseMarkdown([]byte(indentFirst(md, marker, strings.Repeat(" ", len(marker)))), nil)
+		a, e := codec.parseMarkdown([]byte(indentFirst(md, marker, strings.Repeat(" ", len(marker)))), nil)
 		if e != nil || len(a) != 1 {
 			return false
 		}
@@ -768,4 +770,18 @@ func projectableList(n *xnode) bool {
 		}
 	}
 	return true
+}
+func Decode(b []byte, r string) (model.DocView, error) {
+	return defaultCodec().decodeDefault(b, r)
+}
+func DecodeWithOptions(b []byte, r string, o Options) (model.DocView, error) {
+	return defaultCodec().DecodeWithOptions(b, r, o)
+}
+func decodeLegacy(b []byte, r string, o Options) (model.DocView,
+
+	error) {
+	return defaultCodec().decodeLegacy(b, r, o)
+}
+func projectableList(n *xnode) bool {
+	return defaultCodec().projectableList(n)
 }

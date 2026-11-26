@@ -11,10 +11,10 @@ const maxDiagnosticLocations = 8
 
 // repeatedLocations supplies related evidence, not a claim that repeated text
 // is invalid. All offsets refer to the captured projection or merged intent.
-func repeatedLocations(body []byte, remote *model.DocView, side string) ([]model.SyncDiagnosticLocation, int) {
-	atoms, err := parseMarkdown(body, remote)
+func (codec *Codec) repeatedLocations(body []byte, remote *model.DocView, side string) ([]model.SyncDiagnosticLocation, int) {
+	atoms, err := codec.parseMarkdown(body, remote)
 	if err != nil && remote != nil {
-		atoms, err = projectedAtoms(body)
+		atoms, err = codec.projectedAtoms(body)
 	}
 	if err != nil {
 		return nil, 0
@@ -83,4 +83,7 @@ func diagnosticText(text string, limit int) string {
 		return string(runes[:limit-1]) + "…"
 	}
 	return text
+}
+func repeatedLocations(body []byte, remote *model.DocView, side string) ([]model.SyncDiagnosticLocation, int) {
+	return defaultCodec().repeatedLocations(body, remote, side)
 }

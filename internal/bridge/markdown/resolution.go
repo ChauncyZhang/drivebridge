@@ -12,9 +12,9 @@ import (
 // supported content only, remove the first changed unique block, then let the
 // normal step/readback loop insert the desired sequence. Keep shared anchor
 // IDs and never borrow the explicit-human flag to weaken verification.
-func planPlainWithBase(base, local []byte, baseline, remote model.DocView) (model.MergeResult, error) {
+func (codec *Codec) planPlainWithBase(base, local []byte, baseline, remote model.DocView) (model.MergeResult, error) {
 	unchanged := unchangedDocCheckpoint(base, baseline, remote)
-	result, err := merge(base, local, remote, true, unchanged && currentConversionRules().tableResize)
+	result, err := codec.merge(base, local, remote, true, unchanged && codec.rules.tableResize)
 	if err != nil || result.ConflictReason != "ambiguous_mapping" || !bytes.Equal(base, baseline.Markdown) || !bytes.Equal(base, remote.Markdown) || len(baseline.Blocks) != len(remote.Blocks) {
 		return result, err
 	}
@@ -24,7 +24,7 @@ func planPlainWithBase(base, local []byte, baseline, remote model.DocView) (mode
 			return result, nil
 		}
 	}
-	fresh, err := DecodeWithOptions(remote.XML, remote.Revision, Options{ProjectionVersion: remote.ProjectionVersion, SourceURL: remote.SourceURL, ReferenceMap: remote.ReferenceMap})
+	fresh, err := codec.DecodeWithOptions(remote.XML, remote.Revision, Options{ProjectionVersion: remote.ProjectionVersion, SourceURL: remote.SourceURL, ReferenceMap: remote.ReferenceMap})
 	if err != nil || !unchangedDocCheckpoint(base, fresh, remote) {
 		return result, err
 	}
@@ -33,11 +33,11 @@ func planPlainWithBase(base, local []byte, baseline, remote model.DocView) (mode
 			return result, nil
 		}
 	}
-	old, err := parseMarkdown(remote.Markdown, &remote)
+	old, err := codec.parseMarkdown(remote.Markdown, &remote)
 	if err != nil {
 		return result, err
 	}
-	desired, err := parseMarkdown(local, nil)
+	desired, err := codec.parseMarkdown(local, nil)
 	if err != nil {
 		return result, err
 	}
@@ -65,7 +65,7 @@ func planPlainWithBase(base, local []byte, baseline, remote model.DocView) (mode
 	if i > 0 && i < len(old) && i < len(desired) && desiredCounts[old[i].Hash] > 0 && countHash(remote.Blocks, desired[i].Hash) == 0 {
 		anchor := old[i-1]
 		anchor.Block = remote.Blocks[i-1]
-		if anchor.RemoteID != "" && rootInsertionAnchor(remote, anchor, desired[i].parent) {
+		if anchor.RemoteID != "" && codec.rootInsertionAnchor(remote, anchor, desired[i].parent) {
 			a := desired[i]
 			return model.MergeResult{Markdown: bytes.Clone(local), Deferred: true, Operations: []model.Operation{operation(model.OperationBlockInsertAfter, "", anchor.RemoteID, model.OperationPayload{XML: insertionXML(a), AfterHash: a.Hash})}}, nil
 		}
@@ -73,7 +73,7 @@ func planPlainWithBase(base, local []byte, baseline, remote model.DocView) (mode
 	if i == len(old) && i > 0 && i < len(desired) {
 		anchor := old[i-1]
 		anchor.Block = remote.Blocks[i-1]
-		if rootInsertionAnchor(remote, anchor, desired[i].parent) {
+		if codec.rootInsertionAnchor(remote, anchor, desired[i].parent) {
 			a := desired[i]
 			return model.MergeResult{Markdown: bytes.Clone(local), Deferred: true, Operations: []model.Operation{operation(model.OperationBlockInsertAfter, "", anchor.RemoteID, model.OperationPayload{XML: insertionXML(a), AfterHash: a.Hash})}}, nil
 		}
@@ -120,8 +120,8 @@ func unchangedDocCheckpoint(base []byte, baseline, remote model.DocView) bool {
 // is ambiguous. A destructive fallback is allowed only against the exact captured
 // remote projection and wholly supported top-level content. It never overwrites
 // a document, invents an anchor, or removes an opaque/rich resource.
-func PlanResolvedStep(base, local []byte, remote model.DocView) (model.MergeResult, error) {
-	result, err := PlanStep(base, local, remote)
+func (codec *Codec) PlanResolvedStep(base, local []byte, remote model.DocView) (model.MergeResult, error) {
+	result, err := codec.PlanStep(base, local, remote)
 	if err != nil {
 		return result, err
 	}
@@ -142,7 +142,7 @@ func PlanResolvedStep(base, local []byte, remote model.DocView) (model.MergeResu
 	if !bytes.Equal(base, remote.Markdown) {
 		return result, nil
 	}
-	fresh, err := DecodeWithOptions(remote.XML, remote.Revision, Options{ProjectionVersion: remote.ProjectionVersion, SourceURL: remote.SourceURL, ReferenceMap: remote.ReferenceMap})
+	fresh, err := codec.DecodeWithOptions(remote.XML, remote.Revision, Options{ProjectionVersion: remote.ProjectionVersion, SourceURL: remote.SourceURL, ReferenceMap: remote.ReferenceMap})
 	if err != nil {
 		return fail()
 	}
@@ -155,11 +155,11 @@ func PlanResolvedStep(base, local []byte, remote model.DocView) (model.MergeResu
 			return fail()
 		}
 	}
-	old, err := parseMarkdown(remote.Markdown, &remote)
+	old, err := codec.parseMarkdown(remote.Markdown, &remote)
 	if err != nil {
 		return fail()
 	}
-	desired, err := parseMarkdown(local, nil)
+	desired, err := codec.parseMarkdown(local, nil)
 	if err != nil {
 		return fail()
 	}
@@ -177,4 +177,15 @@ func PlanResolvedStep(base, local []byte, remote model.DocView) (model.MergeResu
 	return model.MergeResult{Markdown: bytes.Clone(local), Deferred: true, Operations: []model.Operation{
 		operation(model.OperationBlockDelete, target.RemoteID, "", model.OperationPayload{BeforeHash: target.Hash, ExplicitResolution: true}),
 	}}, nil
+}
+func planPlainWithBase(base,
+	local []byte, baseline, remote model.
+	DocView) (model.MergeResult, error) {
+	return defaultCodec().planPlainWithBase(base, local, baseline, remote)
+}
+func PlanResolvedStep(base,
+	local []byte, remote model.DocView) (
+	model.
+		MergeResult, error) {
+	return defaultCodec().PlanResolvedStep(base, local, remote)
 }

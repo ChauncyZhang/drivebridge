@@ -14,17 +14,17 @@ import (
 // Merge plans mutations against the current remote IDs only. After each mutation
 // the caller must fetch/decode and replan; replacement may invalidate old IDs.
 // Conflicts always return zero operations and retain the local bytes as the draft.
-func Merge(baseLocal, local []byte, remote model.DocView) (model.MergeResult, error) {
-	return merge(baseLocal, local, remote, false, false)
+func (codec *Codec) Merge(baseLocal, local []byte, remote model.DocView) (model.MergeResult, error) {
+	return codec.merge(baseLocal, local, remote, false, false)
 }
 
 // PlanStep permits a supported insertion chain to defer operations whose new
 // anchors do not exist yet. The caller must read back and rebase after each step.
 // Markdown remains the complete merged intent; no future block ID is guessed.
-func PlanStep(baseLocal, local []byte, remote model.DocView) (model.MergeResult, error) {
-	return merge(baseLocal, local, remote, true, false)
+func (codec *Codec) PlanStep(baseLocal, local []byte, remote model.DocView) (model.MergeResult, error) {
+	return codec.merge(baseLocal, local, remote, true, false)
 }
-func merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTableResize bool) (model.MergeResult, error) {
+func (codec *Codec) merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTableResize bool) (model.MergeResult, error) {
 	fail := func(reason string) (model.MergeResult, error) {
 		return model.MergeResult{Markdown: bytes.Clone(local), ConflictReason: reason, Hunks: []model.Hunk{{BaseStart: 0, BaseEnd: len(exactLines(baseLocal)), Base: exactLines(baseLocal), Local: exactLines(local), Remote: exactLines(remote.Markdown)}}}, nil
 	}
@@ -33,7 +33,7 @@ func merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTab
 			return fail("unsupported_content")
 		}
 	}
-	parse := func(b []byte) ([]atom, error) { return parseMarkdown(b, &remote) }
+	parse := func(b []byte) ([]atom, error) { return codec.parseMarkdown(b, &remote) }
 	b, e := parse(baseLocal)
 	if e != nil {
 		return contentConflict(local, e)
@@ -179,7 +179,7 @@ func merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTab
 				return fail("overlapping_edits")
 			}
 			c.text = withEnding(merged, source(lv, local))
-			aa, err := parseMarkdown([]byte(c.text), nil)
+			aa, err := codec.parseMarkdown([]byte(c.text), nil)
 			if err != nil || len(aa) != 1 || aa[0].Kind != lv.Kind {
 				return fail("unsupported_content")
 			}
@@ -219,7 +219,7 @@ func merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTab
 	}
 	result := model.MergeResult{Markdown: []byte(md.String())}
 	// Reparse output: a delimiter changed by merge must never silently change shape.
-	final, e := parseMarkdown(result.Markdown, &remote)
+	final, e := codec.parseMarkdown(result.Markdown, &remote)
 	if e != nil || len(final) != len(out) {
 		return fail("unsupported_content")
 	}
@@ -274,7 +274,7 @@ func merge(baseLocal, local []byte, remote model.DocView, deferAnchors, allowTab
 			return fail("unsupported_content")
 		}
 		anchor := r[out[i-1].remote]
-		if anchor.RemoteID == "" || anchor.Opaque || !rootInsertionAnchor(remote, anchor, c.a.parent) {
+		if anchor.RemoteID == "" || anchor.Opaque || !codec.rootInsertionAnchor(remote, anchor, c.a.parent) {
 			return fail("unsupported_content")
 		}
 		result.Operations = append(result.Operations, operation(model.OperationBlockInsertAfter, "", anchor.RemoteID, model.OperationPayload{XML: insertionXML(c.a), AfterHash: c.a.Hash}))
@@ -387,7 +387,7 @@ func insertionXML(a atom) string {
 	}
 	return a.xml
 }
-func rootInsertionAnchor(d model.DocView, anchor atom, insertedParent string) bool {
+func (codec *Codec) rootInsertionAnchor(d model.DocView, anchor atom, insertedParent string) bool {
 	if anchor.parent == "" {
 		return true
 	}
@@ -399,7 +399,7 @@ func rootInsertionAnchor(d model.DocView, anchor atom, insertedParent string) bo
 		if n.tag != "ul" && n.tag != "ol" {
 			continue
 		}
-		if !simpleList(n) || !projectableList(n) {
+		if !simpleList(n) || !codec.projectableList(n) {
 			continue
 		}
 		items := elements(n)
@@ -410,4 +410,23 @@ func rootInsertionAnchor(d model.DocView, anchor atom, insertedParent string) bo
 		}
 	}
 	return false
+}
+func Merge(baseLocal, local []byte, remote model.DocView) (model.
+	MergeResult, error) {
+	return defaultCodec().Merge(baseLocal, local, remote)
+}
+func PlanStep(baseLocal,
+	local []byte, remote model.DocView) (model.
+	MergeResult, error) {
+	return defaultCodec().PlanStep(baseLocal, local, remote)
+}
+func merge(baseLocal, local []byte, remote model.DocView, deferAnchors,
+
+	allowTableResize bool) (model.
+	MergeResult, error) {
+	return defaultCodec().merge(baseLocal, local, remote, deferAnchors, allowTableResize)
+}
+func rootInsertionAnchor(
+	d model.DocView, anchor atom, insertedParent string) bool {
+	return defaultCodec().rootInsertionAnchor(d, anchor, insertedParent)
 }

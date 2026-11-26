@@ -13,8 +13,8 @@ import (
 )
 
 func esc(s string) string { var b bytes.Buffer; _ = xml.EscapeText(&b, []byte(s)); return b.String() }
-func nodeXML(n ast.Node, src []byte) (string, error) {
-	return nodeXMLWithRules(n, src, currentConversionRules())
+func (codec *Codec) nodeXML(n ast.Node, src []byte) (string, error) {
+	return nodeXMLWithRules(n, src, codec.rules)
 }
 func nodeXMLWithRules(n ast.Node, src []byte, rules *ConversionRules) (result string, err error) {
 	defer func() { err = locateContent(err, n, src) }()
@@ -208,4 +208,8 @@ func nodeXMLWithRules(n ast.Node, src []byte, rules *ConversionRules) (result st
 func safeURL(s string) bool {
 	l := strings.ToLower(strings.TrimSpace(s))
 	return strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "mailto:") || strings.HasPrefix(l, "#")
+}
+func nodeXML(n ast.Node,
+	src []byte) (string, error) {
+	return defaultCodec().nodeXML(n, src)
 }

@@ -48,7 +48,7 @@ func locateContent(err error, n ast.Node, src []byte) error {
 
 // DiagnoseContent describes an immutable failed input without re-reading cloud
 // data. Locations are reported only when the parser identifies a source span.
-func DiagnoseContent(body []byte, err error) *model.SyncDiagnostic {
+func (codec *Codec) DiagnoseContent(body []byte, err error) *model.SyncDiagnostic {
 	var planned *planContentError
 	if errors.As(err, &planned) {
 		d := planned.diagnostic
@@ -88,7 +88,7 @@ func DiagnoseContent(body []byte, err error) *model.SyncDiagnostic {
 		at = nil
 		// A planner may have reduced a parse error to a content code. A local-only
 		// parse recovers its exact range; never assign a line to an unrelated error.
-		_, parseErr := parseMarkdown(body, nil)
+		_, parseErr := codec.parseMarkdown(body, nil)
 		var pc *ContentError
 		verifiedFrontMatter = errors.As(parseErr, &pc) && pc.Detail == c.Detail && strings.Contains(pc.Detail, "front matter")
 		if errors.As(parseErr, &at) {
@@ -136,11 +136,11 @@ func (e *planContentError) Unwrap() error { return unsupported(e.diagnostic.Kind
 // ExplainPlanFailure keeps structural mapping failures distinct from text
 // conflicts. Unknown mappings have no invented line number. Protected blocks
 // use the captured remote projection's range, never the current local file.
-func ExplainPlanFailure(desired []byte, current model.DocView, reason string) error {
+func (codec *Codec) ExplainPlanFailure(desired []byte, current model.DocView, reason string) error {
 	// A confirmed mapping failure already passed projection-aware planning.
 	// Standalone encoding would mislabel untouched rich cloud content as local HTML.
 	if reason != "ambiguous_mapping" {
-		if _, err := Encode(desired); err != nil {
+		if _, err := codec.Encode(desired); err != nil {
 			return err
 		}
 	}
@@ -161,7 +161,7 @@ func ExplainPlanFailure(desired []byte, current model.DocView, reason string) er
 			continue
 		}
 		at := &locatedContentError{unsupported("protected_cloud_block"), b.Start, max(b.Start, b.End-1), digest(string(current.Markdown))}
-		located := DiagnoseContent(current.Markdown, at)
+		located := codec.DiagnoseContent(current.Markdown, at)
 		if located != nil {
 			d = *located
 			d.Side = "remote"
@@ -171,13 +171,21 @@ func ExplainPlanFailure(desired []byte, current model.DocView, reason string) er
 		break
 	}
 	if d.Kind == "ambiguous_mapping" {
-		d.Locations, d.LocationCount = repeatedLocations(current.Markdown, &current, "remote")
+		d.Locations, d.LocationCount = codec.repeatedLocations(current.Markdown, &current, "remote")
 		if d.LocationCount == 0 {
-			d.Locations, d.LocationCount = repeatedLocations(desired, &current, "merged")
+			d.Locations, d.LocationCount = codec.repeatedLocations(desired, &current, "merged")
 		}
 		if d.LocationCount > 0 {
 			d.Message = "文字已合并，但当前定位算法无法唯一确定飞书内容块的对应关系。下方列出转换后内容特征相同的独立内容块作为线索；这些内容本身可以正常保留。"
 		}
 	}
 	return &planContentError{d}
+}
+func DiagnoseContent(body []byte, err error) *model.SyncDiagnostic {
+	return defaultCodec().DiagnoseContent(body, err)
+}
+func ExplainPlanFailure(desired []byte,
+	current model.DocView,
+	reason string) error {
+	return defaultCodec().ExplainPlanFailure(desired, current, reason)
 }

@@ -1,0 +1,60 @@
+package markdown
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+// RuleBundle is a serializable, immutable description of conversion semantics.
+// NewCodec validates and copies Rules; changing this input cannot alter a codec.
+type RuleBundle struct {
+	ID                string          `json:"id,omitempty"`
+	CodecVersion      uint32          `json:"codec_version"`
+	ProjectionVersion int             `json:"projection_version"`
+	Rules             json.RawMessage `json:"rules"`
+}
+
+func NewCodec(bundle RuleBundle) (*Codec, error) {
+	if bundle.CodecVersion == 0 {
+		bundle.CodecVersion = 1
+	}
+	if bundle.ProjectionVersion == 0 {
+		bundle.ProjectionVersion = 2
+	}
+	if bundle.CodecVersion != 1 || bundle.ProjectionVersion < 1 || bundle.ProjectionVersion > 3 {
+		return nil, errors.New("unsupported codec or projection version")
+	}
+	raw := bundle.Rules
+	if len(raw) == 0 {
+		raw = DefaultConversionRulesJSON()
+	}
+	rules, err := PureParseConversionRules(raw)
+	if err != nil {
+		return nil, err
+	}
+	bundle.Rules = rules.EffectiveDocumentJSON()
+	claimed := bundle.ID
+	bundle.ID = ""
+	canonical, err := json.Marshal(bundle)
+	if err != nil {
+		return nil, err
+	}
+	bundle.ID = digest(string(canonical))
+	if claimed != "" && claimed != bundle.ID {
+		return nil, errors.New("rule bundle integrity mismatch")
+	}
+	return &Codec{rules: rules, bundle: bundle}, nil
+}
+
+func (c *Codec) Ref() model.AIBundleRef {
+	return model.AIBundleRef{ID: c.bundle.ID, CodecVersion: c.bundle.CodecVersion, ProjectionVersion: c.bundle.ProjectionVersion}
+}
+
+func (c *Codec) Bundle() RuleBundle {
+	b := c.bundle
+	b.Rules = bytes.Clone(b.Rules)
+	return b
+}

@@ -61,8 +61,8 @@ func parser() goldmark.Markdown {
 }
 
 // Encode returns an XML body fragment, with no title, IDs, or resource references.
-func Encode(b []byte) ([]byte, error) {
-	a, e := parseMarkdown(b, nil)
+func (codec *Codec) Encode(b []byte) ([]byte, error) {
+	a, e := codec.parseMarkdown(b, nil)
 	if e != nil {
 		return nil, e
 	}
@@ -85,7 +85,7 @@ func Encode(b []byte) ([]byte, error) {
 
 // Each span owns its last content-line terminator, but not following blank lines.
 // Positions come from goldmark's source positions, not rendered text/rune indices.
-func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
+func (codec *Codec) parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 	if e := validate(b); e != nil {
 		return nil, e
 	}
@@ -104,7 +104,7 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 		a = append(a, atom{Block: model.Block{Kind: "pre", Start: 0, End: frontEnd, Hash: yamlFrontMatterHash(b[:frontEnd])}, xml: x})
 	}
 	for n := root.FirstChild(); n != nil; n = n.NextSibling() {
-		if spacingBreak(n, b) {
+		if codec.spacingBreak(n, b) {
 			continue
 		}
 		if list, ok := n.(*ast.List); ok {
@@ -174,7 +174,7 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 		if matched {
 			continue
 		}
-		x, e := nodeXML(a[i].node, b)
+		x, e := codec.nodeXML(a[i].node, b)
 		if e != nil {
 			return nil, e
 		}
@@ -202,7 +202,7 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 				break
 			}
 		}
-		if !covered && len(line) > 0 && !compatibleSpacing(line) {
+		if !covered && len(line) > 0 && !codec.compatibleSpacing(line) {
 			return nil, unsupported("unmapped source (reference definition or unsupported syntax)")
 		}
 		i += j
@@ -226,4 +226,10 @@ func nodeKind(n ast.Node) string {
 	default:
 		return strings.ToLower(n.Kind().String())
 	}
+}
+func Encode(b []byte) ([]byte, error) {
+	return defaultCodec().Encode(b)
+}
+func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
+	return defaultCodec().parseMarkdown(b, d)
 }

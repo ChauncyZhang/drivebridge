@@ -33,11 +33,11 @@ func AssetPath(token, name, mime string) string {
 	return ".drivebridge-assets/" + digest(token) + ext
 }
 
-func decodeReadable(b []byte, r string, o Options) (model.DocView, error) {
+func (codec *Codec) decodeReadable(b []byte, r string, o Options) (model.DocView, error) {
 	if o.ProjectionVersion != 0 && o.ProjectionVersion != 2 && o.ProjectionVersion != 3 {
 		return model.DocView{}, unsupported("unknown projection version")
 	}
-	d, err := decodeLegacy(b, r, o)
+	d, err := codec.decodeLegacy(b, r, o)
 	if err != nil {
 		return d, err
 	}
@@ -162,4 +162,10 @@ func readableXML(n *xnode) string {
 	}
 	out.WriteString("</" + tag + ">")
 	return out.String()
+}
+func decodeReadable(b []byte, r string,
+	o Options) (model.DocView,
+
+	error) {
+	return defaultCodec().decodeReadable(b, r, o)
 }

@@ -14,12 +14,12 @@ import (
 
 // PlanStepWithBase keeps the two checkpoints separate. Whole-document parsing
 // precedes planning, and any unsupported edit discards every planned operation.
-func PlanStepWithBase(baseLocal, local []byte, baseRemote, remote model.DocView) (model.MergeResult, error) {
+func (codec *Codec) PlanStepWithBase(baseLocal, local []byte, baseRemote, remote model.DocView) (model.MergeResult, error) {
 	if cloudContextMoved(baseRemote, remote) {
 		return model.MergeResult{Markdown: bytes.Clone(local), ConflictReason: "ambiguous_mapping"}, nil
 	}
 	if baseRemote.ProjectionVersion < 2 && remote.ProjectionVersion < 2 {
-		return planPlainWithBase(baseLocal, local, baseRemote, remote)
+		return codec.planPlainWithBase(baseLocal, local, baseRemote, remote)
 	}
 	rich := false
 	for _, d := range []model.DocView{baseRemote, remote} {
@@ -28,11 +28,11 @@ func PlanStepWithBase(baseLocal, local []byte, baseRemote, remote model.DocView)
 		}
 	}
 	if !rich {
-		return planPlainWithBase(baseLocal, local, baseRemote, remote)
+		return codec.planPlainWithBase(baseLocal, local, baseRemote, remote)
 	}
-	return planReadable(baseLocal, local, baseRemote, remote)
+	return codec.planReadable(baseLocal, local, baseRemote, remote)
 }
-func PlanResolvedStepWithBase(baseLocal, local []byte, baseRemote, remote model.DocView) (model.MergeResult, error) {
+func (codec *Codec) PlanResolvedStepWithBase(baseLocal, local []byte, baseRemote, remote model.DocView) (model.MergeResult, error) {
 	if cloudContextMoved(baseRemote, remote) {
 		return model.MergeResult{Markdown: bytes.Clone(local), ConflictReason: "ambiguous_mapping"}, nil
 	}
@@ -46,12 +46,12 @@ func PlanResolvedStepWithBase(baseLocal, local []byte, baseRemote, remote model.
 		// Human-reviewed intent uses the same checkpoint-aware safe conversion
 		// as automatic merges. In particular, an unchanged plain table may
 		// change dimensions without discarding unrelated lists or paragraphs.
-		r, e := PlanStepWithBase(baseLocal, local, baseRemote, remote)
+		r, e := codec.PlanStepWithBase(baseLocal, local, baseRemote, remote)
 		if e != nil {
 			return r, e
 		}
 		if r.ConflictReason != "" {
-			return PlanResolvedStep(baseLocal, local, remote)
+			return codec.PlanResolvedStep(baseLocal, local, remote)
 		}
 		for i := range r.Operations {
 			var p model.OperationPayload
@@ -64,9 +64,9 @@ func PlanResolvedStepWithBase(baseLocal, local []byte, baseRemote, remote model.
 		return r, nil
 	}
 	if baseRemote.ProjectionVersion < 2 && remote.ProjectionVersion < 2 {
-		return PlanResolvedStep(baseLocal, local, remote)
+		return codec.PlanResolvedStep(baseLocal, local, remote)
 	}
-	r, e := PlanStepWithBase(baseLocal, local, baseRemote, remote)
+	r, e := codec.PlanStepWithBase(baseLocal, local, baseRemote, remote)
 	if e == nil && r.ConflictReason == "" {
 		for i := range r.Operations {
 			var p model.OperationPayload
@@ -78,14 +78,14 @@ func PlanResolvedStepWithBase(baseLocal, local []byte, baseRemote, remote model.
 	return r, e
 }
 
-func projectedAtoms(b []byte) ([]atom, error) {
+func (codec *Codec) projectedAtoms(b []byte) ([]atom, error) {
 	if e := validate(b); e != nil {
 		return nil, e
 	}
 	root := parser().Parser().Parse(text.NewReader(b))
 	var out []atom
 	for n := root.FirstChild(); n != nil; n = n.NextSibling() {
-		if spacingBreak(n, b) {
+		if codec.spacingBreak(n, b) {
 			continue
 		}
 		if _, ok := n.(*ast.List); ok {
@@ -116,7 +116,9 @@ func projectedAtoms(b []byte) ([]atom, error) {
 		}
 		out[i].End = end
 		source := b[out[i].Start:end]
-		_, convertedHTML := currentConversionRules().lookup(bytes.TrimSpace(source), "paragraph")
+		_, convertedHTML := func() *ConversionRules {
+			return codec.rules
+		}().lookup(bytes.TrimSpace(source), "paragraph")
 		if _, ok := out[i].node.(*ast.HTMLBlock); ok && !convertedHTML {
 			nodes, e := parseXML(source)
 			if e != nil || len(nodes) != 1 {
@@ -128,7 +130,7 @@ func projectedAtoms(b []byte) ([]atom, error) {
 			out[i].Hash = digest("readable\x00" + opaqueSemantic(nodes[0]))
 			out[i].Readable = true
 		} else {
-			a, e := parseMarkdown(source, nil)
+			a, e := codec.parseMarkdown(source, nil)
 			if e != nil || len(a) != 1 {
 				return nil, unsupported("whole document shape")
 			}
@@ -141,12 +143,12 @@ func projectedAtoms(b []byte) ([]atom, error) {
 	// CommonMark-consumed reference definitions and all other nonblank gaps fail.
 	p := 0
 	for _, a := range out {
-		if !compatibleSpacing(b[p:a.Start]) {
+		if !codec.compatibleSpacing(b[p:a.Start]) {
 			return nil, unsupported("unmapped source")
 		}
 		p = a.End
 	}
-	if !compatibleSpacing(b[p:]) {
+	if !codec.compatibleSpacing(b[p:]) {
 		return nil, unsupported("unmapped source")
 	}
 	return out, nil
@@ -254,14 +256,14 @@ func alignProjectedGap(a, b []atom) (alignment, error) {
 	return r, nil
 }
 
-func planReadable(base, local []byte, baseline, current model.DocView) (model.MergeResult, error) {
+func (codec *Codec) planReadable(base, local []byte, baseline, current model.DocView) (model.MergeResult, error) {
 	tableBudget := contextAlignmentBudget
 	fail := func(reason string) (model.MergeResult, error) {
 		return model.MergeResult{Markdown: bytes.Clone(local), ConflictReason: reason}, nil
 	}
 	// Re-derive all trusted sidecar fields before using any nested remote ID.
 	for di, d := range []model.DocView{baseline, current} {
-		fresh, e := DecodeWithOptions(d.XML, d.Revision, Options{ProjectionVersion: d.ProjectionVersion, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
+		fresh, e := codec.DecodeWithOptions(d.XML, d.Revision, Options{ProjectionVersion: d.ProjectionVersion, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
 		if e != nil || !bytes.Equal(fresh.Markdown, d.Markdown) || len(fresh.Blocks) != len(d.Blocks) {
 			return fail("unsupported_content")
 		}
@@ -276,19 +278,19 @@ func planReadable(base, local []byte, baseline, current model.DocView) (model.Me
 			current = fresh
 		}
 	}
-	b, e := projectedAtoms(base)
+	b, e := codec.projectedAtoms(base)
 	if e != nil {
 		return fail("unsupported_content")
 	}
-	l, e := projectedAtoms(local)
+	l, e := codec.projectedAtoms(local)
 	if e != nil {
 		return fail("unsupported_content")
 	}
-	br, e := projectedAtoms(baseline.Markdown)
+	br, e := codec.projectedAtoms(baseline.Markdown)
 	if e != nil {
 		return fail("unsupported_content")
 	}
-	r, e := projectedAtoms(current.Markdown)
+	r, e := codec.projectedAtoms(current.Markdown)
 	if e != nil || len(br) != len(baseline.Blocks) || len(r) != len(current.Blocks) {
 		return fail("unsupported_content")
 	}
@@ -459,12 +461,12 @@ func planReadable(base, local []byte, baseline, current model.DocView) (model.Me
 		md.Write(local)
 	}
 	result.Markdown = []byte(md.String())
-	final, err := projectedAtoms(result.Markdown)
+	final, err := codec.projectedAtoms(result.Markdown)
 	if err != nil || len(final) != len(out) {
 		return fail("unsupported_content")
 	}
 	for i, c := range out {
-		expected, err := projectedAtoms([]byte(c.text))
+		expected, err := codec.projectedAtoms([]byte(c.text))
 		if err != nil || len(expected) != 1 || expected[0].Hash != final[i].Hash {
 			return fail("unsupported_content")
 		}
@@ -627,4 +629,21 @@ func normalizeLocalAssetAliases(n *xnode) {
 	for _, c := range n.kids {
 		normalizeLocalAssetAliases(c)
 	}
+}
+func PlanStepWithBase(baseLocal,
+	local []byte, baseRemote, remote model.DocView) (model.MergeResult, error) {
+	return defaultCodec().PlanStepWithBase(baseLocal, local, baseRemote, remote)
+}
+func PlanResolvedStepWithBase(baseLocal,
+	local []byte, baseRemote,
+
+	remote model.DocView) (model.MergeResult, error) {
+	return defaultCodec().PlanResolvedStepWithBase(baseLocal, local, baseRemote, remote)
+}
+func projectedAtoms(b []byte) ([]atom, error) {
+	return defaultCodec().projectedAtoms(b)
+}
+func planReadable(base, local []byte, baseline,
+	current model.DocView) (model.MergeResult, error) {
+	return defaultCodec().planReadable(base, local, baseline, current)
 }

@@ -7,11 +7,11 @@ import (
 
 // PlanMergedStepWithBase preserves evidence about cloud object movement even
 // when a clean text merge cannot see it (equal-content objects can exchange IDs).
-func PlanMergedStepWithBase(desired []byte, baseline, current model.DocView) (model.MergeResult, error) {
+func (codec *Codec) PlanMergedStepWithBase(desired []byte, baseline, current model.DocView) (model.MergeResult, error) {
 	if cloudContextMoved(baseline, current) {
 		return model.MergeResult{Markdown: bytes.Clone(desired), ConflictReason: "ambiguous_mapping"}, nil
 	}
-	return PlanMergedStep(desired, current)
+	return codec.PlanMergedStep(desired, current)
 }
 
 // PlanMergedStep applies a previously clean text merge against one exact remote
@@ -19,12 +19,12 @@ func PlanMergedStepWithBase(desired []byte, baseline, current model.DocView) (mo
 // every old/new atom is supported, a changed unique atom may be removed and the
 // normal readback/replan loop reconstructs the desired body in the same document.
 // This never grants explicit human authority or discards rich/opaque resources.
-func PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, error) {
-	result, err := PlanStepWithBase(current.Markdown, desired, current, current)
+func (codec *Codec) PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, error) {
+	result, err := codec.PlanStepWithBase(current.Markdown, desired, current, current)
 	if err != nil || result.ConflictReason != "ambiguous_mapping" {
 		return result, err
 	}
-	fresh, err := DecodeWithOptions(current.XML, current.Revision, Options{ProjectionVersion: current.ProjectionVersion, SourceURL: current.SourceURL, ReferenceMap: current.ReferenceMap})
+	fresh, err := codec.DecodeWithOptions(current.XML, current.Revision, Options{ProjectionVersion: current.ProjectionVersion, SourceURL: current.SourceURL, ReferenceMap: current.ReferenceMap})
 	if err != nil || !unchangedDocCheckpoint(current.Markdown, fresh, current) {
 		return result, err
 	}
@@ -33,11 +33,11 @@ func PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, e
 			return result, nil
 		}
 	}
-	old, err := parseMarkdown(current.Markdown, &current)
+	old, err := codec.parseMarkdown(current.Markdown, &current)
 	if err != nil {
 		return result, err
 	}
-	next, err := parseMarkdown(desired, nil)
+	next, err := codec.parseMarkdown(desired, nil)
 	if err != nil {
 		return result, err
 	}
@@ -66,4 +66,12 @@ func PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, e
 		return model.MergeResult{Markdown: bytes.Clone(desired), Deferred: true, Operations: []model.Operation{operation(model.OperationBlockDelete, target.RemoteID, "", model.OperationPayload{BeforeHash: target.Hash})}}, nil
 	}
 	return result, nil
+}
+func PlanMergedStepWithBase(desired []byte, baseline, current model.
+	DocView) (model.MergeResult, error) {
+	return defaultCodec().PlanMergedStepWithBase(desired, baseline, current)
+}
+func PlanMergedStep(desired []byte, current model.DocView) (model.
+	MergeResult, error) {
+	return defaultCodec().PlanMergedStep(desired, current)
 }

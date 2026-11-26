@@ -9,8 +9,8 @@ import (
 // MatchesEncodedIntent compares complete, supported XML semantics. Markdown
 // cannot express consecutive/trailing breaks losslessly; readable HTML remains
 // a valid display of those blocks without changing older projection snapshots.
-func MatchesEncodedIntent(intent []byte, remote model.DocView) bool {
-	encoded, err := Encode(intent)
+func (codec *Codec) MatchesEncodedIntent(intent []byte, remote model.DocView) bool {
+	encoded, err := codec.Encode(intent)
 	if err != nil {
 		return false
 	}
@@ -42,7 +42,7 @@ func MatchesEncodedIntent(intent []byte, remote model.DocView) bool {
 // ProjectOperationHash predicts the existing decoder's readback hash rather
 // than changing its immutable projection. Only fully supported XML may acquire
 // a readable/opaque hash; resource-bearing XML cannot use this compatibility.
-func ProjectOperationHash(op model.Operation, before model.DocView) (model.Operation, error) {
+func (codec *Codec) ProjectOperationHash(op model.Operation, before model.DocView) (model.Operation, error) {
 	var p model.OperationPayload
 	if err := json.Unmarshal(op.Payload, &p); err != nil {
 		return op, model.ErrUnsupportedContent
@@ -77,7 +77,7 @@ func ProjectOperationHash(op model.Operation, before model.DocView) (model.Opera
 			}
 		}
 	}
-	view, err := DecodeWithOptions([]byte(projectionXML), "", Options{ProjectionVersion: version})
+	view, err := codec.DecodeWithOptions([]byte(projectionXML), "", Options{ProjectionVersion: version})
 	if err != nil || len(view.Blocks) != 1 {
 		return op, model.ErrUnsupportedContent
 	}
@@ -115,4 +115,11 @@ func ProjectOperationHash(op model.Operation, before model.DocView) (model.Opera
 	}
 	op.Payload, err = json.Marshal(p)
 	return op, err
+}
+func MatchesEncodedIntent(intent []byte,
+	remote model.DocView) bool {
+	return defaultCodec().MatchesEncodedIntent(intent, remote)
+}
+func ProjectOperationHash(op model.Operation, before model.DocView) (model.Operation, error) {
+	return defaultCodec().ProjectOperationHash(op, before)
 }

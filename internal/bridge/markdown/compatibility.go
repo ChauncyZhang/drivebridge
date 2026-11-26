@@ -27,20 +27,28 @@ func readableRelativeURL(s string) bool {
 	return err == nil && u.Scheme == "" && u.Host == ""
 }
 
-func spacingBreak(n ast.Node, source []byte) bool {
+func (codec *Codec) spacingBreak(n ast.Node, source []byte) bool {
 	h, ok := n.(*ast.HTMLBlock)
 	if !ok || h.HasClosure() {
 		return false
 	}
-	converted, matched := currentConversionRules().lookup(bytes.TrimSpace(h.Lines().Value(source)), "paragraph")
+	converted, matched := codec.rules.lookup(bytes.TrimSpace(h.Lines().Value(source)), "paragraph")
 	return matched && converted.spacing
 }
-func compatibleSpacing(source []byte) bool {
+func (codec *Codec) compatibleSpacing(source []byte) bool {
 	for _, line := range bytes.Split(source, []byte("\n")) {
-		converted, matched := currentConversionRules().lookup(bytes.TrimSpace(line), "paragraph")
+		converted, matched := func() *ConversionRules {
+			return codec.rules
+		}().lookup(bytes.TrimSpace(line), "paragraph")
 		if len(bytes.TrimSpace(line)) != 0 && (!matched || !converted.spacing) {
 			return false
 		}
 	}
 	return true
+}
+func spacingBreak(n ast.Node, source []byte) bool {
+	return defaultCodec().spacingBreak(n, source)
+}
+func compatibleSpacing(source []byte) bool {
+	return defaultCodec().compatibleSpacing(source)
 }
