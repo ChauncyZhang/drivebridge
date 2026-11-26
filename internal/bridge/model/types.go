@@ -129,6 +129,7 @@ type Entry struct {
 }
 
 type Snapshot struct {
+	Bundle AIBundleRef `json:"bundle,omitzero"`
 	// DocMedia binds local image bodies to this document revision, independently of its projection.
 	DocMedia     map[string]BlobID `json:"doc_media,omitempty"`
 	FileData     BlobID            `json:"file_data,omitempty"`
@@ -144,15 +145,16 @@ type Snapshot struct {
 }
 
 type Job struct {
-	ID           JobID      `json:"id"`
-	EntryID      EntryID    `json:"entry_id"`
-	Generation   uint64     `json:"generation"`
-	Local        BlobID     `json:"local"`
-	BaseLocal    BlobID     `json:"base_local"`
-	Plan         BlobID     `json:"plan"`
-	BaseRemote   SnapshotID `json:"base_remote"`
-	OperationIDs []string   `json:"operation_ids"`
-	State        Status     `json:"state"`
+	Bundle       AIBundleRef `json:"bundle,omitzero"`
+	ID           JobID       `json:"id"`
+	EntryID      EntryID     `json:"entry_id"`
+	Generation   uint64      `json:"generation"`
+	Local        BlobID      `json:"local"`
+	BaseLocal    BlobID      `json:"base_local"`
+	Plan         BlobID      `json:"plan"`
+	BaseRemote   SnapshotID  `json:"base_remote"`
+	OperationIDs []string    `json:"operation_ids"`
+	State        Status      `json:"state"`
 }
 
 type Conflict struct {
@@ -256,6 +258,7 @@ type CreateOp struct {
 // Operation.ID is a local journal ID, never a server idempotency key.
 // ClientToken must remain empty for docs shortcuts; missing Route/CapabilityID cannot dispatch.
 type Operation struct {
+	Bundle       AIBundleRef     `json:"bundle,omitzero"`
 	Kind         string          `json:"kind"`
 	BlockID      string          `json:"block_id"`
 	AfterBlockID string          `json:"after_block_id"`
@@ -309,6 +312,7 @@ type DocView struct {
 // DocSidecar retains projection context alongside separate immutable XML and
 // Markdown blobs. References describe source content, never permission to replay it.
 type DocSidecar struct {
+	Bundle            AIBundleRef     `json:"bundle,omitzero"`
 	ProjectionVersion int             `json:"projection_version,omitempty"`
 	Assets            []DocAsset      `json:"assets,omitempty"`
 	Blocks            []Block         `json:"blocks"`

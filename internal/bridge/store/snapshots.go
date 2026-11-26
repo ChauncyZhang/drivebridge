@@ -86,6 +86,11 @@ func (s *Store) saveSnapshot(tx *bolt.Tx, sn model.Snapshot) error {
 			return err
 		}
 	}
+	if sn.Bundle.ID != "" {
+		if err := s.pinAIBundleTx(tx, "snapshot:"+string(sn.ID), sn.Bundle); err != nil {
+			return err
+		}
+	}
 	var old snapshotRecord
 	err := get(tx, "snapshots", string(sn.ID), &old)
 	if err == nil {

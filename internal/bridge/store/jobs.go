@@ -15,6 +15,9 @@ import (
 )
 
 type jobRecord struct {
+	ResolutionOrigin   string                  `json:"resolution_origin,omitempty"`
+	PolicyRevision     uint64                  `json:"policy_revision,omitempty"`
+	DecisionHash       string                  `json:"decision_hash,omitempty"`
 	Online             *model.OnlineRecord     `json:"online,omitempty"`
 	Diagnostic         *model.SyncDiagnostic   `json:"diagnostic,omitempty"`
 	LocalReceipt       bool                    `json:"local_receipt,omitempty"`
@@ -103,6 +106,14 @@ func (s *Store) stageBlob(tx *bolt.Tx, id model.EntryID, expected *uint64, b mod
 	e.Visible = b
 	e.Status = model.StatusQueued
 	j = model.Job{ID: model.JobID(uuid.NewString()), EntryID: e.ID, Generation: e.Generation, Local: b, BaseLocal: e.LocalCheckpoint, BaseRemote: e.RemoteCheckpoint, State: model.StatusQueued}
+	if s.currentAIBundle != nil {
+		j.Bundle = s.currentAIBundle()
+		if j.Bundle.ID != "" {
+			if err = s.pinAIBundleTx(tx, "job:"+string(j.ID), j.Bundle); err != nil {
+				return
+			}
+		}
+	}
 	if err = saveEntry(tx, e); err != nil {
 		return
 	}
@@ -422,6 +433,9 @@ func (s *Store) Job(ctx context.Context, id model.JobID) (j model.Job, err error
 }
 
 type JobJournal struct {
+	ResolutionOrigin   string
+	PolicyRevision     uint64
+	DecisionHash       string
 	Online             *model.OnlineRecord
 	Diagnostic         *model.SyncDiagnostic
 	LocalReceipt       bool
@@ -439,7 +453,7 @@ type JobJournal struct {
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		r, er := jobTx(tx, id)
-		j = JobJournal{Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+		j = JobJournal{ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
 		return er
 	})
 	return

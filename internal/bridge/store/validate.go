@@ -61,11 +61,11 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 		}
 		version := string(meta.Get([]byte("schema_version")))
 		legacy := allowLegacy && version == "1"
-		if version != "2" && version != "3" && version != "4" && !legacy {
+		if version != "2" && version != "3" && version != "4" && version != "5" && !legacy {
 			return errors.New("unknown store schema")
 		}
 		for _, b := range buckets {
-			if legacy && strings.HasPrefix(b, "history_") {
+			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && strings.HasPrefix(b, "ai_")) {
 				continue
 			}
 			if tx.Bucket([]byte(b)) == nil {

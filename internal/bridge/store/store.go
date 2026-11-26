@@ -37,7 +37,7 @@ const (
 	CleanCacheBudget   int64  = 5 << 30
 )
 
-var buckets = []string{"meta", "entries", "jobs", "conflicts", "paths", "recovery", "namespace", "createops", "snapshots", "metadata", "publications", "history_events", "history_last", "history_receipts", "history_restore", "history_media_cache"}
+var buckets = []string{"meta", "entries", "jobs", "conflicts", "paths", "recovery", "namespace", "createops", "snapshots", "metadata", "publications", "history_events", "history_last", "history_receipts", "history_restore", "history_media_cache", "ai_receipts", "ai_validations", "ai_pins", "ai_recovery_receipts"}
 
 type Scope struct {
 	MountID      model.MountID   `json:"mount_id"`
@@ -90,20 +90,22 @@ func (nativeIO) SyncDir(p string) error    { return platform.SyncDir(p) }
 // SpacePolicy admits additional snapshots; it must never remove accepted data.
 type SpacePolicy func(context.Context, string, int64) error
 type Options struct {
-	IO          PersistenceIO
-	SpacePolicy SpacePolicy
+	CurrentAIBundle func() model.AIBundleRef
+	IO              PersistenceIO
+	SpacePolicy     SpacePolicy
 }
 type Store struct {
-	mu            sync.Mutex
-	db            *bolt.DB
-	dir           string
-	lock          *flock.Flock
-	scope         Scope
-	bound, closed bool
-	changed       chan struct{}
-	io            PersistenceIO
-	space         SpacePolicy
-	leases        map[model.BlobID]int
+	currentAIBundle func() model.AIBundleRef
+	mu              sync.Mutex
+	db              *bolt.DB
+	dir             string
+	lock            *flock.Flock
+	scope           Scope
+	bound, closed   bool
+	changed         chan struct{}
+	io              PersistenceIO
+	space           SpacePolicy
+	leases          map[model.BlobID]int
 }
 
 func Open(dir string) (*Store, error) { return OpenWithOptions(dir, Options{}) }
@@ -159,7 +161,7 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 	if err = db.Update(func(tx *bolt.Tx) error {
 		if m := tx.Bucket([]byte("meta")); m != nil {
 			v := m.Get([]byte("schema_version"))
-			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" {
+			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" && string(v) != "5" {
 				return fmt.Errorf("unsupported store schema %q", v)
 			}
 		}
@@ -217,7 +219,7 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 		l.Unlock()
 		return nil, err
 	}
-	return &Store{db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}, nil
+	return &Store{currentAIBundle: o.CurrentAIBundle, db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}, nil
 }
 func (s *Store) Close() error {
 	s.mu.Lock()

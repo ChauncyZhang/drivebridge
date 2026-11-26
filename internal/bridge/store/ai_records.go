@@ -1,0 +1,106 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
+)
+
+func validBundle(ref model.AIBundleRef) bool {
+	return blobName.MatchString(ref.ID) && ref.CodecVersion == 1 && ref.ProjectionVersion >= 1 && ref.ProjectionVersion <= 3
+}
+func validAIOwner(owner string) bool {
+	return owner != "" && len(owner) <= 512 && !strings.ContainsAny(owner, "\x00\r\n")
+}
+
+func (s *Store) pinAIBundleTx(tx *bolt.Tx, owner string, ref model.AIBundleRef) error {
+	if !validAIOwner(owner) || !validBundle(ref) {
+		return ErrIntegrity
+	}
+	if err := s.checkBlob(model.BlobID(ref.ID)); err != nil {
+		return err
+	}
+	var old model.AIBundleRef
+	err := get(tx, "ai_pins", owner, &old)
+	if err == nil && old != ref {
+		return model.ErrVersionChanged
+	}
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	if err = raiseReaderFloorTx(tx, 5); err != nil {
+		return err
+	}
+	return put(tx, "ai_pins", owner, ref)
+}
+func (s *Store) PinAIBundle(ctx context.Context, owner string, ref model.AIBundleRef) error {
+	return s.update(ctx, func(tx *bolt.Tx) error { return s.pinAIBundleTx(tx, owner, ref) })
+}
+func (s *Store) AIBundle(ctx context.Context, owner string) (ref model.AIBundleRef, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error { return get(tx, "ai_pins", owner, &ref) })
+	return
+}
+func (s *Store) ReleaseAIBundle(ctx context.Context, owner string) error {
+	if !validAIOwner(owner) {
+		return ErrIntegrity
+	}
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		if strings.HasPrefix(owner, "job:") {
+			r, err := jobTx(tx, model.JobID(strings.TrimPrefix(owner, "job:")))
+			if err != nil {
+				return err
+			}
+			if pending(r.Job.State) && !r.Superseded {
+				return ErrBusy
+			}
+		}
+		return tx.Bucket([]byte("ai_pins")).Delete([]byte(owner))
+	})
+}
+func aiProtectedTx(tx *bolt.Tx, mark func(model.BlobID)) error {
+	if tx.Bucket([]byte("ai_pins")) == nil {
+		return nil
+	}
+	if err := each[model.AIBundleRef](tx, "ai_pins", func(ref model.AIBundleRef) error {
+		if !validBundle(ref) {
+			return ErrIntegrity
+		}
+		mark(model.BlobID(ref.ID))
+		return nil
+	}); err != nil {
+		return err
+	}
+	return each[model.AIValidation](tx, "ai_validations", func(v model.AIValidation) error { mark(v.Desired); return nil })
+}
+func (s *Store) SaveAIValidation(ctx context.Context, v model.AIValidation) error {
+	if !canonicalUUID(v.ID) || !v.Valid || v.Desired == "" || !blobName.MatchString(v.CandidateHash) || !v.ExpiresAt.After(time.Now()) {
+		return ErrIntegrity
+	}
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		if err := s.checkBlob(v.Desired); err != nil {
+			return err
+		}
+		var old model.AIValidation
+		if err := get(tx, "ai_validations", v.ID, &old); err == nil {
+			return model.ErrVersionChanged
+		} else if !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		if err := s.pinAIBundleTx(tx, "validation:"+v.ID, v.Expected.Bundle); err != nil {
+			return err
+		}
+		return put(tx, "ai_validations", v.ID, v)
+	})
+}
+func (s *Store) AIValidation(ctx context.Context, id string) (v model.AIValidation, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error { return get(tx, "ai_validations", id, &v) })
+	return
+}
+func (s *Store) AIReceipt(ctx context.Context, id string) (r model.AIApplyReceipt, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error { return get(tx, "ai_receipts", id, &r) })
+	return
+}

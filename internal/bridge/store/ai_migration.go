@@ -1,0 +1,134 @@
+package store
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/rclone/rclone/internal/bridge/platform"
+	bolt "go.etcd.io/bbolt"
+)
+
+type AIUpgradeManifest struct {
+	SchemaVersion int               `json:"schema_version"`
+	CreatedAt     time.Time         `json:"created_at"`
+	Files         map[string]string `json:"files"`
+}
+
+// BackupAIUpgrade creates a never-overwritten, self-contained recovery point.
+// The owning worker invokes it once under its lifecycle/quiescence admission,
+// before enabling versioned AI writes, never from foreground save/fsync.
+func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manifest AIUpgradeManifest, err error) {
+	if !filepath.IsAbs(destination) {
+		return manifest, fmt.Errorf("absolute backup destination required")
+	}
+	if err = platform.CheckNoSymlinks(destination); err != nil {
+		return
+	}
+	if err = platform.EnsurePrivateDir(filepath.Dir(destination)); err != nil {
+		return
+	}
+	if err = os.Mkdir(destination, 0700); err != nil {
+		return
+	}
+	// Missing manifest denotes an interrupted backup. Never reuse the directory.
+	if err = platform.SecurePrivate(destination, true); err != nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.bound {
+		return manifest, ErrUnbound
+	}
+	if s.closed {
+		return manifest, bolt.ErrDatabaseNotOpen
+	}
+	manifest = AIUpgradeManifest{SchemaVersion: 1, CreatedAt: time.Now().UTC(), Files: map[string]string{}}
+	write := func(rel string, copyBody func(io.Writer) error) error {
+		if er := ctx.Err(); er != nil {
+			return er
+		}
+		path := filepath.Join(destination, rel)
+		if er := platform.EnsurePrivateDir(filepath.Dir(path)); er != nil {
+			return er
+		}
+		f, er := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if er != nil {
+			return er
+		}
+		h := sha256.New()
+		er = copyBody(io.MultiWriter(f, h))
+		if er == nil {
+			er = f.Sync()
+		}
+		closeErr := f.Close()
+		if er == nil {
+			er = closeErr
+		}
+		if er == nil {
+			manifest.Files[filepath.ToSlash(rel)] = hex.EncodeToString(h.Sum(nil))
+		}
+		return er
+	}
+	err = write("store.db", func(w io.Writer) error {
+		return s.db.View(func(tx *bolt.Tx) error { _, er := tx.WriteTo(w); return er })
+	})
+	if err != nil {
+		return
+	}
+	var files []os.DirEntry
+	files, err = os.ReadDir(filepath.Join(s.dir, "blobs"))
+	if err != nil {
+		return
+	}
+	for _, entry := range files {
+		if !blobName.MatchString(entry.Name()) {
+			continue
+		}
+		if err = platform.CheckNoSymlinks(filepath.Join(s.dir, "blobs", entry.Name())); err != nil {
+			return
+		}
+		err = write(filepath.Join("blobs", entry.Name()), func(w io.Writer) error {
+			f, er := os.Open(filepath.Join(s.dir, "blobs", entry.Name()))
+			if er != nil {
+				return er
+			}
+			defer f.Close()
+			_, er = io.Copy(w, f)
+			return er
+		})
+		if err != nil {
+			return
+		}
+		if manifest.Files["blobs/"+entry.Name()] != entry.Name() {
+			return manifest, ErrIntegrity
+		}
+	}
+	var data []byte
+	data, err = json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return
+	}
+	f, er := os.OpenFile(filepath.Join(destination, "manifest.json"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if er != nil {
+		return manifest, er
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = s.io.SyncDir(destination)
+	}
+	return
+}

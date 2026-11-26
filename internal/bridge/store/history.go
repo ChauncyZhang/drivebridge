@@ -324,6 +324,9 @@ func (s *Store) AckHistory(ctx context.Context, seq uint64, id string) error {
 	})
 }
 func historyProtectedTx(tx *bolt.Tx, mark func(model.BlobID)) error {
+	if err := aiProtectedTx(tx, mark); err != nil {
+		return err
+	}
 	refs, err := managedBasesTx(tx)
 	if err != nil {
 		return err
