@@ -1,0 +1,61 @@
+{
+  "kind": "gate",
+  "work_id": "ai-assisted-sync",
+  "stage": "design",
+  "baseline": "local main 5098fd2e96d70eca2d82bf6272992cd511222aee",
+  "checks": [
+    {
+      "id": "1",
+      "score": 10,
+      "evidence": "用户第二轮明确要求尽量减少人工交互：主动修复格式、修复成功后自动加规则、上游错误识别并尝试解决、AI 自主合并；自动处理为主模式。"
+    },
+    {
+      "id": "2",
+      "score": 10,
+      "evidence": "已阅读 sync/git_merge.go、docx.go、file_markdown.go、resolve.go、format_retry.go、online_recovery.go、markdown/readable_plan.go、merged_plan.go、verify.go、manager/conflicts.go、ui/server.go、config/config.go。 追加阅读 conversion_rules.go、conversion_rules_settings_file.go、normalize_merge.go、cloud/client.go：现有规则进程启动后不可更换，规则保存不等于生效。"
+    },
+    {
+      "id": "3",
+      "score": 10,
+      "evidence": "定义诊断、自动合并/转换、受限恢复动作、学习规则及确认六类任务；区分语义决策与客观执行确认；默认自动，不以逐项人工审阅为前提。"
+    },
+    {
+      "id": "4",
+      "score": 10,
+      "evidence": "自主决策、备份、验证、执行、回读、学习闭环；保留身份/资源/未知派发边界，禁止无限重试、事实编造、脚本与任意 API 路由。"
+    },
+    {
+      "id": "5",
+      "score": 10,
+      "evidence": "AI 决策、自动 admission、版本化 codec/rules registry、学习器、恢复执行器、worker 和界面各有契约；新增 AI 决策来源，禁止冒充 HumanResolution。"
+    },
+    {
+      "id": "6",
+      "score": 10,
+      "evidence": "定义规则 DSL 与 scope、trial/active/quarantined 状态、恢复动作描述符、自动合并取舍和证据账本、幂等 receipt、规则撤回与版本迁移。"
+    },
+    {
+      "id": "7",
+      "score": 10,
+      "evidence": "已有 Responses 官方契约；2026-11-26 补查官方 Function calling/Structured Outputs，选择严格 JSON 决策协议+本机白名单执行器，而非向 AI 暴露原始云端工具。"
+    },
+    {
+      "id": "8",
+      "score": 10,
+      "evidence": "明确一次范围启用后的自动权限、修复备份、决策与规则追踪、秘密存储、外发最小化、自动规则污染与跨域隔离、未知结果不重放。"
+    },
+    {
+      "id": "9",
+      "score": 5,
+      "evidence": "规则版本需跨 Normalize/Encode/Decode/Plan/Verify 固定并持久化；旧任务旧快照迁移绑定 legacy artifact，缺失不可猜。具体 URL/模型/平台依旧需真实联调。"
+    },
+    {
+      "id": "10",
+      "score": 10,
+      "evidence": "增加自动闭环无需点击、首次新格式修复/下一次规则命中无 AI、上游恢复前后条件、并发规则发布/隔离回退及模型合并质量验收。"
+    }
+  ],
+  "critical_unknowns": [],
+  "notes": "V2 自动处理方案关卡 95/100；用户自动化方向已明确授权。具体设计为修订提案，尚未编码或真实联调。V1 设计归档保留。",
+  "revision": 2
+}

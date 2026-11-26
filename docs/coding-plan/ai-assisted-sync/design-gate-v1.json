@@ -1,0 +1,20 @@
+{
+  "kind": "gate",
+  "work_id": "ai-assisted-sync",
+  "stage": "design",
+  "baseline": "local main 5098fd2e96d70eca2d82bf6272992cd511222aee",
+  "checks": [
+    {"id":"1","score":10,"evidence":"用户要求 Responses URL/SK 接入、规则失败及异常状态的 AI 辅助判断、格式转换及接口确认的完整方案；按建议默认值设计，不表示用户已批准自动写入。"},
+    {"id":"2","score":10,"evidence":"已阅读 sync/git_merge.go、docx.go、file_markdown.go、resolve.go、format_retry.go、online_recovery.go、markdown/readable_plan.go、merged_plan.go、verify.go、manager/conflicts.go、ui/server.go、config/config.go。"},
+    {"id":"3","score":10,"evidence":"明确 diagnose/merge/convert/verify_explain 四种任务；区分规则诊断、AI 建议、确定性证明、用户语义确认、云端最终确认。"},
+    {"id":"4","score":10,"evidence":"规则先行、失败异步 AI、候选可审查；禁止 AI 判定写入事实、改身份、重放未知请求、绕过富内容保护、自动修改全局规则。"},
+    {"id":"5","score":10,"evidence":"界定 UI、manager 协调器、独立 AI runner、worker/sync、转换证明、凭据存储和回读验证职责；候选不直接获得 HumanResolution 权限。"},
+    {"id":"6","score":10,"evidence":"设计请求/输出 schema、版本指纹、候选 patch、失效规则、apply 幂等、错误分类、重启及预算规则。"},
+    {"id":"7","score":10,"evidence":"2026-11-26 查阅 OpenAI Responses create、Structured Outputs、Data controls 官方文档；限定经能力探测的兼容 Responses 子集，拒绝未知/不完整/拒绝输出；不假定具体第三方服务兼容。"},
+    {"id":"8","score":10,"evidence":"SK 与现有无凭据配置分离，平台安全存储或会话模式；资源最小化外发、配置作用域、日志脱敏、服务来源绑定、关闭取消及持久候选保护。"},
+    {"id":"9","score":5,"evidence":"采用独立 sidecar 设置与 AI 记录，旧核心配置不变；设计已限定兼容性失败行为。具体用户 URL/模型、系统安全存储及平台运行效果须在开发与真机阶段验证，当前没有 SK，未真实联调。"},
+    {"id":"10","score":10,"evidence":"定义分层成功标准、场景矩阵、任务依赖、确定性回归/真实模型评估/隔离飞书真机验收及发布门槛；不把 mock 或设计审核称为产品验收。"}
+  ],
+  "critical_unknowns": [],
+  "notes": "设计关卡闭合度 95/100。运行阶段待验证项有明确失败退路，不代表供应商已兼容、产品已实现或用户已批准设计。"
+}

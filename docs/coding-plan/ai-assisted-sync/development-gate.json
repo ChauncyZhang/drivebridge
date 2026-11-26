@@ -1,0 +1,20 @@
+{
+  "kind": "gate",
+  "work_id": "ai-assisted-sync",
+  "stage": "development",
+  "design_sha256": "6075da33ebb705960d36d04c7c21b831902802fe5fbe2d538f6b4adcc3d3d43d",
+  "checks": [
+    {"id":"1","score":10,"evidence":"用户要求在 V2 自动化方向上思考完整实现；design.md R01–R10、S01–S44 和新增 §16 为输入，本轮只细化实施，不编码。"},
+    {"id":"2","score":10,"evidence":"追加阅读 manager/manager.go、worker.go、ipc.go、native.go 入口，store/store.go、jobs.go、reader_floor.go/validate.go、model/types.go、cmd/feishu/commands.go 与 integration/README.md，核对单 writer、schema floor 和实际 CLI 入口。"},
+    {"id":"3","score":10,"evidence":"14 项实施任务对应 V2 11 项路线图，覆盖 R01–R10 和 S01–S44，并定义无需点击的最小端到端切片。"},
+    {"id":"4","score":10,"evidence":"按 model、规则 codec、store、ai runner/repository、执行器、manager IPC、平台密钥及 UI 划分实际新增/修改路径，避免 runner 抢开 mount bbolt。"},
+    {"id":"5","score":10,"evidence":"固定共享 DTO 字段、Codec/Engine/Store/Runner/Registry/Secrets 接口和 IPC 输入输出，定义 hash、字节区间、revision、receipt 及错误契约。"},
+    {"id":"6","score":10,"evidence":"设计 §16 先补齐旧任务规则证明、reader floor=5、模拟虚拟 ID、首修和学习先后、授权屏障、数据库所有权，没有改变自动化方向。"},
+    {"id":"7","score":10,"evidence":"给出任务依赖 DAG 和阶段退出条件，先 codec/存储/协议，再自动合并格式执行，再恢复与学习，最后原生联调和审核。"},
+    {"id":"8","score":10,"evidence":"明确 schema 1–4 迁移、旧二进制拒读、升级备份、AI origin、同事务 receipt、规则引用保护、配置授权屏障、资源占位映射及补偿撤销。"},
+    {"id":"9","score":5,"evidence":"列出实际 Go/race/集成/打包命令与新建测试名；真实 URL/SK/model、飞书隔离资源和双平台环境需执行时提供，本轮没有运行产品测试。"},
+    {"id":"10","score":10,"evidence":"定义正反测试、120 例模型评估、六条真实闭环证据和审核完成条件；缺原生/真实服务证据不能标产品完成。"}
+  ],
+  "critical_unknowns": [],
+  "notes": "实施信息闭合度 95/100；外部环境明确列入验证输入，不作为已验证事实。"
+}
