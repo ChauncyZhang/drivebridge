@@ -177,3 +177,18 @@ func (m *Manager) CaptureAI(ctx context.Context, target model.AITarget) (out mod
 	err = m.call(ctx, target.MountID, "/ai/capture", target, &out)
 	return
 }
+
+func (m *Manager) AIRecoveryActions(ctx context.Context, mount model.MountID) (out []ai.ActionDescriptor, err error) {
+	err = m.call(ctx, mount, "/ai/descriptors", nil, &out)
+	return
+}
+func (m *Manager) RecoverAI(ctx context.Context, in model.AIRecoveryRequest) (out model.AIActionResult, err error) {
+	err = m.call(ctx, in.Expected.Target.MountID, "/ai/recover", in, &out)
+	return
+}
+func (m *Manager) CompletedRecoveryAI(ctx context.Context, mount model.MountID, id string) (out model.AICompletedRecovery, err error) {
+	err = m.call(ctx, mount, "/ai/recovery-receipt", struct {
+		ID string `json:"id"`
+	}{id}, &out)
+	return
+}

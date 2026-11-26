@@ -1,0 +1,71 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
+)
+
+type aiRecoveryRecord struct {
+	Request   model.AIRecoveryRequest
+	Result    model.AIActionResult
+	Completed *model.AICompletedRecovery
+}
+
+// BeginAIRecovery is an immutable intent, committed before any action executes.
+func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest) (result model.AIActionResult, started bool, err error) {
+	if uuid.Validate(req.ActionID) != nil || len(req.ActionHash) != 64 {
+		return result, false, ErrIntegrity
+	}
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		b := tx.Bucket([]byte("ai_recovery_receipts"))
+		var old aiRecoveryRecord
+		if raw := b.Get([]byte(req.ActionID)); raw != nil {
+			if json.Unmarshal(raw, &old) != nil {
+				return ErrIntegrity
+			}
+			if old.Request.ActionHash != req.ActionHash {
+				return model.ErrVersionChanged
+			}
+			result = old.Result
+			return nil
+		}
+		result = model.AIActionResult{ActionID: req.ActionID, Outcome: "pending"}
+		started = true
+		return put(tx, "ai_recovery_receipts", req.ActionID, aiRecoveryRecord{Request: req, Result: result})
+	})
+	return
+}
+func (s *Store) FinishAIRecovery(ctx context.Context, id string, result model.AIActionResult, completed *model.AICompletedRecovery) error {
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		var old aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &old); err != nil {
+			return err
+		}
+		if old.Completed != nil {
+			return nil
+		}
+		if result.ActionID != id || completed != nil && (completed.ActionID != id || result.Outcome != "completed") {
+			return ErrIntegrity
+		}
+		old.Result = result
+		old.Completed = completed
+		return put(tx, "ai_recovery_receipts", id, old)
+	})
+}
+func (s *Store) AIRecoveryReceipt(ctx context.Context, id string) (out model.AICompletedRecovery, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var old aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &old); err != nil {
+			return err
+		}
+		if old.Completed == nil {
+			return model.ErrUnknownResult
+		}
+		out = *old.Completed
+		return nil
+	})
+	return
+}

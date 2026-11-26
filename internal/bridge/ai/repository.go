@@ -21,25 +21,26 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
-	ID        string                   `json:"id"`
-	Revision  uint64                   `json:"revision"`
-	Target    model.AITarget           `json:"target"`
-	Failure   string                   `json:"failure"`
-	InputHash string                   `json:"input_hash"`
-	CycleID   string                   `json:"cycle_id"`
-	State     string                   `json:"state"`
-	LastError string                   `json:"last_error"`
-	Failures  int                      `json:"failures"`
-	Completed *model.AICompletedRepair `json:"completed,omitempty"`
-	Summary   string                   `json:"summary"`
-	Capture   *model.AICapture         `json:"capture,omitempty"`
-	Response  *model.AIResponse        `json:"response,omitempty"`
-	Apply     *model.AIApplyRequest    `json:"apply,omitempty"`
-	Receipt   *model.AIApplyReceipt    `json:"receipt,omitempty"`
-	Recovery  *model.AIRecoveryRequest `json:"recovery,omitempty"`
-	CreatedAt time.Time                `json:"created_at"`
-	UpdatedAt time.Time                `json:"updated_at"`
-	NextAt    time.Time                `json:"next_at"`
+	CompletedRecovery *model.AICompletedRecovery `json:"completed_recovery,omitempty"`
+	ID                string                     `json:"id"`
+	Revision          uint64                     `json:"revision"`
+	Target            model.AITarget             `json:"target"`
+	Failure           string                     `json:"failure"`
+	InputHash         string                     `json:"input_hash"`
+	CycleID           string                     `json:"cycle_id"`
+	State             string                     `json:"state"`
+	LastError         string                     `json:"last_error"`
+	Failures          int                        `json:"failures"`
+	Completed         *model.AICompletedRepair   `json:"completed,omitempty"`
+	Summary           string                     `json:"summary"`
+	Capture           *model.AICapture           `json:"capture,omitempty"`
+	Response          *model.AIResponse          `json:"response,omitempty"`
+	Apply             *model.AIApplyRequest      `json:"apply,omitempty"`
+	Receipt           *model.AIApplyReceipt      `json:"receipt,omitempty"`
+	Recovery          *model.AIRecoveryRequest   `json:"recovery,omitempty"`
+	CreatedAt         time.Time                  `json:"created_at"`
+	UpdatedAt         time.Time                  `json:"updated_at"`
+	NextAt            time.Time                  `json:"next_at"`
 }
 type Repository struct {
 	db  *bolt.DB

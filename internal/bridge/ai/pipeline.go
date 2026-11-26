@@ -17,6 +17,12 @@ type WorkerPort interface {
 	ApplyAI(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
 	CompletedAI(context.Context, model.MountID, string) (model.AICompletedRepair, error)
 }
+type RecoveryPort interface {
+	AIRecoveryActions(context.Context, model.MountID) ([]ActionDescriptor, error)
+	RecoverAI(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
+	CompletedRecoveryAI(context.Context, model.MountID, string) (model.AICompletedRecovery, error)
+}
+
 type DecisionModel interface {
 	Decide(context.Context, DecisionRequest) (model.AIResponse, Usage, error)
 }
@@ -58,13 +64,27 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.Capture = &capture
 		t.State = "diagnosing"
 		t.LastError = ""
-	case "diagnosing", "planning":
+	case "diagnosing", "planning", "recovering":
 		if p.Ready != nil {
 			if er := p.Ready(ctx, s, t.CycleID); er != nil {
 				return p.modelError(t, er)
 			}
 		}
 		kind := "diagnose"
+		var actions []ActionDescriptor
+		if t.State == "recovering" {
+			kind = "recover"
+			port, ok := p.Worker.(RecoveryPort)
+			if !ok {
+				t.State = "stopped"
+				t.LastError = "recovery_unavailable"
+				return t, nil
+			}
+			actions, err = port.AIRecoveryActions(ctx, t.Target.MountID)
+			if err != nil {
+				return p.workerError(t, err)
+			}
+		}
 		if t.State == "planning" {
 			kind = "merge"
 			if t.Failure == "unsupported_content" {
@@ -75,7 +95,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if er != nil {
 			return p.modelError(t, er)
 		}
-		response, usage, er := p.Model.Decide(ctx, DecisionRequest{Kind: kind, Capture: *t.Capture, Objective: "Resolve this sync failure autonomously. For content patches use the complete supplied source: start=0, end=byte_length, before_sha256=the supplied source SHA256. Preserve protected markers exactly."})
+		response, usage, er := p.Model.Decide(ctx, DecisionRequest{Kind: kind, Capture: *t.Capture, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. For content patches use the complete supplied source: start=0, end=byte_length, before_sha256=the supplied source SHA256. Preserve protected markers exactly."})
 		finishErr := p.Repository.FinishCall(context.WithoutCancel(ctx), id, usage, time.Now())
 		if finishErr != nil {
 			return t, finishErr
@@ -91,16 +111,25 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.State = "completed"
 				return t, nil
 			}
-			if response.StopReason != nil || response.Assessment == "blocked" || response.Assessment == "insufficient_evidence" {
+			if response.StopReason != nil || response.Assessment == "wait_external" || response.Assessment == "unsupported" {
 				t.State = "stopped"
 				t.LastError = "external_condition"
 				return t, nil
 			}
-			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh {
+			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh || t.Failure != "conflict" && t.Failure != "unsupported_content" {
 				t.State = "recovering"
 			} else {
 				t.State = "planning"
 			}
+		} else if kind == "recover" {
+			if len(response.Actions) != 1 || response.StopReason != nil {
+				t.State = "stopped"
+				t.LastError = "recovery_evidence_required"
+				return t, nil
+			}
+			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, Action: response.Actions[0]}
+			t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
+			t.State = "executing_recovery"
 		} else {
 			if response.StopReason != nil {
 				t.State = "stopped"
@@ -150,9 +179,36 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.Completed = &completed
 		t.State = "completed"
 		t.LastError = ""
-	case "recovering":
-		t.State = "stopped"
-		t.LastError = "recovery_evidence_required"
+	case "executing_recovery":
+		port, ok := p.Worker.(RecoveryPort)
+		if !ok || t.Recovery == nil {
+			t.State = "stopped"
+			return t, nil
+		}
+		result, er := port.RecoverAI(ctx, *t.Recovery)
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		if result.Outcome == "cooldown" {
+			t.NextAt = result.RetryAt
+			return t, nil
+		}
+		t.State = "verifying_recovery"
+	case "verifying_recovery":
+		port, ok := p.Worker.(RecoveryPort)
+		if !ok || t.Recovery == nil {
+			t.State = "stopped"
+			return t, nil
+		}
+		proof, er := port.CompletedRecoveryAI(ctx, t.Target.MountID, t.Recovery.ActionID)
+		if er != nil {
+			t.State = "stopped"
+			t.LastError = "recovery_unconfirmed"
+			return t, nil
+		}
+		t.CompletedRecovery = &proof
+		t.State = "completed"
+		t.LastError = ""
 	case "awaiting_review":
 		t.NextAt = time.Now().Add(24 * time.Hour)
 	default:

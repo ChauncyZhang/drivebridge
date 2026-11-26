@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -29,6 +30,9 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
+	recoveryAI            func(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
+	recoveryDescriptorsAI func() []ai.ActionDescriptor
+
 	validateAI         func(context.Context, model.AIPlanRequest) (model.AIValidation, error)
 	applyAI            func(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
 	completeAI         func(context.Context, string) (model.AICompletedRepair, error)
