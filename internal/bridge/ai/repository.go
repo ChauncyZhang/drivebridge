@@ -29,6 +29,8 @@ type Task struct {
 	CycleID   string                   `json:"cycle_id"`
 	State     string                   `json:"state"`
 	LastError string                   `json:"last_error"`
+	Failures  int                      `json:"failures"`
+	Completed *model.AICompletedRepair `json:"completed,omitempty"`
 	Summary   string                   `json:"summary"`
 	Capture   *model.AICapture         `json:"capture,omitempty"`
 	Response  *model.AIResponse        `json:"response,omitempty"`

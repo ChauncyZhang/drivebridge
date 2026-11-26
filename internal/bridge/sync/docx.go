@@ -34,6 +34,11 @@ func (e *Engine) bind(op model.Operation) (model.Operation, error) {
 	return op, model.ErrUnsupportedContent
 }
 func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error {
+	ctx = withAIBundle(ctx, j.Bundle)
+	codec, codecErr := e.codecForBundle(ctx, j.Bundle)
+	if codecErr != nil {
+		return codecErr
+	}
 	journal, err := e.store.Journal(ctx, j.ID)
 	if err != nil {
 		return err
@@ -57,7 +62,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return err
 		}
-		if err = markdown.VerifyOperation(before, v, op); err != nil {
+		if err = codec.Verify(before, v, op); err != nil {
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return err
 		}
@@ -118,10 +123,10 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			return e.pause(ctx, j, checked)
 		}
 		var merge model.MergeResult
-		if !journal.HumanResolution && markdown.MatchesEncodedIntent(local, current) {
+		if !journal.HumanResolution && codec.Matches(local, current) {
 			merge = model.MergeResult{Markdown: bytes.Clone(local)}
 		} else if journal.HumanResolution {
-			merge, err = markdown.PlanResolvedStepWithBase(base, local, baseRemote, current)
+			merge, err = codec.PlanResolvedStepWithBase(base, local, baseRemote, current)
 		} else {
 			var desired []byte
 			var reason string
@@ -135,7 +140,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			// Git has merged both sides. The captured current snapshot now owns
 			// block identity; retain the baseline IDs so invisible cloud moves
 			// cannot be mistaken for an unchanged equal-content object.
-			merge, err = markdown.PlanMergedStepWithBase(desired, baseRemote, current)
+			merge, err = codec.PlanMerged(desired, baseRemote, current)
 		}
 		if err != nil {
 			return e.pause(ctx, j, err)
@@ -172,7 +177,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		if err != nil {
 			return e.pause(ctx, j, err)
 		}
-		op, err = markdown.ProjectOperationHash(op, current)
+		op, err = codec.ProjectHash(op, current)
 		if err != nil {
 			return e.pause(ctx, j, err)
 		}
@@ -193,9 +198,9 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		}
 		index := len(journal.Operations)
 		if index == 0 {
-			err = e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired)
+			err = e.admitAIMutation(ctx, j, func() error { return e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired) })
 		} else {
-			err = e.store.AppendOperation(ctx, j.ID, op, desired)
+			err = e.admitAIMutation(ctx, j, func() error { return e.store.AppendOperation(ctx, j.ID, op, desired) })
 		}
 		if err != nil {
 			return err
@@ -216,7 +221,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return errors.Join(applyErr, err)
 		}
-		if err = markdown.VerifyOperation(current, view, op); err != nil {
+		if err = codec.Verify(current, view, op); err != nil {
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return errors.Join(applyErr, err)
 		}

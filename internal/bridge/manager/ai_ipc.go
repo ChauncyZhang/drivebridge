@@ -85,23 +85,44 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 	return nil, ErrConfig
 }
 
-// aiProcessor is completed by the capture/validation/execution tasks. Keeping
-// this composition in manager prevents an ai→manager or ai→store dependency.
+// aiProcessor composes only authenticated worker ports and the Responses client.
 func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) ai.Processor {
 	return func(ctx context.Context, t ai.Task) (ai.Task, error) {
-		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		if err != nil {
 			return t, err
 		}
-		if s.Mode == "off" || !aiMountAllowed(s, t.Target.MountID) {
+		if settings.Mode == "off" || !aiMountAllowed(settings, t.Target.MountID) {
 			t.State = "canceled"
 			return t, nil
 		}
-		// Until the worker exposes capture, queue remains durable and bounded.
-		t.NextAt = time.Now().Add(10 * time.Second)
-		t.LastError = "initializing"
-		return t, nil
+		client, err := ai.NewClient(ai.ClientOptions{Endpoint: settings.Endpoint, Model: settings.Model, SecretRef: settings.SecretRef, Secrets: secrets})
+		if err != nil {
+			return t, err
+		}
+		pipeline := ai.Pipeline{Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
+			return config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		}, Ready: func(ctx context.Context, s config.AISettings, cycle string) error {
+			_, err := repo.EnsureProbe(ctx, client, s, cycle)
+			return err
+		}}
+		return pipeline.Process(ctx, t)
 	}
+}
+
+func (m *Manager) ValidateAI(ctx context.Context, in model.AIPlanRequest) (out model.AIValidation, err error) {
+	err = m.call(ctx, in.Expected.Target.MountID, "/ai/validate", in, &out)
+	return
+}
+func (m *Manager) ApplyAI(ctx context.Context, in model.AIApplyRequest) (out model.AIApplyReceipt, err error) {
+	err = m.call(ctx, in.Expected.Target.MountID, "/ai/apply", in, &out)
+	return
+}
+func (m *Manager) CompletedAI(ctx context.Context, mount model.MountID, id string) (out model.AICompletedRepair, err error) {
+	err = m.call(ctx, mount, "/ai/completed", struct {
+		ID string `json:"id"`
+	}{id}, &out)
+	return
 }
 
 // pollAIFailures performs authenticated status reads; it never opens a live

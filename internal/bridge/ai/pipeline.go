@@ -1,0 +1,203 @@
+package ai
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+// WorkerPort is implemented by authenticated IPC, never by opening a live DB.
+type WorkerPort interface {
+	CaptureAI(context.Context, model.AITarget) (model.AICapture, error)
+	ValidateAI(context.Context, model.AIPlanRequest) (model.AIValidation, error)
+	ApplyAI(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
+	CompletedAI(context.Context, model.MountID, string) (model.AICompletedRepair, error)
+}
+type DecisionModel interface {
+	Decide(context.Context, DecisionRequest) (model.AIResponse, Usage, error)
+}
+type Pipeline struct {
+	Repository *Repository
+	Worker     WorkerPort
+	Model      DecisionModel
+	Settings   func(context.Context) (config.AISettings, error)
+	Ready      func(context.Context, config.AISettings, string) error
+}
+
+// Each invocation advances one persisted phase. In particular Apply and action
+// identifiers are saved by Runner before a mutation can be sent.
+func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
+	s, err := p.Settings(ctx)
+	if err != nil {
+		return t, err
+	}
+	allowed := false
+	for _, id := range s.AllowedMounts {
+		allowed = allowed || id == t.Target.MountID
+	}
+	if s.Mode == "off" || !allowed {
+		t.State = "canceled"
+		return t, nil
+	}
+	if t.Capture != nil && t.Capture.Expected.PolicyRevision != s.PolicyRevision && t.State != "verifying" {
+		t.State = "stale"
+		t.LastError = "policy_changed"
+		return t, nil
+	}
+	t.NextAt = time.Time{}
+	switch t.State {
+	case "queued":
+		capture, er := p.Worker.CaptureAI(ctx, t.Target)
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		t.Capture = &capture
+		t.State = "diagnosing"
+		t.LastError = ""
+	case "diagnosing", "planning":
+		if p.Ready != nil {
+			if er := p.Ready(ctx, s, t.CycleID); er != nil {
+				return p.modelError(t, er)
+			}
+		}
+		kind := "diagnose"
+		if t.State == "planning" {
+			kind = "merge"
+			if t.Failure == "unsupported_content" {
+				kind = "convert"
+			}
+		}
+		id, er := p.Repository.ReserveCall(ctx, t.CycleID, kind, s.Budgets, time.Now())
+		if er != nil {
+			return p.modelError(t, er)
+		}
+		response, usage, er := p.Model.Decide(ctx, DecisionRequest{Kind: kind, Capture: *t.Capture, Objective: "Resolve this sync failure autonomously. For content patches use the complete supplied source: start=0, end=byte_length, before_sha256=the supplied source SHA256. Preserve protected markers exactly."})
+		finishErr := p.Repository.FinishCall(context.WithoutCancel(ctx), id, usage, time.Now())
+		if finishErr != nil {
+			return t, finishErr
+		}
+		if er != nil {
+			return p.modelError(t, er)
+		}
+		t.Summary = response.Summary
+		t.Response = &response
+		t.LastError = ""
+		if kind == "diagnose" {
+			if s.Mode == "diagnose" {
+				t.State = "completed"
+				return t, nil
+			}
+			if response.StopReason != nil || response.Assessment == "blocked" || response.Assessment == "insufficient_evidence" {
+				t.State = "stopped"
+				t.LastError = "external_condition"
+				return t, nil
+			}
+			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh {
+				t.State = "recovering"
+			} else {
+				t.State = "planning"
+			}
+		} else {
+			if response.StopReason != nil {
+				t.State = "stopped"
+				t.LastError = "evidence_insufficient"
+			} else {
+				t.State = "validating"
+			}
+		}
+	case "validating":
+		validation, er := p.Worker.ValidateAI(ctx, model.AIPlanRequest{Expected: t.Capture.Expected, Response: *t.Response, RequestID: t.ID})
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		if !validation.Valid {
+			t.State = "stopped"
+			t.LastError = "validation_rejected"
+			return t, nil
+		}
+		t.Apply = &model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: validation.ID, CandidateHash: validation.CandidateHash, Expected: validation.Expected}
+		if s.Mode == "review" {
+			t.State = "awaiting_review"
+			t.NextAt = time.Now().Add(24 * time.Hour)
+		} else {
+			t.State = "executing"
+		}
+	case "executing":
+		if t.Apply == nil {
+			return t, ErrNotFound
+		}
+		receipt, er := p.Worker.ApplyAI(ctx, *t.Apply)
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		t.Receipt = &receipt
+		t.State = "verifying"
+	case "verifying":
+		completed, er := p.Worker.CompletedAI(ctx, t.Target.MountID, t.Apply.RequestID)
+		if er != nil {
+			t.NextAt = time.Now().Add(10 * time.Second)
+			t.LastError = "awaiting_readback"
+			return t, nil
+		}
+		if completed.FinalSnapshot == "" {
+			t.NextAt = time.Now().Add(10 * time.Second)
+			return t, nil
+		}
+		t.Completed = &completed
+		t.State = "completed"
+		t.LastError = ""
+	case "recovering":
+		t.State = "stopped"
+		t.LastError = "recovery_evidence_required"
+	case "awaiting_review":
+		t.NextAt = time.Now().Add(24 * time.Hour)
+	default:
+		t.State = "stopped"
+		t.LastError = "invalid_phase"
+	}
+	return t, nil
+}
+func (p *Pipeline) workerError(t Task, err error) (Task, error) {
+	t.Failures++
+	if errors.Is(err, model.ErrVersionChanged) {
+		t.State = "stale"
+		t.LastError = "input_changed"
+		return t, nil
+	}
+	if errors.Is(err, model.ErrUnsupportedContent) || t.Failures >= 3 {
+		t.State = "stopped"
+		t.LastError = "validation_or_worker_rejected"
+		return t, nil
+	}
+	t.LastError = "worker_unavailable"
+	t.NextAt = time.Now().Add(10 * time.Second)
+	return t, nil
+}
+func (p *Pipeline) modelError(t Task, err error) (Task, error) {
+	if errors.Is(err, ErrBudget) {
+		t.State = "stopped"
+		t.LastError = "budget_exhausted"
+		return t, nil
+	}
+	t.Failures++
+	t.LastError = "ai_unavailable"
+	t.NextAt = time.Now().Add(30 * time.Second)
+	var api *Error
+	if errors.As(err, &api) {
+		t.LastError = api.Code
+		if api.RetryAfter > 0 {
+			t.NextAt = time.Now().Add(api.RetryAfter)
+		}
+		if api.HTTPStatus == 401 || api.HTTPStatus == 403 || api.Code == "credential_unavailable" {
+			t.State = "stopped"
+		}
+	}
+	if t.Failures >= 3 {
+		t.State = "stopped"
+	}
+	return t, nil
+}

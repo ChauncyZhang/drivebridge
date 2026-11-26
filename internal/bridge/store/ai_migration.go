@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
 	"os"
 	"path/filepath"
@@ -131,4 +132,28 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		err = s.io.SyncDir(destination)
 	}
 	return
+}
+
+// EnsureAIUpgradeBackup runs only in background/lifecycle AI admission. It is
+// never invoked by the Store's ordinary foreground staging transaction.
+func (s *Store) EnsureAIUpgradeBackup(ctx context.Context) error {
+	s.aiMigrationMu.Lock()
+	defer s.aiMigrationMu.Unlock()
+	var done string
+	if err := s.view(ctx, func(tx *bolt.Tx) error {
+		done = string(tx.Bucket([]byte("meta")).Get([]byte("ai_upgrade_backup")))
+		return nil
+	}); err != nil {
+		return err
+	}
+	if done != "" {
+		return nil
+	}
+	destination := filepath.Join(s.dir, "upgrades", "ai-"+uuid.NewString())
+	if _, err := s.BackupAIUpgrade(ctx, destination); err != nil {
+		return err
+	}
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		return tx.Bucket([]byte("meta")).Put([]byte("ai_upgrade_backup"), []byte(destination))
+	})
 }

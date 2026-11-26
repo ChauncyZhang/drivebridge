@@ -29,6 +29,9 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
+	validateAI         func(context.Context, model.AIPlanRequest) (model.AIValidation, error)
+	applyAI            func(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
+	completeAI         func(context.Context, string) (model.AICompletedRepair, error)
 	captureAI          func(context.Context, model.AITarget) (model.AICapture, error)
 	recoverCreation    func(context.Context, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
 	restoreHistory     func(context.Context, model.HistoryRestoreRequest, io.Reader, *store.HistoryRestoreBundle) (model.HistoryRestoreResult, error)

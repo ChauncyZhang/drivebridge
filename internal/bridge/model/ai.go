@@ -41,14 +41,15 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
-	Status      Status          `json:"status"`
-	RemoteFresh bool            `json:"remote_fresh"`
-	DraftEdited bool            `json:"draft_edited"`
-	Expected    AIExpected      `json:"expected"`
-	Sources     []AISource      `json:"sources"`
-	Failure     OnlineFailure   `json:"failure"`
-	Coverage    []AISourceRange `json:"coverage"`
-	Protected   []AISourceRange `json:"protected"`
+	RemoteSnapshot SnapshotID      `json:"-"`
+	Status         Status          `json:"status"`
+	RemoteFresh    bool            `json:"remote_fresh"`
+	DraftEdited    bool            `json:"draft_edited"`
+	Expected       AIExpected      `json:"expected"`
+	Sources        []AISource      `json:"sources"`
+	Failure        OnlineFailure   `json:"failure"`
+	Coverage       []AISourceRange `json:"coverage"`
+	Protected      []AISourceRange `json:"protected"`
 }
 type AIPatch struct {
 	Range        AISourceRange `json:"range"`
@@ -135,6 +136,7 @@ type AIApplyRequest struct {
 	Expected      AIExpected `json:"expected"`
 }
 type AIApplyReceipt struct {
+	ValidationID  string    `json:"validation_id"`
 	RequestID     string    `json:"request_id"`
 	CandidateHash string    `json:"candidate_hash"`
 	EntryID       EntryID   `json:"entry_id"`

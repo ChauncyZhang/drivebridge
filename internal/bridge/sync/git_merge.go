@@ -20,9 +20,13 @@ func (e *Engine) mergeText(ctx context.Context, base, local, remote []byte) ([]b
 			return nil, "", history.ErrIntegrity
 		}
 	}
+	codec, codecErr := e.codecForContext(ctx)
+	if codecErr != nil {
+		return nil, "", codecErr
+	}
 	inputs := [][]byte{base, local, remote}
 	for i, b := range inputs {
-		normalized, err := markdown.NormalizeForMerge(b)
+		normalized, err := codec.Normalize(b)
 		if err != nil {
 			return nil, "", err
 		}
@@ -32,13 +36,13 @@ func (e *Engine) mergeText(ctx context.Context, base, local, remote []byte) ([]b
 	// Canonical Markdown cannot express every trailing/consecutive break. The
 	// existing codec can: compare complete supported bodies before treating a
 	// representation-only delta as concurrent content.
-	if markdown.EquivalentForSync(base, remote) {
+	if codec.Equivalent(base, remote) {
 		return bytes.Clone(local), "", nil
 	}
-	if markdown.EquivalentForSync(base, local) {
+	if codec.Equivalent(base, local) {
 		return bytes.Clone(remote), "", nil
 	}
-	if markdown.EquivalentForSync(local, remote) {
+	if codec.Equivalent(local, remote) {
 		return bytes.Clone(local), "", nil
 	}
 	merged, clean, err := history.MergeText(ctx, base, local, remote)

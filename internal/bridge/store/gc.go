@@ -114,6 +114,9 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 					}
 					continue
 				}
+				if j.ConfirmedSnapshot != "" {
+					snrefs[j.ConfirmedSnapshot] = true
+				}
 				mark(j.Job.Local)
 				mark(j.Job.BaseLocal)
 				mark(j.Job.Plan)

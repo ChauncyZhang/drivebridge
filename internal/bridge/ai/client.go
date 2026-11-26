@@ -198,13 +198,14 @@ func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
 		Body          string `json:"body"`
 		OriginalStart int    `json:"original_start"`
 		Complete      bool   `json:"complete"`
+		ByteLength    int    `json:"byte_length"`
 	}
 	sources := make([]source, 0, len(r.Capture.Sources))
 	for _, s := range r.Capture.Sources {
 		if !utf8.Valid(s.Body) {
 			return nil, errors.New("invalid source encoding")
 		}
-		sources = append(sources, source{s.Ref, s.Side, s.SHA256, string(s.Body), s.OriginalStart, s.Complete})
+		sources = append(sources, source{s.Ref, s.Side, s.SHA256, string(s.Body), s.OriginalStart, s.Complete, len(s.Body)})
 	}
 	raw, err := json.Marshal(r)
 	if err != nil {

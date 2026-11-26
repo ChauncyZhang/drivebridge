@@ -11,6 +11,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/doccache"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 func (e *Engine) read(ctx context.Context, id model.BlobID) ([]byte, error) {
@@ -32,7 +33,12 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if d.Token == "" || d.Revision == "" || len(d.Warnings) > 0 {
 		return model.Snapshot{}, model.DocView{}, model.ErrUnsupportedContent
 	}
-	v, err := markdown.DecodeWithOptions(d.XML, d.Revision, markdown.Options{ProjectionVersion: version, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
+	codec, codecErr := e.codecForContext(ctx)
+	if codecErr != nil {
+		return model.Snapshot{}, model.DocView{}, codecErr
+	}
+	ref, _ := ctx.Value(aiBundleContextKey{}).(model.AIBundleRef)
+	v, err := codec.Decode(d.XML, d.Revision, markdown.Options{ProjectionVersion: version, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
@@ -44,7 +50,7 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
-	side, err := json.Marshal(model.DocSidecar{ProjectionVersion: v.ProjectionVersion, Assets: v.Assets, Blocks: v.Blocks, SourceURL: v.SourceURL, ReferenceMap: v.ReferenceMap})
+	side, err := json.Marshal(model.DocSidecar{Bundle: ref, ProjectionVersion: v.ProjectionVersion, Assets: v.Assets, Blocks: v.Blocks, SourceURL: v.SourceURL, ReferenceMap: v.ReferenceMap})
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
@@ -52,7 +58,7 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
-	sn, err := doccache.Prepare(ctx, e.store, e.source, model.Snapshot{Token: d.Token, Revision: d.Revision, XML: x, Markdown: m, BlockMap: b, Size: int64(len(v.Markdown))}, v.Assets)
+	sn, err := doccache.Prepare(ctx, e.store, e.source, model.Snapshot{Bundle: ref, Token: d.Token, Revision: d.Revision, XML: x, Markdown: m, BlockMap: b, Size: int64(len(v.Markdown))}, v.Assets)
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
@@ -85,7 +91,14 @@ func (e *Engine) loadDoc(ctx context.Context, id model.SnapshotID) (model.Snapsh
 	if version != 1 && version != 2 && version != 3 {
 		return sn, model.DocView{}, model.ErrUnsupportedContent
 	}
-	v, err := markdown.DecodeWithOptions(x, sn.Revision, markdown.Options{ProjectionVersion: version, SourceURL: b.SourceURL, ReferenceMap: b.ReferenceMap})
+	if sn.Bundle != b.Bundle {
+		return sn, model.DocView{}, store.ErrIntegrity
+	}
+	codec, codecErr := e.codecForBundle(ctx, sn.Bundle)
+	if codecErr != nil {
+		return sn, model.DocView{}, codecErr
+	}
+	v, err := codec.Decode(x, sn.Revision, markdown.Options{ProjectionVersion: version, SourceURL: b.SourceURL, ReferenceMap: b.ReferenceMap})
 	if err != nil {
 		return sn, v, err
 	}

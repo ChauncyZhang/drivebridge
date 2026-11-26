@@ -15,6 +15,7 @@ import (
 )
 
 type jobRecord struct {
+	ConfirmedSnapshot  model.SnapshotID        `json:"confirmed_snapshot,omitempty"`
 	ResolutionOrigin   string                  `json:"resolution_origin,omitempty"`
 	PolicyRevision     uint64                  `json:"policy_revision,omitempty"`
 	DecisionHash       string                  `json:"decision_hash,omitempty"`
@@ -433,6 +434,7 @@ func (s *Store) Job(ctx context.Context, id model.JobID) (j model.Job, err error
 }
 
 type JobJournal struct {
+	ConfirmedSnapshot  model.SnapshotID
 	ResolutionOrigin   string
 	PolicyRevision     uint64
 	DecisionHash       string
@@ -453,7 +455,7 @@ type JobJournal struct {
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		r, er := jobTx(tx, id)
-		j = JobJournal{ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+		j = JobJournal{ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
 		return er
 	})
 	return
@@ -503,6 +505,7 @@ func (s *Store) Confirm(ctx context.Context, id model.JobID, actual model.Snapsh
 		if er = s.saveSnapshot(tx, actual); er != nil {
 			return er
 		}
+		r.ConfirmedSnapshot = actual.ID
 		e.LocalCheckpoint = r.Job.Local
 		e.RemoteCheckpoint = actual.ID
 		r.Job.State = model.StatusAwaitingPublish

@@ -21,6 +21,7 @@ type PublisherFunc func(context.Context, model.PublishCandidate) error
 func (f PublisherFunc) Publish(ctx context.Context, c model.PublishCandidate) error { return f(ctx, c) }
 
 type Dependencies struct {
+	AIAdmission          func(context.Context, func() error) error
 	AISettings           func(context.Context) (config.AISettings, error)
 	BeforeCreateRecovery func(context.Context, model.Entry) error
 	DeletionCommit       func(context.Context, model.Entry, func() (bool, error)) error
@@ -186,6 +187,7 @@ func (e *Engine) syncEntry(ctx context.Context, id model.EntryID, maxGeneration 
 	if maxGeneration != nil && job.Generation > *maxGeneration {
 		return nil
 	}
+	ctx = withAIBundle(ctx, job.Bundle)
 	priorDiagnosticID := ""
 	if prior, err := e.store.Journal(ctx, job.ID); err == nil && prior.Online != nil && prior.Online.Last != nil {
 		priorDiagnosticID = prior.Online.Last.ID

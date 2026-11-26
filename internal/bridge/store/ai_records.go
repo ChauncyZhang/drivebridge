@@ -38,6 +38,15 @@ func (s *Store) pinAIBundleTx(tx *bolt.Tx, owner string, ref model.AIBundleRef) 
 	return put(tx, "ai_pins", owner, ref)
 }
 func (s *Store) PinAIBundle(ctx context.Context, owner string, ref model.AIBundleRef) error {
+	if !validBundle(ref) || !validAIOwner(owner) {
+		return ErrIntegrity
+	}
+	if err := s.checkBlob(model.BlobID(ref.ID)); err != nil {
+		return err
+	}
+	if err := s.EnsureAIUpgradeBackup(ctx); err != nil {
+		return err
+	}
 	return s.update(ctx, func(tx *bolt.Tx) error { return s.pinAIBundleTx(tx, owner, ref) })
 }
 func (s *Store) AIBundle(ctx context.Context, owner string) (ref model.AIBundleRef, err error) {

@@ -35,6 +35,9 @@ func (e *Engine) aiSettings(ctx context.Context, mount model.MountID) (config.AI
 	return s, model.ErrIdentityChanged
 }
 func (e *Engine) installStartupAIBundle(ctx context.Context) (model.AIBundleRef, error) {
+	if err := e.store.EnsureAIUpgradeBackup(ctx); err != nil {
+		return model.AIBundleRef{}, err
+	}
 	c, err := markdown.NewCodec(markdown.StartupRuleBundle())
 	if err != nil {
 		return model.AIBundleRef{}, err
@@ -181,6 +184,14 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if conflict.ID != "" {
 		failure.Cause = "conflict"
 	}
+	ref := job.Bundle
+	if ref.ID == "" {
+		ref, err = e.installStartupAIBundle(ctx)
+		if err != nil {
+			return capture, nil, err
+		}
+	}
+	ctx = withAIBundle(ctx, ref)
 	remoteFresh := false
 	cloudErr := e.check(ctx)
 	if en.Token != "" && cloudErr == nil {
@@ -230,7 +241,6 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		}
 		bodies["draft"] = body
 	}
-	ref := job.Bundle
 	if ref.ID == "" {
 		ref, err = e.installStartupAIBundle(ctx)
 		if err != nil {
@@ -263,6 +273,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if err != nil {
 		return capture, nil, err
 	}
+	capture.RemoteSnapshot = remote.ID
 	capture.Status = en.Status
 	capture.Failure = failure
 	capture.RemoteFresh = remoteFresh

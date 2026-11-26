@@ -95,6 +95,7 @@ type Options struct {
 	SpacePolicy     SpacePolicy
 }
 type Store struct {
+	aiMigrationMu   sync.Mutex
 	currentAIBundle func() model.AIBundleRef
 	mu              sync.Mutex
 	db              *bolt.DB

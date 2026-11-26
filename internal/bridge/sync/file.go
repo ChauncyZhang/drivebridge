@@ -51,7 +51,7 @@ func (e *Engine) syncFile(ctx context.Context, j model.Job, en model.Entry) erro
 		}
 		return model.ErrUnsupportedContent
 	}
-	if err = e.store.RecordPlan(ctx, j.ID, nil, desired); err != nil {
+	if err = e.admitAIMutation(ctx, j, func() error { return e.store.RecordPlan(ctx, j.ID, nil, desired) }); err != nil {
 		return err
 	}
 	reader, err := e.store.ReadBlob(ctx, desired)
