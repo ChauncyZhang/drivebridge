@@ -3,10 +3,36 @@ package ui
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/rclone/rclone/internal/bridge/manager"
 	"net/http"
 	"strings"
 )
+
+// AI operations have no merge draft. Preserve the manager's safe, typed AI
+// errors instead of translating them through the conflict editor's fallback.
+func aiAPIError(w http.ResponseWriter, err error) {
+	var info *manager.Error
+	if !errors.As(err, &info) {
+		info = manager.ErrorInfo(err)
+	}
+	status := http.StatusServiceUnavailable
+	switch info.Code {
+	case "invalid_request", "config":
+		status = http.StatusBadRequest
+	case "version_changed", "identity_changed":
+		status = http.StatusConflict
+	case "ai_not_found", "not_found":
+		status = http.StatusNotFound
+	case "ai_budget", "rate_limited":
+		status = http.StatusTooManyRequests
+	}
+	message := info.Message
+	if message == "" || message == info.Code {
+		message = "AI 操作未完成，请检查设置或稍后重试。"
+	}
+	respond(w, status, map[string]any{"code": info.Code, "message": message, "retryable": info.Retryable})
+}
 
 type AIBackend interface {
 	AISettings(context.Context) (manager.AISettingsView, error)
@@ -51,7 +77,7 @@ func (h *Host) aiRoutes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err != nil {
-			apiError(w, err)
+			aiAPIError(w, err)
 			return
 		}
 		respond(w, 200, view)
@@ -75,7 +101,7 @@ func (h *Host) aiRoutes(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := backend.AIControl(r.Context(), route, raw)
 	if err != nil {
-		apiError(w, err)
+		aiAPIError(w, err)
 		return
 	}
 	status := 200

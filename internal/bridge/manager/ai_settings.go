@@ -81,6 +81,12 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 			return view, ErrConfig
 		}
 	}
+	if (s.Mode == "auto" || s.Mode == "diagnose") && len(s.AllowedMounts) == 0 {
+		return view, &Error{Code: "invalid_request", Message: "启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。"}
+	}
+	if err = config.ValidateAISettings(s); err != nil {
+		return view, err
+	}
 	if in.DeleteSecret {
 		s.SecretRef = ""
 	}

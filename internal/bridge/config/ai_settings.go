@@ -92,6 +92,13 @@ func NormalizeAIEndpoint(raw string) (string, error) {
 	}
 	return u.String(), nil
 }
+
+// ValidateAISettings checks a candidate without writing settings or touching a
+// credential store. Callers must validate before creating a secret reference.
+func ValidateAISettings(s AISettings) error {
+	return validateAISettings(s)
+}
+
 func validateAISettings(s AISettings) error {
 	if s.SchemaVersion != 1 || s.Revision == ^uint64(0) || s.PolicyRevision == ^uint64(0) {
 		return ErrAISettingsInvalid

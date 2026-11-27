@@ -33,6 +33,7 @@
     $('ai-form').addEventListener('submit',async event=>{
       event.preventDefault();if(!settings)return;$('ai-save').disabled=true;
       const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked};
+      if(next.mode!=='off'&&!next.allowed_mounts.length){notice('启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。',true);$('ai-save').disabled=false;return;}
       const secret=$('ai-key').value;$('ai-key').value='';
       try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
     });
