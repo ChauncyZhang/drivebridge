@@ -66,6 +66,7 @@ func TestRealMergeCandidateGetsActionableSideAndCoverageFeedback(t *testing.T) {
 	check("conflict_range_not_covered", "decisions")
 	r.Decisions[0].Sources[0].End = 20
 	r.Decisions[0].Discarded[0].End = 20
+	r.Decisions = append(r.Decisions, model.AIDecision{Choice: "combined", Sources: []model.AISourceRange{{SourceRef: "local", Start: 21, End: 43}, {SourceRef: "remote", Start: 42, End: 67}}})
 	got, err := ValidateProposal(c, r, config.DefaultAISettings())
 	if err != nil || string(got.Body) != r.Patches[0].Replacement {
 		t.Fatal("correct body and full decision ranges must pass", err)
@@ -102,5 +103,61 @@ func TestMergeInputRangesFollowEditedUTF8Draft(t *testing.T) {
 	}
 	if len(wire.Changes) != 2 || wire.Changes[0].Range != (model.AISourceRange{SourceRef: "draft", End: 11}) || wire.Changes[1].Range != (model.AISourceRange{SourceRef: "remote", End: 11}) {
 		t.Fatalf("model got character offsets or superseded local ranges: %s", raw)
+	}
+}
+
+func TestMergeRejectsPartiallyConflictingCompoundDiscard(t *testing.T) {
+	c := mergeCapture(t, "amount 100\nold note\n", "amount 120\nold note\n", "amount 110\nnew note\nextra note\n")
+	raw, marshalErr := marshalDecisionInput(DecisionRequest{Kind: "merge", Capture: c})
+	var wire struct {
+		Changes []struct {
+			Ambiguous bool `json:"ambiguous_overlap"`
+		} `json:"merge_changes"`
+	}
+	if marshalErr != nil || json.Unmarshal(raw, &wire) != nil || len(wire.Changes) != 2 || !wire.Changes[1].Ambiguous {
+		t.Fatalf("compound ambiguity must reach the model before it proposes a discard: %s %v", raw, marshalErr)
+	}
+	r := wholePatch(c, "amount 120\nold note\n")
+	_, err := ValidateProposal(c, r, config.DefaultAISettings())
+	if !errors.Is(err, ErrInvalidProposal) {
+		t.Fatal("discarding a whole compound conflict lost independent remote lines", err)
+	}
+}
+
+func TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields(t *testing.T) {
+	c := mergeCapture(t, "金额 100\n", "金额 120\n", "金额 110\n")
+	for _, tc := range []struct {
+		field string
+		bad   model.AISourceRange
+	}{
+		{"sources", model.AISourceRange{SourceRef: "local", End: 1}},
+		{"discarded", model.AISourceRange{SourceRef: "remote", End: 12}},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			r := wholePatch(c, "金额 120\n")
+			if tc.field == "sources" {
+				r.Decisions[0].Sources[0] = tc.bad
+			} else {
+				r.Decisions[0].Discarded[0] = tc.bad
+			}
+			_, err := ValidateProposal(c, r, config.DefaultAISettings())
+			var detail *ValidationError
+			if !errors.Is(err, ErrInvalidProposal) || !errors.As(err, &detail) || detail.Feedback.Code != "invalid_decision_source_range" || detail.Feedback.Field != "decisions[0]."+tc.field+"[0]" {
+				t.Fatalf("invalid byte range got generic feedback: %v", err)
+			}
+		})
+	}
+}
+
+func TestMergeLedgerRequiresIndependentChangeProvenance(t *testing.T) {
+	c := nativeMergeCapture(t)
+	r := wholePatch(c, "AI merge amount 120\n\nLocal note LOCAL-ONLY\n\nRemote note REMOTE\\-ONLY\n\nPreserved paragraph keep this\n")
+	r.Decisions = []model.AIDecision{{Choice: "selected_local", Sources: []model.AISourceRange{{SourceRef: "local", End: 20}}, Discarded: []model.AISourceRange{{SourceRef: "remote", End: 20}}}}
+	if _, err := ValidateProposal(c, r, config.DefaultAISettings()); !errors.Is(err, ErrInvalidProposal) {
+		t.Fatal("independent changes lacked provenance", err)
+	}
+	r.Decisions = append(r.Decisions, model.AIDecision{Choice: "combined", Sources: []model.AISourceRange{{SourceRef: "local", Start: 21, End: 43}, {SourceRef: "remote", Start: 42, End: 67}}})
+	if _, err := ValidateProposal(c, r, config.DefaultAISettings()); err != nil {
+		t.Fatal("complete independent-change provenance rejected", err)
 	}
 }

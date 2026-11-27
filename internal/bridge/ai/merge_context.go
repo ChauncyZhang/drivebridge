@@ -14,6 +14,7 @@ type mergeChange struct {
 	Range     model.AISourceRange `json:"range"`
 	Base      model.AISourceRange `json:"base_range"`
 	Conflicts []string            `json:"conflicts_with"`
+	Ambiguous bool                `json:"ambiguous_overlap,omitempty"`
 }
 
 func mergeChanges(c model.AICapture) ([]mergeChange, error) {
@@ -54,6 +55,7 @@ func mergeChanges(c model.AICapture) ([]mergeChange, error) {
 				Range:     lineSourceRange(pair.source.Ref, lines, edit.sourceStart, edit.sourceEnd),
 				Base:      lineSourceRange("base", baseLines, edit.start, edit.end),
 				Conflicts: []string{},
+				Ambiguous: ambiguousCompoundOverlap(edit, pair.other),
 			}
 			for j, other := range pair.other {
 				if editsOverlap(edit, other) && edit.text != other.text {
@@ -64,6 +66,23 @@ func mergeChanges(c model.AICapture) ([]mergeChange, error) {
 		}
 	}
 	return changes, nil
+}
+
+// Unequal multiline replacements have no established per-line correspondence.
+// Overlap cannot authorize discarding the whole range: it may also contain
+// independent edits or insertions. Leave these untouched until finer evidence
+// can establish their boundaries rather than guess a positional alignment.
+func ambiguousCompoundOverlap(edit sourceEdit, others []sourceEdit) bool {
+	baseLines, changedLines := edit.end-edit.start, edit.sourceEnd-edit.sourceStart
+	if baseLines == changedLines || baseLines == 0 || changedLines <= 1 {
+		return false
+	}
+	for _, other := range others {
+		if editsOverlap(edit, other) && edit.text != other.text {
+			return true
+		}
+	}
+	return false
 }
 
 func lineSourceRange(ref string, lines []string, start, end int) model.AISourceRange {

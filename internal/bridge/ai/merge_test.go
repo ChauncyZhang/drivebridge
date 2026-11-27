@@ -61,6 +61,7 @@ func TestAIMergeEditedDraftSupersedesEarlierLocalIntent(t *testing.T) {
 func TestAIMergePreservesIndependentRemoteChange(t *testing.T) {
 	c := mergeCapture(t, "amount 100\n\nold contact\n", "amount 120\n\nold contact\n", "amount 110\n\nnew contact\n")
 	response := wholePatch(c, "amount 120\n\nnew contact\n")
+	response.Decisions = append(response.Decisions, model.AIDecision{Choice: "preserved", Sources: []model.AISourceRange{{SourceRef: "remote", Start: 12, End: 24}}})
 	got, err := ValidateProposal(c, response, config.DefaultAISettings())
 	if err != nil || !strings.Contains(string(got.Body), "new contact") {
 		t.Fatalf("merge: %+v %v", got, err)
@@ -112,7 +113,11 @@ func TestAIMergeDeleteVersusEditAndBoundaryInsertions(t *testing.T) {
 		if _, err := ValidateProposal(c, wholePatch(c, tc.bad), config.DefaultAISettings()); err == nil {
 			t.Errorf("accepted lost edit: %q", tc.bad)
 		}
-		if _, err := ValidateProposal(c, wholePatch(c, tc.good), config.DefaultAISettings()); err != nil {
+		response := wholePatch(c, tc.good)
+		if strings.HasPrefix(tc.remote, "extra\n") {
+			response.Decisions = append(response.Decisions, model.AIDecision{Choice: "preserved", Sources: []model.AISourceRange{{SourceRef: "remote", End: 6}}})
+		}
+		if _, err := ValidateProposal(c, response, config.DefaultAISettings()); err != nil {
 			t.Errorf("rejected preserved edit: %q: %v", tc.good, err)
 		}
 	}

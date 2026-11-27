@@ -103,9 +103,14 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 		if len(d.Sources) == 0 || len(d.Reason) > 8000 {
 			return candidate, ErrInvalidProposal
 		}
-		for _, span := range append(append([]model.AISourceRange(nil), d.Sources...), d.Discarded...) {
-			if !validSourceRange(span, sources) {
-				return candidate, ErrInvalidProposal
+		for _, field := range []struct {
+			name  string
+			spans []model.AISourceRange
+		}{{"sources", d.Sources}, {"discarded", d.Discarded}} {
+			for j, span := range field.spans {
+				if !validSourceRange(span, sources) {
+					return candidate, &ValidationError{Feedback: model.AIValidationFeedback{Code: "invalid_decision_source_range", Field: fmt.Sprintf("decisions[%d].%s[%d]", i, field.name, j)}}
+				}
 			}
 		}
 	}
@@ -441,8 +446,8 @@ func checkConflictLedger(sources map[string]model.AISource, result []byte, decis
 		choice       string
 	}{{local, left, right, "selected_local"}, {remote, right, left, "selected_remote"}} {
 		for _, edit := range pair.edits {
-			if edit.text == "" {
-				continue
+			if ambiguousCompoundOverlap(edit, pair.other) {
+				return &ValidationError{Feedback: model.AIValidationFeedback{Code: "compound_conflict_requires_finer_evidence", Field: "decisions"}}
 			}
 			conflicting := false
 			for _, other := range pair.other {
@@ -450,9 +455,6 @@ func checkConflictLedger(sources map[string]model.AISource, result []byte, decis
 					conflicting = true
 					break
 				}
-			}
-			if !conflicting {
-				continue
 			}
 			covered := false
 			for _, decision := range decisions {
@@ -464,11 +466,16 @@ func checkConflictLedger(sources map[string]model.AISource, result []byte, decis
 						}
 					}
 				}
-				for _, span := range decision.Discarded {
-					covered = covered || covers(span, pair.source, edit)
+				if conflicting {
+					for _, span := range decision.Discarded {
+						covered = covered || covers(span, pair.source, edit)
+					}
 				}
 			}
 			if !covered {
+				if !conflicting {
+					return &ValidationError{Feedback: model.AIValidationFeedback{Code: "independent_change_not_accounted", Field: "decisions"}}
+				}
 				return &ValidationError{Feedback: model.AIValidationFeedback{Code: "conflict_range_not_covered", Field: "decisions"}}
 			}
 		}

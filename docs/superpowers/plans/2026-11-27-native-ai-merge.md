@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go、现有 Responses client、worker IPC、macOS 独立测试包、官方飞书 CLI。
 
-**Spec:** `docs/coding-plan/ai-assisted-sync/design.md` sections 4, 11, 17（用户已授权自主合并及继续优化；不重新请求逐项确认）。
+**Spec:** `docs/coding-plan/ai-assisted-sync/design.md` sections 4, 11, 14, 16（用户已授权自主合并及继续优化；不重新请求逐项确认）。
 
 ## Global Constraints
 
