@@ -22,6 +22,9 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	OriginalFailure       *model.AIFailure            `json:"original_failure,omitempty"`
+	Resolution            *ResolutionProof            `json:"resolution,omitempty"`
+	ResolvedFrom          string                      `json:"resolved_from,omitempty"`
 	Wait                  *WaitState                  `json:"wait,omitempty"`
 	WaitHistory           []WaitState                 `json:"wait_history,omitempty"`
 	OutputCorrections     int                         `json:"output_corrections,omitempty"`
@@ -66,7 +69,7 @@ type Repository struct {
 	dir string
 }
 
-var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources"}
+var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
 
 func OpenRepository(dir string) (*Repository, error) {
 	if !filepath.IsAbs(dir) {
@@ -225,7 +228,7 @@ var ErrQueueFull = errors.New("AI queue full")
 
 func terminal(state string) bool {
 	switch state {
-	case "completed", "canceled", "stopped", "stale", "resolved_by_rule":
+	case "completed", "canceled", "stopped", "stale", "resolved_by_rule", "resolved_by_followup":
 		return true
 	}
 	return false

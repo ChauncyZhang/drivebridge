@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
@@ -236,6 +237,11 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 	}
 	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
 	for _, id := range settings.AllowedMounts {
+		spec, err := m.spec(ctx, id)
+		if err != nil {
+			continue
+		}
+		scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: id, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
 		// Confirmed rule receipts remain observable with model work switched off.
 		var resolutions []model.AIRuleResolution
 		if err := m.call(ctx, id, "/ai/rule-resolutions", nil, &resolutions); err == nil {
@@ -245,16 +251,14 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 					scoped = append(scoped, p)
 				}
 			}
-			if ids, err := repo.ResolveByConfirmedRules(ctx, scoped); err == nil {
+			if ids, err := repo.ResolveByConfirmedRules(ctx, scoped, scope); err == nil {
 				cancelAIPlanning(runners, ids)
 			}
 		}
-		spec, err := m.spec(ctx, id)
-		if err != nil {
-			continue
-		}
-		scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: id, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
 		if settings.Mode == "off" {
+			if err := m.reconcileAIFailureProofs(ctx, repo, scope, time.Now().UTC(), runners); err != nil {
+				return err
+			}
 			if err := repo.NoteFailureScan(ctx, scope, "disabled", ""); err != nil {
 				return err
 			}

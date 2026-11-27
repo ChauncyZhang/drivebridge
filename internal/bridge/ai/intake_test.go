@@ -15,6 +15,7 @@ func intakeFixturePage(scope FailureScope, n int) model.AIFailurePage {
 	p := model.AIFailurePage{SchemaVersion: 1, MountID: scope.MountID, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash, Through: uint64(n), Next: uint64(n), Done: true}
 	for i := 1; i <= n; i++ {
 		p.Items = append(p.Items, model.AIFailure{SchemaVersion: 1, Seq: uint64(i), Domain: "file", Generation: 1, EpisodeID: fmt.Sprintf("episode-%d", i), EvidenceHash: fmt.Sprintf("evidence-%d", i), Failure: model.OnlineFailure{Cause: "unsupported_content"}, Target: model.AITarget{Type: "file_entry", MountID: scope.MountID, ProfileID: scope.ProfileID, EntryID: model.EntryID(fmt.Sprintf("entry-%d", i)), JobID: model.JobID(fmt.Sprintf("job-%d", i))}})
+		p.Items[len(p.Items)-1].SourceBinding = fmt.Sprintf("binding-%d", i)
 	}
 	return p
 }

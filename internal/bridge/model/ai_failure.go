@@ -11,6 +11,7 @@ type AIFailure struct {
 	Target        AITarget      `json:"target"`
 	EpisodeID     string        `json:"episode_id"`
 	EvidenceHash  string        `json:"evidence_hash"`
+	SourceBinding string        `json:"source_binding,omitempty"`
 	Generation    uint64        `json:"generation"`
 	Failure       OnlineFailure `json:"failure"`
 	NotBefore     time.Time     `json:"not_before,omitempty"`

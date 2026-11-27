@@ -295,6 +295,8 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 						active++
 					}
 					task = Task{ID: uuid.NewString(), Revision: 1, OwnerKey: item.owner, EpisodeID: f.EpisodeID, Target: f.Target, Failure: failureTaskClass(f), InputHash: f.EvidenceHash, CycleID: hashJSON([]string{item.owner, f.EpisodeID}), State: state, CreatedAt: now, UpdatedAt: now, NextAt: f.NotBefore}
+					original := f
+					task.OriginalFailure = &original
 					if err := indexTaskTx(tx, task, nil); err != nil {
 						return err
 					}

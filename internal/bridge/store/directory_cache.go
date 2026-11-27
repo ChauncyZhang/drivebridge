@@ -6,6 +6,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
 )
@@ -125,7 +126,23 @@ func (s *Store) RecordDirectoryOnline(ctx context.Context, expected model.Entry,
 			if failure.Cause == "canceled" {
 				return nil
 			}
+			cycle := ""
+			if m.DirectoryOnline != nil && !m.DirectoryOnline.Resolved {
+				cycle = m.DirectoryOnline.CycleID
+				// Adopt a legacy index episode during an actual producer write,
+				// without making a passive scan mutate business metadata.
+				if cycle == "" && tx.Bucket([]byte(aiFailureStates)) != nil {
+					var previous aiFailureState
+					if get(tx, aiFailureStates, "directory/"+string(en.ID), &previous) == nil && previous.Active && previous.Fact.Generation == en.Generation {
+						cycle = previous.Fact.EpisodeID
+					}
+				}
+			}
+			if cycle == "" {
+				cycle = uuid.NewString()
+			}
 			m.DirectoryOnline = retainOnline(m.DirectoryOnline, *failure)
+			m.DirectoryOnline.CycleID = cycle
 			r := m.DirectoryOnline
 			r.RequestFailures = nextOnlineCount(r.RequestFailures)
 			delay := 30 * time.Second

@@ -10,7 +10,7 @@ import (
 
 // ResolveByConfirmedRules reconciles executor proof; it never grants execution,
 // consumes calls or resets the original task's durable budgets.
-func (r *Repository) ResolveByConfirmedRules(ctx context.Context, proofs []model.AIRuleResolution) (ids []string, err error) {
+func (r *Repository) ResolveByConfirmedRules(ctx context.Context, proofs []model.AIRuleResolution, scopes ...FailureScope) (ids []string, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -38,11 +38,14 @@ func (r *Repository) ResolveByConfirmedRules(ctx context.Context, proofs []model
 			if er := json.Unmarshal(raw, &t); er != nil {
 				return er
 			}
-			if t.Failure != "unsupported_content" || t.State == "canceled" || t.State == "resolved_by_rule" || t.CancellationRequested || t.Target.NamespaceID != "" || t.Target.ConflictID != "" || t.Receipt != nil || t.Apply != nil || t.Recovery != nil {
+			if t.Failure != "unsupported_content" || t.State == "canceled" || t.State == "completed" || t.State == "resolved_by_followup" || t.State == "resolved_by_rule" || t.CancellationRequested || t.Target.NamespaceID != "" || t.Target.ConflictID != "" || t.Receipt != nil || t.Apply != nil || t.Recovery != nil {
 				return nil
 			}
 			p, ok := confirmed[key{t.Target.MountID, t.Target.EntryID, t.Target.JobID}]
 			if !ok {
+				return nil
+			}
+			if t.OwnerKey != "" && (len(scopes) != 1 || t.OriginalFailure == nil || wakeOwner(scopes[0], t.OriginalFailure.Target) != t.OwnerKey || p.Candidate.IdentityDigest != scopes[0].IdentityHash || p.Candidate.Generation != t.OriginalFailure.Generation) {
 				return nil
 			}
 			if t.Capture != nil && t.Capture.Expected.Generation != p.Candidate.Generation {
@@ -52,6 +55,12 @@ func (r *Repository) ResolveByConfirmedRules(ctx context.Context, proofs []model
 			t.RuleResolvedFrom = t.State
 			t.State = "resolved_by_rule"
 			t.RuleResolution = &p
+			if t.Wait != nil {
+				w := *t.Wait
+				w.ResumedAt = time.Now().UTC()
+				t.WaitHistory = append(t.WaitHistory, w)
+				t.Wait, t.ResumeState = nil, ""
+			}
 			t.Revision++
 			t.UpdatedAt = time.Now().UTC()
 			t.Losses = append([]string(nil), p.Losses...)

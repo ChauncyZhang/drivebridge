@@ -162,6 +162,7 @@ func aiFailureFactTx(tx *bolt.Tx, key string) (*model.AIFailure, error) {
 		if len(r.Before) > 0 {
 			e = r.Before[0]
 		}
+		f.SourceBinding = aiNamespaceFailureBinding(scope, r)
 		evidence = []any{r.Op, r.Dispatched, r.CloudStep, r.CompletedSteps, r.ActionPending, r.WaitFor}
 	default:
 		return nil, ErrIntegrity
@@ -185,8 +186,19 @@ func aiFailureFactTx(tx *bolt.Tx, key string) (*model.AIFailure, error) {
 		}
 	}
 	// Include provider identity and paths in the digest, never in the DTO.
+	if f.SourceBinding == "" {
+		f.SourceBinding = aiFailureBinding(scope, f.Target, e)
+	}
 	f.EvidenceHash = hashAIFailure([]any{f, scope, e.Token, e.Remote, evidence})
 	return &f, nil
+}
+
+func aiFailureBinding(scope Scope, target model.AITarget, e model.Entry) string {
+	return hashAIFailure([]any{scope, target.Type, target.EntryID, target.NamespaceID, e.Token, e.Remote})
+}
+
+func aiNamespaceFailureBinding(scope Scope, work namespaceRecord) string {
+	return hashAIFailure([]any{scope, work.Op.ID, work.Op.Kind, work.Op.Src, work.Op.Dst, work.Before})
 }
 
 func reconcileAIFailureTx(tx *bolt.Tx, key string) error {
@@ -241,6 +253,8 @@ func reconcileAIFailureTx(tx *bolt.Tx, key string) error {
 			fact.EpisodeID = hashAIFailure([]any{"file", fact.Target.MountID, fact.Target.EntryID, fact.Generation})
 		} else if fact.Domain == "namespace" {
 			fact.EpisodeID = hashAIFailure([]any{"namespace", fact.Target.MountID, fact.Target.NamespaceID})
+		} else if fact.Domain == "directory" && fact.Target.DiagnosticCycle != "" && fact.Target.DiagnosticCycle != string(fact.Target.EntryID) {
+			fact.EpisodeID = fact.Target.DiagnosticCycle
 		}
 		state.Active, state.Fact = true, *fact
 	}
