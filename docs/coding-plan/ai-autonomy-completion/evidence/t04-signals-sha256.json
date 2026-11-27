@@ -1,0 +1,31 @@
+{
+  "source_commit": "613fc375bffdcf8b3daa8243af93be7ea5424e6a",
+  "scope": "T04 verified credential/worker/transient-service component; not full goal/native/model acceptance",
+  "final_exit_codes": {
+    "full_bridge_and_cli_go": 0,
+    "targeted_race": 0,
+    "node_47": 0
+  },
+  "runtime_scenarios_executed": 23,
+  "incomplete_attempts": [
+    "t04-signals-full-go.log",
+    "t04-signals-race.log"
+  ],
+  "sha256": {
+    "t04-signals-red.log": "365d07b611c27a9b13f41be532ecb5082f2284829ab081b9c395503be456a391",
+    "t04-signals-runtime-red.log": "6f8cbff83739b26a4bd036ea017dc96162250de5c961d7cbfe585cd419a5effb",
+    "t04-signals-readonly-red.log": "637dbc73e5f1f40ab36da6206a4ceed10812b4ae73e3a5145bab8fe261c9001d",
+    "t04-signals-legacy-red.log": "928e8de6cf476d460e52b0f0d7b35c282c42698eafba7c4143ebcf35fb7f019d",
+    "t04-signals-missing-red.log": "14fb002ebd3a7fce5182fc3a4fca8ae6ee11e66c452038d765fef9725b88ba91",
+    "t04-signals-missing-runtime-red.log": "5cc888d173d0924a2e1d2fc3e140cb9f2721754086cda6fe3254c6df980ecedf",
+    "t04-signals-green.log": "63a26969c4028a8fa37795c2aa51a66fcc671715cab15e983c456d531a53fba8",
+    "t04-signals-full-go.log": "5351fb030844ac3d2ab00c98e57686c8860a6630d93e16b4dd6099d525aa9ba9",
+    "t04-signals-race.log": "7f16ce44733732ffb2fa3401b76dbd1171aaf0bdc2d85b4232bfd5afc2830e6a",
+    "t04-signals-final-go.log": "8cffc827e437f7b6a05fc11312882135d72c993cfd909bbf18418b1905210d1d",
+    "t04-signals-final-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-signals-final-race.log": "0fe4da216140a8391741891bce00c21f6cc52741b581f6848a85669913bff2ea",
+    "t04-signals-final-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-signals-node.log": "10964d5369254d98a62536d3ba118035c9b2d749646d9841c200899479692b9b",
+    "t04-recovery-signals.md": "82a76ac5616cf286f3b097951a44de541181183997e356002a8d78afe396609f"
+  }
+}

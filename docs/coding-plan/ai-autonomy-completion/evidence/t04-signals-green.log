@@ -1,0 +1,132 @@
+=== RUN   TestNeedsObservationDoesNotAdmitMutation
+=== RUN   TestNeedsObservationDoesNotAdmitMutation/retry_not_dispatched
+=== RUN   TestNeedsObservationDoesNotAdmitMutation/refresh_metadata
+--- PASS: TestNeedsObservationDoesNotAdmitMutation (0.10s)
+    --- PASS: TestNeedsObservationDoesNotAdmitMutation/retry_not_dispatched (0.05s)
+    --- PASS: TestNeedsObservationDoesNotAdmitMutation/refresh_metadata (0.05s)
+=== RUN   TestLegacyNeedsObservationDoesNotAdmitMutation
+--- PASS: TestLegacyNeedsObservationDoesNotAdmitMutation (0.07s)
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/diagnosing
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/planning
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/recovering
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/diagnosing
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/planning
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/recovering
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/diagnosing
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/planning
+=== RUN   TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/recovering
+--- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry (0.48s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/diagnosing (0.08s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/planning (0.10s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/needs_observation/recovering (0.10s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/diagnosing (0.04s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/planning (0.04s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/wait_external/recovering (0.03s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/diagnosing (0.03s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/planning (0.03s)
+    --- PASS: TestPipelineObservationAssessmentsParkWithoutManualRetry/unsupported/recovering (0.03s)
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/credentials
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/permission
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/observation
+--- PASS: TestVerifiedCredentialWakeRequiresNewBoundSignal (0.20s)
+    --- PASS: TestVerifiedCredentialWakeRequiresNewBoundSignal/credentials (0.04s)
+    --- PASS: TestVerifiedCredentialWakeRequiresNewBoundSignal/permission (0.08s)
+    --- PASS: TestVerifiedCredentialWakeRequiresNewBoundSignal/observation (0.07s)
+=== RUN   TestMidPhaseWorkerRecoveryCanResumeWithIdenticalCapture
+--- PASS: TestMidPhaseWorkerRecoveryCanResumeWithIdenticalCapture (0.04s)
+=== RUN   TestModelServiceRecoveryWaitRetainsCycleAndCallBudget
+--- PASS: TestModelServiceRecoveryWaitRetainsCycleAndCallBudget (0.11s)
+=== RUN   TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart
+--- PASS: TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart (0.08s)
+=== RUN   TestWaitingCycleLimitCannotResetByDayOrSettingsRevision
+--- PASS: TestWaitingCycleLimitCannotResetByDayOrSettingsRevision (0.13s)
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed
+--- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity (0.51s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled (0.24s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped (0.05s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity (0.05s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event (0.05s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed (0.04s)
+=== RUN   TestWaitingWakeRetainsOverflowUntilSlotIsActuallyAvailable
+--- PASS: TestWaitingWakeRetainsOverflowUntilSlotIsActuallyAvailable (0.05s)
+=== RUN   TestWaitingAdmittedRequestResumesOnlyOriginalReadbackWithAIOff
+--- PASS: TestWaitingAdmittedRequestResumesOnlyOriginalReadbackWithAIOff (0.04s)
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/daily_calls
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/cycle_calls
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/candidate_plans
+--- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition (0.10s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/daily_calls (0.04s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/cycle_calls (0.04s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/candidate_plans (0.02s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	2.771s
+=== RUN   TestAICredentialEpochChangesOnlyOnVerifiedBindAndContainsNoCredential
+--- PASS: TestAICredentialEpochChangesOnlyOnVerifiedBindAndContainsNoCredential (0.12s)
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_restored
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_same
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/permission_restored
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_canceled
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/foreign_identity_marker
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/worker_restored
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/model_service
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/model_service_future
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_marker_removed
+--- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (9.19s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged (0.46s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed (0.31s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target (0.38s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped (0.39s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off (0.32s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled (0.43s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown (0.32s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended (0.29s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum (0.48s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off (0.57s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped (0.25s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked (0.78s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_restored (0.28s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_same (0.45s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/permission_restored (0.33s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_off (0.34s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_canceled (0.64s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_stopped (0.35s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/foreign_identity_marker (0.38s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/worker_restored (0.27s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/model_service (0.31s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/model_service_future (0.36s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/credential_marker_removed (0.50s)
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped
+--- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan (0.72s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running (0.30s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped (0.42s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	10.862s

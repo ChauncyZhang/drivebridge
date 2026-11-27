@@ -1,18 +1,18 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "7a507a1556a315b79538b5b9e9b6205aaf4236c0",
+  "source_commit": "613fc375bffdcf8b3daa8243af93be7ea5424e6a",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
-    "T04": "partial: waits/budget wake, exact completion proofs, UI, evidence-bound authenticated observation/cooldown, original-receipt readback after AIoff/revocation, coalesced notifications verified; independent recovery signals and T06 migrations pending"
+    "T04": "partial: exact completion proofs, wait/budget lifecycle, authenticated object/credential/worker wake, original receipt observation, transient Responses backoff and coalesced notifications verified; API/SK correction wake and T06 adoption pending"
   },
   "next": [
-    "T04: verified credential/permission recovery when stored failure evidence is unchanged; mid-phase worker recovery with identical capture; Responses service recovery; typed needs_observation/StopReason coverage. Latest component evidence: evidence/t04-observation-wake.md.",
-    "T04/T06: canonical/legacy ownership, rolling budgets, cancellation/receipt lifecycle and protocol migrations; no intermediate installation.",
-    "Continue all T04–T12 and all V01–V22/S01–S44 real gates; current7 directory failures still pending native candidate."
+    "T04: use endpoint/model/SecretRef fingerprint for API configuration/SK corrections; SaveAISettings already rotates refs on new keys, so no secret read or additional nonce is needed. Preserve revision-only/deleted-key/cancel/off/stopped/budget negatives. Latest evidence: evidence/t04-recovery-signals.md.",
+    "T04/T05: complete original upstream permission/network recovery and final proof with real executor; verified login alone is not document ACL proof.",
+    "T04/T06: adopt legacy/rolling owner budgets, cancellation/receipts and protocol floors before any install. Continue T05–T12 and full V01–V22/S01–S44; current7/native/model gates remain pending."
   ],
   "remaining_tasks": [
     "T04",
@@ -30,6 +30,8 @@
     "V02": "controlled complete",
     "V03": "intake pre/postcommit subprocess complete; mutation stages pending",
     "V04": "old native protocol/read-only aggregate observed; actual7 dispositions pending",
-    "V22": "pending"
+    "V22": "pending",
+    "V08": "controlled credential/worker/Responses waits verified; original upstream and native recovery pending",
+    "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending"
   }
 }
