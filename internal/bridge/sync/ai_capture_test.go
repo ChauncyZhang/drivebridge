@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -40,5 +41,48 @@ func TestAICaptureDoesNotHoldEntryLockDuringModelCall(t *testing.T) {
 	}
 	if capture.Expected.Generation == 0 {
 		t.Fatal("generation not captured")
+	}
+}
+
+func TestAIFormatCaptureProvesNoWriteWasDispatched(t *testing.T) {
+	s, e, source, en := setup(t, model.KindDocx)
+	defer s.Close()
+	settings := config.DefaultAISettings()
+	settings.Mode = "auto"
+	settings.AllowedMounts = []model.MountID{en.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	_, job, err := s.Stage(bg, en.ID, nil, strings.NewReader("alpha <mark>formatted</mark>\n\nbeta two\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = e.SyncEntry(bg, en.ID); err == nil || source.writes != 0 {
+		t.Fatal("fixture did not fail before mutation", err, source.writes)
+	}
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: en.MountID, EntryID: en.ID, JobID: job.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if capture.Failure.Cause != "unsupported_content" || capture.Failure.Outcome != "not_dispatched" {
+		t.Fatalf("preflight evidence mislabeled: %+v", capture.Failure)
+	}
+}
+
+func TestAICaptureNeverRelabelsAnUnknownWrite(t *testing.T) {
+	e, en, apply, source, _ := aiPlanFixture(t)
+	defer e.store.Close()
+	receipt, err := e.ApplyAIPlan(bg, apply)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.loseResponse = true
+	source.applyHook = func() { source.readErr = fmt.Errorf("readback unavailable") }
+	_ = e.SyncEntry(bg, en.ID)
+	source.readErr = nil
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: en.MountID, EntryID: en.ID, JobID: receipt.JobID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if capture.Failure.Outcome != "dispatched_unconfirmed" {
+		t.Fatalf("unknown write downgraded: %+v", capture.Failure)
 	}
 }

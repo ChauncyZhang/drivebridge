@@ -205,6 +205,15 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		if j.Job.State == model.StatusAwaitingVerification {
 			failure.Outcome = "dispatched_unconfirmed"
 		}
+		if failure.Outcome == "" || failure.Outcome == "unknown" {
+			proven, er := e.store.AIJobNotDispatched(ctx, job.ID)
+			if er != nil {
+				return capture, nil, er
+			}
+			if proven {
+				failure.Outcome = "not_dispatched"
+			}
+		}
 	}
 	if conflict.ID != "" {
 		failure.Cause = "conflict"

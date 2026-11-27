@@ -17,6 +17,6 @@ func promptFor(kind string) string {
 	case "learn_rule":
 		return basePrompt + `Extract only a narrow, declarative rule from independently confirmed repair or recovery evidence. Never store business values as replacement templates, executable code, arbitrary regex, new API routes or credentials. Return no immediate cloud actions or patches.`
 	default:
-		return basePrompt + `Diagnose the captured failure and identify missing evidence or the next permissible category of work. Return no executable patches, rules, or recovery actions.`
+		return basePrompt + `Diagnose the captured failure and identify missing evidence or the next permissible category of work. A local formatting candidate is not a cloud retry: when authoritative capture evidence says not_dispatched, assess whether a minimal content-preserving conversion is repairable from the supplied sources. The worker will independently prove content preservation and fresh-state admission before any write. Recovery descriptors constrain executable recovery actions, not the ability to propose a formatting candidate in the later conversion stage. Unconfirmed dispatch still requires observation. Return no executable patches, rules, or recovery actions.`
 	}
 }
