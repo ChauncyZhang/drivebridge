@@ -256,6 +256,12 @@ func (s *Store) StagePreparedBlob(ctx context.Context, id model.EntryID, expecte
 	return
 }
 func (s *Store) Prepare(ctx context.Context, id model.JobID) (model.Job, model.Entry, error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return model.Job{}, model.Entry{}, err
+	}
+	defer admission()
+
 	for {
 		s.mu.Lock()
 		if err := ctx.Err(); err != nil {
@@ -273,6 +279,9 @@ func (s *Store) Prepare(ctx context.Context, id model.JobID) (model.Job, model.E
 		var rec jobRecord
 		var e model.Entry
 		err := s.db.Update(func(tx *bolt.Tx) error {
+			if err := s.checkProtectionTx(tx); err != nil {
+				return err
+			}
 			var err error
 			rec, err = jobTx(tx, id)
 			if err != nil {

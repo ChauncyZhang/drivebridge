@@ -61,11 +61,11 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 		}
 		version := string(meta.Get([]byte("schema_version")))
 		legacy := allowLegacy && version == "1"
-		if version != "2" && version != "3" && version != "4" && version != "5" && !legacy {
+		if version != "2" && version != "3" && version != "4" && version != "5" && version != "6" && !legacy {
 			return errors.New("unknown store schema")
 		}
 		for _, b := range buckets {
-			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && strings.HasPrefix(b, "ai_")) {
+			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && version != "6" && strings.HasPrefix(b, "ai_")) {
 				continue
 			}
 			if tx.Bucket([]byte(b)) == nil {
@@ -92,6 +92,18 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 		}
 		if bound != s.scope {
 			return model.ErrIdentityChanged
+		}
+		if version == "6" {
+			var record protectionUpgradeRecord
+			if err := get(tx, "meta", "history_protection_upgrade", &record); err != nil {
+				return err
+			}
+			if err := validateProtectionRecord(record, bound); err != nil {
+				return err
+			}
+			if !canonicalUUID(string(meta.Get([]byte("history_protection_instance")))) {
+				return ErrIntegrity
+			}
 		}
 		if er := each[model.Entry](tx, "entries", func(e model.Entry) error {
 			entries[e.ID] = e

@@ -378,6 +378,12 @@ func (s *Store) CleanCacheCandidates(ctx context.Context) (out []CacheCandidate,
 // file/dirty-cache check. All durable state and blob leases are rechecked here.
 // The placeholder identity and generation remain stable for re-materialization.
 func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedGeneration uint64, expectedAccess ...time.Time) (evicted bool, err error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer admission()
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err = ctx.Err(); err != nil {
@@ -391,6 +397,9 @@ func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedG
 	}
 	var blobs map[model.BlobID]bool
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		e, er := entryTx(tx, id)
 		if er != nil {
 			return er

@@ -35,6 +35,11 @@ func defaultSpacePolicy(ctx context.Context, dir string, size int64) error {
 }
 func (s *Store) blobPath(id model.BlobID) string { return filepath.Join(s.dir, "blobs", string(id)) }
 func (s *Store) PutBlob(ctx context.Context, src io.Reader) (model.BlobID, error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer admission()
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -149,6 +154,11 @@ func (r *leasedReader) Close() error {
 	return err
 }
 func (s *Store) ReadBlob(ctx context.Context, id model.BlobID) (io.ReadCloser, error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

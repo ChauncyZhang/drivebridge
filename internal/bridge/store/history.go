@@ -429,7 +429,11 @@ func indexHistoryMediaTx(tx *bolt.Tx, sn model.Snapshot) error {
 // HistoryProtection captures the inputs still required by live sync/recovery.
 // It does not need the bytes of acknowledged versions to remain in this Store.
 func (s *Store) HistoryProtection(ctx context.Context) (out model.HistoryProtection, err error) {
-	err = s.view(ctx, func(tx *bolt.Tx) error {
+	err = s.view(ctx, func(tx *bolt.Tx) error { var e error; out, e = historyProtectionTx(ctx, tx); return e })
+	return
+}
+func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryProtection, err error) {
+	err = func() error {
 		meta := tx.Bucket([]byte("meta"))
 		out.Source = string(meta.Get([]byte("history_source")))
 		if b := meta.Get([]byte("history_ack")); len(b) == 8 {
@@ -512,7 +516,7 @@ func (s *Store) HistoryProtection(ctx context.Context) (out model.HistoryProtect
 			}
 			return nil
 		})
-	})
+	}()
 	return
 }
 

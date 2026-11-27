@@ -354,6 +354,11 @@ func (s *Store) AIFailuresPage(ctx context.Context, req model.AIFailurePageReque
 	if req.Limit < 1 || req.Limit > 500 {
 		return page, ErrInvalidState
 	}
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return page, err
+	}
+	defer admission()
 	// Index maintenance is not content work. In particular, polling must not
 	// wake the upload/history loops on an otherwise idle account disk.
 	s.mu.Lock()
@@ -368,6 +373,9 @@ func (s *Store) AIFailuresPage(ctx context.Context, req model.AIFailurePageReque
 		return page, bolt.ErrDatabaseNotOpen
 	}
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		if req.MountID != s.scope.MountID {
 			return model.ErrIdentityChanged
 		}

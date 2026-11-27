@@ -104,3 +104,27 @@ type HistoryProtection struct {
 	Acknowledged uint64   `json:"acknowledged"`
 	Versions     []string `json:"versions"`
 }
+
+// HistoryProtectionRequest binds a read-only snapshot to one maintenance fence.
+// ScopeHash covers the complete owning mount scope, including its remote root.
+type HistoryProtectionRequest struct {
+	ProfileID        ProfileID `json:"profile_id"`
+	MountID          MountID   `json:"mount_id"`
+	IdentityHash     string    `json:"identity_hash"`
+	Root             string    `json:"root"`
+	ScopeHash        string    `json:"scope_hash"`
+	Fence            string    `json:"fence"`
+	ExpectedInstance string    `json:"expected_instance,omitempty"`
+}
+type HistoryProtectionSnapshot struct {
+	SchemaVersion int               `json:"schema_version"`
+	ProfileID     ProfileID         `json:"profile_id"`
+	MountID       MountID           `json:"mount_id"`
+	IdentityHash  string            `json:"identity_hash"`
+	Root          string            `json:"root"`
+	ScopeHash     string            `json:"scope_hash"`
+	Instance      string            `json:"instance"`
+	Revision      uint64            `json:"revision"`
+	Fence         string            `json:"fence"`
+	Protection    HistoryProtection `json:"protection"`
+}

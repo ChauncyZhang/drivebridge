@@ -96,6 +96,7 @@ type Options struct {
 	SpacePolicy        SpacePolicy
 }
 type Store struct {
+	protection         *storeProtection
 	useLearnedAIBundle func() bool
 	aiMigrationMu      sync.Mutex
 	currentAIBundle    func() model.AIBundleRef
@@ -113,6 +114,12 @@ type Store struct {
 
 func Open(dir string) (*Store, error) { return OpenWithOptions(dir, Options{}) }
 func OpenWithOptions(dir string, o Options) (*Store, error) {
+	return openWithContext(context.Background(), dir, o, nil)
+}
+func openWithContext(ctx context.Context, dir string, o Options, protection *storeProtection) (*Store, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if o.IO == nil {
 		o.IO = nativeIO{}
 	}
@@ -156,15 +163,38 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 		l.Unlock()
 		return nil, err
 	}
+	databaseInfo, statErr := os.Stat(filepath.Join(dir, "store.db"))
+	existed := statErr == nil
+	if statErr != nil && !os.IsNotExist(statErr) {
+		l.Unlock()
+		return nil, statErr
+	}
+	if !existed || databaseInfo.Size() == 0 {
+		if err := refuseOrphanedStoreData(dir); err != nil {
+			l.Unlock()
+			return nil, err
+		}
+	}
 	db, err := bolt.Open(filepath.Join(dir, "store.db"), 0600, &bolt.Options{Timeout: time.Second})
 	if err != nil {
 		l.Unlock()
 		return nil, err
 	}
+	var upgrade protectionUpgradeRecord
+	if protection != nil {
+		provisional := &Store{db: db, dir: dir, protection: protection, scope: protection.scope, bound: true, io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}
+		upgrade, err = prepareProtectionUpgrade(ctx, provisional, existed)
+		protection.upgrade = upgrade
+		if err != nil {
+			db.Close()
+			l.Unlock()
+			return nil, err
+		}
+	}
 	if err = db.Update(func(tx *bolt.Tx) error {
 		if m := tx.Bucket([]byte("meta")); m != nil {
 			v := m.Get([]byte("schema_version"))
-			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" && string(v) != "5" {
+			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" && string(v) != "5" && !(string(v) == "6" && protection != nil) {
 				return fmt.Errorf("unsupported store schema %q", v)
 			}
 		}
@@ -204,7 +234,34 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 				return err
 			}
 		}
-		return raiseReaderFloorTx(tx, 2)
+		if err := raiseReaderFloorTx(tx, 2); err != nil {
+			return err
+		}
+		if protection != nil {
+			var previous Scope
+			if err := get(tx, "meta", "scope", &previous); err == nil {
+				if previous != protection.scope {
+					return model.ErrIdentityChanged
+				}
+				if err := recoverInterrupted(tx); err != nil {
+					return err
+				}
+			} else if !errors.Is(err, ErrNotFound) {
+				return err
+			} else if err := put(tx, "meta", "scope", protection.scope); err != nil {
+				return err
+			}
+			if err := put(tx, "meta", "history_protection_upgrade", upgrade); err != nil {
+				return err
+			}
+			if err := tx.Bucket([]byte("meta")).Put([]byte("history_protection_instance"), []byte(protection.instance)); err != nil {
+				return err
+			}
+			if err := raiseReaderFloorTx(tx, 6); err != nil {
+				return err
+			}
+		}
+		return ctx.Err()
 	}); err != nil {
 		db.Close()
 		l.Unlock()
@@ -225,7 +282,12 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 		l.Unlock()
 		return nil, err
 	}
-	return &Store{useLearnedAIBundle: o.UseLearnedAIBundle, currentAIBundle: o.CurrentAIBundle, db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}, nil
+	opened := &Store{protection: protection, useLearnedAIBundle: o.UseLearnedAIBundle, currentAIBundle: o.CurrentAIBundle, db: db, dir: dir, lock: l, changed: make(chan struct{}), io: o.IO, space: o.SpacePolicy, leases: make(map[model.BlobID]int)}
+	if protection != nil {
+		opened.scope = protection.scope
+		opened.bound = true
+	}
+	return opened, nil
 }
 func (s *Store) Close() error {
 	s.mu.Lock()
@@ -243,6 +305,14 @@ func canonicalUUID(v string) bool {
 	return err == nil && u != uuid.Nil && u.String() == v
 }
 func (s *Store) BindScope(ctx context.Context, sc Scope) error {
+	if s.protection != nil && s.protection.scope != sc {
+		return model.ErrIdentityChanged
+	}
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	if !canonicalUUID(string(sc.MountID)) || !canonicalUUID(string(sc.ProfileID)) || !canonicalUUID(string(sc.RemoteID)) || sc.IdentityHash == "" || sc.FolderToken == "" {
 		return errors.New("invalid scope")
 	}
@@ -254,7 +324,10 @@ func (s *Store) BindScope(ctx context.Context, sc Scope) error {
 	if s.closed {
 		return bolt.ErrDatabaseNotOpen
 	}
-	err := s.db.Update(func(tx *bolt.Tx) error {
+	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		var old Scope
 		err := get(tx, "meta", "scope", &old)
 		if err == nil {
@@ -289,6 +362,11 @@ func (s *Store) Scope(ctx context.Context) (Scope, error) {
 	return s.scope, nil
 }
 func (s *Store) update(ctx context.Context, fn func(*bolt.Tx) error) error {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -300,7 +378,10 @@ func (s *Store) update(ctx context.Context, fn func(*bolt.Tx) error) error {
 	if s.closed {
 		return bolt.ErrDatabaseNotOpen
 	}
-	err := s.db.Update(func(tx *bolt.Tx) error {
+	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		if err := fn(tx); err != nil {
 			return err
 		}

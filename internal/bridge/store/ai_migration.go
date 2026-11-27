@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	"io"
@@ -27,6 +28,11 @@ type AIUpgradeManifest struct {
 // The owning worker invokes it once under its lifecycle/quiescence admission,
 // before enabling versioned AI writes, never from foreground save/fsync.
 func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manifest AIUpgradeManifest, err error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return manifest, err
+	}
+	defer admission()
 	if !filepath.IsAbs(destination) {
 		return manifest, fmt.Errorf("absolute backup destination required")
 	}
@@ -64,6 +70,8 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		return manifest, bolt.ErrDatabaseNotOpen
 	}
 	manifest = AIUpgradeManifest{SchemaVersion: 1, CreatedAt: time.Now().UTC(), Files: map[string]string{}}
+	var backupWritten int64
+	var backupWriteErr error
 	write := func(rel string, copyBody func(io.Writer) error) error {
 		if er := ctx.Err(); er != nil {
 			return er
@@ -77,7 +85,8 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 			return er
 		}
 		h := sha256.New()
-		er = copyBody(io.MultiWriter(f, h))
+		er = copyBody(aiBackupSpaceWriter{ctx: ctx, store: s, writer: io.MultiWriter(f, h), written: &backupWritten, failure: &backupWriteErr})
+		er = errors.Join(er, backupWriteErr)
 		if er == nil {
 			er = s.io.SyncFile(f)
 		}
@@ -98,6 +107,19 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		return manifest, beginErr
 	}
 	defer snapshot.Rollback()
+
+	if s.protection != nil && s.protection.upgrade.SchemaVersion != 0 {
+		if err = s.checkProtectionTx(snapshot); err != nil {
+			return manifest, err
+		}
+	}
+	var protectedAnchor *protectionUpgradeRecord
+	if meta := snapshot.Bucket([]byte("meta")); meta != nil && string(meta.Get([]byte("schema_version"))) == "6" {
+		protectedAnchor = &protectionUpgradeRecord{}
+		if err = get(snapshot, "meta", "history_protection_upgrade", protectedAnchor); err != nil {
+			return manifest, err
+		}
+	}
 	var files []os.DirEntry
 	files, err = os.ReadDir(filepath.Join(s.dir, "blobs"))
 	if err != nil {
@@ -159,6 +181,9 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 			return manifest, ErrIntegrity
 		}
 	}
+	if err = copyProtectionAnchor(ctx, s, protectedAnchor, write); err != nil {
+		return manifest, err
+	}
 	var data []byte
 	data, err = json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
@@ -200,10 +225,18 @@ func (r aiBackupReader) Read(p []byte) (int, error) {
 // EnsureAIUpgradeBackup runs only in background/lifecycle AI admission. It is
 // never invoked by the Store's ordinary foreground staging transaction.
 func (s *Store) EnsureAIUpgradeBackup(ctx context.Context) error {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	s.aiMigrationMu.Lock()
 	defer s.aiMigrationMu.Unlock()
 	var done string
 	if err := s.view(ctx, func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		done = string(tx.Bucket([]byte("meta")).Get([]byte("ai_upgrade_backup")))
 		return nil
 	}); err != nil {
@@ -219,4 +252,35 @@ func (s *Store) EnsureAIUpgradeBackup(ctx context.Context) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte("meta")).Put([]byte("ai_upgrade_backup"), []byte(destination))
 	})
+}
+
+// Count all backup output, including its database and immutable pre6 anchor,
+// against storage admission. A rejected copy never becomes an upgrade receipt.
+type aiBackupSpaceWriter struct {
+	ctx     context.Context
+	store   *Store
+	writer  io.Writer
+	written *int64
+	failure *error
+}
+
+func (w aiBackupSpaceWriter) Write(p []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		*w.failure = err
+		return 0, err
+	}
+	policy := w.store.space
+	if policy == nil {
+		policy = defaultSpacePolicy
+	}
+	if err := policy(w.ctx, w.store.dir, *w.written+int64(len(p))); err != nil {
+		*w.failure = err
+		return 0, err
+	}
+	n, err := w.writer.Write(p)
+	*w.written += int64(n)
+	if err != nil {
+		*w.failure = err
+	}
+	return n, err
 }

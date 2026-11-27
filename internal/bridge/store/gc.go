@@ -37,6 +37,12 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 	if o.CleanBudgetBytes < 0 {
 		return result, errors.New("negative clean cache budget")
 	}
+
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer admission()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.bound {
@@ -68,6 +74,9 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		mark(b)
 	}
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		if er := pruneAIValidationsTx(tx, o.Now); er != nil {
 			return er
 		}
