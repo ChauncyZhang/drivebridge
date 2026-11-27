@@ -1,0 +1,3 @@
+0.2.37 auto mode ready; saved key reference preserved.
+Product probe queued: 32d2f52a-93f9-4cb4-aa86-b60bc0711ce8
+{"version": "0.2.37", "model": "gpt-6.1-sol", "endpoint": "https://api.openai.com/v1/responses", "probe_task_id": "32d2f52a-93f9-4cb4-aa86-b60bc0711ce8", "state": "completed", "last_error": "", "summary": "Responses 协议和自动处理能力检查通过"}

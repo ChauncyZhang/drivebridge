@@ -1,0 +1,7 @@
+Created fresh owned unsupported-format sample: DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md
+[]
+[["0d879933-5018-4dc0-91d8-f0d58c6d4d4a", "diagnosing", ""]]
+[["0d879933-5018-4dc0-91d8-f0d58c6d4d4a", "planning", ""]]
+[["0d879933-5018-4dc0-91d8-f0d58c6d4d4a", "planning", "candidate_failed_source_format_or_capability_checks_rebuild_minimally"]]
+[["0d879933-5018-4dc0-91d8-f0d58c6d4d4a", "stopped", "validation_or_worker_rejected"]]
+{"name": "DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md", "tasks": [["0d879933-5018-4dc0-91d8-f0d58c6d4d4a", "stopped", "validation_or_worker_rejected"]], "cloud_state": "blocked", "last_error": "unsupported_content", "rules": []}

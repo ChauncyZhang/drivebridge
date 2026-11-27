@@ -1,0 +1,4 @@
+AI phases: [('7a5491bc-6699-4f6c-922f-53f78948c67a', 'unsupported_content', 'queued', '')]
+AI phases: [('7a5491bc-6699-4f6c-922f-53f78948c67a', 'unsupported_content', 'diagnosing', '')]
+AI phases: [('7a5491bc-6699-4f6c-922f-53f78948c67a', 'unsupported_content', 'stopped', 'external_condition')]
+Format result: stopped

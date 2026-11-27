@@ -29,4 +29,4 @@ Files: platform/ai_secret_local.go; platform/ai_secret.go; config/ai_settings.go
 - [x] Fresh independent review of this increment, one fix pass if needed.
 - [x] Build unsigned-test0.2.39; validate payload; stop only test worker/GUI/runner; install.
 - [x] Migrate existing test SK via authenticated local API; confirm local provider and real capability probe, no secret output.
-- [ ] Update evidence and local app instructions; report remaining live-chain gaps.
+- [x] Update evidence and local app instructions; report remaining live-chain gaps.

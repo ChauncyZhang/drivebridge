@@ -1,0 +1,5 @@
+--- FAIL: TestRepairableStopReasonDescribesWholeTaskNotMessageCompletion (0.00s)
+    client_test.go:304: positive diagnosis confused message completion with task halt: 0x140000a5720 <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.717s
+FAIL
