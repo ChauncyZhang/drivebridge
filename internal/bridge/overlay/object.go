@@ -101,6 +101,11 @@ func (o *Object) Hash(ctx context.Context, t hash.Type) (string, error) {
 	return string(o.e.Visible), nil
 }
 func (o *Object) SetModTime(ctx context.Context, t time.Time) error {
+	ctx, admission, err := o.f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	e, err := o.f.store.Entry(ctx, o.e.ID)
@@ -231,6 +236,11 @@ func (o *Object) Update(ctx context.Context, in io.Reader, src fs.ObjectInfo, op
 	if err := checkOptions(opts, false); err != nil {
 		return err
 	}
+	ctx, admission, err := o.f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	current, err := o.f.store.Entry(ctx, o.e.ID)
@@ -338,6 +348,11 @@ func (f *Fs) MaterializeManaged(ctx context.Context, remote string) (fs.Object, 
 	if e.Token == "" {
 		return nil, errors.New("unmaterialized local object has no accepted content")
 	}
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	f.materialMu.Lock()
 	if flight := f.materializing[e.ID]; flight != nil {
 		f.materialMu.Unlock()

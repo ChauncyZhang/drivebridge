@@ -35,6 +35,11 @@ func (f *Fs) BeginManagedRename(ctx context.Context, src, dst string) (string, e
 	if src == dst {
 		return "", errors.New("rename source equals destination")
 	}
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer admission()
 	// A complete listing may introduce the destination mapping. Serialize its
 	// classification with namespace preparation so a new virtual target cannot
 	// slip between the readonly check and an atomic replacement reservation.

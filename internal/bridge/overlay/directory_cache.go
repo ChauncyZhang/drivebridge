@@ -126,6 +126,11 @@ func (f *Fs) projectAccountCatalog(ctx context.Context) error {
 	if !ok {
 		return nil
 	}
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	dirs, sourceErr := catalog.accountDirectories(ctx) // Local snapshot only.
 	f.listMu.Lock()
 	defer f.listMu.Unlock()
@@ -147,6 +152,11 @@ func (f *Fs) refreshDirectory(ctx context.Context, dir string, coldOnly bool) er
 	return f.refreshDirectoryIdentity(ctx, dir, coldOnly, nil)
 }
 func (f *Fs) refreshDirectoryIdentity(ctx context.Context, dir string, coldOnly bool, expected *model.Entry, adopted ...*bool) (err error) {
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	ctx, release, err := f.beginDirectoryRead(ctx)
 	if err != nil {
 		return err
@@ -352,6 +362,11 @@ func (f *Fs) warmDirectoryBatch(ctx context.Context, limit int, notifications ..
 	return f.directoryBatch(ctx, limit, true, notifications...)
 }
 func (f *Fs) directoryBatch(ctx context.Context, limit int, normal bool, notifications ...func(string)) error {
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	f.warmMu.Lock()
 	defer f.warmMu.Unlock()
 	var failures []error

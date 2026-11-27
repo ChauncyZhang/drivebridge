@@ -33,6 +33,11 @@ func (f *Fs) ensureDocImages(ctx context.Context, en model.Entry) error {
 	if en.Kind != model.KindDocx || en.RemoteCheckpoint == "" {
 		return nil
 	}
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	id := en.RemoteCheckpoint
 	f.docMediaMu.Lock()
 	if flight := f.docMediaFlights[id]; flight != nil {
