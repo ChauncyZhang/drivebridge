@@ -1,0 +1,13 @@
+# T05 明确未被接收的应用请求自动重验
+
+本证据覆盖worker明确返回ErrAIReceiptAbsent的apply意图；不外推到unknown或已接受的可变job。完整R01–R12、V01–V22、S01–S44继续执行；正式0.2.43、账号盘、配置和SK未改变，没有真实云端或模型调用。
+
+实际Pipeline→Engine RED包含两种情况：同策略下保存了verifying请求，以及旧executing请求经过策略变更先被规范成verifying。两者都因worker根本没有接收该apply而一直等待不存在的回执。测试没有安装模型，原周期1次模型调用额度已经耗尽。
+
+现在只在明确absence、当前auto/账号盘允许/未取消、保存的apply与capture一致且目标、uuid和hash有效时进入重新采集。新capture必须保留原目标、generation、账号身份及文件类别，并符合当前策略和完整input摘要；遵守云端RetryAfter，缺少新鲜回读或存在未确认派发时不接续。替换意图前先把完整旧AIApplyRequest JSON保存为artifact，Previous记录not_admitted及artifact引用。原候选随后使用新Expected重新经过完整ValidateAI，之后才产生新apply。沿用原owner、episode、cycle及预算，无新增模型调用或预算重置。
+
+两个实际Engine正例经Repository保存各阶段，重新验证、准入、原执行器写入和独立最终repair F3完整通过，均只有1次实际云端写入。旧请求始终没有worker receipt，不会被补写成已经接收。最终再次申请模型调用仍返回原周期预算耗尽。另25个使用正式canonical failure owner的条件场景检查unknown/blocked回执、off/review/撤销/取消、目标/generation/身份/policy/kind/input变化、非法原hash/候选/UUID、缺capture/response、已接受receipt、其他recovery、未来冷却、缺fresh、未确认派发及worker错误。只允许完整正例进入validating，等待反例不替换或归档原请求，不执行mutation；相应被动场景0次新capture。
+
+最终源码 `c8d3b47b888f8ed1443886a38e56a2f0fbd70adf`。最终green-final、全量Bridge+CLI、相关ai/sync race及Node47均已退出0；race31个主测试，无失败/数据竞争，仅既有macOS linker warning；manager在此race选择器下没有匹配项，最终全量regular套件覆盖manager。全量manager206.628s/store106.792s/sync210.548s/CLI5.112s。中间green日志在最后加入fresh input hash检查及25个条件场景前；green-final和最终full/race覆盖最终源码。
+
+Task4/5仍未关闭：已接受AI可变job经过策略变更的真实Pipeline自动交接须单独实现和验证，现有Engine直接Reauthorize能力不能代替它。T06须保护Previous中的全部原请求artifact并完成旧版本迁移；T10原子QueueSize准入须包括verifying→validating和现有全部被动→活跃路径。T11独立评测和T12本机原7项、最终安装仍保留。
