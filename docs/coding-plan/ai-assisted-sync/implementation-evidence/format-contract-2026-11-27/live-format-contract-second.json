@@ -1,0 +1,550 @@
+{
+  "name": "DriveBridge-AI-LocalTest-20261127-06f4c45c.md",
+  "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-06f4c45c.md",
+  "input": "AI format 200 <mark>second different value</mark>\n\nShared topic: baseline.\n",
+  "old_task_ids": [
+    "01a89859-5a13-4a1a-b8a5-1a29314167be",
+    "0d879933-5018-4dc0-91d8-f0d58c6d4d4a",
+    "17a58243-d07f-4767-a47c-c289a231fc17",
+    "32d2f52a-93f9-4cb4-aa86-b60bc0711ce8",
+    "3e7c0512-f498-4483-ae81-b3cdb77f1746",
+    "5eba691e-4b83-49be-96c3-7d895a1b228c",
+    "78c9b02b-760e-4d57-a1c6-e36d89dde682",
+    "7a5491bc-6699-4f6c-922f-53f78948c67a",
+    "b0a3ff14-329a-4670-9396-9cebc9e494a7",
+    "b970a0f0-d6cd-414b-9df7-604f2e52308f",
+    "bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7",
+    "c3064e83-127a-4fc4-b0b4-75aceefacc2e",
+    "e626495a-dbe4-4c89-945a-998367eb1dc2",
+    "ec71a4ca-fbf7-4dd1-bcf1-0e35b1f8c5a3",
+    "f5f9a399-cf95-4b1c-93a0-c2b69400b0ec"
+  ],
+  "initial_sync_trigger": "one ordinary product retry, AI discovery and processing automatic",
+  "tasks": [
+    {
+      "completed": {
+        "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+        "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+        "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+        "receipt": {
+          "accepted_at": "2026-11-27T07:03:23.822077Z",
+          "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+          "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+          "generation": 2,
+          "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+          "origin": "ai",
+          "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+          "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+        },
+        "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+      },
+      "created_at": "2026-11-27T07:03:02.809753Z",
+      "cycle_id": "fdc8947f497a73153dbad666fa374fa7c7e0aa5b2625fc11a56d6ff56c228dda",
+      "failure": "unsupported_content",
+      "failures": 0,
+      "id": "b279b055-1cca-4a6c-b61d-cee6e60641ec",
+      "input_hash": "85dc4750-c155-49af-a7ed-931e9db31558:unsupported_content:23",
+      "last_error": "",
+      "losses": [
+        "unsupported presentation converted to native representation"
+      ],
+      "next_at": "0001-01-01T00:00:00Z",
+      "receipt": {
+        "accepted_at": "2026-11-27T07:03:23.822077Z",
+        "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+        "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+        "generation": 2,
+        "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+        "origin": "ai",
+        "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+        "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "format-1",
+            "reason": "Unwrap the unsupported <mark> element while retaining all enclosed text and surrounding content exactly. Highlight formatting is lost; no text is discarded.",
+            "sources": [
+              {
+                "end": 75,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 75,
+            "source_ref": "local",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Propose a minimal formatting-only conversion removing mark tags. The patch is ready for worker validation; no remote write has been performed or verified.",
+        "task_kind": "convert"
+      },
+      "revision": 11,
+      "rules": [
+        {
+          "bundle": {
+            "codec_version": 1,
+            "id": "368f473442d94b7e1c35c54295867daaa9ac522ec68198bbc7720516f1013d2e",
+            "projection_version": 2
+          },
+          "created_at": "2026-11-27T15:03:58.833956+08:00",
+          "evidence": {
+            "kind": "repair",
+            "recovery": null,
+            "repair": {
+              "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+              "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+              "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+              "receipt": {
+                "accepted_at": "2026-11-27T07:03:23.822077Z",
+                "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+                "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+                "generation": 2,
+                "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+                "origin": "ai",
+                "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+                "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+              },
+              "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+            }
+          },
+          "quarantined": false,
+          "reason": "",
+          "rule": {
+            "actions": null,
+            "context": "paragraph",
+            "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+            "id": "0fcd028cb44ce243d8854a98e003dce2a69f7c17a761ddf59880c28c9414171c",
+            "kind": "format",
+            "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+            "negative_contexts": [
+              "code",
+              "link",
+              "resource",
+              "table"
+            ],
+            "node_kind": "docx",
+            "opcode": "unwrap_supported_inline_preserve_text",
+            "source": "<mark>",
+            "version": 1
+          }
+        },
+        {
+          "bundle": {
+            "codec_version": 1,
+            "id": "10c322c2ef1376a4195de04bc02eeba6fe3a34fae4ff94415741b1a5930626da",
+            "projection_version": 2
+          },
+          "created_at": "2026-11-27T15:03:58.85756+08:00",
+          "evidence": {
+            "kind": "repair",
+            "recovery": null,
+            "repair": {
+              "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+              "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+              "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+              "receipt": {
+                "accepted_at": "2026-11-27T07:03:23.822077Z",
+                "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+                "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+                "generation": 2,
+                "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+                "origin": "ai",
+                "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+                "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+              },
+              "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+            }
+          },
+          "parents": [
+            "0fcd028cb44ce243d8854a98e003dce2a69f7c17a761ddf59880c28c9414171c",
+            "776eba9e47e7a3482dd3c0b369cfac439b1d69f6e155f2fd7811c62de5a6d696"
+          ],
+          "quarantined": false,
+          "reason": "",
+          "rule": {
+            "actions": null,
+            "context": "paragraph",
+            "entry_id": "",
+            "id": "cc456e90e3dd9b63fb09d32cffeca87cc64c2204c8348e345f5042d1c4cb661b",
+            "kind": "format",
+            "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+            "negative_contexts": [
+              "code",
+              "link",
+              "resource",
+              "table"
+            ],
+            "node_kind": "docx",
+            "opcode": "unwrap_supported_inline_preserve_text",
+            "source": "<mark>",
+            "version": 1
+          },
+          "supporting": [
+            {
+              "kind": "repair",
+              "recovery": null,
+              "repair": {
+                "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+                "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+                "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+                "receipt": {
+                  "accepted_at": "2026-11-27T07:03:23.822077Z",
+                  "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+                  "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+                  "generation": 2,
+                  "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+                  "origin": "ai",
+                  "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+                  "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+                },
+                "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+              }
+            },
+            {
+              "kind": "repair",
+              "recovery": null,
+              "repair": {
+                "final_snapshot": "1283a156-d8fd-4e07-8091-e2914628156e",
+                "input_hash": "d110157b3c27d298f36ec0d3db1c0ba4a6490a51cb783f497bf0e4755dea51c3",
+                "output_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+                "receipt": {
+                  "accepted_at": "2026-11-27T07:01:13.897335Z",
+                  "candidate_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+                  "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a",
+                  "generation": 2,
+                  "job_id": "0c7b3f24-5254-420b-8317-fdc1cbd053d7",
+                  "origin": "ai",
+                  "request_id": "17dfa00e-1be6-4949-9ae3-180295504428",
+                  "validation_id": "058360e0-cd52-4c2c-a44f-8b9e3d4674b9"
+                },
+                "validation_hash": "9a7fa474ec4b2d04d5419ea5f0c9fc9c07f16af6efc33c0a27ec803442a97471"
+              }
+            }
+          ]
+        }
+      ],
+      "state": "completed",
+      "summary": "Propose a minimal formatting-only conversion removing mark tags. The patch is ready for worker validation; no remote write has been performed or verified.",
+      "target": {
+        "conflict_id": "",
+        "diagnostic_cycle": "85dc4750-c155-49af-a7ed-931e9db31558",
+        "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+        "job_id": "85dc4750-c155-49af-a7ed-931e9db31558",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T07:03:58.867651Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "mount_state": {
+    "cloud_sync_interval": "5m0s",
+    "history": {
+      "bytes": 605001,
+      "budget_bytes": 5368709120,
+      "over_budget": false,
+      "usage_at": "2026-11-27T07:03:35.68124Z",
+      "state": "synced",
+      "pending": 0,
+      "archived": 34,
+      "oldest_at": "0001-01-01T00:00:00Z"
+    },
+    "issues": [
+      {
+        "online": {
+          "first": {
+            "schema_version": 1,
+            "diagnostic_id": "01f14920-8126-413d-b64d-d27b4606397e",
+            "operation": "update",
+            "phase": "conversion",
+            "cause": "unsupported_content",
+            "outcome": "unknown",
+            "action": "inspect_diagnostic",
+            "at": "2026-11-27T03:24:26.532073Z"
+          },
+          "last": {
+            "schema_version": 1,
+            "diagnostic_id": "a8fafd2c-115c-46e0-b09c-bed3d52df282",
+            "operation": "update",
+            "phase": "conversion",
+            "cause": "unsupported_content",
+            "outcome": "unknown",
+            "action": "inspect_diagnostic",
+            "at": "2026-11-27T07:02:52.862503Z"
+          },
+          "history": [
+            {
+              "schema_version": 1,
+              "diagnostic_id": "01f14920-8126-413d-b64d-d27b4606397e",
+              "operation": "update",
+              "phase": "conversion",
+              "cause": "unsupported_content",
+              "outcome": "unknown",
+              "action": "inspect_diagnostic",
+              "at": "2026-11-27T03:24:26.532073Z"
+            }
+          ],
+          "request_failures": 4,
+          "not_before": "0001-01-01T00:00:00Z"
+        },
+        "diagnostic": {
+          "kind": "unsupported_html",
+          "message": "包含尚未配置安全转换的 HTML 标签。",
+          "line": 1,
+          "end_line": 1,
+          "text": "AI format 100 <mark>first value</mark>",
+          "side": "local"
+        },
+        "job_id": "7efd5bf5-908c-41c7-bd5c-a9157afbed04",
+        "entry_id": "85aaa166-2589-48ef-80da-ce4cdf23d98d",
+        "name": "DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md",
+        "code": "unsupported_content",
+        "state": "blocked",
+        "local_saved": true,
+        "new_document": true,
+        "can_download": true
+      }
+    ],
+    "directory_index": {
+      "pending": 0,
+      "stale": 0,
+      "last_refreshed": "2026-11-27T07:03:42.842475Z",
+      "recent": [
+        {
+          "remote": "",
+          "cached_at": "2026-11-27T07:03:42.842475Z",
+          "state": "cached",
+          "next_attempt_at": "0001-01-01T00:00:00Z"
+        }
+      ],
+      "known": 1,
+      "cached": 1,
+      "refreshing": 0,
+      "failed": 0
+    },
+    "cache_bytes": 6403,
+    "schema_version": 1,
+    "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+    "running": true,
+    "local_saved": true,
+    "vfs_pending": 0,
+    "queued": 1,
+    "inflight": 0,
+    "conflicts": 0,
+    "cloud_state": "blocked",
+    "last_error": "unsupported_content"
+  },
+  "rules": [
+    {
+      "bundle": {
+        "codec_version": 1,
+        "id": "368f473442d94b7e1c35c54295867daaa9ac522ec68198bbc7720516f1013d2e",
+        "projection_version": 2
+      },
+      "created_at": "2026-11-27T15:03:58.833956+08:00",
+      "evidence": {
+        "kind": "repair",
+        "recovery": null,
+        "repair": {
+          "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+          "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+          "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+          "receipt": {
+            "accepted_at": "2026-11-27T07:03:23.822077Z",
+            "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+            "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+            "generation": 2,
+            "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+            "origin": "ai",
+            "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+            "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+          },
+          "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+        }
+      },
+      "quarantined": false,
+      "reason": "",
+      "rule": {
+        "actions": null,
+        "context": "paragraph",
+        "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+        "id": "0fcd028cb44ce243d8854a98e003dce2a69f7c17a761ddf59880c28c9414171c",
+        "kind": "format",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+        "negative_contexts": [
+          "code",
+          "link",
+          "resource",
+          "table"
+        ],
+        "node_kind": "docx",
+        "opcode": "unwrap_supported_inline_preserve_text",
+        "source": "<mark>",
+        "version": 1
+      }
+    },
+    {
+      "bundle": {
+        "codec_version": 1,
+        "id": "1657ca24d88428f4c89e475171334377e59cd45ccef0da558d5acbbe31d5f912",
+        "projection_version": 2
+      },
+      "created_at": "2026-11-27T15:01:59.83101+08:00",
+      "evidence": {
+        "kind": "repair",
+        "recovery": null,
+        "repair": {
+          "final_snapshot": "1283a156-d8fd-4e07-8091-e2914628156e",
+          "input_hash": "d110157b3c27d298f36ec0d3db1c0ba4a6490a51cb783f497bf0e4755dea51c3",
+          "output_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+          "receipt": {
+            "accepted_at": "2026-11-27T07:01:13.897335Z",
+            "candidate_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+            "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a",
+            "generation": 2,
+            "job_id": "0c7b3f24-5254-420b-8317-fdc1cbd053d7",
+            "origin": "ai",
+            "request_id": "17dfa00e-1be6-4949-9ae3-180295504428",
+            "validation_id": "058360e0-cd52-4c2c-a44f-8b9e3d4674b9"
+          },
+          "validation_hash": "9a7fa474ec4b2d04d5419ea5f0c9fc9c07f16af6efc33c0a27ec803442a97471"
+        }
+      },
+      "quarantined": false,
+      "reason": "",
+      "rule": {
+        "actions": null,
+        "context": "paragraph",
+        "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a",
+        "id": "776eba9e47e7a3482dd3c0b369cfac439b1d69f6e155f2fd7811c62de5a6d696",
+        "kind": "format",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+        "negative_contexts": [
+          "code",
+          "link",
+          "resource",
+          "table"
+        ],
+        "node_kind": "docx",
+        "opcode": "unwrap_supported_inline_preserve_text",
+        "source": "<mark>",
+        "version": 1
+      }
+    },
+    {
+      "bundle": {
+        "codec_version": 1,
+        "id": "10c322c2ef1376a4195de04bc02eeba6fe3a34fae4ff94415741b1a5930626da",
+        "projection_version": 2
+      },
+      "created_at": "2026-11-27T15:03:58.85756+08:00",
+      "evidence": {
+        "kind": "repair",
+        "recovery": null,
+        "repair": {
+          "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+          "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+          "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+          "receipt": {
+            "accepted_at": "2026-11-27T07:03:23.822077Z",
+            "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+            "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+            "generation": 2,
+            "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+            "origin": "ai",
+            "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+            "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+          },
+          "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+        }
+      },
+      "parents": [
+        "0fcd028cb44ce243d8854a98e003dce2a69f7c17a761ddf59880c28c9414171c",
+        "776eba9e47e7a3482dd3c0b369cfac439b1d69f6e155f2fd7811c62de5a6d696"
+      ],
+      "quarantined": false,
+      "reason": "",
+      "rule": {
+        "actions": null,
+        "context": "paragraph",
+        "entry_id": "",
+        "id": "cc456e90e3dd9b63fb09d32cffeca87cc64c2204c8348e345f5042d1c4cb661b",
+        "kind": "format",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+        "negative_contexts": [
+          "code",
+          "link",
+          "resource",
+          "table"
+        ],
+        "node_kind": "docx",
+        "opcode": "unwrap_supported_inline_preserve_text",
+        "source": "<mark>",
+        "version": 1
+      },
+      "supporting": [
+        {
+          "kind": "repair",
+          "recovery": null,
+          "repair": {
+            "final_snapshot": "73cbb917-33bd-481d-b09c-888b236a49a4",
+            "input_hash": "b4862c910a5a3f44d1dd75c8b19fefb3cdec5524471d550a94ff0b093959ade3",
+            "output_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+            "receipt": {
+              "accepted_at": "2026-11-27T07:03:23.822077Z",
+              "candidate_hash": "a64d4af2a1b4ac0e400afab3d95d9e6130fea3ae08e6abe1b3750062e97a2850",
+              "entry_id": "28ab281f-1fa4-495f-950d-458238d8d7d3",
+              "generation": 2,
+              "job_id": "c311ad90-7eaa-456b-ab33-ab17901bd5e7",
+              "origin": "ai",
+              "request_id": "e0978c6f-aa6e-42b3-89ac-6274838d9378",
+              "validation_id": "72d6822e-5f2c-4090-9ee8-7307a1d4be58"
+            },
+            "validation_hash": "aa6080618b0225104f0c44910d182a34ced5a6377dc35a85674e7474bb73ca3e"
+          }
+        },
+        {
+          "kind": "repair",
+          "recovery": null,
+          "repair": {
+            "final_snapshot": "1283a156-d8fd-4e07-8091-e2914628156e",
+            "input_hash": "d110157b3c27d298f36ec0d3db1c0ba4a6490a51cb783f497bf0e4755dea51c3",
+            "output_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+            "receipt": {
+              "accepted_at": "2026-11-27T07:01:13.897335Z",
+              "candidate_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1",
+              "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a",
+              "generation": 2,
+              "job_id": "0c7b3f24-5254-420b-8317-fdc1cbd053d7",
+              "origin": "ai",
+              "request_id": "17dfa00e-1be6-4949-9ae3-180295504428",
+              "validation_id": "058360e0-cd52-4c2c-a44f-8b9e3d4674b9"
+            },
+            "validation_hash": "9a7fa474ec4b2d04d5419ea5f0c9fc9c07f16af6efc33c0a27ec803442a97471"
+          }
+        }
+      ]
+    }
+  ],
+  "independent_cloud_readback": {
+    "entries": 9,
+    "found": true,
+    "markdown": "AI format 200 second different value\n\nShared topic\\: baseline\\.\n",
+    "matches_expected": true,
+    "revision": "4",
+    "token": "Yx3kdvdDEolOn3xfPgDcmW0HnLd"
+  }
+}

@@ -1,0 +1,11 @@
+Created fresh owned unsupported-format sample: DriveBridge-AI-LocalTest-20261127-4dd45f26.md
+[]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "queued", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "diagnosing", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "planning", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "validating", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "verifying", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "verifying", "awaiting_readback"]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "learning", ""]]
+[["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "completed", ""]]
+{"name": "DriveBridge-AI-LocalTest-20261127-4dd45f26.md", "tasks": [["bd0814ae-c80e-4b90-a6d3-5c0f184e1ff7", "completed", ""]], "cloud_state": "blocked", "last_error": "unsupported_content", "rules": [{"bundle": {"codec_version": 1, "id": "1657ca24d88428f4c89e475171334377e59cd45ccef0da558d5acbbe31d5f912", "projection_version": 2}, "created_at": "2026-11-27T15:01:59.83101+08:00", "evidence": {"kind": "repair", "recovery": null, "repair": {"final_snapshot": "1283a156-d8fd-4e07-8091-e2914628156e", "input_hash": "d110157b3c27d298f36ec0d3db1c0ba4a6490a51cb783f497bf0e4755dea51c3", "output_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1", "receipt": {"accepted_at": "2026-11-27T07:01:13.897335Z", "candidate_hash": "6adadd70bf428db20030524d1db857da729926d256714148f34716b58c52bae1", "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a", "generation": 2, "job_id": "0c7b3f24-5254-420b-8317-fdc1cbd053d7", "origin": "ai", "request_id": "17dfa00e-1be6-4949-9ae3-180295504428", "validation_id": "058360e0-cd52-4c2c-a44f-8b9e3d4674b9"}, "validation_hash": "9a7fa474ec4b2d04d5419ea5f0c9fc9c07f16af6efc33c0a27ec803442a97471"}}, "quarantined": false, "reason": "", "rule": {"actions": null, "context": "paragraph", "entry_id": "dc58182e-4141-4b33-af5d-3c2496a1c35a", "id": "776eba9e47e7a3482dd3c0b369cfac439b1d69f6e155f2fd7811c62de5a6d696", "kind": "format", "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c", "negative_contexts": ["code", "link", "resource", "table"], "node_kind": "docx", "opcode": "unwrap_supported_inline_preserve_text", "source": "<mark>", "version": 1}}]}

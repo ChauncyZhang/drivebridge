@@ -1,0 +1,4 @@
+Model off; resaved changed first sample and unchanged original to adopt confirmed rules. Historical budgets are untouched.
+{"case": "changed input, same-document learned rule", "name": "DriveBridge-AI-LocalTest-20261127-4dd45f26.md", "matches_expected": true, "revision": "5"}
+{"case": "unchanged original blocked input, newly promoted same-kind rule", "name": "DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md", "matches_expected": true, "revision": "4"}
+Both cloud readbacks confirmed, no new AI tasks. Leaving model off until explicit final restoration.

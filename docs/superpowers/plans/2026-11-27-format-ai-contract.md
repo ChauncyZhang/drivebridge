@@ -23,9 +23,9 @@ Files: ai/protocol.go,validator.go,prompts.go,pipeline.go,budget.go,repository.g
 - [x] Implement shared enum, field feedback IPC and retry input, canonical annotation-free plan hash, typed budget status, five budget controls.
 - [x] GREEN: targeted then bridge/cmd full suite, relevant race and Node UI suite.
 - [x] Fresh independent review, one fix pass if important findings.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 2: Installed live evidence
-- [ ] Build and verify independent0.2.40, preserve-stop only test worker, install.
-- [ ] Probe file-backed credentials, test fresh owned mark sample, independently read cloud and rules; different input/model-off rule reuse where confirmed.
-- [ ] Record accurate success/failure, original quota state and learning boundaries; restore normal test running state.
+- [x] Build and verify independent0.2.40, preserve-stop only test worker, install.
+- [x] Probe file-backed credentials, test fresh owned mark sample, independently read cloud and rules; different input/model-off rule reuse where confirmed.
+- [x] Record accurate success/failure, original quota state and learning boundaries; restore normal test running state.
