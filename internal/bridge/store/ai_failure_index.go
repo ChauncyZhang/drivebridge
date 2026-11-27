@@ -356,6 +356,8 @@ func (s *Store) AIFailuresPage(ctx context.Context, req model.AIFailurePageReque
 		if req.MountID != s.scope.MountID {
 			return model.ErrIdentityChanged
 		}
+		page.MountID, page.ProfileID, page.IdentityHash = s.scope.MountID, s.scope.ProfileID, s.scope.IdentityHash
+		page.After = req.After
 		ready, err := rebuildAIFailureBatchTx(tx)
 		if err != nil {
 			return err

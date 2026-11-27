@@ -27,6 +27,10 @@ type AIFailurePageRequest struct {
 // scan. Next may advance through deleted rows, but never beyond Through.
 type AIFailurePage struct {
 	SchemaVersion int         `json:"schema_version"`
+	MountID       MountID     `json:"mount_id"`
+	ProfileID     ProfileID   `json:"profile_id"`
+	IdentityHash  string      `json:"identity_hash"`
+	After         uint64      `json:"after"`
 	Through       uint64      `json:"through"`
 	Next          uint64      `json:"next"`
 	Done          bool        `json:"done"`
