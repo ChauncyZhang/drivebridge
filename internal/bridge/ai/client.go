@@ -283,6 +283,16 @@ func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if r.Kind == "merge" {
+		changes, er := mergeChanges(r.Capture)
+		if er != nil {
+			return nil, er
+		}
+		wire["merge_changes"], err = json.Marshal(changes)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return json.Marshal(wire)
 }
 func nonNull(raw json.RawMessage) bool {

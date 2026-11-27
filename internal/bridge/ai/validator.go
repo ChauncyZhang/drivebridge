@@ -115,16 +115,16 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 	if !factsHaveSources(result, sources) {
 		return candidate, ErrInvalidProposal
 	}
-	for _, d := range r.Decisions {
+	for i, d := range r.Decisions {
 		if d.Choice != "selected_local" && d.Choice != "selected_remote" {
 			continue
 		}
-		for _, span := range d.Sources {
+		for j, span := range d.Sources {
 			if d.Choice == "selected_local" && span.SourceRef != "local" && span.SourceRef != "draft" {
-				return candidate, ErrInvalidProposal
+				return candidate, &ValidationError{Feedback: model.AIValidationFeedback{Code: "decision_source_side_mismatch", Field: fmt.Sprintf("decisions[%d].sources[%d]", i, j), Allowed: []string{"local", "draft"}}}
 			}
 			if d.Choice == "selected_remote" && span.SourceRef != "remote" {
-				return candidate, ErrInvalidProposal
+				return candidate, &ValidationError{Feedback: model.AIValidationFeedback{Code: "decision_source_side_mismatch", Field: fmt.Sprintf("decisions[%d].sources[%d]", i, j), Allowed: []string{"remote"}}}
 			}
 			for _, fact := range numericFacts(sources[span.SourceRef].Body[span.Start:span.End]) {
 				if !bytes.Contains(result, fact) {
@@ -469,7 +469,7 @@ func checkConflictLedger(sources map[string]model.AISource, result []byte, decis
 				}
 			}
 			if !covered {
-				return ErrInvalidProposal
+				return &ValidationError{Feedback: model.AIValidationFeedback{Code: "conflict_range_not_covered", Field: "decisions"}}
 			}
 		}
 	}
