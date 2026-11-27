@@ -23,6 +23,20 @@ type ResolutionProof struct {
 // Claim only a bounded, fairly rotated batch. Auxiliary checkpoints do not
 // increment the task revision or invalidate a concurrent processor's CAS.
 func (r *Repository) ResolutionCandidates(ctx context.Context, scope FailureScope, now time.Time, limit int) (out []Task, err error) {
+	return r.claimReadOnlyChecks(ctx, now, limit, "", func(t Task) bool {
+		if t.OriginalFailure == nil || t.OriginalFailure.SourceBinding == "" || t.CancellationRequested || t.Apply != nil || t.Recovery != nil || t.Receipt != nil || t.OwnerKey == "" || wakeOwner(scope, t.OriginalFailure.Target) != t.OwnerKey {
+			return false
+		}
+		switch t.State {
+		case "waiting_recheck", "stopped", "stale", "waiting_condition":
+		default:
+			return false
+		}
+		return t.Capture == nil || t.Capture.Expected.Generation == t.OriginalFailure.Generation
+	})
+}
+
+func (r *Repository) claimReadOnlyChecks(ctx context.Context, now time.Time, limit int, prefix string, eligible func(Task) bool) (out []Task, err error) {
 	out = []Task{}
 	if err = ctx.Err(); err != nil {
 		return
@@ -44,19 +58,11 @@ func (r *Repository) ResolutionCandidates(ctx context.Context, scope FailureScop
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if t.OriginalFailure == nil || t.OriginalFailure.SourceBinding == "" || t.CancellationRequested || t.Apply != nil || t.Recovery != nil || t.Receipt != nil || t.OwnerKey == "" || wakeOwner(scope, t.OriginalFailure.Target) != t.OwnerKey {
-				return nil
-			}
-			switch t.State {
-			case "waiting_recheck", "stopped", "stale", "waiting_condition":
-			default:
-				return nil
-			}
-			if t.Capture != nil && t.Capture.Expected.Generation != t.OriginalFailure.Generation {
+			if !eligible(t) {
 				return nil
 			}
 			var due time.Time
-			if err := aiGet(tx, "resolution_checks", t.ID, &due); err != nil && !errors.Is(err, ErrNotFound) {
+			if err := aiGet(tx, "resolution_checks", prefix+t.ID, &due); err != nil && !errors.Is(err, ErrNotFound) {
 				return err
 			}
 			if !due.After(now) {
@@ -76,7 +82,7 @@ func (r *Repository) ResolutionCandidates(ctx context.Context, scope FailureScop
 			return candidates[i].task.ID < candidates[j].task.ID
 		})
 		for _, c := range candidates[:min(limit, len(candidates))] {
-			if err := aiPut(tx, "resolution_checks", c.task.ID, now.Add(30*time.Second).UTC()); err != nil {
+			if err := aiPut(tx, "resolution_checks", prefix+c.task.ID, now.Add(30*time.Second).UTC()); err != nil {
 				return err
 			}
 			out = append(out, c.task)

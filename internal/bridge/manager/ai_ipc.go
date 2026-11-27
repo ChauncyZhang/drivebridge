@@ -167,7 +167,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 		if err != nil {
 			return t, err
 		}
-		passive := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning")) || t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && t.ResumeState == "verifying_recovery")
+		passive := ai.PassiveReceipt(t)
 		if (settings.Mode == "off" || !aiMountAllowed(settings, t.Target.MountID)) && !passive {
 			t.State = "canceled"
 			return t, nil
@@ -236,7 +236,24 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 		return err
 	}
 	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
-	for _, id := range settings.AllowedMounts {
+	// Revocation prevents new work, but an already admitted operation still
+	// needs its original readback. Never start an unmounted worker here.
+	core, err := m.LoadConfig(ctx)
+	if err != nil {
+		return err
+	}
+	mounts := append([]model.MountID(nil), settings.AllowedMounts...)
+	seen := map[model.MountID]bool{}
+	for _, id := range mounts {
+		seen[id] = true
+	}
+	for _, mount := range core.Mounts {
+		if !seen[mount.ID] {
+			mounts = append(mounts, mount.ID)
+			seen[mount.ID] = true
+		}
+	}
+	for _, id := range mounts {
 		spec, err := m.spec(ctx, id)
 		if err != nil {
 			continue
@@ -255,7 +272,10 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 				cancelAIPlanning(runners, ids)
 			}
 		}
-		if settings.Mode == "off" {
+		if settings.Mode == "off" || !aiMountAllowed(settings, id) {
+			if err := m.wakeAIObservedTasks(ctx, repo, scope, time.Now().UTC()); err != nil {
+				return err
+			}
 			if err := m.reconcileAIFailureProofs(ctx, repo, scope, time.Now().UTC(), runners); err != nil {
 				return err
 			}

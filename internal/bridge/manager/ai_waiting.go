@@ -6,6 +6,7 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 // Called only after accepting a complete, current authenticated worker page.
@@ -27,4 +28,64 @@ func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, sc
 		}
 	}
 	return nil
+}
+
+// A complete authenticated inventory permits bounded observation, not a
+// mutation. Unchanged failures stay parked without another model invocation.
+func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, now time.Time) error {
+	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	if err != nil {
+		return err
+	}
+	spec, err := m.spec(ctx, scope.MountID)
+	if err != nil {
+		return err
+	}
+	if spec.Profile.ID != scope.ProfileID || spec.Profile.IdentityHash != scope.IdentityHash {
+		return ErrInstanceChanged
+	}
+	tasks, err := repo.ObservationCandidates(ctx, scope, now, 8)
+	if err != nil {
+		return err
+	}
+	for _, t := range tasks {
+		if ctx.Err() != nil {
+			return nil
+		}
+		passive := ai.PassiveReceipt(t)
+		if !passive && (settings.Mode != "auto" && settings.Mode != "diagnose" || !aiMountAllowed(settings, scope.MountID)) {
+			continue
+		}
+		callCtx, cancel := context.WithTimeout(ctx, time.Second)
+		epoch := ""
+		if passive {
+			// Worker availability only enables querying the original receipt.
+			// No content capture, model configuration or new action is needed.
+			err = m.call(callCtx, scope.MountID, "/status", nil, nil)
+		} else {
+			var capture model.AICapture
+			capture, err = m.CaptureAI(callCtx, t.Target)
+			if err == nil && !sameAIObservationTarget(t.Target, capture.Expected.Target) {
+				err = ErrInstanceChanged
+			}
+			if err == nil && now.Before(ai.RetryAfterDeadline(capture.Failure)) {
+				cancel()
+				continue
+			}
+			epoch = ai.CaptureEpoch(capture)
+		}
+		cancel()
+		if err != nil {
+			continue
+		}
+		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
+		if _, err := repo.WakeEligible(ctx, event, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sameAIObservationTarget(want, got model.AITarget) bool {
+	return want.MountID == got.MountID && want.EntryID == got.EntryID && want.Type == got.Type && want.ProfileID == got.ProfileID && want.RepositoryID == got.RepositoryID && want.NamespaceID == got.NamespaceID && (want.JobID == "" || want.JobID == got.JobID) && (want.ConflictID == "" || want.ConflictID == got.ConflictID)
 }

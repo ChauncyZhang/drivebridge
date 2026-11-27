@@ -3,14 +3,14 @@ package manager
 import (
 	"context"
 	"fmt"
-	"github.com/rclone/rclone/internal/bridge/ai"
-	"github.com/rclone/rclone/internal/bridge/config"
-	"github.com/rclone/rclone/internal/bridge/platform"
 	"time"
+
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
 func (m *Manager) notifyAITask(ctx context.Context, repo *ai.Repository, t ai.Task) {
-	if t.State != "stopped" || !platform.DesktopAvailable() {
+	if aiNotificationReason(t) == "" || !platform.DesktopAvailable() {
 		return
 	}
 	claimed, err := m.claimAITaskNotification(ctx, repo, t)
@@ -21,11 +21,15 @@ func (m *Manager) notifyAITask(ctx context.Context, repo *ai.Repository, t ai.Ta
 }
 
 func (m *Manager) claimAITaskNotification(ctx context.Context, repo *ai.Repository, t ai.Task) (bool, error) {
+	reason := aiNotificationReason(t)
+	if reason == "" {
+		return false, nil
+	}
 	core, err := m.LoadConfig(ctx)
 	if err != nil {
 		return false, err
 	}
-	var profile string
+	var profile, identity string
 	allowed := false
 	for _, mount := range core.Mounts {
 		if mount.ID == t.Target.MountID {
@@ -36,6 +40,11 @@ func (m *Manager) claimAITaskNotification(ctx context.Context, repo *ai.Reposito
 			for _, remote := range core.Remotes {
 				if remote.ID == mount.RemoteID {
 					profile = string(remote.ProfileID)
+					for _, p := range core.Profiles {
+						if p.ID == remote.ProfileID {
+							identity = p.IdentityHash
+						}
+					}
 				}
 			}
 			break
@@ -44,14 +53,28 @@ func (m *Manager) claimAITaskNotification(ctx context.Context, repo *ai.Reposito
 	if !allowed {
 		return false, nil
 	}
-	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-	if err != nil {
-		return false, err
+	subject := hashConfig(fmt.Sprintf("%s:%s:%s:%s", m.options.ConfigFile, profile, identity, time.Now().UTC().Format("2006-01-02")))
+	return repo.ClaimNotification(ctx, subject, reason)
+}
+
+func aiNotificationReason(t ai.Task) string {
+	if t.CancellationRequested {
+		return ""
+	}
+	if t.State == "waiting_condition" && t.Wait != nil {
+		switch t.Wait.Reason {
+		case ai.WaitCredentials, ai.WaitPermission:
+			return string(t.Wait.Reason)
+		default:
+			return ""
+		}
+	}
+	if t.State != "stopped" {
+		return ""
 	}
 	reason := t.LastError
-	if t.Capture != nil && t.LastError == "external_condition" {
+	if t.Capture != nil && reason == "external_condition" {
 		reason += ":" + t.Capture.Failure.Cause
 	}
-	subject := hashConfig(fmt.Sprintf("%s:%s:%d:%s", profile, settings.Endpoint, settings.Revision, time.Now().UTC().Format("2006-01-02")))
-	return repo.ClaimNotification(ctx, subject, reason)
+	return reason
 }

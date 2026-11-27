@@ -51,6 +51,9 @@ type WaitState struct {
 // A changed epoch is evidence to recapture, not permission to dispatch a write.
 type WakeEvent struct {
 	Scope          FailureScope
+	OwnerKey       string
+	TaskID         string
+	TaskRevision   uint64
 	Kind           string
 	Epoch          string
 	Mode           string
@@ -95,7 +98,10 @@ func wakeOwner(scope FailureScope, target model.AITarget) string {
 
 func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 	w := t.Wait
-	if t.State != "waiting_condition" || w == nil || t.CancellationRequested || w.TaskID != t.ID || w.CycleID != t.CycleID || w.OwnerKey != t.OwnerKey || w.EpisodeID != t.EpisodeID || w.Target != t.Target || t.OwnerKey == "" || wakeOwner(event.Scope, t.Target) != t.OwnerKey {
+	if !boundWait(t, event.Scope) {
+		return false
+	}
+	if event.OwnerKey != "" && event.OwnerKey != t.OwnerKey || event.TaskID != "" && event.TaskID != t.ID || event.TaskRevision != 0 && event.TaskRevision != t.Revision {
 		return false
 	}
 	if !event.MountRunning || (event.Mode != "auto" && event.Mode != "diagnose" && !passiveReceipt(t)) {
@@ -129,6 +135,95 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 		return false
 	}
 	return true
+}
+
+func boundWait(t Task, scope FailureScope) bool {
+	w := t.Wait
+	return t.State == "waiting_condition" && w != nil && !t.CancellationRequested && w.TaskID == t.ID && w.CycleID == t.CycleID && w.OwnerKey == t.OwnerKey && w.EpisodeID == t.EpisodeID && w.Target == t.Target && t.OwnerKey != "" && wakeOwner(scope, t.Target) == t.OwnerKey
+}
+
+// ObservationCandidates claim read-only probes separately from completion
+// proof checks. Neither probe changes task CAS or consumes a model attempt.
+func (r *Repository) ObservationCandidates(ctx context.Context, scope FailureScope, now time.Time, limit int) ([]Task, error) {
+	return r.claimReadOnlyChecks(ctx, now, limit, "wait:", func(t Task) bool {
+		if !boundWait(t, scope) || now.Before(t.Wait.Condition.NotBefore) {
+			return false
+		}
+		return t.Wait.Condition.Event == "capture_changed" || t.Wait.Condition.Event == "cooldown_elapsed" || t.Wait.Condition.Event == "receipt_observation" && passiveReceipt(t)
+	})
+}
+
+// CaptureEpoch represents observed facts, excluding retry IDs, clocks and
+// counters. Metadata journal hashes include those volatile fields, so their
+// stable source digests and explicit failure facts are used instead.
+func CaptureEpoch(c model.AICapture) string {
+	expected := c.Expected
+	expected.PolicyRevision = 0
+	if c.RecoveryDomain != "" || c.Kind == model.KindFolder {
+		expected.InputHash = ""
+	}
+	type source struct {
+		Ref, Side, SHA256 string
+		OriginalStart     int
+		Complete          bool
+	}
+	sources := make([]source, 0, len(c.Sources))
+	for _, s := range c.Sources {
+		sources = append(sources, source{s.Ref, s.Side, s.SHA256, s.OriginalStart, s.Complete})
+	}
+	f := c.Failure
+	return hashJSON([]any{expected, c.Kind, c.Status, c.RemoteFresh, c.PreCreate, c.RecoveryDomain, sources, c.Coverage, c.Protected,
+		f.Operation, f.Phase, f.Cause, f.Outcome, f.Action, f.APICode, f.CancelOrigin})
+}
+
+func waitForObservation(t Task, reason WaitReason, now time.Time) Task {
+	if t.Apply != nil || t.Recovery != nil {
+		return waitTask(t, reason, ResumeCondition{Event: "receipt_observation"}, now)
+	}
+	epoch := ""
+	if t.Capture != nil {
+		epoch = CaptureEpoch(*t.Capture)
+	}
+	return waitTask(t, reason, ResumeCondition{Event: "capture_changed", Epoch: epoch}, now)
+}
+
+// RetryAfterDeadline saturates duration conversion. Capture may legitimately
+// round the largest supported duration up by a second; it must not wrap into
+// an already elapsed deadline at a consumer.
+func RetryAfterDeadline(f model.OnlineFailure) time.Time {
+	if f.RetryAfterSeconds <= 0 || f.At.IsZero() {
+		return time.Time{}
+	}
+	d := time.Duration(1<<63 - 1)
+	if f.RetryAfterSeconds <= int64(d/time.Second) {
+		d = time.Duration(f.RetryAfterSeconds) * time.Second
+	}
+	return f.At.Add(d)
+}
+
+func waitOnCooldown(t Task, now time.Time) (Task, bool) {
+	if t.OwnerKey == "" || t.Capture == nil {
+		return t, false
+	}
+	until := RetryAfterDeadline(t.Capture.Failure)
+	if !now.Before(until) {
+		return t, false
+	}
+	t.LastError = "server_cooldown"
+	return waitTask(t, WaitService, ResumeCondition{Event: "cooldown_elapsed", NotBefore: until}, now), true
+}
+
+func externalWaitReason(cause string) WaitReason {
+	switch cause {
+	case "auth_required", "credential_unavailable", "credentials_unavailable", "token_expired":
+		return WaitCredentials
+	case "permission_denied", "scope_missing":
+		return WaitPermission
+	case "connection_error", "transport_error", "tls_error", "network_error", "dns_error", "request_timeout", "service_unavailable", "rate_limited":
+		return WaitService
+	default:
+		return WaitObservation
+	}
 }
 
 // WakeEligible never creates a task, cycle, request ID or model attempt. Active

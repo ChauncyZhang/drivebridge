@@ -354,10 +354,14 @@ func passiveReceipt(t Task) bool {
 	if t.State == "waiting_condition" && t.Wait != nil {
 		return t.Apply != nil && t.Wait.ResumeState == "verifying" || t.Recovery != nil && t.Wait.ResumeState == "verifying_recovery"
 	}
-	repair := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning"))
-	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && t.ResumeState == "verifying_recovery")
+	repair := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning" || t.ResumeState == "executing"))
+	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && (t.ResumeState == "verifying_recovery" || t.ResumeState == "executing_recovery"))
 	return repair || recovery
 }
+
+// PassiveReceipt identifies original-operation observation independently of
+// current model settings. It never authorizes a new mutation or model call.
+func PassiveReceipt(t Task) bool { return passiveReceipt(t) }
 func activeAdmission(t Task) bool {
 	return !terminal(t.State) && !passiveReceipt(t) && t.State != "waiting_worker" && !parkedFailure(t.State)
 }

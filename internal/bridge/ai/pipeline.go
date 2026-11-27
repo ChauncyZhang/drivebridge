@@ -57,7 +57,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.State = "canceled"
 		return t, nil
 	}
-	if t.Capture != nil && t.Capture.Expected.PolicyRevision != s.PolicyRevision && t.State != "verifying" && t.State != "verifying_recovery" && t.State != "learning" {
+	if t.Capture != nil && t.Capture.Expected.PolicyRevision != s.PolicyRevision && !passiveReceipt(t) && t.State != "learning" {
 		t.Replans++
 		t.State = "queued"
 		t.Capture = nil
@@ -84,6 +84,12 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	case "waiting_worker":
 		if passiveReceipt(t) {
 			t.State = t.ResumeState
+			if t.State == "executing" {
+				t.State = "verifying"
+			}
+			if t.State == "executing_recovery" {
+				t.State = "verifying_recovery"
+			}
 			t.ResumeState = ""
 			return t, nil
 		}
@@ -114,6 +120,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				return p.modelError(t, er)
 			}
 		}
+		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
+			return waiting, nil
+		}
 		if s.Mode == "auto" && s.UseLearnedRules && len(capture.Recipes) == 1 {
 			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected, FailureCause: capture.Failure.Cause, Action: capture.Recipes[0]}
 			if len(capture.RecipeIDs) > 0 {
@@ -132,6 +141,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return p.workerError(t, model.ErrVersionChanged)
 		}
 		t.Capture = &fresh
+		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
+			return waiting, nil
+		}
 		if p.Ready != nil {
 			if er := p.Ready(ctx, s, t.CycleID); er != nil {
 				return p.modelError(t, er)
@@ -215,6 +227,10 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if response.StopReason != nil || response.Assessment == "wait_external" || response.Assessment == "unsupported" {
 				t.State = "stopped"
 				t.LastError = "external_condition"
+				if t.OwnerKey != "" && response.Assessment == "wait_external" {
+					t.State = "diagnosing"
+					return waitForObservation(t, externalWaitReason(t.Capture.Failure.Cause), time.Now()), nil
+				}
 				return t, nil
 			}
 			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh && !t.Capture.PreCreate || t.Failure != "conflict" && t.Failure != "unsupported_content" && t.Failure != "ai_rule_quarantined" {
@@ -467,7 +483,15 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 		return t, nil
 	}
 	t.LastError = "worker_unavailable"
+	if t.OwnerKey != "" {
+		return waitForObservation(t, WaitWorker, time.Now()), nil
+	}
 	t.ResumeState = t.State
+	if t.Apply != nil {
+		t.ResumeState = "verifying"
+	} else if t.Recovery != nil {
+		t.ResumeState = "verifying_recovery"
+	}
 	t.State = "waiting_worker"
 	t.NextAt = time.Now().Add(10 * time.Second)
 	return t, nil
