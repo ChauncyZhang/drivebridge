@@ -177,48 +177,52 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 // RecordCreationObserved records a candidate only. Normal execution still
 // re-verifies content and identity before binding or dispatching any rename.
 func (s *Store) RecordCreationObserved(ctx context.Context, id, token, revision string) error {
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		return recordCreationObservedTx(tx, id, token, revision)
+	})
+}
+
+func recordCreationObservedTx(tx *bolt.Tx, id, token, revision string) error {
 	if token == "" {
 		return ErrInvalidState
 	}
-	return s.update(ctx, func(tx *bolt.Tx) error {
-		var op model.CreateOp
-		if err := get(tx, "createops", id, &op); err != nil {
-			return err
+	var op model.CreateOp
+	if err := get(tx, "createops", id, &op); err != nil {
+		return err
+	}
+	if !pendingCreate(op) || op.NeedsAttention {
+		return ErrInvalidState
+	}
+	if op.Token != "" && op.Token != token || op.CandidateToken != "" && op.CandidateToken != token {
+		return model.ErrIdentityChanged
+	}
+	j, err := jobTx(tx, op.JobID)
+	if err != nil {
+		return err
+	}
+	if j.Superseded || j.LocalReceipt {
+		return ErrInvalidState
+	}
+	op.CandidateToken = token
+	op.CandidateRevision = revision
+	op.ObservationOnly = false
+	op.ObservationReady = true
+	businessPaused := businessPause(op.PausedReason)
+	if businessPaused {
+		op.NeedsAttention = true
+		op.ObservationReady = false
+	}
+	op.NextCheckAt = time.Time{}
+	if err = put(tx, "createops", id, op); err != nil {
+		return err
+	}
+	if j.Online != nil {
+		j.Online.NotBefore = time.Time{}
+		if !cancelPause(j.Online.PausedReason) && !businessPaused {
+			j.Online.PausedReason = ""
 		}
-		if !pendingCreate(op) || op.NeedsAttention {
-			return ErrInvalidState
-		}
-		if op.Token != "" && op.Token != token || op.CandidateToken != "" && op.CandidateToken != token {
-			return model.ErrIdentityChanged
-		}
-		j, err := jobTx(tx, op.JobID)
-		if err != nil {
-			return err
-		}
-		if j.Superseded || j.LocalReceipt {
-			return ErrInvalidState
-		}
-		op.CandidateToken = token
-		op.CandidateRevision = revision
-		op.ObservationOnly = false
-		op.ObservationReady = true
-		businessPaused := businessPause(op.PausedReason)
-		if businessPaused {
-			op.NeedsAttention = true
-			op.ObservationReady = false
-		}
-		op.NextCheckAt = time.Time{}
-		if err = put(tx, "createops", id, op); err != nil {
-			return err
-		}
-		if j.Online != nil {
-			j.Online.NotBefore = time.Time{}
-			if !cancelPause(j.Online.PausedReason) && !businessPaused {
-				j.Online.PausedReason = ""
-			}
-		}
-		return saveCreateCheckState(tx, op, j)
-	})
+	}
+	return saveCreateCheckState(tx, op, j)
 }
 
 // JobOnlineDue is independent of the in-memory retry map and survives restart.

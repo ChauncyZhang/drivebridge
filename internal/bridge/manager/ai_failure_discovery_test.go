@@ -118,6 +118,18 @@ func TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue(t *testing.T) {
 	m, mount, _, stop := fixture(t, nil)
 	defer stop()
 	ctx := context.Background()
+	// This fixture's launcher can start only a mount worker. A supervisor tick
+	// racing this discovery-only test must not start a second mount worker for
+	// the _ai_runner role: its ownership probe would itself read /status.
+	workerSpawn := m.spawn
+	m.spawn = func(ctx context.Context, args []string, log string) (int, error) {
+		for _, arg := range args {
+			if arg == "_ai_runner" {
+				return 0, ErrUnavailable
+			}
+		}
+		return workerSpawn(ctx, args, log)
+	}
 	stores := make(chan *store.Store, 1)
 	var statusReads, modelCalls atomic.Int32
 	original := m.factory
@@ -174,6 +186,10 @@ func TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = repo.Close() })
 	beforeStatus := statusReads.Load()
+	// Force that competing role launch instead of depending on the 30s tick.
+	if err := m.EnsureAIRunner(ctx); !errors.Is(err, ErrUnavailable) {
+		t.Fatal("discovery fixture admitted a runner as a mount worker", err)
+	}
 	start := time.Now()
 	call, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

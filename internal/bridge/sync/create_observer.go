@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"time"
@@ -29,6 +30,7 @@ type ReadOnlyCreationSource interface {
 // proves captured content, and does not authorize any remaining cloud write.
 type CreationObservation struct {
 	Token, Revision, Name, Reason, Phase string
+	ContentHash, NamespaceHash           string
 	Verified                             bool
 }
 
@@ -84,6 +86,12 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 		}
 		seen[item.Token] = true
 	}
+	listing, err := json.Marshal(items)
+	if err != nil {
+		return fail("list_parent", err)
+	}
+	namespaceHash := sha256.Sum256(listing)
+	out.NamespaceHash = hex.EncodeToString(namespaceHash[:])
 	count := 0
 	for _, item := range items {
 		if stable != "" {
@@ -132,6 +140,8 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 			}
 			return fail("readback", err)
 		}
+		// The streaming verifier compared every byte against this immutable hash.
+		out.ContentHash = string(op.Input)
 	} else {
 		readCtx, cancelRead = context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
 		d, readErr := source.FetchDoc(readCtx, out.Token, "")
@@ -170,6 +180,8 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 				return fail("readback", errors.Join(model.ErrUnknownResult, errCreationContentMismatch))
 			}
 		}
+		contentHash := sha256.Sum256(d.XML)
+		out.ContentHash = hex.EncodeToString(contentHash[:])
 	}
 	if err = ctx.Err(); err != nil {
 		return fail("readback", err)

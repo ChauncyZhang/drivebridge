@@ -272,7 +272,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			}{en.ID, after.DirectoryVerifiedAt}
 		}
 	case "observe_pending_operation":
-		effect, err = e.observeAIPending(ctx, en, req.Expected.Target.JobID)
+		effect, err = e.observeAIPending(ctx, en, req.Expected.Target.JobID, req.ActionID)
 	case "retry_not_dispatched", "replan_latest", "resume_dependency":
 		verified = false
 		// Admission schedules only the existing durable job. Never replace an
@@ -394,14 +394,14 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 
 // Observe only: this deliberately does not call SyncEntry, which can plan the
 // next mutation after a successful readback.
-func (e *Engine) observeAIPending(ctx context.Context, en model.Entry, id model.JobID) (any, error) {
+func (e *Engine) observeAIPending(ctx context.Context, en model.Entry, id model.JobID, observationID ...string) (any, error) {
 	journal, err := e.store.Journal(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	ctx = withAIBundle(ctx, journal.Job.Bundle)
 	if op, er := e.store.CreateForJob(ctx, id); er == nil {
-		if er = e.observePendingCreation(ctx, journal.Job, op); er != nil {
+		if er = e.observePendingCreation(ctx, journal.Job, op, observationID...); er != nil {
 			return nil, er
 		}
 		return e.store.CreateForJob(ctx, id)

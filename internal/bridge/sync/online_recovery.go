@@ -58,9 +58,19 @@ func (e *Engine) recordEntryOnline(ctx context.Context, id model.EntryID, cause 
 
 // observePendingCreation has a read-only cloud capability. It returns after
 // observation even when a normal pass will later have an original rename left.
-func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op model.CreateOp) error {
+func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op model.CreateOp, observationID ...string) error {
 	var body []byte
 	var err error
+	var prepared store.AICreationObservation
+	if len(observationID) > 1 {
+		return store.ErrIntegrity
+	}
+	if len(observationID) == 1 {
+		prepared, err = e.store.PrepareAICreationObservation(ctx, observationID[0], op)
+		if err != nil {
+			return err
+		}
+	}
 	if op.Kind == model.KindDocx {
 		body, err = e.read(ctx, op.Input)
 		if err != nil {
@@ -92,6 +102,9 @@ func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op mod
 	}
 	// Candidate evidence is not ownership. The original executor re-verifies it
 	// under its normal admission before BindCreated/remaining mutations.
+	if len(observationID) == 1 {
+		return e.store.FinishAICreationObservation(ctx, prepared, observed.Token, observed.Revision, observed.ContentHash, observed.NamespaceHash)
+	}
 	return e.store.RecordCreationObserved(ctx, op.ID, observed.Token, observed.Revision)
 }
 
