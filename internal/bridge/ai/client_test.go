@@ -269,3 +269,38 @@ func TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch(t *testing.T)
 		t.Fatal("revoked policy dispatched subsequent request", requests.Load(), err)
 	}
 }
+
+func TestRepairableStopReasonDescribesWholeTaskNotMessageCompletion(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Text struct {
+				Format struct {
+					Schema map[string]any `json:"schema"`
+				} `json:"format"`
+			} `json:"text"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Error(err)
+			return
+		}
+		properties := payload.Text.Format.Schema["properties"].(map[string]any)
+		stop := properties["stop_reason"].(map[string]any)
+		var response map[string]any
+		_ = json.Unmarshal([]byte(goodDecision), &response)
+		description, _ := stop["description"].(string)
+		if !strings.Contains(description, "entire task") || !strings.Contains(description, "repairable") {
+			response["stop_reason"] = "Diagnosis complete; proceed to conversion."
+		}
+		raw, _ := json.Marshal(response)
+		_, _ = w.Write([]byte(responseText(string(raw), "completed")))
+	}))
+	defer server.Close()
+	c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", Secrets: testSecrets{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, _, err := c.Decide(context.Background(), DecisionRequest{Kind: "diagnose"})
+	if err != nil || response.StopReason != nil {
+		t.Fatalf("positive diagnosis confused message completion with task halt: %+v %v", response.StopReason, err)
+	}
+}

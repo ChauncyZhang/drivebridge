@@ -51,6 +51,9 @@ func decisionSchema() map[string]any {
 	p["schema_version"] = map[string]any{"type": "string", "enum": []string{"1"}}
 	p["task_kind"] = map[string]any{"type": "string", "enum": []string{"diagnose", "merge", "convert", "recover", "verify", "learn_rule"}}
 	p["assessment"] = map[string]any{"type": "string", "enum": []string{"repairable", "needs_observation", "wait_external", "unsupported"}}
+	p["assessment"].(map[string]any)["description"] = "Whether this task can proceed to the next allowed planning stage. This is not execution approval."
+	p["stop_reason"].(map[string]any)["description"] = "An unresolved blocker that halts the entire task, not a reason for ending this response or completing a phase. Must be null when assessment is repairable; put explanations in summary or decisions instead."
+	p["missing_evidence"].(map[string]any)["description"] = "Evidence still required before the next stage can proceed. Use an empty array when the task is repairable from the captured evidence."
 	return s
 }
 
