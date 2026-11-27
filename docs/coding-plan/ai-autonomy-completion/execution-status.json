@@ -1,20 +1,20 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "44f6df868",
+  "source_commit": "f29489d1b",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
-    "T03": "next: diagnostic evidence and prompt feedback"
+    "T03": "complete: evidence/t03-diagnostic-contract.md",
+    "T04": "next: conditional waiting/wake and independently proven resolution"
   },
   "next": [
-    "T03: bounded fact capture, unknown-code preservation, actionable feedback and untrusted-input tests.",
+    "T04: typed wait reasons, event/time wake under original task/cycle, cancellation/stop safeguards and exact resolution proofs.",
     "T04/T06: waiting lifecycle, canonical/legacy budget ownership and persistence protocol migrations.",
-    "Continue all T03–T12 and all real V01–V22/S01–S44 gates; current7 failures remain pending native candidate."
+    "Continue all T04–T12 and all real V01–V22/S01–S44 gates; current7 failures remain pending native candidate."
   ],
   "remaining_tasks": [
-    "T03",
     "T04",
     "T05",
     "T06",

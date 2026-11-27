@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/ai_capture_test.go:60:2: cannot assign to e.now (neither addressable nor a map index expression)
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/diagnosing
+    diagnostic_evidence_test.go:275: diagnosis/recovery received unscoped capabilities: [] <nil>
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/recovering
+    diagnostic_evidence_test.go:275: diagnosis/recovery received unscoped capabilities: [{ID:refresh_metadata Version:1 ReadOnly:true Description:Read authoritative document/file metadata through a complete observation; no upload.} {ID:refresh_document Version:1 ReadOnly:true Description:Read a fresh document/file snapshot and verify its stored content; no upload.} {ID:observe_pending_operation Version:1 ReadOnly:true Description:Read back unresolved original operations and verify their effects without planning or dispatching any new writes.} {ID:retry_not_dispatched Version:1 ReadOnly:false Description:Admit the existing job only if its durable journal proves no unconfirmed operation; respects upstream cooldown.} {ID:replan_latest Version:1 ReadOnly:false Description:Replan the same existing job after fresh observation, only with no unconfirmed dispatch.} {ID:resume_dependency Version:1 ReadOnly:false Description:Resume a blocked dependency through existing admission; never bypass unresolved operations.} {ID:refresh_directory Version:1 ReadOnly:true Description:Refresh existing mount directory metadata through its read-only refresh capability.}] <nil>
+--- FAIL: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay (0.05s)
+    --- FAIL: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/diagnosing (0.02s)
+    --- FAIL: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/recovering (0.02s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.579s
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

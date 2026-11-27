@@ -1,0 +1,6 @@
+=== RUN   TestInvalidUTF8PatchRangeReturnsActionableFeedback
+    diagnostic_evidence_test.go:58: invalid UTF-8 range lacks concrete field feedback: AI proposal failed deterministic validation
+--- FAIL: TestInvalidUTF8PatchRangeReturnsActionableFeedback (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.687s
+FAIL

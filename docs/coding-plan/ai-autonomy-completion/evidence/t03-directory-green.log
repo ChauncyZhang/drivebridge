@@ -1,0 +1,4 @@
+=== RUN   TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable
+--- PASS: TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable (0.15s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	1.169s

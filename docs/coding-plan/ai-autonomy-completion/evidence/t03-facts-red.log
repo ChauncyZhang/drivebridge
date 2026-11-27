@@ -1,0 +1,6 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/diagnostic_evidence_test.go:185:13: undefined: DiagnosticEvidence
+internal/bridge/ai/diagnostic_evidence_test.go:216:9: undefined: AdmissibleRecoveryDescriptors
+internal/bridge/ai/diagnostic_evidence_test.go:221:12: undefined: AdmissibleRecoveryDescriptors
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL
