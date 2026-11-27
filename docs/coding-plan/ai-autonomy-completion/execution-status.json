@@ -1,19 +1,20 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "99ca35d5f53b592d3c3d596686b37ee401e6efba",
+  "source_commit": "2d446a12674fd311fabad62566a95e1eb60b1dd7",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service recovery and API/model/SK correction wake verified; original upstream executor closure and T06 legacy adoption pending",
-    "T05": "in progress: original F3/partial/create/namespace closure, atomic readonly crash receipts, same-ID authorized read continuation/cooldown and actual undispatched guard evidence verified; policy/input revalidation and original job admission crash closure still pending"
+    "T05": "in progress: original F3/partial/create/namespace, atomic readonly crash receipts/cooldown, guard evidence and original-job intent/admission/reply crash closure including explicit missing admission verified; policy/input revalidation and independent-F3 superseding readonly intent pending"
   },
   "next": [
-    "T04/T05: actual readonly policy/source expected changes after pending observation must automatically revalidate under original owner/cycle/budget and preserve old action audit; current negative proves safe waiting only. Also reconcile independent original F3 overtaking readonly pending intent without inventing action success.",
-    "T05: actual mutable recovery intent→existing-job-admission and admission→reply crash cases, including missing worker admission, must complete via original executor without replaying unknown cloud mutation or resetting quota. Consolidate full V06/V07, then close shared T04/T05 acceptance. T06 owns legacy/rolling and protection/floor gates before installation.",
-    "T06–T12: legacy/rolling owner adoption, protection/migrations, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; current7 issues and full V01–V22/S01–S44 remain in scope."
+    "T04/T05: readonly policy/source expected changes after pending observation must automatically revalidate under original owner/cycle/budget, preserving old action audit and persisted server cooldown. Current safe waiting negative is not eventual continuation. Also reconcile independent original F3 overtaking readonly pending intent without inventing action success.",
+    "T05: consolidate full V06/V07 matrix after remaining readonly integration, then close shared T04/T05 acceptance. Original-job intent/admission/reply crash and missing-worker-admission closure now verified in evidence/t05-job-admission.md. T06 owns JobBinding/ReadBinding/observation protection, legacy/rolling adoption and protocol-floor gates before installation.",
+    "T06–T12: legacy/rolling owner adoption, protection/migrations, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; current7 issues and full V01–V22/S01–S44 remain in scope.",
+    "T10 mandatory: atomically bound every passive receipt → active reactivation by configured QueueSize, preserving intended phase, immutable request, owner/cycle and budgets; intake/wake coverage alone does not prove this boundary."
   ],
   "remaining_tasks": [
     "T04",
@@ -29,7 +30,7 @@
   "verification_boundaries": {
     "V01": "controlled complete; native pending",
     "V02": "controlled complete",
-    "V03": "intake pre/postcommit subprocess complete; mutation stages pending",
+    "V03": "intake, readonly observation and original-job admission/reply subprocess complete; apply/undo/history stages pending",
     "V04": "old native protocol/read-only aggregate observed; actual7 dispositions pending",
     "V22": "pending",
     "V08": "controlled credential/worker/Responses waits verified; original upstream and native recovery pending",

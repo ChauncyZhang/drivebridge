@@ -1,0 +1,6 @@
+--- FAIL: TestAIJobRecoveryContinuationRequiresOriginalAdmission (0.08s)
+    --- FAIL: TestAIJobRecoveryContinuationRequiresOriginalAdmission/invalid_result (0.08s)
+        ai_job_recovery_test.go:123: invalid original admission committed invalid_result
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.558s
+FAIL

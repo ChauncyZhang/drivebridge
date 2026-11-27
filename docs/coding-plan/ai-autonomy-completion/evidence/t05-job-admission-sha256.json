@@ -1,0 +1,35 @@
+{
+  "source_commit": "2d446a12674fd311fabad62566a95e1eb60b1dd7",
+  "scope": "T05 original-job recovery admission component; full task and goal remain active",
+  "exit_codes": {
+    "components": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0
+  },
+  "intermediate_before_fence_full_exit": 143,
+  "scenarios": {
+    "real_process_crash": 27,
+    "actual_resume_fence": 6,
+    "store_admission_boundaries": 21,
+    "absence_authorization_boundaries": 15,
+    "actual_pipeline_original_f3_and_budget": 1
+  },
+  "sha256": {
+    "t05-admission-crash-red.log": "5069a2a2e9c9c902a5183e5f116def6bb29451dd3bcf3e431928c5d38197de6f",
+    "t05-missing-admission-red.log": "f245b74d61b1a9dc0ee329ce8bd5866d9aa5ff1c6620ecd6347d81281f098d17",
+    "t05-absence-policy-red.log": "6b09ceb315d9f061640d7a7bfc260dad49ff9824c2e70ec945f94c4c749657c7",
+    "t05-admission-fence-red.log": "8d6f032bbd68b230b98aa16773bdeeb59fac9af9b6d6043ac7b3caa8de8d9e4c",
+    "t05-admission-result-red.log": "48c1ecc0eacea9ec5da911186fecab0086c484a6f7f208bfbf9e5191559f2b29",
+    "t05-admission-components.log": "63c83781fd0a18b216881631003dfa23853c098af9e9af35a2b0a9005d838cfb",
+    "t05-admission-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-admission-full.log": "78829c1280065caa72621f755eca6f804c35c98a83a6707b10b4903e1a616069",
+    "t05-admission-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-admission-race.log": "b0ac3448288d6760fea566190344d916d256aaba2d41cd4158800035940b9bb1",
+    "t05-admission-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-admission-node.log": "4cd1d6ba2e335d2e6fcde76f54f6b1cc193f963e4440caf31860f7e90c81db50",
+    "t05-admission-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-admission-full-before-fence-interrupted.log": "b6c8b0544403da8e06bfcdf52115711706523881b141649a5134528c400b44d1",
+    "t05-admission-full-before-fence-interrupted.exit": "9d9b18720961e9b4689fd763b85e7b6f36160ccd3a8a1c9ddc5103bb0f66c396"
+  }
+}
