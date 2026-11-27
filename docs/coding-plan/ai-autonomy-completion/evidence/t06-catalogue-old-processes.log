@@ -1,0 +1,6 @@
+=== RUN   TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease
+--- PASS: TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease (2.76s)
+=== RUN   TestArchiveRejectsDifferentAccountAndDistinguishesEmpty
+--- PASS: TestArchiveRejectsDifferentAccountAndDistinguishesEmpty (0.79s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	4.106s

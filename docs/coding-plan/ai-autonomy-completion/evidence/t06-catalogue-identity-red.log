@@ -1,0 +1,5 @@
+--- FAIL: TestArchiveRejectsDifferentAccountAndDistinguishesEmpty (0.78s)
+    repository_test.go:113: wrong account history_integrity
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	1.019s
+FAIL

@@ -1,0 +1,9 @@
+{
+  "old_source_commit": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "old_tracked_production_diff_empty": true,
+  "harness_sha256": "0cd40fe6d98d96591dc0b5c9879da971ba16ee88714b588bd2e56a0134d37dbb",
+  "compiled_old_binary_sha256": "1b20086e36679fadf91aae9e395f0f86acb65f54a4236814e1aad335cf5d1a6d",
+  "gate": "DRIVEBRIDGE_TEST_OLD_HISTORY_BINARY=<absolute owned helper> go test ./internal/bridge/history -run TestCatalogue -count=1",
+  "seed": "old process creates its own legacy Store and history; no current Store schema dependency",
+  "old_schema_loader_source_sha256": "5395503988cc729e40664c6b71f50ea9a09e574e22e9ef752aefccc2ce77f6ad"
+}
