@@ -98,13 +98,18 @@ func NewManaged(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn
 }
 
 func newCache(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn, managed bool, replay func(context.Context, func(string, string) error) error) (*Cache, error) {
+	serviceCtx := platform.WithoutHistoryProtection(ctx)
+	ctx, admission, err := admitManagedReferenceContext(ctx, fremote)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	// Get cache root path.
 	// We need it in two variants: OS path as an absolute path with UNC prefix,
 	// OS-specific path separators, and encoded with OS-specific encoder. Standard path
 	// without UNC prefix, with slash path separators, and standard (internal) encoding.
 	// Care must be taken when creating OS paths so that the ':' separator following a
 	// drive letter is not encoded (e.g. into unicode fullwidth colon).
-	var err error
 	parentOSPath := config.GetCacheDir() // Assuming string contains a local absolute path in OS encoding
 	fs.Debugf(fremote, "vfs cache: root is %q", parentOSPath)
 	parentPath := fromOSPath(parentOSPath)
@@ -137,7 +142,7 @@ func newCache(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn A
 
 	// Create the cache object
 	c := &Cache{
-		ctx:        ctx,
+		ctx:        serviceCtx,
 		fremote:    fremote,
 		fcache:     fdata,
 		fcacheMeta: fmeta,
@@ -148,7 +153,7 @@ func newCache(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn A
 		errItems:   make(map[string]error),
 		hashType:   hashType,
 		hashOption: hashOption,
-		writeback:  writeback.New(ctx, opt),
+		writeback:  writeback.New(serviceCtx, opt),
 		avFn:       avFn,
 	}
 
@@ -190,10 +195,10 @@ func newCache(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn A
 	c.kick = make(chan struct{}, 1)
 	c.cond = sync.Cond{L: &c.mu}
 
-	go c.cleaner(ctx)
+	go c.cleaner(serviceCtx)
 	if managed {
 		if _, ok := fremote.(managedSnapshotBackend); ok {
-			workerCtx, cancel := context.WithCancel(ctx)
+			workerCtx, cancel := context.WithCancel(serviceCtx)
 			c.managedCancel = cancel
 			c.managedWake = make(chan struct{}, 1)
 			c.managedDone = make(chan struct{})

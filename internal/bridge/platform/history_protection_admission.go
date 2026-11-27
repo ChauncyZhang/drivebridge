@@ -22,6 +22,17 @@ type historyProtectionAdmission struct {
 	release          func()
 }
 
+// WithoutHistoryProtection preserves cancellation, deadlines and caller values,
+// while preventing a long-lived service from retaining an operation's account
+// ownership. Each later reference operation must acquire its own admission.
+// This neither releases nor modifies the original owner's context or lock.
+func WithoutHistoryProtection(ctx context.Context) context.Context {
+	if ctx.Value(historyProtectionContextKey{}) == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, historyProtectionContextKey{}, (*historyProtectionAdmission)(nil))
+}
+
 // AdmitHistoryProtection returns a process-local ownership context for nested
 // operations, plus its release. An empty domain selects the same fixed OS-user
 // domain as AcquireHistoryProtection. Acquire before all local locks. Derived

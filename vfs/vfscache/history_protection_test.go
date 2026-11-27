@@ -398,3 +398,134 @@ func TestProtectedCacheDetachedRetirementRetainsExclusiveContext(t *testing.T) {
 	backend.mu.Unlock()
 	require.Zero(t, retained)
 }
+
+func TestProtectedCacheServiceDoesNotRetainConstructorOwner(t *testing.T) {
+	for _, mode := range []string{"managed", "legacy-enable"} {
+		t.Run(mode, func(t *testing.T) {
+
+			domain, err := filepath.EvalSymlinks(t.TempDir())
+			require.NoError(t, err)
+			service, cancel := context.WithCancel(context.WithValue(context.Background(), protectedCacheConfigKey{}, "retained-config"))
+			defer cancel()
+			owner, release, err := platform.AdmitHistoryProtection(service, domain, "cache-protection", false)
+			require.NoError(t, err)
+			defer release()
+			previous := fsconfig.GetCacheDir()
+			cacheDir, err := filepath.EvalSymlinks(t.TempDir())
+			require.NoError(t, err)
+			require.NoError(t, fsconfig.SetCacheDir(cacheDir))
+			t.Cleanup(func() { require.NoError(t, fsconfig.SetCacheDir(previous)) })
+			remote, err := fs.NewFs(context.Background(), t.TempDir())
+			require.NoError(t, err)
+			backend := &protectedSnapshotFS{snapshotTestFS: &snapshotTestFS{Fs: remote}, domain: domain, entered: make(chan struct{}, 32), archived: make(chan struct{}, 1), retained: map[string]string{}}
+			options := vfscommon.Opt
+			options.CachePollInterval, options.WriteBack, options.HandleCaching = 0, 0, 0
+			var c *Cache
+			if mode == "managed" {
+				c, err = NewManaged(owner, backend, &options, nil, nil)
+			} else {
+				c, err = New(owner, backend, &options, nil)
+			}
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, c.CleanUp()) })
+			require.True(t, c.EnableManagedSync())
+			release()
+			i, _ := c.get("after-constructor.md")
+			require.NoError(t, i.Open(nil))
+
+			_, err = i.WriteAt([]byte("new operation after constructor"), 0)
+			require.NoError(t, err, "service reused an expired constructor admission")
+			require.Equal(t, "retained-config", c.ctx.Value(protectedCacheConfigKey{}))
+			cancel()
+			_, err = i.WriteAt([]byte("must not write after cancellation"), 0)
+			require.ErrorIs(t, err, context.Canceled)
+
+		})
+	}
+}
+
+type protectedCacheConfigKey struct{}
+
+func TestProtectedCacheAsyncWritebackDoesNotRetainConstructorOwner(t *testing.T) {
+	previous := fsconfig.GetCacheDir()
+	cacheDir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, fsconfig.SetCacheDir(cacheDir))
+	t.Cleanup(func() { require.NoError(t, fsconfig.SetCacheDir(previous)) })
+	remote, err := fs.NewFs(context.Background(), t.TempDir())
+	require.NoError(t, err)
+	domain, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	service, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	owner, release, err := platform.AdmitHistoryProtection(service, domain, "cache-protection", false)
+	require.NoError(t, err)
+	defer release()
+	backend := &protectedSnapshotFS{snapshotTestFS: &snapshotTestFS{Fs: remote}, domain: domain, entered: make(chan struct{}, 32), archived: make(chan struct{}, 1), retained: map[string]string{}}
+	options := vfscommon.Opt
+	options.CachePollInterval, options.HandleCaching = 0, 0
+	options.WriteBack = fs.Duration(time.Millisecond)
+	requestContext, requestConfig := fs.AddConfig(owner)
+	// This provider wraps objects to observe accepted bytes; its fixture uses
+	// direct upload instead of the local backend's concrete-object rename.
+	requestConfig.Inplace = true
+	c, err := New(requestContext, backend, &options, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { cancel(); require.NoError(t, c.CleanUp()) })
+	release()
+	i, _ := c.get("async-body.txt")
+	require.NoError(t, i.Open(nil))
+	_, err = i.WriteAt([]byte("async body after constructor"), 0)
+	require.NoError(t, err)
+	require.NoError(t, i.Close(nil))
+	select {
+	case <-backend.archived:
+	case <-time.After(3 * time.Second):
+		t.Fatal("asynchronous writeback reused expired constructor ownership")
+	}
+	backend.mu.Lock()
+	updates := append([]string(nil), backend.updates...)
+	backend.mu.Unlock()
+	require.Equal(t, []string{"async body after constructor"}, updates)
+	require.Eventually(t, func() bool {
+		running, queued := c.writeback.Stats()
+		return running == 0 && queued == 0
+	}, 3*time.Second, time.Millisecond, "writeback did not finish before service cleanup")
+}
+
+func TestProtectedCacheConstructorAdmissionBeforeFilesystem(t *testing.T) {
+	for _, mode := range []string{"managed", "legacy-enable"} {
+		t.Run(mode, func(t *testing.T) {
+			previous := fsconfig.GetCacheDir()
+			cacheDir, err := filepath.EvalSymlinks(t.TempDir())
+			require.NoError(t, err)
+			require.NoError(t, fsconfig.SetCacheDir(cacheDir))
+			t.Cleanup(func() { require.NoError(t, fsconfig.SetCacheDir(previous)) })
+			remote, err := fs.NewFs(context.Background(), t.TempDir())
+			require.NoError(t, err)
+			domain, err := filepath.EvalSymlinks(t.TempDir())
+			require.NoError(t, err)
+			backend := &protectedSnapshotFS{snapshotTestFS: &snapshotTestFS{Fs: remote}, domain: domain, entered: make(chan struct{}, 32), archived: make(chan struct{}, 1), retained: map[string]string{}}
+			options := vfscommon.Opt
+			options.CachePollInterval = 0
+			release, err := platform.AcquireHistoryProtectionAt(context.Background(), domain, "cache-protection", false)
+			require.NoError(t, err)
+			defer release()
+			wait, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+			defer cancel()
+			var c *Cache
+			if mode == "managed" {
+				c, err = NewManaged(wait, backend, &options, nil, nil)
+			} else {
+				c, err = New(wait, backend, &options, nil)
+			}
+			if c != nil {
+				defer c.CleanUp()
+			}
+			entries, readErr := os.ReadDir(cacheDir)
+			require.NoError(t, readErr)
+			require.Empty(t, entries, "constructor created reference roots before account admission")
+			require.ErrorIs(t, err, context.DeadlineExceeded)
+		})
+	}
+}

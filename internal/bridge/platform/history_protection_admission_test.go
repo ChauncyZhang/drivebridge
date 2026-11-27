@@ -20,6 +20,68 @@ func admitProtection(t *testing.T, ctx context.Context, domain, identity string,
 	t.Cleanup(release)
 	return admitted, release
 }
+
+func TestHistoryProtectionDetachedServiceCannotBorrowLiveOwner(t *testing.T) {
+	domain := protectionTestDomain(t)
+	owner, release := admitProtection(t, context.Background(), domain, "service-account", false)
+	service := WithoutHistoryProtection(owner)
+	wait, cancel := context.WithTimeout(service, 100*time.Millisecond)
+	defer cancel()
+	_, acquired, err := AdmitHistoryProtection(wait, domain, "service-account", true)
+	if acquired != nil {
+		acquired()
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal("service borrowed an operation's authority", err)
+	}
+	// Detaching a service neither closes nor modifies its original owner.
+	_, child := admitProtection(t, owner, domain, "service-account", true)
+	child()
+	release()
+	ctx, stop := context.WithTimeout(service, time.Second)
+	defer stop()
+	_, fresh := admitProtection(t, ctx, domain, "service-account", true)
+	fresh()
+}
+
+func TestHistoryProtectionDetachedServicePreservesContextContract(t *testing.T) {
+	type configKey struct{}
+	domain := protectionTestDomain(t)
+	deadline := time.Now().Add(3 * time.Second)
+	base, cancel := context.WithDeadline(context.WithValue(context.Background(), configKey{}, "service-config"), deadline)
+	defer cancel()
+	owner, _ := admitProtection(t, base, domain, "service-account", true)
+	service := WithoutHistoryProtection(owner)
+	got, ok := service.Deadline()
+	if !ok || !got.Equal(deadline) || service.Value(configKey{}) != "service-config" {
+		t.Fatal("context contract changed", got, ok)
+	}
+	cancel()
+	if !errors.Is(service.Err(), context.Canceled) {
+		t.Fatal("service lost caller cancellation", service.Err())
+	}
+	if _, release, err := AdmitHistoryProtection(service, domain, "service-account", true); !errors.Is(err, context.Canceled) {
+		if release != nil {
+			release()
+		}
+		t.Fatal("canceled service admitted new work", err)
+	}
+}
+
+func TestHistoryProtectionDetachedServiceDropsEntireOwnerChain(t *testing.T) {
+	domainA, domainB := protectionTestDomain(t), protectionTestDomain(t)
+	a, releaseA := admitProtection(t, context.Background(), domainA, "account-a", false)
+	b, releaseB := admitProtection(t, a, domainB, "account-b", false)
+	service := WithoutHistoryProtection(b)
+	releaseB()
+	releaseA()
+	ctx, cancel := context.WithTimeout(service, time.Second)
+	defer cancel()
+	_, freshA := admitProtection(t, ctx, domainA, "account-a", true)
+	freshA()
+	_, freshB := admitProtection(t, ctx, domainB, "account-b", true)
+	freshB()
+}
 func TestHistoryProtectionNestedExclusiveOwnerDoesNotReenterOSLock(t *testing.T) {
 	domain := protectionTestDomain(t)
 	outer, release := admitProtection(t, context.Background(), domain, "account-a", false)
