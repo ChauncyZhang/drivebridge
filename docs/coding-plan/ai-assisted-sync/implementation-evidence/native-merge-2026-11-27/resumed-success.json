@@ -1,0 +1,1490 @@
+{
+  "version": "0.2.42",
+  "name": "DriveBridge-AI-LocalTest-20261127-merge-07015414.md",
+  "probe": {
+    "created_at": "2026-11-27T08:25:59.487136Z",
+    "cycle_id": "e36afcfc19740661ebcffcd42161636c71f7ee53f6b1918cfe7b7e1609148abe",
+    "failure": "probe",
+    "failures": 0,
+    "id": "44e1242f-7cdb-43ef-9e25-288ca54b31dd",
+    "input_hash": "34",
+    "last_error": "",
+    "next_at": "0001-01-01T00:00:00Z",
+    "revision": 2,
+    "state": "completed",
+    "summary": "Responses 协议和自动处理能力检查通过",
+    "target": {
+      "conflict_id": "",
+      "diagnostic_cycle": "probe:34",
+      "entry_id": "",
+      "job_id": "",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    },
+    "updated_at": "2026-11-27T08:26:09.472086Z",
+    "verify_until": "0001-01-01T00:00:00Z"
+  },
+  "old_task": "ce44c908-5041-4c7e-924e-ca79415e1290",
+  "resaves": 0,
+  "manual_retries": 0,
+  "manual_ai_acceptances": 0,
+  "observations": [
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "revision": 1,
+      "state": "queued",
+      "summary": "",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:26:19.398518Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "revision": 2,
+      "state": "diagnosing",
+      "summary": "",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:26:23.478169Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "response": {
+        "assessment": "repairable",
+        "decisions": [],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "The captured update failed because of a conflict and was explicitly not dispatched; no remote write is established. Complete base, local, and fresh remote sources permit proceeding to three-way merge planning. Preserve the independent LOCAL-ONLY and REMOTE\\-ONLY note changes and the unchanged final paragraph. Both sides changed the amount from 100, to 120 locally and 110 remotely; merge planning must explicitly reconcile or retain both alternatives rather than silently select a value. No formatting failure is evidenced. This diagnosis does not authorize a retry or establish that the conflict is resolved.",
+        "task_kind": "diagnose"
+      },
+      "revision": 3,
+      "state": "planning",
+      "summary": "The captured update failed because of a conflict and was explicitly not dispatched; no remote write is established. Complete base, local, and fresh remote sources permit proceeding to three-way merge planning. Preserve the independent LOCAL-ONLY and REMOTE\\-ONLY note changes and the unchanged final paragraph. Both sides changed the amount from 100, to 120 locally and 110 remotely; merge planning must explicitly reconcile or retain both alternatives rather than silently select a value. No formatting failure is evidenced. This diagnosis does not authorize a retry or establish that the conflict is resolved.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:26:45.743113Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 4,
+      "state": "validating",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:01.973201Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 5,
+      "state": "executing",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:06.113372Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:27:21.364512+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 7,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:11.364613Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:27:31.392182+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 8,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:21.392358Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:27:42.394829+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 9,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:32.395013Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:27:53.388021+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 10,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:43.388105Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:28:04.389825+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 11,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:27:54.389978Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:28:15.389016+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 12,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:28:05.389145Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "awaiting_readback",
+      "next_at": "2026-11-27T16:28:26.393374+08:00",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 13,
+      "state": "verifying",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:28:16.393469Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "completed": {
+        "final_snapshot": "3b02b75b-ad81-4baa-a787-9c10232fd432",
+        "input_hash": "71ebbfe9a0483839b53c38c68b905a3ad6940de29fbbe94e3936841744a2388c",
+        "output_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "receipt": {
+          "accepted_at": "2026-11-27T08:27:11.330559Z",
+          "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+          "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+          "generation": 3,
+          "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+          "origin": "ai",
+          "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+          "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+        },
+        "validation_hash": "3235dbff550d6039eee09007cbaf7eeb3d3f768e3a603117bc6d8c8e2890a570"
+      },
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 14,
+      "state": "learning",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:28:27.393762Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    },
+    {
+      "completed": {
+        "final_snapshot": "3b02b75b-ad81-4baa-a787-9c10232fd432",
+        "input_hash": "71ebbfe9a0483839b53c38c68b905a3ad6940de29fbbe94e3936841744a2388c",
+        "output_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "receipt": {
+          "accepted_at": "2026-11-27T08:27:11.330559Z",
+          "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+          "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+          "generation": 3,
+          "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+          "origin": "ai",
+          "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+          "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+        },
+        "validation_hash": "3235dbff550d6039eee09007cbaf7eeb3d3f768e3a603117bc6d8c8e2890a570"
+      },
+      "created_at": "2026-11-27T08:26:19.398518Z",
+      "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+      "failure": "conflict",
+      "failures": 0,
+      "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+      "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+      "last_error": "",
+      "next_at": "0001-01-01T00:00:00Z",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "response": {
+        "assessment": "repairable",
+        "decisions": [
+          {
+            "choice": "selected_local",
+            "discarded": [
+              {
+                "end": 20,
+                "source_ref": "remote",
+                "start": 0
+              }
+            ],
+            "hunk_id": "local-1",
+            "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+            "sources": [
+              {
+                "end": 20,
+                "source_ref": "local",
+                "start": 0
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "local-2",
+            "reason": "Retain the independent local note change exactly.",
+            "sources": [
+              {
+                "end": 43,
+                "source_ref": "local",
+                "start": 21
+              }
+            ]
+          },
+          {
+            "choice": "preserved",
+            "discarded": [],
+            "hunk_id": "remote-2",
+            "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+            "sources": [
+              {
+                "end": 67,
+                "source_ref": "remote",
+                "start": 42
+              }
+            ]
+          }
+        ],
+        "evidence_refs": [
+          {
+            "end": 94,
+            "source_ref": "base",
+            "start": 0
+          },
+          {
+            "end": 96,
+            "source_ref": "local",
+            "start": 0
+          },
+          {
+            "end": 98,
+            "source_ref": "remote",
+            "start": 0
+          }
+        ],
+        "missing_evidence": [],
+        "patches": null,
+        "recovery_actions": [],
+        "rule_proposal": null,
+        "schema_version": "1",
+        "stop_reason": null,
+        "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+        "task_kind": "merge"
+      },
+      "revision": 15,
+      "state": "completed",
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "target": {
+        "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "job_id": "",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+      },
+      "updated_at": "2026-11-27T08:28:28.406975Z",
+      "verify_until": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "task": {
+    "completed": {
+      "final_snapshot": "3b02b75b-ad81-4baa-a787-9c10232fd432",
+      "input_hash": "71ebbfe9a0483839b53c38c68b905a3ad6940de29fbbe94e3936841744a2388c",
+      "output_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:27:11.330559Z",
+        "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+        "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+        "generation": 3,
+        "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+        "origin": "ai",
+        "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+        "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+      },
+      "validation_hash": "3235dbff550d6039eee09007cbaf7eeb3d3f768e3a603117bc6d8c8e2890a570"
+    },
+    "created_at": "2026-11-27T08:26:19.398518Z",
+    "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+    "failure": "conflict",
+    "failures": 0,
+    "id": "de3654a4-2d22-42aa-a1db-e9b283d80a76",
+    "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:34",
+    "last_error": "",
+    "next_at": "0001-01-01T00:00:00Z",
+    "receipt": {
+      "accepted_at": "2026-11-27T08:27:11.330559Z",
+      "candidate_hash": "ac641a092a5e98dc4fe2272543b3b6c9f3f3bcc97bcc9e5d0dcf313f52555df4",
+      "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+      "generation": 3,
+      "job_id": "231940aa-ec85-4c54-98ee-3950756e65f8",
+      "origin": "ai",
+      "request_id": "f2c90e2e-4a98-45e5-86c2-e041f3ade702",
+      "validation_id": "68a16196-0533-4aff-95f7-b93419f07d90"
+    },
+    "response": {
+      "assessment": "repairable",
+      "decisions": [
+        {
+          "choice": "selected_local",
+          "discarded": [
+            {
+              "end": 20,
+              "source_ref": "remote",
+              "start": 0
+            }
+          ],
+          "hunk_id": "local-1",
+          "reason": "No evidence resolves the conflicting amounts. Preserve the unsynchronized local amount 120 rather than the remote amount 110.",
+          "sources": [
+            {
+              "end": 20,
+              "source_ref": "local",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "choice": "preserved",
+          "discarded": [],
+          "hunk_id": "local-2",
+          "reason": "Retain the independent local note change exactly.",
+          "sources": [
+            {
+              "end": 43,
+              "source_ref": "local",
+              "start": 21
+            }
+          ]
+        },
+        {
+          "choice": "preserved",
+          "discarded": [],
+          "hunk_id": "remote-2",
+          "reason": "Retain the independent remote note change exactly, including its Markdown escape.",
+          "sources": [
+            {
+              "end": 67,
+              "source_ref": "remote",
+              "start": 42
+            }
+          ]
+        }
+      ],
+      "evidence_refs": [
+        {
+          "end": 94,
+          "source_ref": "base",
+          "start": 0
+        },
+        {
+          "end": 96,
+          "source_ref": "local",
+          "start": 0
+        },
+        {
+          "end": 98,
+          "source_ref": "remote",
+          "start": 0
+        }
+      ],
+      "missing_evidence": [],
+      "patches": null,
+      "recovery_actions": [],
+      "rule_proposal": null,
+      "schema_version": "1",
+      "stop_reason": null,
+      "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+      "task_kind": "merge"
+    },
+    "revision": 15,
+    "state": "completed",
+    "summary": "Proposed merge preserves the local amount, combines both independent note edits, and retains unchanged content. No remote write has been performed.",
+    "target": {
+      "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+      "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+      "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+      "job_id": "",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    },
+    "updated_at": "2026-11-27T08:28:28.406975Z",
+    "verify_until": "0001-01-01T00:00:00Z"
+  },
+  "cloud_final": {
+    "entries": 12,
+    "found": true,
+    "markdown": "AI merge amount 120\n\nLocal note LOCAL\\-ONLY\n\nRemote note REMOTE\\-ONLY\n\nPreserved paragraph keep this\n",
+    "matches_expected": true,
+    "revision": "10",
+    "token": "Sl7Rdzo0HoGItixuI2tcycqtnBh"
+  },
+  "mount_final": {
+    "cloud_sync_interval": "5m0s",
+    "history": {
+      "bytes": 1221776,
+      "budget_bytes": 5368709120,
+      "over_budget": false,
+      "usage_at": "2026-11-27T08:28:23.201975Z",
+      "state": "synced",
+      "pending": 0,
+      "archived": 61,
+      "oldest_at": "0001-01-01T00:00:00Z"
+    },
+    "directory_index": {
+      "pending": 0,
+      "stale": 0,
+      "last_refreshed": "2026-11-27T08:28:16.9211Z",
+      "recent": [
+        {
+          "remote": "",
+          "cached_at": "2026-11-27T08:28:16.9211Z",
+          "state": "cached",
+          "next_attempt_at": "0001-01-01T00:00:00Z"
+        }
+      ],
+      "known": 1,
+      "cached": 1,
+      "refreshing": 0,
+      "failed": 0
+    },
+    "cache_bytes": 26159,
+    "schema_version": 1,
+    "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+    "running": true,
+    "local_saved": true,
+    "vfs_pending": 0,
+    "queued": 0,
+    "inflight": 0,
+    "conflicts": 0,
+    "cloud_state": "synced",
+    "last_error": ""
+  },
+  "local_final": "AI merge amount 120\n\nLocal note LOCAL\\-ONLY\n\nRemote note REMOTE\\-ONLY\n\nPreserved paragraph keep this\n",
+  "state": "completed"
+}

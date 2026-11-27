@@ -1,0 +1,14 @@
+# github.com/rclone/rclone
+ld: warning: ignoring duplicate libraries: '-lobjc'
+pkgbuild: Inferring bundle components from contents of /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T//drivebridge-package.M5FTjm48/pkgroot
+pkgbuild: Adding component at Applications/DriveBridge/libexec/DriveBridge Link Service.app
+pkgbuild: Adding component at Applications/DriveBridge/libexec/DriveBridge Session.app
+pkgbuild: Adding component at Applications/DriveBridge/DriveBridge.app
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T//drivebridge-package.M5FTjm48/component.pkg
+productbuild: Wrote product to /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T//drivebridge-package.M5FTjm48/artifacts/drivebridge-0.2.42-darwin-arm64-feishu-desktop-unsigned-test.pkg
+productbuild: Supported OS versions: [Min: 14.0, Before: None]
+created: /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T//drivebridge-package.M5FTjm48/artifacts/drivebridge-0.2.42-darwin-arm64-feishu-desktop-unsigned-test.dmg
+Artifacts: /Users/rrong/Applications/DriveBridge AI Test/.build-artifacts/ai-local-test-0.2.42-native-merge-final
+Native installation/mount/upgrade verification: NOT VERIFIED. Release requires smoke evidence.

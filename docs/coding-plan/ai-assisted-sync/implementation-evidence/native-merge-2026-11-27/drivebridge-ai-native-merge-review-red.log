@@ -1,0 +1,12 @@
+--- FAIL: TestMergeRejectsPartiallyConflictingCompoundDiscard (0.00s)
+    merge_contract_test.go:113: discarding a whole compound conflict lost independent remote lines <nil>
+--- FAIL: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields (0.00s)
+    --- FAIL: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/sources (0.00s)
+        merge_contract_test.go:136: invalid byte range got generic feedback: AI proposal failed deterministic validation
+    --- FAIL: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/discarded (0.00s)
+        merge_contract_test.go:136: invalid byte range got generic feedback: AI proposal failed deterministic validation
+--- FAIL: TestMergeLedgerRequiresIndependentChangeProvenance (0.00s)
+    merge_contract_test.go:147: independent changes lacked provenance <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.840s
+FAIL

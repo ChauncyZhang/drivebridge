@@ -1,0 +1,17 @@
+Warming 0.2.42 capability check while native worker is stopped: 44e1242f-7cdb-43ef-9e25-288ca54b31dd
+Original conflict resumed after update; no resave, retry or manual merge.
+Resumed task: queued  0
+Resumed task: diagnosing  0
+Resumed task: planning  0
+Resumed task: validating  0
+Resumed task: executing  0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: verifying awaiting_readback 0
+Resumed task: learning  0
+Resumed task: completed  0
+{"state": "completed", "task_id": "de3654a4-2d22-42aa-a1db-e9b283d80a76", "matches_expected": true, "final_snapshot": "3b02b75b-ad81-4baa-a787-9c10232fd432", "report": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/2026-11-27-native-ai-merge/resumed-result.json"}
