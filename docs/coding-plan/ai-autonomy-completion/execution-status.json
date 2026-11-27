@@ -1,0 +1,29 @@
+{
+  "goal": "R01–R12 / V01–V22 / S01–S44",
+  "status": "active",
+  "source_commit": "c4d04cf42a1a7d038ce3b3b8e5f8e081d284c744",
+  "installed_version_unchanged": "0.2.43",
+  "tasks": {
+    "T01": "complete: evidence/t01-failure-inventory.md",
+    "T02": "in progress: evidence/t02-partial-intake.md"
+  },
+  "next": [
+    "Replace manager Recent discovery with authenticated pages + durable cursor/intake; drain indexing/pages under a bounded poll budget.",
+    "Cancel obsolete in-flight planning using IntakeResult.ChangedTaskIDs; preserve mutation observation.",
+    "Promote waiting slots only under current policy; add waiting_upgrade/coverage persistence.",
+    "Add typed profile-history source discovery and domain/overall health UI.",
+    "Run full T02 gates; then continue T03–T12 without shrinking goal."
+  ],
+  "remaining_tasks": [
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T10",
+    "T11",
+    "T12"
+  ]
+}

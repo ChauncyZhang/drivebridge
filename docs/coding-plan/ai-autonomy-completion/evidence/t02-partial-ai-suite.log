@@ -1,0 +1,160 @@
+=== RUN   TestLiteralPatchAnchorsResolveUTF8AndRejectAmbiguity
+--- PASS: TestLiteralPatchAnchorsResolveUTF8AndRejectAmbiguity (0.00s)
+=== RUN   TestResponsesEnvelopeAndProbe
+=== RUN   TestResponsesEnvelopeAndProbe/complete
+=== RUN   TestResponsesEnvelopeAndProbe/incomplete
+=== RUN   TestResponsesEnvelopeAndProbe/refused
+=== RUN   TestResponsesEnvelopeAndProbe/html
+=== RUN   TestResponsesEnvelopeAndProbe/sse
+=== RUN   TestResponsesEnvelopeAndProbe/empty
+=== RUN   TestResponsesEnvelopeAndProbe/extra
+--- PASS: TestResponsesEnvelopeAndProbe (0.01s)
+    --- PASS: TestResponsesEnvelopeAndProbe/complete (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/incomplete (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/refused (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/html (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/sse (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/empty (0.00s)
+    --- PASS: TestResponsesEnvelopeAndProbe/extra (0.00s)
+=== RUN   TestAIEndpointAndCapabilityBinding
+--- PASS: TestAIEndpointAndCapabilityBinding (0.00s)
+=== RUN   TestAIContextUsesReadableText
+--- PASS: TestAIContextUsesReadableText (0.00s)
+=== RUN   TestResponsesProbeRequiresEchoAndExecutablePatch
+--- PASS: TestResponsesProbeRequiresEchoAndExecutablePatch (0.00s)
+=== RUN   TestDiagnoseProbeDoesNotRequireMergeCapability
+--- PASS: TestDiagnoseProbeDoesNotRequireMergeCapability (0.04s)
+=== RUN   TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch
+--- PASS: TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch (0.10s)
+=== RUN   TestRepairableStopReasonDescribesWholeTaskNotMessageCompletion
+--- PASS: TestRepairableStopReasonDescribesWholeTaskNotMessageCompletion (0.00s)
+=== RUN   TestModelDeadlineDiffersFromExplicitCancellation
+--- PASS: TestModelDeadlineDiffersFromExplicitCancellation (0.01s)
+=== RUN   TestAICoverageAndOpaqueReferences
+--- PASS: TestAICoverageAndOpaqueReferences (0.01s)
+=== RUN   TestAIContextCoversDistantChangesAndDraftWithSeparateWindows
+--- PASS: TestAIContextCoversDistantChangesAndDraftWithSeparateWindows (0.08s)
+=== RUN   TestEvaluationCorpusIsExplicitlySynthetic
+--- PASS: TestEvaluationCorpusIsExplicitlySynthetic (0.00s)
+=== RUN   TestEvaluationStopDoesNotInflateAutonomousCompletion
+--- PASS: TestEvaluationStopDoesNotInflateAutonomousCompletion (0.00s)
+=== RUN   TestEvaluationRuleReuseNeedsIndependentSecondInput
+--- PASS: TestEvaluationRuleReuseNeedsIndependentSecondInput (0.00s)
+=== RUN   TestReleaseEvaluationRejectsUnstratifiedOrMissingStops
+--- PASS: TestReleaseEvaluationRejectsUnstratifiedOrMissingStops (0.00s)
+=== RUN   TestDecisionChoiceSchemaMatchesValidator
+--- PASS: TestDecisionChoiceSchemaMatchesValidator (0.00s)
+=== RUN   TestRealMarkCandidateReportsProtocolFieldInsteadOfContentLoss
+--- PASS: TestRealMarkCandidateReportsProtocolFieldInsteadOfContentLoss (0.00s)
+=== RUN   TestPlanBudgetIgnoresTransformAnnotations
+--- PASS: TestPlanBudgetIgnoresTransformAnnotations (0.00s)
+=== RUN   TestBudgetStopExplainsPlanLimit
+--- PASS: TestBudgetStopExplainsPlanLimit (0.04s)
+=== RUN   TestRetryReceivesProgramFieldFeedback
+--- PASS: TestRetryReceivesProgramFieldFeedback (0.02s)
+=== RUN   TestFailureIntakeOverflowReplayRestartAndBudget
+--- PASS: TestFailureIntakeOverflowReplayRestartAndBudget (0.10s)
+=== RUN   TestFailureIntakeRejectsPageGapsAndCrossAccountAtomically
+--- PASS: TestFailureIntakeRejectsPageGapsAndCrossAccountAtomically (0.01s)
+=== RUN   TestFailureIntakeRemovalIsNotCompletion
+--- PASS: TestFailureIntakeRemovalIsNotCompletion (0.02s)
+=== RUN   TestFailureIntakeEmptyScopeCannotReportHealthyScan
+--- PASS: TestFailureIntakeEmptyScopeCannotReportHealthyScan (0.01s)
+=== RUN   TestFailureIntakeNewEpisodeParksPriorSourceWithoutCompletion
+--- PASS: TestFailureIntakeNewEpisodeParksPriorSourceWithoutCompletion (0.02s)
+=== RUN   TestFailureIntakeHistoryUsesProfileOwnerWithoutFakeEntry
+--- PASS: TestFailureIntakeHistoryUsesProfileOwnerWithoutFakeEntry (0.02s)
+=== RUN   TestFailureIntakePruningPreservesCancellationAndDurableReferences
+--- PASS: TestFailureIntakePruningPreservesCancellationAndDurableReferences (0.04s)
+=== RUN   TestMergeInputProvidesExactConflictAndIndependentRanges
+--- PASS: TestMergeInputProvidesExactConflictAndIndependentRanges (0.00s)
+=== RUN   TestRealMergeCandidateGetsActionableSideAndCoverageFeedback
+--- PASS: TestRealMergeCandidateGetsActionableSideAndCoverageFeedback (0.00s)
+=== RUN   TestMergeInputRangesFollowEditedUTF8Draft
+--- PASS: TestMergeInputRangesFollowEditedUTF8Draft (0.00s)
+=== RUN   TestMergeRejectsPartiallyConflictingCompoundDiscard
+--- PASS: TestMergeRejectsPartiallyConflictingCompoundDiscard (0.00s)
+=== RUN   TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields
+=== RUN   TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/sources
+=== RUN   TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/discarded
+--- PASS: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields (0.00s)
+    --- PASS: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/sources (0.00s)
+    --- PASS: TestMergeDecisionRangeErrorsIdentifyUTF8AndOutOfBoundsFields/discarded (0.00s)
+=== RUN   TestMergeLedgerRequiresIndependentChangeProvenance
+--- PASS: TestMergeLedgerRequiresIndependentChangeProvenance (0.00s)
+=== RUN   TestAIMergeChoosesExistingFacts
+--- PASS: TestAIMergeChoosesExistingFacts (0.00s)
+=== RUN   TestAIMergePreservesNewLocalNumericIntent
+--- PASS: TestAIMergePreservesNewLocalNumericIntent (0.00s)
+=== RUN   TestAIMergeEditedDraftSupersedesEarlierLocalIntent
+--- PASS: TestAIMergeEditedDraftSupersedesEarlierLocalIntent (0.00s)
+=== RUN   TestAIMergePreservesIndependentRemoteChange
+--- PASS: TestAIMergePreservesIndependentRemoteChange (0.00s)
+=== RUN   TestAIMergePreservesAdjacentRemoteEdit
+--- PASS: TestAIMergePreservesAdjacentRemoteEdit (0.00s)
+=== RUN   TestAIMergeChoiceMustMatchItsSource
+--- PASS: TestAIMergeChoiceMustMatchItsSource (0.00s)
+=== RUN   TestAILearnsMinimalFormatWithOpaqueResource
+--- PASS: TestAILearnsMinimalFormatWithOpaqueResource (0.00s)
+=== RUN   TestAIMergeDeleteVersusEditAndBoundaryInsertions
+--- PASS: TestAIMergeDeleteVersusEditAndBoundaryInsertions (0.00s)
+=== RUN   TestAIMergeCannotInventInlineCodeOrNonHTTPDestinations
+--- PASS: TestAIMergeCannotInventInlineCodeOrNonHTTPDestinations (0.00s)
+=== RUN   TestAIMergeConflictLedgerCannotReferenceUnrelatedContext
+--- PASS: TestAIMergeConflictLedgerCannotReferenceUnrelatedContext (0.00s)
+=== RUN   TestAIOpaqueReferenceDigitsCannotAuthorizeInventedFacts
+--- PASS: TestAIOpaqueReferenceDigitsCannotAuthorizeInventedFacts (0.00s)
+=== RUN   TestAINotificationAggregatesCycle
+--- PASS: TestAINotificationAggregatesCycle (0.02s)
+=== RUN   TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates
+=== RUN   TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/version_changed
+=== RUN   TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/AI_proposal_failed_deterministic_validation
+--- PASS: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates (0.03s)
+    --- PASS: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/version_changed (0.01s)
+    --- PASS: TestAIPipelineAutomaticallyReplansStaleAndRejectedCandidates/AI_proposal_failed_deterministic_validation (0.02s)
+=== RUN   TestAIPipelinePersistsIntentBeforeApply
+--- PASS: TestAIPipelinePersistsIntentBeforeApply (0.08s)
+=== RUN   TestAIPipelineDiagnoseNeverMutates
+--- PASS: TestAIPipelineDiagnoseNeverMutates (0.04s)
+=== RUN   TestAIPolicyChangedDuringProbePreventsDocumentDispatch
+--- PASS: TestAIPolicyChangedDuringProbePreventsDocumentDispatch (0.01s)
+=== RUN   TestAIWorkerOutageRemainsResumableAndOffReconcilesReceipt
+--- PASS: TestAIWorkerOutageRemainsResumableAndOffReconcilesReceipt (0.01s)
+=== RUN   TestAICancelAcceptedRequestStillReconcilesItsReceipt
+--- PASS: TestAICancelAcceptedRequestStillReconcilesItsReceipt (0.02s)
+=== RUN   TestModelTimeoutRetriesOnceWithoutRetryingUserCancel
+--- PASS: TestModelTimeoutRetriesOnceWithoutRetryingUserCancel (0.00s)
+=== RUN   TestAIContextMasksAllSourceDestinationsAndRestoresRemoteReferences
+--- PASS: TestAIContextMasksAllSourceDestinationsAndRestoresRemoteReferences (0.00s)
+=== RUN   TestSyntheticProbeDoesNotRequireRealFailureEvidence
+--- PASS: TestSyntheticProbeDoesNotRequireRealFailureEvidence (0.00s)
+=== RUN   TestObjectiveCannotSelectSyntheticProbeInstructions
+--- PASS: TestObjectiveCannotSelectSyntheticProbeInstructions (0.00s)
+=== RUN   TestAIConfiguredQueueCapacity
+--- PASS: TestAIConfiguredQueueCapacity (0.01s)
+=== RUN   TestAIRunnerSingleWriterAndRestart
+--- PASS: TestAIRunnerSingleWriterAndRestart (0.08s)
+=== RUN   TestAIBudgetCannotResetWithTaskID
+--- PASS: TestAIBudgetCannotResetWithTaskID (0.04s)
+=== RUN   TestAIBudgetDeadlinePlansAndEntryCyclesPersist
+--- PASS: TestAIBudgetDeadlinePlansAndEntryCyclesPersist (0.11s)
+=== RUN   TestAIErrorSpecificRetryLimits
+--- PASS: TestAIErrorSpecificRetryLimits (0.00s)
+=== RUN   TestAIDueIndexDoesNotStarveOverdueReadbackWithNewPlans
+--- PASS: TestAIDueIndexDoesNotStarveOverdueReadbackWithNewPlans (0.03s)
+=== RUN   TestAIRetentionCannotDeleteActiveEvidence
+--- PASS: TestAIRetentionCannotDeleteActiveEvidence (0.04s)
+=== RUN   TestAIRetentionCompactsSuccessfulModelBodiesAndPassiveQueue
+--- PASS: TestAIRetentionCompactsSuccessfulModelBodiesAndPassiveQueue (0.26s)
+=== RUN   TestRuleResolutionRequiresConfirmedMatchingJobAndPreservesHistory
+--- PASS: TestRuleResolutionRequiresConfirmedMatchingJobAndPreservesHistory (0.04s)
+=== RUN   TestRuleResolutionDoesNotOverrideCancellationOrNewCapture
+=== RUN   TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/canceled
+=== RUN   TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/newer_capture
+=== RUN   TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/accepted_ai
+--- PASS: TestRuleResolutionDoesNotOverrideCancellationOrNewCapture (0.08s)
+    --- PASS: TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/canceled (0.03s)
+    --- PASS: TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/newer_capture (0.03s)
+    --- PASS: TestRuleResolutionDoesNotOverrideCancellationOrNewCapture/accepted_ai (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.990s
