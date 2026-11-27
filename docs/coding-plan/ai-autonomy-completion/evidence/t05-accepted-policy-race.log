@@ -1,0 +1,837 @@
+# github.com/rclone/rclone/internal/bridge/ai.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-4238948384/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/store.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-4076543638/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/sync.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1510582574/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1260235777/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/valid
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_request
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_validation
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_candidate
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_entry
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_job
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_generation
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_origin
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/missing_time
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/changed_receipt
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_original_input
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_target
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/new_save
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_identity
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_policy
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_kind
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_fresh_input
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/unknown_action
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/semantic_plan
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/cooldown
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/receipt_error
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/progress_error
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/unknown_receipt
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/off
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/review
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/revoked_mount
+=== RUN   TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/canceled
+--- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization (0.93s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/valid (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_request (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_validation (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_candidate (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_entry (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_job (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_generation (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_origin (0.05s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/missing_time (0.02s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/changed_receipt (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_original_input (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_target (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/new_save (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_identity (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_policy (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/wrong_kind (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_fresh_input (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/unknown_action (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/semantic_plan (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/cooldown (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/receipt_error (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/progress_error (0.04s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/unknown_receipt (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/off (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/review (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/revoked_mount (0.03s)
+    --- PASS: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/canceled (0.04s)
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/valid
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/unknown_receipt
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/blocked_receipt
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/off
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/review
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/revoked_mount
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/canceled
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_target
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_generation
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_identity
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_policy
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_kind
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/invalid_input
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_candidate
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_original_input
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_request_id
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_validation_id
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/no_capture
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/no_response
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/already_accepted
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/mutable_recovery
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/future_cooldown
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/not_fresh
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/unknown_dispatch
+=== RUN   TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/worker_error
+--- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit (1.10s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/valid (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/unknown_receipt (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/blocked_receipt (0.03s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/off (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/review (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/revoked_mount (0.07s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/canceled (0.08s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_target (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_generation (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_identity (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_policy (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/wrong_kind (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/invalid_input (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_candidate (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_original_input (0.03s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_request_id (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/bad_validation_id (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/no_capture (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/no_response (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/already_accepted (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/mutable_recovery (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/future_cooldown (0.05s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/not_fresh (0.04s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/unknown_dispatch (0.03s)
+    --- PASS: TestAbsentApplyRequiresExplicitAbsenceCurrentBindingAndCompleteAudit/worker_error (0.04s)
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/policy_changed
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/off
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/review
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/revoked_mount
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/canceled
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/policy_changed
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/off
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/review
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/revoked_mount
+=== RUN   TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/canceled
+--- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything (0.38s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/policy_changed (0.04s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/off (0.03s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/review (0.03s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/revoked_mount (0.03s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/canceled (0.05s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/policy_changed (0.05s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/off (0.04s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/review (0.04s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/revoked_mount (0.03s)
+    --- PASS: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/canceled (0.03s)
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/valid
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_target
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_generation
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_identity
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_policy
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_kind
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/bad_input
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_action
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_plan
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/missing_capture
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/progress_error
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_receipt
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/off
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/review
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/revoked_mount
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/canceled
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/bad_original_hash
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/mutable_unknown_same_policy
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/observe_pending
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/future_cooldown
+=== RUN   TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/new_save
+--- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding (0.97s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/valid (0.09s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_target (0.07s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_generation (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_identity (0.03s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_policy (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/wrong_kind (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/bad_input (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_action (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_plan (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/missing_capture (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/progress_error (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/unknown_receipt (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/off (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/review (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/revoked_mount (0.03s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/canceled (0.03s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/bad_original_hash (0.03s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/mutable_unknown_same_policy (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/observe_pending (0.05s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/future_cooldown (0.04s)
+    --- PASS: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/new_save (0.04s)
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/new_policy
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/same_policy
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/old_policy
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_target
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_identity
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_generation
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_policy
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/invalid_hash
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/off
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/canceled
+=== RUN   TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/cooldown
+--- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding (0.46s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/new_policy (0.05s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/same_policy (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/old_policy (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_target (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_identity (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_generation (0.03s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/wrong_policy (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/invalid_hash (0.04s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/off (0.05s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/canceled (0.05s)
+    --- PASS: TestOriginalJobRecoveryPolicyChangeKeepsUnknownRequestAndSourceBinding/cooldown (0.04s)
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed
+--- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion (0.31s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor (0.04s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time (0.03s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	5.633s
+=== RUN   TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget
+=== RUN   TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/same_policy
+=== RUN   TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/changed_policy
+--- PASS: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget (3.82s)
+    --- PASS: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/same_policy (1.75s)
+    --- PASS: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/changed_policy (2.07s)
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing
+--- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (6.51s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (2.67s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt (2.20s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing (1.65s)
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/missing_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/cancel
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/transport_wait
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_before_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_after_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/unknown_dispatched
+--- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy (8.38s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/missing_admission (1.69s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/cancel (1.23s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/transport_wait (1.12s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_before_admission (1.49s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_after_admission (1.43s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/unknown_dispatched (1.42s)
+=== RUN   TestAICreationObservationCrashHelper
+    ai_creation_crash_test.go:50: controlled subprocess only
+--- SKIP: TestAICreationObservationCrashHelper (0.00s)
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/after_read
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/before_read
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/ai_off
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/canceled
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/new_save
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/content_changed_after_read
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/after_read
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/before_read
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/ai_off
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/canceled
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/new_save
+=== RUN   TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/content_changed_after_read
+--- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership (4.22s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/after_read (0.51s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/before_read (0.35s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/ai_off (0.31s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/canceled (0.32s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/new_save (0.29s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/content_changed_after_read (0.27s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/after_read (0.63s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/before_read (0.33s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/ai_off (0.31s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/canceled (0.29s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/new_save (0.34s)
+    --- PASS: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/content_changed_after_read (0.28s)
+=== RUN   TestAIJobAdmissionCrashHelper
+    ai_job_admission_crash_test.go:24: controlled subprocess fixture only
+--- SKIP: TestAIJobAdmissionCrashHelper (0.00s)
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/admitted
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_ai_off
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_manager_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_new_save
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_identity
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_cooldown
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_policy
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/admitted
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_ai_off
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_manager_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_new_save
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_identity
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_cooldown
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_policy
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/admitted
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_ai_off
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_manager_canceled
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_new_save
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_identity
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_cooldown
+=== RUN   TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_policy
+--- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob (10.30s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent (0.58s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/admitted (0.65s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_ai_off (0.35s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_canceled (0.26s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_manager_canceled (0.27s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_new_save (0.29s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_identity (0.32s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_cooldown (0.30s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent_policy (0.34s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent (0.58s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/admitted (0.64s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_ai_off (0.37s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_canceled (0.30s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_manager_canceled (0.32s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_new_save (0.36s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_identity (0.32s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_cooldown (0.32s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent_policy (0.23s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent (0.68s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/admitted (0.60s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_ai_off (0.34s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_canceled (0.35s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_manager_canceled (0.30s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_new_save (0.32s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_identity (0.27s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_cooldown (0.30s)
+    --- PASS: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent_policy (0.35s)
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/worker_canceled
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/manager_canceled
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/new_save
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/source_cooldown
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/policy_changed
+=== RUN   TestAIJobAdmissionRechecksRevocationAtActualResume/ai_off
+--- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume (1.65s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/worker_canceled (0.25s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/manager_canceled (0.28s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/new_save (0.30s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/source_cooldown (0.27s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/policy_changed (0.27s)
+    --- PASS: TestAIJobAdmissionRechecksRevocationAtActualResume/ai_off (0.29s)
+=== RUN   TestMissingWorkerAdmissionContinuesSamePipelineRequestAndBudget
+--- PASS: TestMissingWorkerAdmissionContinuesSamePipelineRequestAndBudget (0.63s)
+=== RUN   TestAINamespaceUnknownIsDiagnosedWithoutReplay
+--- PASS: TestAINamespaceUnknownIsDiagnosedWithoutReplay (0.15s)
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_token_wrong_kind
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/duplicate_token
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete
+--- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition (1.48s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename (0.16s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination (0.15s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission (0.15s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement (0.18s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_token_wrong_kind (0.20s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/duplicate_token (0.16s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable (0.14s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read (0.14s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete (0.20s)
+=== RUN   TestAINamespaceProgressCannotUseFileJoblessCompletion
+--- PASS: TestAINamespaceProgressCannotUseFileJoblessCompletion (0.16s)
+=== RUN   TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady
+--- PASS: TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady (0.21s)
+=== RUN   TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit
+=== RUN   TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/document
+=== RUN   TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/binary
+=== RUN   TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/policy_changed
+--- PASS: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit (1.87s)
+    --- PASS: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/document (0.70s)
+    --- PASS: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/binary (0.46s)
+    --- PASS: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/policy_changed (0.71s)
+=== RUN   TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown
+=== RUN   TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/job_cooldown
+=== RUN   TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/source_cooldown
+--- PASS: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown (0.55s)
+    --- PASS: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/job_cooldown (0.24s)
+    --- PASS: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/source_cooldown (0.30s)
+=== RUN   TestAIReadRecoveryPersistsReadRetryAfterAcrossRestart
+--- PASS: TestAIReadRecoveryPersistsReadRetryAfterAcrossRestart (0.26s)
+=== RUN   TestAIReadRecoveryCrashHelper
+    ai_read_recovery_crash_test.go:59: controlled subprocess fixture only
+--- SKIP: TestAIReadRecoveryCrashHelper (0.00s)
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_ai_off
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_new_save
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_ai_off
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_new_save
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_ai_off
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_new_save
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_ai_off
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_new_save
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_wrong_identity
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_cooldown
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_manager_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_policy_changed
+--- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation (5.61s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read (0.40s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_ai_off (0.31s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_canceled (0.33s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_new_save (0.36s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read (0.29s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_ai_off (0.28s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_canceled (0.23s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_new_save (0.25s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read (0.40s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_ai_off (0.29s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_canceled (0.25s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_new_save (0.31s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read (0.27s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_ai_off (0.21s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_canceled (0.22s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_new_save (0.27s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_wrong_identity (0.26s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_cooldown (0.24s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_manager_canceled (0.21s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_policy_changed (0.21s)
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037
+--- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission (0.28s)
+    --- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60 (0.12s)
+    --- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037 (0.15s)
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/unique
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/multiple_candidates
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/content_mismatch
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/permission_denied
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/not_visible
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/new_save
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/canceled
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/ai_off
+--- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload (1.89s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/unique (0.48s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/multiple_candidates (0.26s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/content_mismatch (0.24s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/permission_denied (0.22s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/not_visible (0.23s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/new_save (0.16s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/canceled (0.14s)
+    --- PASS: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/ai_off (0.15s)
+=== RUN   TestAIRecoveryGuardRejectionUsesDurableNotDispatchedEvidence
+--- PASS: TestAIRecoveryGuardRejectionUsesDurableNotDispatchedEvidence (0.65s)
+=== RUN   TestAIRecoveryVerifiedStepThenGuardRejectionDoesNotBecomeNeverDispatched
+--- PASS: TestAIRecoveryVerifiedStepThenGuardRejectionDoesNotBecomeNeverDispatched (1.09s)
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/complete
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/corrupt_readback
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/repaired_cache
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/permission_revoked
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/ai_disabled
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/human_edit
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/request_canceled
+--- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob (5.38s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/complete (0.96s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/corrupt_readback (0.59s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/repaired_cache (1.09s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/permission_revoked (0.64s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/ai_disabled (0.64s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/human_edit (0.64s)
+    --- PASS: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob/request_canceled (0.83s)
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/complete
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/corrupt_body
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/new_save
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/identity_unavailable
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_entry
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_generation
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_identity
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_profile
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/unpublished
+--- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3 (4.92s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/complete (0.52s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/corrupt_body (0.57s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/new_save (0.52s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/identity_unavailable (0.52s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_entry (0.62s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_generation (0.57s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_identity (0.52s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_profile (0.57s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/unpublished (0.50s)
+=== RUN   TestAIRecoveryLostResponseReceipt
+--- PASS: TestAIRecoveryLostResponseReceipt (0.27s)
+=== RUN   TestAIRecoveryScheduledWorkNeedsReadback
+--- PASS: TestAIRecoveryScheduledWorkNeedsReadback (0.63s)
+=== RUN   TestAIRecoveryUnknownNeverReplays
+--- PASS: TestAIRecoveryUnknownNeverReplays (0.76s)
+=== RUN   TestAIRecoveryCancellationIsCheckedBeforeAdmission
+--- PASS: TestAIRecoveryCancellationIsCheckedBeforeAdmission (0.21s)
+=== RUN   TestObserveCreationReadOnlyUnicodeDocument
+--- PASS: TestObserveCreationReadOnlyUnicodeDocument (0.00s)
+=== RUN   TestObserveCreationCandidateSelection
+=== RUN   TestObserveCreationCandidateSelection/absent
+=== RUN   TestObserveCreationCandidateSelection/final_name_alone
+=== RUN   TestObserveCreationCandidateSelection/unicode_alias
+=== RUN   TestObserveCreationCandidateSelection/wrong_kind
+=== RUN   TestObserveCreationCandidateSelection/ambiguous
+=== RUN   TestObserveCreationCandidateSelection/stable_moved
+=== RUN   TestObserveCreationCandidateSelection/stable_renamed
+=== RUN   TestObserveCreationCandidateSelection/stable_final
+--- PASS: TestObserveCreationCandidateSelection (0.01s)
+    --- PASS: TestObserveCreationCandidateSelection/absent (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/final_name_alone (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/unicode_alias (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/wrong_kind (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/ambiguous (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/stable_moved (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/stable_renamed (0.00s)
+    --- PASS: TestObserveCreationCandidateSelection/stable_final (0.00s)
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/missing_token
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/missing_name
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/missing_type
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/duplicate_token
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/wrong_parent
+=== RUN   TestObserveCreationRejectsIncompleteOrMalformedParent/partial
+--- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent (0.01s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/missing_token (0.00s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/missing_name (0.00s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/missing_type (0.00s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/duplicate_token (0.00s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/wrong_parent (0.00s)
+    --- PASS: TestObserveCreationRejectsIncompleteOrMalformedParent/partial (0.00s)
+=== RUN   TestObserveCreationPreservesPhaseErrorsAndCandidate
+=== RUN   TestObserveCreationPreservesPhaseErrorsAndCandidate/parent_auth
+=== RUN   TestObserveCreationPreservesPhaseErrorsAndCandidate/document_auth
+=== RUN   TestObserveCreationPreservesPhaseErrorsAndCandidate/document_canceled
+--- PASS: TestObserveCreationPreservesPhaseErrorsAndCandidate (0.00s)
+    --- PASS: TestObserveCreationPreservesPhaseErrorsAndCandidate/parent_auth (0.00s)
+    --- PASS: TestObserveCreationPreservesPhaseErrorsAndCandidate/document_auth (0.00s)
+    --- PASS: TestObserveCreationPreservesPhaseErrorsAndCandidate/document_canceled (0.00s)
+=== RUN   TestObserveCreationDocumentValidation
+=== RUN   TestObserveCreationDocumentValidation/wrong_token
+=== RUN   TestObserveCreationDocumentValidation/missing_revision
+=== RUN   TestObserveCreationDocumentValidation/warnings
+=== RUN   TestObserveCreationDocumentValidation/invalid_XML
+=== RUN   TestObserveCreationDocumentValidation/different_body
+--- PASS: TestObserveCreationDocumentValidation (0.01s)
+    --- PASS: TestObserveCreationDocumentValidation/wrong_token (0.00s)
+    --- PASS: TestObserveCreationDocumentValidation/missing_revision (0.00s)
+    --- PASS: TestObserveCreationDocumentValidation/warnings (0.00s)
+    --- PASS: TestObserveCreationDocumentValidation/invalid_XML (0.00s)
+    --- PASS: TestObserveCreationDocumentValidation/different_body (0.00s)
+=== RUN   TestObserveCreationFileValidation
+=== RUN   TestObserveCreationFileValidation/unicode_valid
+=== RUN   TestObserveCreationFileValidation/different_captured_content
+=== RUN   TestObserveCreationFileValidation/wrong_token
+=== RUN   TestObserveCreationFileValidation/negative_size
+=== RUN   TestObserveCreationFileValidation/invalid_identity
+=== RUN   TestObserveCreationFileValidation/short_download
+=== RUN   TestObserveCreationFileValidation/long_download
+=== RUN   TestObserveCreationFileValidation/wrong_digest
+=== RUN   TestObserveCreationFileValidation/close_failure
+--- PASS: TestObserveCreationFileValidation (0.01s)
+    --- PASS: TestObserveCreationFileValidation/unicode_valid (0.00s)
+    --- PASS: TestObserveCreationFileValidation/different_captured_content (0.00s)
+    --- PASS: TestObserveCreationFileValidation/wrong_token (0.00s)
+    --- PASS: TestObserveCreationFileValidation/negative_size (0.00s)
+    --- PASS: TestObserveCreationFileValidation/invalid_identity (0.00s)
+    --- PASS: TestObserveCreationFileValidation/short_download (0.00s)
+    --- PASS: TestObserveCreationFileValidation/long_download (0.00s)
+    --- PASS: TestObserveCreationFileValidation/wrong_digest (0.00s)
+    --- PASS: TestObserveCreationFileValidation/close_failure (0.00s)
+=== RUN   TestObserveCreationReadPhaseBudgets
+=== RUN   TestObserveCreationReadPhaseBudgets/list_parent
+=== RUN   TestObserveCreationReadPhaseBudgets/document_read
+=== RUN   TestObserveCreationReadPhaseBudgets/readback
+--- PASS: TestObserveCreationReadPhaseBudgets (0.00s)
+    --- PASS: TestObserveCreationReadPhaseBudgets/list_parent (0.00s)
+    --- PASS: TestObserveCreationReadPhaseBudgets/document_read (0.00s)
+    --- PASS: TestObserveCreationReadPhaseBudgets/readback (0.00s)
+=== RUN   TestObserveCreationReadBudgetRestartsForNextPhase
+--- PASS: TestObserveCreationReadBudgetRestartsForNextPhase (0.00s)
+=== RUN   TestObserveCreationCallerCancellationStopsFurtherReads
+=== RUN   TestObserveCreationCallerCancellationStopsFurtherReads/user_stop
+=== RUN   TestObserveCreationCallerCancellationStopsFurtherReads/parent_deadline
+--- PASS: TestObserveCreationCallerCancellationStopsFurtherReads (0.00s)
+    --- PASS: TestObserveCreationCallerCancellationStopsFurtherReads/user_stop (0.00s)
+    --- PASS: TestObserveCreationCallerCancellationStopsFurtherReads/parent_deadline (0.00s)
+=== RUN   TestObserveCreationUntaggedParentDeadlineProvenance
+=== RUN   TestObserveCreationUntaggedParentDeadlineProvenance/during_read
+=== RUN   TestObserveCreationUntaggedParentDeadlineProvenance/before_read
+--- PASS: TestObserveCreationUntaggedParentDeadlineProvenance (0.00s)
+    --- PASS: TestObserveCreationUntaggedParentDeadlineProvenance/during_read (0.00s)
+    --- PASS: TestObserveCreationUntaggedParentDeadlineProvenance/before_read (0.00s)
+=== RUN   TestObserveCreationReadbackBudgetCoversStream
+--- PASS: TestObserveCreationReadbackBudgetCoversStream (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	63.539s
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/valid
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_input
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_entry
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_generation
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_token
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_kind
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_bundle
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/unconfirmed_state
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/conflicting_candidate
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_job
+=== RUN   TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_expected_identity
+--- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal (3.59s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/valid (0.26s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_input (0.28s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_entry (0.31s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_generation (0.32s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_token (0.38s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_kind (0.35s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_bundle (0.29s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/unconfirmed_state (0.33s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/conflicting_candidate (0.34s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_job (0.35s)
+    --- PASS: TestAIRecoveryCreationIdentityRequiresOriginalOwnedJournal/wrong_expected_identity (0.38s)
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/valid
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_candidate
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_parent
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_input
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_bundle
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_job
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/new_generation
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/canceled
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/legacy_binding
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/legacy_time
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/foreign_store
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/zero_seal
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/wrong_content_hash
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/invalid_namespace_hash
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/attention
+=== RUN   TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/business_pause
+--- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation (3.61s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/valid (0.29s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_candidate (0.21s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_parent (0.23s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_input (0.22s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_bundle (0.27s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/changed_job (0.23s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/new_generation (0.21s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/canceled (0.23s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/legacy_binding (0.23s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/legacy_time (0.23s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/foreign_store (0.24s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/zero_seal (0.20s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/wrong_content_hash (0.21s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/invalid_namespace_hash (0.21s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/attention (0.20s)
+    --- PASS: TestAICreationObservationRequiresOriginalProducerAndUnchangedOperation/business_pause (0.21s)
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/valid
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/legacy_binding
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/legacy_time
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_binding
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_hash
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_version
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_descriptor
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_argument
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/namespace
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/bad_input
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_request_id
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_result_id
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/canceled
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/retry_after
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/source_cooldown
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/unknown_operation
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/new_save
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/resource_changed
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/bundle_changed
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/already_admitted
+=== RUN   TestAIJobRecoveryContinuationRequiresOriginalAdmission/invalid_result
+--- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission (2.59s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/valid (0.17s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/legacy_binding (0.16s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/legacy_time (0.15s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_binding (0.15s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_hash (0.16s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_version (0.16s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_descriptor (0.10s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_argument (0.09s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/namespace (0.10s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/bad_input (0.10s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_request_id (0.12s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/wrong_result_id (0.09s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/canceled (0.11s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/retry_after (0.10s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/source_cooldown (0.09s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/unknown_operation (0.11s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/new_save (0.13s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/resource_changed (0.11s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/bundle_changed (0.09s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/already_admitted (0.15s)
+    --- PASS: TestAIJobRecoveryContinuationRequiresOriginalAdmission/invalid_result (0.16s)
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/valid
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_result
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_operation
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_entry
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/legacy_binding
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/legacy_time
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/missing_result
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/mutated_evidence
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/foreign_store
+=== RUN   TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/wrong_action
+--- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer (1.31s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/valid (0.11s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_result (0.14s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_operation (0.15s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/changed_entry (0.13s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/legacy_binding (0.11s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/legacy_time (0.14s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/missing_result (0.13s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/mutated_evidence (0.13s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/foreign_store (0.17s)
+    --- PASS: TestObservedRecoveryCommitRejectsChangedOriginalJournalAndProducer/wrong_action (0.12s)
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/valid
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/read_cooldown
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/job_cooldown
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/legacy_binding
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/legacy_time
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/canceled
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/wrong_request
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/wrong_resource
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/new_generation
+=== RUN   TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/completed
+--- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence (1.12s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/valid (0.13s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/read_cooldown (0.12s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/job_cooldown (0.10s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/legacy_binding (0.10s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/legacy_time (0.12s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/canceled (0.11s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/wrong_request (0.11s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/wrong_resource (0.12s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/new_generation (0.10s)
+    --- PASS: TestAIReadRecheckRequiresOriginalProducerSealAndCancellationFence/completed (0.10s)
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/admission_observed
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/existing_intent_observed
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/binary_observed
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_size
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_resource
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/new_generation
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/corrupt_snapshot
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/mutation_descriptor
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/empty_input
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_account
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/canceled
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/legacy_binding
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_stored_action
+--- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult (1.69s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/admission_observed (0.12s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/existing_intent_observed (0.13s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/binary_observed (0.18s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_size (0.17s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_resource (0.13s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/new_generation (0.14s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/corrupt_snapshot (0.11s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/mutation_descriptor (0.10s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/empty_input (0.10s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_account (0.11s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/canceled (0.13s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/legacy_binding (0.13s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_stored_action (0.14s)
+=== RUN   TestAIRecoveryQuarantinePreservesIndependentFormatPointer
+--- PASS: TestAIRecoveryQuarantinePreservesIndependentFormatPointer (0.11s)
+=== RUN   TestAIFailureResolutionDirectoryRequiresFreshCompleteObservation
+--- PASS: TestAIFailureResolutionDirectoryRequiresFreshCompleteObservation (0.11s)
+=== RUN   TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption
+=== RUN   TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption/newer_save
+=== RUN   TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption/corrupt_body
+--- PASS: TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption (0.38s)
+    --- PASS: TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption/newer_save (0.24s)
+    --- PASS: TestAIFailureResolutionJobNeedsOriginalF3AndRejectsNewSaveOrCorruption/corrupt_body (0.14s)
+=== RUN   TestAIFailureResolutionNamespaceRejectsLocalOrUnconfirmedCompletion
+--- PASS: TestAIFailureResolutionNamespaceRejectsLocalOrUnconfirmedCompletion (0.18s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	16.710s
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/valid
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_profile
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_identity
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/bad_request_id
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/missing_request
+--- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership (3.22s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/valid (0.63s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_profile (0.69s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_identity (0.58s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/bad_request_id (0.64s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/missing_request (0.67s)
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/valid
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/wrong_mount
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/wrong_profile
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/bad_action_id
+=== RUN   TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/method
+--- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest (1.54s)
+    --- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/valid (0.27s)
+    --- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/wrong_mount (0.29s)
+    --- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/wrong_profile (0.35s)
+    --- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/bad_action_id (0.34s)
+    --- PASS: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/method (0.28s)
+=== RUN   TestAIFailureResolutionUsesAuthenticatedOriginalOwnerProof
+--- PASS: TestAIFailureResolutionUsesAuthenticatedOriginalOwnerProof (0.57s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	7.744s

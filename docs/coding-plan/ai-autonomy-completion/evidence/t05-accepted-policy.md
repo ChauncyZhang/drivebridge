@@ -1,0 +1,17 @@
+# T05 已接受任务的当前策略交接
+
+范围是原同步执行器的技术恢复与原失败证明关联，完整R01–R12、V01–V22、S01–S44及T06–T12保持有效。正式0.2.43、账号盘、配置、SK不变；没有真实模型、云端或登录调用。
+
+真实初始RED从原同步冲突和canonical failure owner开始：AI合并已被StageAI接收，关闭AI后原job暂停，再开启时Pipeline返回accepted_job_blocked并停止。三种实际情况为应用响应丢失、已有应用回执、旧executing状态。每个都保留原任务owner/episode/cycle/source binding，原周期唯一一次模型调用额度已耗尽，且没有安装模型。
+
+现在通过原认证/ai/receipt观察接收事实，不通过重新Apply猜测。原request、validation、candidate、entry、accepted job/generation/origin/time都要对应；新Manager入口先校验当前账号所有权。独立原job进度必须绑定当前策略、原资源、原generation、身份、类型和完整input摘要，再由程序选择已实现的恢复描述符。恢复请求先持久化，再准入同原job；保留原Apply及Receipt，完成后回到原repair F3查询，避免把恢复准入或只读观察当作合并完成，并保留repair学习证据及完整子请求artifact/回执历史。
+
+9个实际Pipeline→Engine场景覆盖上述3种接收时序和manager repository重启，以及子请求未派发、取消、IPC等待、策略在子请求准入前/后再次变化、原写入丢响应且回读暂不可用。前3个和后4个可恢复正例都完成原合并，只有1次实际写入；取消和IPC等待保留原子请求、等待正确核验阶段。策略变化后unknown原写入只能进入observe_pending_operation，不重放mutation。原策略未变化且明确未接收时只重送同一个原子请求；新策略通过独立原job进度重验，归档完整旧意图再建立当前阶段，同owner/cycle/预算不变。
+
+原系统还有两处原因错误：AI关闭被当作unsupported_content，导致重开后错误要求格式转换；现在准入错误记录为ai_policy_changed/wait_policy。冲突发现时没有JobID，但capture会填入其原pending job；原失败F3关联曾要求两边JobID一开始就相同。现在只在同一conflict、scope、资源和原输入仍严格对应时接受capture补齐的原job，并核验原job entry/generation/local input。实际3个最终原失败证明均获得ai_followup_f3，错误job/conflict IDs拒绝。临时禁用这段准确关联，3个真实证明再次RED；生产文件逐字节恢复后组件GREEN。
+
+另外27个接收回执/当前进度/权限条件场景、11个无Apply的原job新策略场景和5个实际认证IPC场景通过。IPC测试只证明Store接收记录和账号绑定，不伪称云端/F3验证。后者分别由完整原Engine同步与Store immutable blob/F3校验承担。首次整套AI运行中2个旧夹具默认继承了独立Done=true，与其只提供只读/派发状态的反例语义冲突；保留原断言，仅让这些夹具明确不提供独立原job F3，整套AI与整套AI race随后通过。失败原始日志保留。
+
+最终源码 `339afd71ce4c30d37562ed74e6f8790cb88d3824`。task-done5全量Bridge+CLI已退出0并生成Task5完成记录；整套AI常规及race、最终sync策略/取消/accepted race、Node47均通过。较早的恢复广域race在最后原因标签修正及两个AI夹具修正前；最后sync策略/取消/accepted race和整套AI race分别覆盖相应最终变更，随后全量覆盖全部最终源码。Node47另行通过。全量manager208.868s/store102.056s/sync218.641s/CLI5.915s；广域恢复race55个主测试，最终整套AI race119个主测试，最终sync race7个主测试，无失败或数据竞争，仅既有macOS linker warning。全部原始日志、失败中间运行和退出码已归档，SHA清单列明具体覆盖时点。
+
+原7动作、V06/V07、namespace精确执行器、不可见不推断删除、unknown不重放、无登录刷新能力时等待登录等完整证据见t05-recovery-matrix.md。此技术闭环不替代T06旧版本/逻辑owner/reader-floor/保护屏障、T08后续语义编辑和补偿、T09规则/bundle变化、T10所有被动→活跃的原子QueueSize准入、T11冻结独立评测及T12本机原7项和最终安装。

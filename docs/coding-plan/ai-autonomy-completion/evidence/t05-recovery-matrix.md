@@ -20,6 +20,6 @@
 | AI关闭/取消/撤销范围/新保存/错误账号 | 历史已提交回执只读；新准入重验当前策略/身份/版本；不丢原意图 | ai/intent_policy_test.go；sync/ai_job_admission_fence_test.go、ai_creation_crash_test.go |
 | 登录凭据失效 | 无已实现自动refresh能力则waiting_login；验证凭据epoch变化再恢复 | manager/ai_observation_test.go、ai_waiting_test.go；不得伪造登录或反复开新cycle |
 | 缺失apply回执经过策略变更 | 明确absence后归档原apply，当前输入/策略重验，保留原owner/cycle/预算；实际两种策略时序在预算耗尽时均完成1次写入和最终repair F3 | sync/ai_apply_missing_test.go、ai/apply_missing_test.go；最终源码c8d3b47b888f8ed1443886a38e56a2f0fbd70adf，见t05-apply-missing.md |
-| 已接受AI可变job经过策略变更 | **待实现Pipeline闭环**：认证原apply→accepted job绑定、当前策略下原job准入和最终原repair F3 | sync/ai_apply_test.go：TestAIPolicyReenableRevalidatesOriginalUnsentIntent目前仅证明直接Engine能力，不能外推Pipeline自动续接 |
+| 已接受AI可变job经过策略变更 | 认证原apply→accepted job绑定、当前策略下原job准入和最终原repair F3；旧请求和原owner/cycle/预算保留 | sync/ai_apply_policy_pipeline_test.go、ai/apply_continuation_test.go、ai/recovery_policy_test.go、manager/ai_apply_receipt_test.go；源码339afd71ce4c30d37562ed74e6f8790cb88d3824，见t05-accepted-policy.md |
 
-T05关闭前仍需补齐最后一项已接受任务当前策略交接的真实Pipeline测试，随后把本矩阵关联到最终源码、退出码及T04/T06交接要求。旧writer、reader-floor、legacy滚动预算/intent采纳及保护集合属于T06；所有被动→活跃路径的原子QueueSize准入属于T10，当前入队上限不能替代它。
+T05技术恢复闭环已通过task-done5全量Bridge+CLI退出0，源码339afd71ce4c30d37562ed74e6f8790cb88d3824，完整退出码及归档见t05-accepted-policy-sha256.json和t05-completion-tests.log。52个新增场景补齐实际接收交接和原冲突失败F3关联；T04仍需完成T06旧任务/逻辑owner/取消/预算交接。此处不宣告全目标完成。旧writer、reader-floor、legacy滚动预算/intent采纳及保护集合属于T06；所有被动→活跃路径的原子QueueSize准入属于T10，当前入队上限不能替代它。

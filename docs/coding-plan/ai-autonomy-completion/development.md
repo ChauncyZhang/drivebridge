@@ -99,9 +99,9 @@
 
 **Interfaces:** 沿用`AIRecoveryRequest/AIActionResult/AICompletedRecovery`及原7动作；namespace新增动作必须经过原namespace精确身份执行器，不把普通job重试套用到目录删除/移动。
 
-- [ ] 写V06/V07 RED：请求未发、写后丢响应、部分写入、创建多候选、权限拒绝、冷却和父依赖。
-- [ ] 实现原任务准入、观察与后验关联；一次读成功不能代替原任务完成；未知回执不生成第二次mutation，无已实现刷新能力则等待登录。
-- [ ] Run sync/ai/manager恢复套件及race。Expected:可恢复夹具完成，unknown重放0，无错误认领；Commit。
+- [x] 写V06/V07 RED：请求未发、写后丢响应、部分写入、创建多候选、权限拒绝、冷却和父依赖。
+- [x] 实现原任务准入、观察与后验关联；一次读成功不能代替原任务完成；未知回执不生成第二次mutation，无已实现刷新能力则等待登录。
+- [x] Run sync/ai/manager恢复套件及race。Expected:可恢复夹具完成，unknown重放0，无错误认领；Commit。
 
 ### Task 6: profile保护屏障、协议下限与引用交接（T06）
 

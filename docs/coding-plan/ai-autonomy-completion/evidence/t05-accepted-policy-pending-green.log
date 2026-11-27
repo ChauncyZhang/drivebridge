@@ -1,0 +1,7 @@
+ok  	github.com/rclone/rclone/internal/bridge/sync	8.957s
+--- FAIL: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding (0.69s)
+    --- FAIL: TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding/mutable (0.04s)
+        read_missing_test.go:104: invalid absence progress advanced or replaced original request mutable executing_recovery
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	2.935s
+FAIL
