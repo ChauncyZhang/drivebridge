@@ -59,7 +59,7 @@ func (c *Cache) InvalidateClean(name string) error {
 			if e := syncParents(filepath.Dir(c.toOSPathMeta(name))); e != nil {
 				return e
 			}
-			if e := item.removeManagedJournalFiles(); e != nil {
+			if e := item.removeManagedJournalFiles(item.c.ctx); e != nil {
 				return e
 			}
 		}

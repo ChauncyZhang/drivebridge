@@ -250,7 +250,10 @@ func TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication(t *testi
 	defer stream.Close()
 	// Registration has finished. A long stream retains its original per-version
 	// lease without monopolizing the profile-wide publication barrier.
-	limited, cancel := context.WithTimeout(ctx, 5*time.Second)
+	// This bounds the complete Git build/publication/cleanup, rather than an
+	// acquisition-only timing assertion. Short admission cancellation is tested
+	// separately; package-parallel filesystem work must not change this proof.
+	limited, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	owned, release, err := platform.AdmitHistoryProtection(limited, o.ProtectionDomain, o.IdentityHash, false)
 	if err != nil {

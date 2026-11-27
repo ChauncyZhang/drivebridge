@@ -40,7 +40,7 @@ func (item *Item) retireDetachedJournal(ctx context.Context) error {
 			return err
 		}
 	}
-	if err := item.removeManagedJournalFiles(); err != nil {
+	if err := item.removeManagedJournalFiles(ctx); err != nil {
 		item.mu.Unlock()
 		return err
 	}

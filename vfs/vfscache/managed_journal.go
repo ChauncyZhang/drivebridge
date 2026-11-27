@@ -82,7 +82,7 @@ func (item *Item) localJournalBackend() (managedSnapshotBackend, bool) {
 
 // Called with both snapshotMu and mu held. The first write publishes the
 // journal identity durably; subsequent writes append without an fsync until save.
-func (item *Item) startManagedJournal() error {
+func (item *Item) startManagedJournal(ctx context.Context) error {
 	if item.journal != nil {
 		return item.journal.err
 	}
@@ -90,26 +90,26 @@ func (item *Item) startManagedJournal() error {
 	if !ok {
 		return errors.New("backend has no immutable local snapshots")
 	}
-	baseID, err := b.ManagedSnapshotBase(item.c.ctx, item.name)
+	baseID, err := b.ManagedSnapshotBase(ctx, item.name)
 	if err != nil {
 		return err
 	}
 	id := uuid.NewString()
 	if retain, ok := item.c.fremote.(managedSnapshotRetention); ok {
-		if err := retain.RetainManagedSnapshot(item.c.ctx, id, item.name, baseID); err != nil {
+		if err := retain.RetainManagedSnapshot(ctx, id, item.name, baseID); err != nil {
 			return err
 		}
 	}
 	linked := false
 	defer func() {
 		if !linked {
-			_ = item.releaseManagedBase(id)
+			_ = item.releaseManagedBase(ctx, id)
 		}
 	}()
 	base := journalBase{Schema: 1, Name: item.name, Snapshot: baseID, Info: item.info}
 	j := &managedJournal{base: base, view: initialJournalView(base.Info.Size)}
 	if baseID != "" {
-		j.baseLease, err = b.OpenManagedSnapshot(item.c.ctx, baseID)
+		j.baseLease, err = b.OpenManagedSnapshot(ctx, baseID)
 		if err != nil {
 			return err
 		}
@@ -158,9 +158,9 @@ func (item *Item) startManagedJournal() error {
 	return nil
 }
 
-func (item *Item) releaseManagedBase(id string) error {
+func (item *Item) releaseManagedBase(ctx context.Context, id string) error {
 	if retain, ok := item.c.fremote.(managedSnapshotRetention); ok {
-		return retain.ReleaseManagedSnapshot(item.c.ctx, id)
+		return retain.ReleaseManagedSnapshot(ctx, id)
 	}
 	return nil
 }
@@ -218,14 +218,14 @@ func (j *managedJournal) append(kind uint32, seq uint64, off int64, data []byte)
 	return start + journalHeader, start + journalHeader + int64(len(data)), nil
 }
 
-func (item *Item) journalWrite(b []byte, off int64) (int, error) {
+func (item *Item) journalWrite(ctx context.Context, b []byte, off int64) (int, error) {
 	if off < 0 || int64(len(b)) > math.MaxInt64-off {
 		return 0, os.ErrInvalid
 	}
 	if len(b) == 0 {
 		return 0, nil
 	}
-	if err := item.startManagedJournal(); err != nil {
+	if err := item.startManagedJournal(ctx); err != nil {
 		return 0, err
 	}
 	j := item.journal
@@ -249,11 +249,11 @@ func (item *Item) journalWrite(b []byte, off int64) (int, error) {
 	return n, nil
 }
 
-func (item *Item) journalTruncate(size int64) error {
+func (item *Item) journalTruncate(ctx context.Context, size int64) error {
 	if size < 0 {
 		return os.ErrInvalid
 	}
-	if err := item.startManagedJournal(); err != nil {
+	if err := item.startManagedJournal(ctx); err != nil {
 		return err
 	}
 	if size == item.info.Size && item.o != nil {

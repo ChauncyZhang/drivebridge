@@ -27,6 +27,11 @@ func (c *Cache) ManagedLocalSaveFailures() []string {
 // RetryManagedLocalSaves confirms only failed saves whose handles have closed.
 // It neither checkpoints active/never-saved writes nor imports/uploads bodies.
 func (c *Cache) RetryManagedLocalSaves(ctx context.Context) error {
+	ctx, admission, err := c.admitManagedReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	c.archiveMu.RLock()
 	defer c.archiveMu.RUnlock()
 	c.mu.Lock()

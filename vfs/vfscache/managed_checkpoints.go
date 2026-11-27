@@ -37,6 +37,11 @@ func (c *Cache) PinManagedNamespaceTree(ctx context.Context, name string) ([]mod
 }
 
 func (c *Cache) checkpointManagedTree(ctx context.Context, name string, pin bool) ([]model.ManagedCheckpoint, func(), error) {
+	ctx, admission, err := c.admitManagedReferences(ctx)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	defer admission()
 	var pinned []*Item
 	var once sync.Once
 	release := func() {

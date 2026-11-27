@@ -67,6 +67,11 @@ func (item *Item) FlushManaged(ctx context.Context, storeFn StoreFn) (fs.Object,
 	if !item.c.managed.Load() {
 		return nil, errors.New("managed cache is disabled")
 	}
+	ctx, admission, err := item.c.admitManagedReferences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	item.preAccess()
 	defer item.postAccess()
 	item.snapshotMu.Lock()

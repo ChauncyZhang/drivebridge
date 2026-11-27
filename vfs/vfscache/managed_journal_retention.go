@@ -64,7 +64,7 @@ func (c *Cache) reconcileManagedBasePins(ctx context.Context) error {
 
 // Caller has durably removed/replaced the metadata reference first. Keeping
 // the base pinned until the log is gone makes interrupted cleanup recoverable.
-func (item *Item) removeManagedJournalFiles() error {
+func (item *Item) removeManagedJournalFiles(ctx context.Context) error {
 	id := item.info.Journal
 	if id == "" {
 		return nil
@@ -83,5 +83,5 @@ func (item *Item) removeManagedJournalFiles() error {
 	if err = item.c.syncManagedParents(journalRoot(item.c.metaRoot)); err != nil {
 		return err
 	}
-	return item.releaseManagedBase(id)
+	return item.releaseManagedBase(ctx, id)
 }

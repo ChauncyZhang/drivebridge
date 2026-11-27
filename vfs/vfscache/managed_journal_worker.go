@@ -58,25 +58,36 @@ func (c *Cache) managedJournalWorker(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			identityArchive := c.UsesManagedCheckpointArchive()
-			if !identityArchive {
-				c.archiveMu.RLock()
-			}
-			_, err := i.retryManagedLocalSave(ctx)
-			checkpointFailed := err != nil
-			if err != nil && ctx.Err() == nil {
-				fs.Errorf(i.GetName(), "local save is not confirmed durable; WAL checkpoint will retry: %v", err)
-			}
-			if err == nil {
-				err = i.stageManagedJournal(ctx, nil)
-			}
-			if !identityArchive {
-				c.archiveMu.RUnlock()
-			}
-			if err != nil && !checkpointFailed && ctx.Err() == nil && !managedArchiveTemporary(err) {
-				fs.Errorf(i.GetName(), "local save is preserved; background archive will retry: %v", err)
-			}
+			c.processManagedJournal(ctx, i)
 		}
+	}
+}
+
+func (c *Cache) processManagedJournal(ctx context.Context, i *Item) {
+	work, admission, err := c.admitManagedReferences(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			fs.Errorf(i.GetName(), "local save is preserved; reference admission will retry: %v", err)
+		}
+		return
+	}
+	defer admission()
+	ctx = work
+	identityArchive := c.UsesManagedCheckpointArchive()
+	if !identityArchive {
+		c.archiveMu.RLock()
+		defer c.archiveMu.RUnlock()
+	}
+	_, err = i.retryManagedLocalSave(ctx)
+	checkpointFailed := err != nil
+	if err != nil && ctx.Err() == nil {
+		fs.Errorf(i.GetName(), "local save is not confirmed durable; WAL checkpoint will retry: %v", err)
+	}
+	if err == nil {
+		err = i.stageManagedJournal(ctx, nil)
+	}
+	if err != nil && !checkpointFailed && ctx.Err() == nil && !managedArchiveTemporary(err) {
+		fs.Errorf(i.GetName(), "local save is preserved; background archive will retry: %v", err)
 	}
 }
 
@@ -84,6 +95,11 @@ func (c *Cache) managedJournalWorker(ctx context.Context) {
 // Per-checkpoint readers own immutable extent maps and file handles, so the
 // whole-file import can run concurrently with later writes and checkpoints.
 func (item *Item) stageManagedJournal(ctx context.Context, fn StoreFn) (err error) {
+	ctx, admission, err := item.c.admitManagedReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	item.stageMu.Lock()
 	defer item.stageMu.Unlock()
 	item.mu.Lock()
@@ -183,6 +199,11 @@ func managedArchiveTemporary(err error) bool {
 // DrainManagedArchives waits for locally accepted checkpoints only. It does not
 // accept unsaved writes or perform cloud uploads.
 func (c *Cache) DrainManagedArchives(ctx context.Context) error {
+	ctx, admission, err := c.admitManagedReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	c.archiveMu.RLock()
 	defer c.archiveMu.RUnlock()
 	c.mu.Lock()
@@ -284,5 +305,5 @@ func (item *Item) compactManagedJournal(ctx context.Context) (err error) {
 	if err = item.c.syncManagedParents(journalRoot(item.c.metaRoot)); err != nil {
 		return err
 	}
-	return item.releaseManagedBase(id)
+	return item.releaseManagedBase(ctx, id)
 }

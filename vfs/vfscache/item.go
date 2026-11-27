@@ -361,6 +361,11 @@ func (item *Item) _truncateToCurrentSize() (err error) {
 // extended and the extended data will be filled with zeros. The
 // object will be marked as dirty in this case also.
 func (item *Item) Truncate(size int64) (err error) {
+	ctx, admission, err := item.c.admitManagedReferences(item.c.ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	item.preAccess()
 	defer item.postAccess()
 	releaseMutation := item.lockMutation()
@@ -372,7 +377,7 @@ func (item *Item) Truncate(size int64) (err error) {
 		return errors.New("vfs cache item truncate: internal error: didn't Open file")
 	}
 	if _, ok := item.localJournalBackend(); ok && (item.journal != nil || !item.info.Dirty) {
-		return item.journalTruncate(size)
+		return item.journalTruncate(ctx, size)
 	}
 
 	// Read old size
@@ -1044,7 +1049,7 @@ func (item *Item) _removeMeta(reason string) {
 			fs.Errorf(item.name, "cache metadata removal not durable: %v", e)
 			return
 		}
-		if e := item.removeManagedJournalFiles(); e != nil {
+		if e := item.removeManagedJournalFiles(item.c.ctx); e != nil {
 			fs.Errorf(item.name, "local-save journal cleanup deferred: %v", e)
 		}
 	}
@@ -1060,6 +1065,38 @@ func (item *Item) _remove(reason string) (wasWriting bool) {
 	if item.info.Journal != "" && (item.info.Dirty || item.info.MutationSeq > item.info.StagedSeq || item.managedStaging || item.namespacePins != 0) {
 		fs.Errorf(item.name, "retaining pending local-save journal during cache removal: %s", reason)
 		return false
+	}
+	// A delayed reader close belongs to this cache generation. Stop and drain
+	// it before removing the pathname, so it cannot later save old metadata over
+	// a recreated file. Close resources without saving or queuing an upload.
+	for item.closing != nil {
+		closing := item.closing
+		item.mu.Unlock()
+		<-closing
+		item.mu.Lock()
+	}
+	if item.graceTimer != nil {
+		item.graceTimer.Stop()
+		item.graceTimer = nil
+		item.closing = make(chan struct{})
+		dls := item.downloaders
+		item.downloaders = nil
+		if dls != nil {
+			item.mu.Unlock()
+			err := dls.Close(nil)
+			item.mu.Lock()
+			if err != nil {
+				fs.Errorf(item.name, "vfs cache: close removed reader failed: %v", err)
+			}
+		}
+		if item.fd != nil {
+			if err := item.fd.Close(); err != nil {
+				fs.Errorf(item.name, "vfs cache: close removed reader file failed: %v", err)
+			}
+			item.fd = nil
+		}
+		close(item.closing)
+		item.closing = nil
 	}
 	// Managed journal workers use their own exclusion and never enter generic
 	// writeback. Keep item.mu held so one cannot start during cache deletion.
@@ -1508,6 +1545,11 @@ func (item *Item) readAt(b []byte, off int64) (n int, err error) {
 
 // WriteAt bytes to the file at off
 func (item *Item) WriteAt(b []byte, off int64) (n int, err error) {
+	ctx, admission, err := item.c.admitManagedReferences(item.c.ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer admission()
 	item.preAccess()
 	defer item.postAccess()
 	releaseMutation := item.lockMutation()
@@ -1518,7 +1560,7 @@ func (item *Item) WriteAt(b []byte, off int64) (n int, err error) {
 		return 0, errors.New("vfs cache item WriteAt: internal error: didn't Open file")
 	}
 	if _, ok := item.localJournalBackend(); ok && (item.journal != nil || !item.info.Dirty) {
-		n, err := item.journalWrite(b, off)
+		n, err := item.journalWrite(ctx, b, off)
 		item.mu.Unlock()
 		return n, err
 	}
