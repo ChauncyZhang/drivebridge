@@ -485,7 +485,7 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 		if api.RetryAfter > 0 {
 			t.NextAt = time.Now().Add(api.RetryAfter)
 		}
-		retryable := api.Code == "transport_error" || api.HTTPStatus == 429 || api.HTTPStatus >= 500
+		retryable := api.Code == "transport_error" || api.Code == "request_timeout" || api.HTTPStatus == 429 || api.HTTPStatus >= 500
 		if !retryable || t.Failures >= 2 {
 			t.State = "stopped"
 		}

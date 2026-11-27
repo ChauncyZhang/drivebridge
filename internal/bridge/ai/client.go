@@ -150,6 +150,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		code := "transport_error"
 		if ctx.Err() != nil {
 			code = "canceled"
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				code = "request_timeout"
+			}
 			if policyDenied.Load() {
 				code = "policy_revoked"
 			}

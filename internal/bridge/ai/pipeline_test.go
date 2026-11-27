@@ -250,3 +250,19 @@ func TestAICancelAcceptedRequestStillReconcilesItsReceipt(t *testing.T) {
 		t.Fatal("accepted request lost reconciliation after cancellation", task.State, err)
 	}
 }
+
+func TestModelTimeoutRetriesOnceWithoutRetryingUserCancel(t *testing.T) {
+	p := Pipeline{}
+	first, err := p.modelError(Task{State: "diagnosing"}, &Error{Code: "request_timeout"})
+	if err != nil || first.State != "diagnosing" || first.Failures != 1 || first.NextAt.IsZero() {
+		t.Fatal("timeout did not retain one bounded retry", first, err)
+	}
+	second, err := p.modelError(first, &Error{Code: "request_timeout"})
+	if err != nil || second.State != "stopped" {
+		t.Fatal("timeout retried without bound", second, err)
+	}
+	canceled, err := p.modelError(Task{State: "diagnosing"}, &Error{Code: "canceled"})
+	if err != nil || canceled.State != "stopped" {
+		t.Fatal("explicit cancel was retried", canceled, err)
+	}
+}

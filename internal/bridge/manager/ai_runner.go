@@ -244,7 +244,7 @@ func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository,
 func aiErrorInfo(err error) *Error {
 	var upstream *ai.Error
 	if errors.As(err, &upstream) {
-		return &Error{Code: upstream.Code, Retryable: upstream.Code == "rate_limited" || upstream.Code == "transport_error", Message: "AI 服务暂不可用"}
+		return &Error{Code: upstream.Code, Retryable: upstream.Code == "rate_limited" || upstream.Code == "transport_error" || upstream.Code == "request_timeout", Message: "AI 服务暂不可用"}
 	}
 	if errors.Is(err, ai.ErrBudget) {
 		return &Error{Code: "ai_budget", Message: "自动处理预算已用尽"}

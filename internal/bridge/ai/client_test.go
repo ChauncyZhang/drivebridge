@@ -304,3 +304,29 @@ func TestRepairableStopReasonDescribesWholeTaskNotMessageCompletion(t *testing.T
 		t.Fatalf("positive diagnosis confused message completion with task halt: %+v %v", response.StopReason, err)
 	}
 }
+
+type deadlineProbeTransport struct{}
+
+func (deadlineProbeTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	<-r.Context().Done()
+	return nil, r.Context().Err()
+}
+func TestModelDeadlineDiffersFromExplicitCancellation(t *testing.T) {
+	c, err := NewClient(ClientOptions{Endpoint: "https://example.invalid/v1", Model: "model", Secrets: testSecrets{}, Transport: deadlineProbeTransport{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+	_, _, err = c.Decide(deadline, DecisionRequest{Kind: "diagnose"})
+	var api *Error
+	if !errors.As(err, &api) || api.Code != "request_timeout" {
+		t.Fatalf("model timeout mislabeled as user cancellation: %v", err)
+	}
+	canceled, stop := context.WithCancel(context.Background())
+	stop()
+	_, _, err = c.Decide(canceled, DecisionRequest{Kind: "diagnose"})
+	if !errors.As(err, &api) || api.Code != "canceled" {
+		t.Fatalf("explicit cancellation became retryable: %v", err)
+	}
+}
