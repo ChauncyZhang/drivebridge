@@ -25,7 +25,7 @@ func (w *absentReadWorker) AIRecoveryProgress(context.Context, model.AIExpected)
 }
 
 func TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding(t *testing.T) {
-	for _, scenario := range []string{"valid", "wrong_target", "wrong_generation", "wrong_identity", "wrong_policy", "wrong_kind", "bad_input", "unknown_action", "unknown_plan", "missing_capture", "progress_error", "unknown_receipt", "off", "review", "revoked_mount", "canceled", "bad_original_hash", "mutable", "observe_pending", "future_cooldown", "new_save"} {
+	for _, scenario := range []string{"valid", "wrong_target", "wrong_generation", "wrong_identity", "wrong_policy", "wrong_kind", "bad_input", "unknown_action", "unknown_plan", "missing_capture", "progress_error", "unknown_receipt", "off", "review", "revoked_mount", "canceled", "bad_original_hash", "mutable_unknown_same_policy", "observe_pending", "future_cooldown", "new_save"} {
 		t.Run(scenario, func(t *testing.T) {
 			r, task, _ := waitingFixture(t)
 			s := config.DefaultAISettings()
@@ -70,8 +70,14 @@ func TestAbsentReadProgressCannotBypassUnknownReceiptOrCurrentBinding(t *testing
 				s.AllowedMounts = nil
 			case "canceled":
 				task.CancellationRequested = true
-			case "mutable":
+			case "mutable_unknown_same_policy":
 				task.Recovery.Action.DescriptorID = "resume_dependency"
+				// A current-policy unknown mutable request must remain an
+				// observation. Newer-policy original-job revalidation has its
+				// own independently bound progress and no-replay tests.
+				task.Capture.Expected.PolicyRevision = s.PolicyRevision
+				task.Recovery.Expected = task.Capture.Expected
+				w.err = model.ErrUnknownResult
 			case "observe_pending":
 				task.Recovery.Action.DescriptorID = "observe_pending_operation"
 			case "future_cooldown":

@@ -22,6 +22,12 @@ func (w *readRecheckWorker) RecheckAIReadRecovery(context.Context, model.AIRecov
 	return w.observation, nil
 }
 
+// This double supplies only the explicitly bound read observation below; it
+// does not independently prove completion of a mutable original job.
+func (w *readRecheckWorker) AIRecoveryProgress(context.Context, model.AIExpected) (model.AIRecoveryProgress, error) {
+	return model.AIRecoveryProgress{}, model.ErrUnknownResult
+}
+
 func TestReadRecheckCannotRebindOwnerOrInventActionCompletion(t *testing.T) {
 	for _, scenario := range []string{"valid", "wrong_action", "wrong_hash", "wrong_expected", "wrong_target", "wrong_generation", "wrong_identity", "wrong_policy", "wrong_kind", "bad_input", "unknown_action", "unknown_plan", "contradictory_plan", "unchanged", "missing_capture", "off", "canceled", "mutable", "observe_pending", "future_cooldown", "inner_future_cooldown", "done_without_action_receipt"} {
 		t.Run(scenario, func(t *testing.T) {

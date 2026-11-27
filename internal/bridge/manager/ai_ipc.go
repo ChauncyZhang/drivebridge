@@ -240,6 +240,20 @@ func (m *Manager) CompletedAI(ctx context.Context, mount model.MountID, id strin
 	return
 }
 
+func (m *Manager) ReceiptAI(ctx context.Context, mount model.MountID, id string) (out model.AIApplyReceipt, err error) {
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		return out, err
+	}
+	if err = m.validateOwnership(ctx, spec); err != nil {
+		return out, err
+	}
+	err = m.call(ctx, mount, "/ai/receipt", struct {
+		ID string `json:"id"`
+	}{id}, &out)
+	return
+}
+
 // pollAIFailures uses durable source pagination, independently of UI status.
 func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runners ...*ai.Runner) error {
 	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))

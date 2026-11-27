@@ -15,10 +15,10 @@ func normalizePolicyIntent(t Task, s config.AISettings, allowed bool) (Task, boo
 	}
 	phase := ""
 	revision := s.PolicyRevision
-	if t.Apply != nil {
-		phase, revision = "verifying", t.Apply.Expected.PolicyRevision
-	} else if t.Recovery != nil {
+	if t.Recovery != nil {
 		phase, revision = "verifying_recovery", t.Recovery.Expected.PolicyRevision
+	} else if t.Apply != nil {
+		phase, revision = "verifying", t.Apply.Expected.PolicyRevision
 	}
 	if phase == "" || s.Mode == "auto" && allowed && !t.CancellationRequested && revision == s.PolicyRevision && (t.Capture == nil || t.Capture.Expected.PolicyRevision == s.PolicyRevision) {
 		return t, false

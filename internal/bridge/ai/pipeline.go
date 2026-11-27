@@ -328,6 +328,19 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				}
 			}
 			if errors.Is(er, model.ErrAIJobBlocked) {
+				if _, supported := p.Worker.(ApplyReceiptPort); supported && (s.Mode != "auto" || !allowed || t.CancellationRequested) {
+					if t.CancellationRequested {
+						t.State, t.LastError = "canceled", ""
+						return t, nil
+					}
+					t.LastError = "accepted_repair_waiting_auto"
+					return waitForObservation(t, WaitObservation, time.Now()), nil
+				}
+				if s.Mode == "auto" && allowed && !t.CancellationRequested {
+					if next, handled, handoffErr := p.recheckAcceptedApply(ctx, t, s); handled || handoffErr != nil {
+						return next, handoffErr
+					}
+				}
 				t.State = "stopped"
 				t.LastError = "accepted_job_blocked"
 				return t, nil
@@ -388,6 +401,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.State = "canceled"
 				return t, nil
 			}
+			if s.Mode == "auto" && allowed {
+				if next, handled, policyErr := p.recheckPolicyRecovery(ctx, t, s); handled || policyErr != nil {
+					return next, policyErr
+				}
+			}
 			if s.Mode == "auto" && allowed && readonlyRefreshIntent(t) {
 				if next, handled, absentErr := p.recheckAbsentRead(ctx, t, s); handled || absentErr != nil {
 					return next, absentErr
@@ -401,6 +419,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		if er != nil {
 			if s.Mode == "auto" && allowed && !t.CancellationRequested && (errors.Is(er, model.ErrUnknownResult) || errors.Is(er, model.ErrVersionChanged)) {
+				if next, handled, policyErr := p.recheckPolicyRecovery(ctx, t, s); handled || policyErr != nil {
+					return next, policyErr
+				}
 				if next, handled, recheckErr := p.recheckReadRecovery(ctx, t, s); handled || recheckErr != nil {
 					return next, recheckErr
 				}
@@ -424,6 +445,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.CompletedRecovery = &proof
+		if acceptedApplyContinuation(t) && (proof.DescriptorID == "retry_not_dispatched" || proof.DescriptorID == "replan_latest" || proof.DescriptorID == "resume_dependency") {
+			return p.finishApplyContinuation(ctx, t, proof)
+		}
 		if t.CancellationRequested || s.Mode != "auto" || !allowed {
 			if t.OriginalFailure != nil && (proof.DescriptorID == "refresh_document" || proof.DescriptorID == "refresh_metadata" || proof.DescriptorID == "observe_pending_operation") {
 				if t.CancellationRequested {
@@ -466,6 +490,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.Previous = append(t.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}})
 			t.CompletedRecovery = nil
 			return p.advanceOriginalRecovery(t, progress)
+		}
+		if acceptedApplyContinuation(t) {
+			return p.finishApplyContinuation(ctx, t, proof)
 		}
 		t.State = "learning"
 		t.LastError = ""
@@ -563,10 +590,10 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 		return waitForObservation(t, WaitWorker, time.Now()), nil
 	}
 	t.ResumeState = t.State
-	if t.Apply != nil {
-		t.ResumeState = "verifying"
-	} else if t.Recovery != nil {
+	if t.Recovery != nil {
 		t.ResumeState = "verifying_recovery"
+	} else if t.Apply != nil {
+		t.ResumeState = "verifying"
 	}
 	t.State = "waiting_worker"
 	t.NextAt = time.Now().Add(10 * time.Second)

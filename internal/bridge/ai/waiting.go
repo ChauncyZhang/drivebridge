@@ -70,10 +70,10 @@ type WakeEvent struct {
 
 func waitTask(t Task, reason WaitReason, condition ResumeCondition, now time.Time) Task {
 	phase := t.State
-	if t.Apply != nil {
-		phase = "verifying"
-	} else if t.Recovery != nil {
+	if t.Recovery != nil {
 		phase = "verifying_recovery"
+	} else if t.Apply != nil {
+		phase = "verifying"
 	}
 	w := WaitState{Reason: reason, Condition: condition, TaskID: t.ID, CycleID: t.CycleID, OwnerKey: t.OwnerKey, EpisodeID: t.EpisodeID, Target: t.Target, ResumeState: phase, LastError: t.LastError, Since: now.UTC()}
 	if t.Capture != nil {

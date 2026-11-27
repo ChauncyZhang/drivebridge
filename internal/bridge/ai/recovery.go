@@ -12,7 +12,7 @@ import (
 // identity, current policy, cooldown and unresolved-operation checks.
 func absentOriginalJobAdmission(t Task) bool {
 	r := t.Recovery
-	if r == nil || t.Capture == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.ActionID) != nil || r.ActionHash != RecoveryHash(*r) || r.Action.DescriptorVersion != 1 || r.Expected.Target.JobID == "" || r.Expected.Target.NamespaceID != "" || r.Expected.Target.MountID != t.Target.MountID || r.Expected.Target.EntryID != t.Target.EntryID || r.Expected.Target.JobID != t.Target.JobID || r.Expected.IdentityDigest == "" || len(r.Expected.InputHash) != 64 || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" || r.Action.Arguments.DiagnosticCycle != "" && r.Action.Arguments.DiagnosticCycle != r.Expected.Target.DiagnosticCycle {
+	if r == nil || t.Capture == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.ActionID) != nil || r.ActionHash != RecoveryHash(*r) || r.Action.DescriptorVersion != 1 || r.Expected.Target.JobID == "" || r.Expected.Target.NamespaceID != "" || r.Expected.Target.MountID != t.Target.MountID || r.Expected.Target.EntryID != t.Target.EntryID || r.Expected.Target.JobID != t.Target.JobID && !acceptedApplyContinuation(t) || r.Expected.IdentityDigest == "" || len(r.Expected.InputHash) != 64 || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" || r.Action.Arguments.DiagnosticCycle != "" && r.Action.Arguments.DiagnosticCycle != r.Expected.Target.DiagnosticCycle {
 		return false
 	}
 	if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {

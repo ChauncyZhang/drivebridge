@@ -11,6 +11,13 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
+type absentAdmissionOnlyWorker struct{ deferredRecoveryWorker }
+
+// Delivery absence is not an independent original-job F3 observation.
+func (w *absentAdmissionOnlyWorker) AIRecoveryProgress(context.Context, model.AIExpected) (model.AIRecoveryProgress, error) {
+	return model.AIRecoveryProgress{}, model.ErrUnknownResult
+}
+
 func TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob(t *testing.T) {
 	for _, scenario := range []string{"retry_not_dispatched", "replan_latest", "resume_dependency", "unknown", "canceled", "off", "review", "wrong_mount", "policy_changed", "namespace", "observe_pending_operation", "bad_hash", "bad_version", "bad_input", "wrong_target"} {
 		t.Run(scenario, func(t *testing.T) {
@@ -21,7 +28,7 @@ func TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob(t *testing.T) {
 			task.Capture.Expected.InputHash = strings.Repeat("a", 64)
 			task.Target.JobID, task.Capture.Expected.Target.JobID = "original-job", "original-job"
 			task.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: task.Capture.Expected, Action: model.AIRecoveryAction{DescriptorID: "retry_not_dispatched", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: task.Target.EntryID}}}
-			w := &deferredRecoveryWorker{err: model.ErrAIReceiptAbsent}
+			w := &absentAdmissionOnlyWorker{deferredRecoveryWorker{err: model.ErrAIReceiptAbsent}}
 			switch scenario {
 			case "replan_latest", "resume_dependency", "observe_pending_operation":
 				task.Recovery.Action.DescriptorID = scenario

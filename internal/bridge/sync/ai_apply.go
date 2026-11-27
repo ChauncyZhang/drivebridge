@@ -293,6 +293,12 @@ func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() e
 			s, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
 			if er != nil {
 				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
+				// Disabled AI is an admission change. Returning the capture
+				// capability error here misclassifies valid accepted bytes as
+				// unsupported content and incorrectly requests conversion.
+				if errors.Is(er, model.ErrUnsupportedContent) {
+					return model.ErrVersionChanged
+				}
 				return er
 			}
 			if s.Mode != "auto" || learned && !s.UseLearnedRules || current.PolicyRevision != 0 && s.PolicyRevision != current.PolicyRevision {

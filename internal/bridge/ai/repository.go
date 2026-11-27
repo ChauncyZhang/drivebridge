@@ -145,11 +145,11 @@ func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) 
 		old := t
 		t.State = "canceled"
 		t.CancellationRequested = true
-		if t.Apply != nil {
-			t.State = "verifying"
-		} else if t.Recovery != nil {
+		if t.Recovery != nil {
 			t.State = "verifying_recovery"
 			t.VerifyUntil = time.Now().Add(5 * time.Minute)
+		} else if t.Apply != nil {
+			t.State = "verifying"
 		}
 		t.NextAt = time.Time{}
 		t.Revision++

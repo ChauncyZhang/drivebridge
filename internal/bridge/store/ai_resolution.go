@@ -218,7 +218,15 @@ func resolveAIFollowupTx(ctx context.Context, tx *bolt.Tx, scope Scope, en model
 		chain = append(chain, []any{receipt, validation, original.Entries[0]})
 		if validation.Expected.Generation == f.Generation {
 			target := validation.Expected.Target
-			if target.JobID != f.Target.JobID || target.ConflictID != f.Target.ConflictID || target.MountID != f.Target.MountID || aiFailureBinding(scope, f.Target, original.Entries[0]) != f.SourceBinding {
+			jobMatches := target.JobID == f.Target.JobID
+			// Conflict inventory rows identify the conflict, before capture
+			// fills in its original pending job. Verify that exact job rather
+			// than requiring the discovery row to have already known its ID.
+			if !jobMatches && f.Target.JobID == "" && f.Target.ConflictID != "" && target.ConflictID == f.Target.ConflictID {
+				parent, err := jobTx(tx, target.JobID)
+				jobMatches = err == nil && !parent.LocalReceipt && parent.Job.EntryID == f.Target.EntryID && parent.Job.Generation == f.Generation && parent.Job.Local == original.Entries[0].Local
+			}
+			if !jobMatches || target.ConflictID != f.Target.ConflictID || target.MountID != f.Target.MountID || aiFailureBinding(scope, f.Target, original.Entries[0]) != f.SourceBinding {
 				return out, nil, model.ErrVersionChanged
 			}
 			out.Kind, out.FinalSnapshot = "ai_followup_f3", final.ID

@@ -24,6 +24,9 @@ func (e *Engine) retainJobFailure(ctx context.Context, id model.JobID, cause err
 		outcome = "dispatched_unconfirmed"
 	}
 	f := online.Capture(ctx, cause, "update", "unknown", outcome, e.now())
+	if j.ErrorCode == "ai_policy_changed" && errors.Is(cause, model.ErrVersionChanged) {
+		f.Cause, f.Action = "ai_policy_changed", "wait_policy"
+	}
 	if errors.Is(cause, store.ErrSpace) {
 		f.Cause = "insufficient_space"
 		f.Action = "repair_local"
