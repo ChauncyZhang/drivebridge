@@ -1,0 +1,8 @@
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/canceled_after_admission
+    recovery_wait_test.go:81: restart lost original readonly observation [] <nil>
+--- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget (0.04s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/canceled_after_admission (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.811s
+FAIL

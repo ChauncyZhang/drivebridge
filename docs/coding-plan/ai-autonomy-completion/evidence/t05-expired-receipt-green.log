@@ -1,0 +1,72 @@
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed
+--- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion (0.29s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid (0.04s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash (0.04s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time (0.05s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed (0.05s)
+=== RUN   TestRecoveryActionReceiptNeedsOriginalProgressCapability
+--- PASS: TestRecoveryActionReceiptNeedsOriginalProgressCapability (0.03s)
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/unknown
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/worker_unavailable
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/mismatched
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/ai_off
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/missing_deadline
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/canceled_after_admission
+--- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget (0.34s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/unknown (0.05s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/worker_unavailable (0.06s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/mismatched (0.08s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/ai_off (0.05s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/missing_deadline (0.05s)
+    --- PASS: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/canceled_after_admission (0.05s)
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing_recovery
+--- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange (0.06s)
+    --- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing (0.03s)
+    --- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing_recovery (0.03s)
+=== RUN   TestPipelineLegacyWaitingWorkerIntentOnlyObservesAfterDisable
+--- PASS: TestPipelineLegacyWaitingWorkerIntentOnlyObservesAfterDisable (0.02s)
+=== RUN   TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart
+--- PASS: TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart (0.06s)
+=== RUN   TestWaitingCycleLimitCannotResetByDayOrSettingsRevision
+--- PASS: TestWaitingCycleLimitCannotResetByDayOrSettingsRevision (0.15s)
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed
+--- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity (0.22s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed (0.03s)
+=== RUN   TestWaitingWakeRetainsOverflowUntilSlotIsActuallyAvailable
+--- PASS: TestWaitingWakeRetainsOverflowUntilSlotIsActuallyAvailable (0.05s)
+=== RUN   TestWaitingAdmittedRequestResumesOnlyOriginalReadbackWithAIOff
+--- PASS: TestWaitingAdmittedRequestResumesOnlyOriginalReadbackWithAIOff (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.791s

@@ -1,0 +1,20 @@
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/unknown
+    recovery_wait_test.go:61: expired original request became a manual dead end stopped recovery_unconfirmed
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/worker_unavailable
+    recovery_wait_test.go:61: expired original request became a manual dead end stopped recovery_unconfirmed
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/mismatched
+    recovery_wait_test.go:61: expired original request became a manual dead end stopped recovery_unconfirmed
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/ai_off
+    recovery_wait_test.go:61: expired original request became a manual dead end stopped recovery_unconfirmed
+=== RUN   TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/missing_deadline
+    recovery_wait_test.go:61: expired original request became a manual dead end stopped recovery_unconfirmed
+--- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget (0.14s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/unknown (0.03s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/worker_unavailable (0.02s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/mismatched (0.03s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/ai_off (0.03s)
+    --- FAIL: TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget/missing_deadline (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.854s
+FAIL

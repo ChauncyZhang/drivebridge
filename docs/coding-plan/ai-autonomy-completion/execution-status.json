@@ -1,18 +1,18 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "d71dd753e7793daa8c99e9e1210c022e10ca261f",
+  "source_commit": "963b3fe5b5f709179a74156be4eb7621bbe8f920",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service recovery and API/model/SK correction wake verified; original upstream executor closure and T06 legacy adoption pending",
-    "T05": "in progress: executor cooldown, directory crash proof, strict receipt binding, verified original F3 and partial-write continuation passed; remaining unknown receipt waiting, creation ambiguity, namespace/parent dependency and whole task acceptance"
+    "T05": "in progress: cooldown, directory crash proof, original F3/partial continuation, expired/canceled readonly receipts, namespace exact observation/parent dependency and unique original creation closure verified; readonly file observation crash-gap and whole V06/V07 acceptance pending"
   },
   "next": [
-    "T05: expired unknown recovery receipts currently stop canonical tasks and cannot enter observation/reconciliation; write RED and retain bounded readonly receipt waiting without replay. Namespace jobless progress shortcut must not invent original completion.",
-    "T05: finish original namespace exact proof (including already-at-destination observation), creation multi-candidate and parent dependency V06/V07. Keep T04/T05 unchecked until shared acceptance; do not add generic namespace retry.",
+    "T05: reproduce readonly refresh_document/refresh_metadata result persisted before action receipt and worker restart. Safely recover original admitted readonly action without fabricating completion, duplicate mutation, model calls, AIoff/cancel capture or new quota; original blocked job still needs continuation, so independent F3-only closure is insufficient.",
+    "T05: consolidate exact V06/V07 evidence including actual not-dispatched executor recovery, readonly crash continuity, partial/create/namespace/dependencies and full task gate. Preserve T04/T05 unchecked until combined acceptance; T06 still owns legacy/rolling adoption and old-writer/install barriers.",
     "T06–T12: legacy/rolling owner adoption, protection/migrations, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; current7 issues and full V01–V22/S01–S44 remain in scope."
   ],
   "remaining_tasks": [

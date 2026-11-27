@@ -1,0 +1,21 @@
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination
+    ai_namespace_resolution_test.go:90: original cloud postcondition cannot close its failure already_at_destination unknown result
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete
+--- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition (0.87s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename (0.14s)
+    --- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination (0.12s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission (0.12s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement (0.22s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable (0.12s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete (0.15s)
+=== RUN   TestAINamespaceProgressCannotUseFileJoblessCompletion
+    ai_namespace_resolution_test.go:121: jobless shortcut falsely completed unknown namespace <nil>
+--- FAIL: TestAINamespaceProgressCannotUseFileJoblessCompletion (0.12s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.550s
+FAIL

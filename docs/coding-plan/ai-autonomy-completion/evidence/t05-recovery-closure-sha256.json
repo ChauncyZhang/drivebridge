@@ -1,0 +1,47 @@
+{
+  "source_commit": "963b3fe5b5f709179a74156be4eb7621bbe8f920",
+  "scope": "T05 delayed receipt, original namespace observation and creation continuation component; task/full goal acceptance pending",
+  "exit_codes": {
+    "components": 0,
+    "full_bridge_cli": 0,
+    "related_race": 0,
+    "node_47": 0
+  },
+  "scenarios": {
+    "expired_receipt": 6,
+    "authenticated_observation_IPC": 35,
+    "namespace_original": 9,
+    "namespace_jobless_rejection": 1,
+    "namespace_parent_dependency": 1,
+    "namespace_store_binding": 11,
+    "creation_original": 8,
+    "creation_store_binding": 11
+  },
+  "sha256": {
+    "t05-expired-receipt-red.log": "e32756af3e89fc1c5a8044ed8900361145875f7a488a04bfefe365fe65824eda",
+    "t05-canceled-receipt-red.log": "fb6bb332dd560716ce9e8859c60b16a409082e3fae6ca6c4223e0205a36360de",
+    "t05-expired-receipt-green.log": "23ab42d38cb678d013f872c6dce53d9ea2c574939d425cc42cdd52073c741481",
+    "t05-expired-receipt-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-canceled-receipt-ipc.log": "d95ea13c1ae2c8d31d8e19666491ed6e979490e63cb7bb63439832f61e79a6b1",
+    "t05-canceled-receipt-ipc.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-namespace-proof-red.log": "dbed16eaf2c93bb0b30c57ebfcc65f993d614489747e84fd2e1c7071842e77d1",
+    "t05-namespace-dependency-red.log": "6791d7a61e8d9cf8ac6c53206ef4224cb8e86be6e7fba2d807763e6870b0d997",
+    "t05-namespace-dependency-green.log": "be2b7e97bb773e738f4dbf3631b5b26ad9622ed878873433a80a404a16e1f17d",
+    "t05-namespace-dependency-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-namespace-identity-red.log": "16c21543528537c2bb95b5281f9e20d6e0372a467e28bd82bc6a0841a758e3f4",
+    "t05-namespace-kind-red.log": "573e7c1b9d1932a6633fde9a4059af9a2b039aa6947516b2cb012988ec47bcfb",
+    "t05-creation-recovery-red.log": "d5997ef482e1e6a5cf651c1d7e69985d27546332346045505f288de6cca002b2",
+    "t05-creation-identity-red.log": "a0d875b22f5091f8339eb6bcee38de73d46826e17ae6543acf8472adbafd1987",
+    "t05-creation-binding.log": "d90b7ed2009cab611486d75b504f56d282f42730a74d0015b4ea7601c3bf3c3d",
+    "t05-creation-binding.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-recovery-closure-components.log": "5f62dee79c8277725d6f4355cf5f515f185f21d3d2e6dbab7d07fe05e4d5ae9b",
+    "t05-recovery-closure-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-recovery-closure-full-go.log": "5b42482e8cc12acc2e864cf67ede438216adc9c562cf4cdd9b776c3ff985ccca",
+    "t05-recovery-closure-full-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-recovery-closure-race.log": "f6b66c3d8d0e669d8dbabd64a878c46477dd46743328edb08e3c89dc45ccba19",
+    "t05-recovery-closure-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-recovery-closure-node.log": "f77399b8ad5041c564d199d610a921a21d83481a0ae131bebf24a1f291a9e622",
+    "t05-recovery-closure-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-recovery-closure.md": "4f619ff8880e2beec9bcb0427bed2947d85659256c842dac8dc6d1fdd23ccb53"
+  }
+}
