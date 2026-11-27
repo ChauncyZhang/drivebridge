@@ -1,0 +1,10 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_snapshot_test.go:31:9: undefined: historyOwnerSnapshotRequest
+internal/bridge/manager/history_snapshot_test.go:44:13: m.snapshotHistoryOwner undefined (type *Manager has no field or method snapshotHistoryOwner)
+internal/bridge/manager/history_snapshot_test.go:83:15: m.snapshotHistoryOwner undefined (type *Manager has no field or method snapshotHistoryOwner)
+internal/bridge/manager/history_snapshot_test.go:86:29: undefined: ErrHistoryProtectionSnapshot
+internal/bridge/manager/history_snapshot_test.go:98:17: other.snapshotHistoryOwner undefined (type *Manager has no field or method snapshotHistoryOwner)
+internal/bridge/manager/history_snapshot_test.go:101:17: other.snapshotHistoryOwner undefined (type *Manager has no field or method snapshotHistoryOwner)
+internal/bridge/manager/history_snapshot_test.go:101:81: undefined: ErrHistoryProtectionSnapshot
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

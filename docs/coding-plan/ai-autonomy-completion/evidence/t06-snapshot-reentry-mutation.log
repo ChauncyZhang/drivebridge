@@ -1,0 +1,7 @@
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+    history_snapshot_test.go:74: authenticated snapshot failed: {Snapshot:{SchemaVersion:0 ProfileID: MountID: IdentityHash: Root: ScopeHash: Instance: Revision:0 Fence: Protection:{Source: Acknowledged:0 Versions:[]}} WorkerInstance: Offline:false} history protection snapshot unavailable
+        context deadline exceeded
+--- FAIL: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (1.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.660s
+FAIL

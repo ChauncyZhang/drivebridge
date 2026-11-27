@@ -1,0 +1,20 @@
+=== RUN   TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection
+--- PASS: TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection (0.07s)
+=== RUN   TestOfflineHistorySnapshotCannotReadAnOwnedStore
+--- PASS: TestOfflineHistorySnapshotCannotReadAnOwnedStore (0.02s)
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/root
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock
+--- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState (0.08s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/root (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/database (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock (0.02s)
+=== RUN   TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating
+--- PASS: TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating (0.02s)
+=== RUN   TestHistorySnapshotChecksExpectedSourceAndIncarnation
+--- PASS: TestHistorySnapshotChecksExpectedSourceAndIncarnation (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	0.835s

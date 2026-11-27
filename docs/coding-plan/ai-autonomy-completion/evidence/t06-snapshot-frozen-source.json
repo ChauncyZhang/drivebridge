@@ -1,0 +1,11 @@
+{
+  "internal/bridge/manager/history.go": "e955020b507a380a9765dc01b10e8eef74c7f0d57506a889e6c6e22ba7749968",
+  "internal/bridge/manager/ipc.go": "c51b15c0f61257b03b32e9e018c56e2f7c0f862bdb60c0c0633be7c7339b9828",
+  "internal/bridge/manager/status.go": "b435eb60d408976f787d4d8910d4d5b80cbbc2eb66aa8b285803b7a432cc112e",
+  "internal/bridge/model/history.go": "da252f977cbf54b937ad92c062781dfa113d85b35e2b200b637712a12c5af999",
+  "internal/bridge/store/history_protection_protocol.go": "9e94ac3e63cc6a705881702444e23660d559a7b9b9f95c964bcee2cf5e280abf",
+  "internal/bridge/manager/history_protection.go": "c1953bc443507f76d9bfbd4840a4d71eb4f05d59dcdc5f61a095d7bd6d4b0053",
+  "internal/bridge/manager/history_snapshot_test.go": "a0f2f7d3e7d19343e9368cb007831d3cb35a4c8343745eb256082dfcded79e77",
+  "internal/bridge/store/history_protection_offline.go": "93c23d5d3e62739813c878baae78f2067d3e1d8249ac066efb3ba766d2cd5519",
+  "internal/bridge/store/history_protection_offline_test.go": "6e211bc29b2a14adeff88e6ba40d8dc901f0108bde97831ca6ee85f097e1adfa"
+}
