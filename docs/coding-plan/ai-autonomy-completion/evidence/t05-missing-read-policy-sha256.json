@@ -1,0 +1,41 @@
+{
+  "source_commit": "1e290c89d1f9dde76d7451514f08de3acbf3c59f",
+  "scope": "T04/T05 missing pure-read delivery, safe saved-intent normalization and cooldown component; full lifecycle/task/goal acceptance pending",
+  "exit_codes": {
+    "whole_ai": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0
+  },
+  "scenarios": {
+    "actual_undelivered_read_to_original_f3": 3,
+    "saved_apply_recovery_intent_policy_guards": 10,
+    "job_and_new_source_cooldown": 2,
+    "document_version_rejection_cooldown_and_reopen": 1,
+    "saved_executing_read_deadline": 1,
+    "disabled_read_and_reenable": 5,
+    "absence_reply_binding_negatives": 21,
+    "inner_progress_deadline": 1
+  },
+  "related_race_top_level_passes": 35,
+  "intermediate_logs": [
+    "t05-missing-read-policy-components.log"
+  ],
+  "sha256": {
+    "t05-missing-read-policy-red.log": "4311f588cba03d454d7610fd2da3af7ccddf930b15744a414aef8174445b3fb9",
+    "t05-missing-read-cooldown-red.log": "43af00a686b77ebe8333757198e34bbd771c2fc1ef4bd79ef1e7515449d8edf9",
+    "t05-disabled-read-red.log": "3cd5a4b89de700fa950a7432bd3de0dad783d7fea45233b95ae4206faa922cbe",
+    "t05-read-version-cooldown-red.log": "c7bae2cbbe74f3ddaf4c19f70f156fc5e80a58ba5962d12a2dd4d87b911d20a3",
+    "t05-inner-progress-cooldown-red.log": "9b1787d6071529b387484f8ef471dfe4c5dfd8c0f488e703d4cae5095c6d8e30",
+    "t05-missing-read-policy-components.log": "ee069de6d14110976abc2e704340886eb3633f75d1dab4f4b8e58a47cecf4bed",
+    "t05-missing-read-policy-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-missing-read-ai.log": "e7e111c3c8b5fb6f57110c840a20d1f3004f6ba8541336950b0f412ef40e0712",
+    "t05-missing-read-ai.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-missing-read-policy-full.log": "7ecb2514ef8ec23c8f6348287a5c8a144dc9d4a9f4f073eb3999e799334c1b89",
+    "t05-missing-read-policy-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-missing-read-policy-race.log": "21b2234b597684004e7ee8a54df9ac0c983c8e0c056727906ba07e13468d1ff8",
+    "t05-missing-read-policy-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-missing-read-policy-node.log": "93140d105b5f20dc15271fad2ded0d153d7202192a921ea082040832148fe179",
+    "t05-missing-read-policy-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

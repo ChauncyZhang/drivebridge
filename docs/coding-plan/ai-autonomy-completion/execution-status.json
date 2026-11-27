@@ -1,19 +1,19 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "23a6cb37038eac76b3b86ed9b464abe91a102dd5",
+  "source_commit": "1e290c89d1f9dde76d7451514f08de3acbf3c59f",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
-    "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service/model-setting wake and accepted-read revalidation; saved executing intent policy normalization, T06 legacy adoption and native acceptance pending",
-    "T05": "in progress: original F3/partial/create/namespace, atomic read crash/cooldown, guarded dispatch, original-job admission crash/missing admission, accepted-read policy/source revalidation and independent-F3 superseding readonly intent verified; never-delivered pure-read requests and complete V06/V07 acceptance pending"
+    "T04": "partial integration: waits/budget/proof/UI/credential/worker/model wake, accepted-read recheck and safe saved executing-intent policy normalization verified; full absent-apply/accepted-mutable policy handoff, legacy and native lifecycle acceptance pending",
+    "T05": "in progress: original F3/partial/create/namespace/read/admission/recheck, explicit missing pure-read delivery with full audit and source/job deadline retention verified; observe-pending readback crash and consolidated V06/V07 acceptance pending"
   },
   "next": [
-    "T04/T05 mandatory: cover explicit worker absence for refresh_document/refresh_metadata, including changed source/policy. Preserve complete old request audit and original owner/cycle/budget; accepted-read recheck does not prove absent-intent continuation.",
-    "T04 mandatory: saved executing/executing_recovery intents on current-policy change must retain original request and read cooldown, normalize to original verification before recapture, and never replay unknown mutation. Then consolidate V06/V07 without narrowing the required cases.",
-    "T06–T12: legacy/rolling owner adoption, protocol floors and new readonly query/ref protection, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; original7 native issue dispositions and full V01–V22/S01–S44 remain in scope.",
+    "T04/T05 mandatory: verify producer crash after observe_pending_operation readback while a partially verified original job still needs admission; original F3 fallback alone cannot be assumed sufficient. Consolidate full V06/V07 against actual evidence.",
+    "T04 mandatory: saved executing intents now safely normalize without discarding request/deadline; still prove absent apply receipt and accepted mutable/job current-policy handoff eventually continue with complete audit and SAME logical owner/cycle budget. Safe preservation is not eventual continuation.",
+    "T06–T12: legacy/rolling owner adoption, protocol floors and artifact/intent/ref protection, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; original7 native issue dispositions and full V01–V22/S01–S44 remain in scope.",
     "T10 mandatory: atomically bound every passive receipt → active reactivation by configured QueueSize, preserving intended phase, immutable request, owner/cycle and budgets; intake/wake coverage alone does not prove this boundary."
   ],
   "remaining_tasks": [
@@ -33,8 +33,8 @@
     "V03": "intake, readonly observation and original-job admission/reply subprocess complete; apply/undo/history stages pending",
     "V04": "old native protocol/read-only aggregate observed; actual7 dispositions pending",
     "V22": "pending",
-    "V08": "controlled credential/worker/Responses waits and accepted-read current-policy/source revalidation verified; raw executing policy normalization, legacy and native recovery pending",
+    "V08": "controlled credential/worker/Responses waits, accepted/missing pure-read recovery and safe saved executing-policy preservation verified; full mutable policy handoff/legacy/native recovery pending",
     "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending",
-    "V06/V07": "controlled original executor/partial/create/namespace/read/admission/recheck components verified; missing pure-read worker admission and consolidated full acceptance pending"
+    "V06/V07": "original executor/partial/create/namespace/read/admission/recheck and missing pure-read components verified; observe-pending readback crash and consolidated full acceptance pending"
   }
 }
