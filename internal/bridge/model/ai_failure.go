@@ -1,0 +1,35 @@
+package model
+
+import "time"
+
+// AIFailure is an observed failure, never permission to replay its operation.
+// Source paths, provider tokens and document contents stay in the worker.
+type AIFailure struct {
+	SchemaVersion int           `json:"schema_version"`
+	Seq           uint64        `json:"seq"`
+	Domain        string        `json:"domain"`
+	Target        AITarget      `json:"target"`
+	EpisodeID     string        `json:"episode_id"`
+	EvidenceHash  string        `json:"evidence_hash"`
+	Generation    uint64        `json:"generation"`
+	Failure       OnlineFailure `json:"failure"`
+	NotBefore     time.Time     `json:"not_before,omitempty"`
+}
+
+type AIFailurePageRequest struct {
+	MountID MountID `json:"mount_id"`
+	After   uint64  `json:"after"`
+	Through uint64  `json:"through"`
+	Limit   int     `json:"limit"`
+}
+
+// Through freezes a scan's high-water. Updates above it belong to the next
+// scan. Next may advance through deleted rows, but never beyond Through.
+type AIFailurePage struct {
+	SchemaVersion int         `json:"schema_version"`
+	Through       uint64      `json:"through"`
+	Next          uint64      `json:"next"`
+	Done          bool        `json:"done"`
+	Indexing      bool        `json:"indexing"`
+	Items         []AIFailure `json:"items"`
+}

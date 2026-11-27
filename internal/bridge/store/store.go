@@ -173,6 +173,9 @@ func OpenWithOptions(dir string, o Options) (*Store, error) {
 				return err
 			}
 		}
+		if err := initAIFailureIndexTx(tx); err != nil {
+			return err
+		}
 		if err := initNamespaceIndexesTx(tx); err != nil {
 			return err
 		}
@@ -345,6 +348,9 @@ func put(tx *bolt.Tx, b, k string, v any) error {
 		return err
 	}
 	if err := tx.Bucket([]byte(b)).Put([]byte(k), x); err != nil {
+		return err
+	}
+	if err := indexAIFailurePutTx(tx, b, k); err != nil {
 		return err
 	}
 	if b == "entries" {
