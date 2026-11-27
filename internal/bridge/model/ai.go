@@ -228,6 +228,16 @@ type AIRecoveryProgress struct {
 	NextAction string     `json:"next_action"`
 	Capture    *AICapture `json:"capture,omitempty"`
 }
+
+// AIReadRecoveryObservation is a current readonly recheck of an original
+// refresh intent. It is not a completion receipt or permission to replay it.
+type AIReadRecoveryObservation struct {
+	ActionID   string              `json:"action_id"`
+	ActionHash string              `json:"action_hash"`
+	Expected   AIExpected          `json:"expected"`
+	RetryAt    time.Time           `json:"retry_at"`
+	Progress   *AIRecoveryProgress `json:"progress,omitempty"`
+}
 type AILearningEvidence struct {
 	Kind     string               `json:"kind"`
 	Repair   *AICompletedRepair   `json:"repair"`

@@ -25,6 +25,10 @@ type RecoveryProgressPort interface {
 	AIRecoveryProgress(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
 }
 
+type ReadRecoveryObservationPort interface {
+	RecheckAIReadRecovery(context.Context, model.AIRecoveryRequest) (model.AIReadRecoveryObservation, error)
+}
+
 type RecoveryPort interface {
 	AIRecoveryActions(context.Context, model.MountID) ([]ActionDescriptor, error)
 	RecoverAI(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
@@ -383,6 +387,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			}
 		}
 		if er != nil {
+			if s.Mode == "auto" && allowed && !t.CancellationRequested && (errors.Is(er, model.ErrUnknownResult) || errors.Is(er, model.ErrVersionChanged)) {
+				if next, handled, recheckErr := p.recheckReadRecovery(ctx, t, s); handled || recheckErr != nil {
+					return next, recheckErr
+				}
+			}
 			if !t.VerifyUntil.IsZero() && time.Now().Before(t.VerifyUntil) {
 				t.NextAt = time.Now().Add(10 * time.Second)
 				t.LastError = "awaiting_recovery_readback"
@@ -429,25 +438,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.RecoveryHistory = append(t.RecoveryHistory, proof)
 			t.Previous = append(t.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}})
 			t.CompletedRecovery = nil
-			t.Capture = progress.Capture
-			t.Recovery = nil
-			if t.Capture == nil {
-				return p.workerError(t, model.ErrVersionChanged)
-			}
-			if progress.NextAction != "" {
-				t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: model.AIRecoveryAction{DescriptorID: progress.NextAction, DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: t.Capture.Expected.Target.EntryID}, ExpectedEffect: "verify implemented descriptor postconditions"}}
-				t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
-				t.State = "executing_recovery"
-			} else if progress.PlanKind == "merge" || progress.PlanKind == "convert" {
-				t.State = "planning"
-				t.Failure = "conflict"
-				if progress.PlanKind == "convert" {
-					t.Failure = "unsupported_content"
-				}
-			} else {
-				t.State = "recovering"
-			}
-			return t, nil
+			return p.advanceOriginalRecovery(t, progress)
 		}
 		t.State = "learning"
 		t.LastError = ""

@@ -179,3 +179,39 @@ func (s *Store) AIReadRecoveryPending(ctx context.Context, id string, now time.T
 	})
 	return
 }
+
+// AIReadRecoveryRecheck binds a readonly recheck to the exact accepted intent
+// and returns its persisted source deadline before any new source capture.
+func (s *Store) AIReadRecoveryRecheck(ctx context.Context, req model.AIRecoveryRequest) (retryAt time.Time, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var r aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", req.ActionID, &r); err != nil {
+			return err
+		}
+		if r.Request != req || r.Result.ActionID != req.ActionID || r.Completed != nil || r.StartedAt.IsZero() || r.ReadBinding == "" || r.Result.Outcome != "pending" && r.Result.Outcome != "unknown" || tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+req.ActionID)) != nil {
+			return model.ErrUnknownResult
+		}
+		binding, _, err := aiReadBindingTx(tx, req)
+		if err != nil {
+			if en, er := entryTx(tx, req.Expected.Target.EntryID); er == nil && en.Generation != req.Expected.Generation {
+				return model.ErrGenerationChanged
+			}
+			return err
+		}
+		if binding != r.ReadBinding {
+			return model.ErrVersionChanged
+		}
+		retryAt = r.Result.RetryAt
+		if req.Expected.Target.JobID != "" {
+			j, err := jobTx(tx, req.Expected.Target.JobID)
+			if err != nil {
+				return err
+			}
+			if j.Online != nil && j.Online.NotBefore.After(retryAt) {
+				retryAt = j.Online.NotBefore
+			}
+		}
+		return nil
+	})
+	return
+}

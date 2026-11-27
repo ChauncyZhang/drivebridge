@@ -377,3 +377,8 @@ func (m *Manager) AIRecoveryProgress(ctx context.Context, in model.AIExpected) (
 	err = m.call(ctx, in.Target.MountID, "/ai/recovery-progress", in, &out)
 	return
 }
+
+func (m *Manager) RecheckAIReadRecovery(ctx context.Context, in model.AIRecoveryRequest) (out model.AIReadRecoveryObservation, err error) {
+	err = m.call(ctx, in.Expected.Target.MountID, "/ai/read-recovery-recheck", in, &out)
+	return
+}
