@@ -22,6 +22,8 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	Wait                  *WaitState                  `json:"wait,omitempty"`
+	WaitHistory           []WaitState                 `json:"wait_history,omitempty"`
 	OutputCorrections     int                         `json:"output_corrections,omitempty"`
 	OwnerKey              string                      `json:"owner_key,omitempty"`
 	EpisodeID             string                      `json:"episode_id,omitempty"`
@@ -346,6 +348,9 @@ func (r *Repository) Artifact(ctx context.Context, id string) ([]byte, error) {
 }
 
 func passiveReceipt(t Task) bool {
+	if t.State == "waiting_condition" && t.Wait != nil {
+		return t.Apply != nil && t.Wait.ResumeState == "verifying" || t.Recovery != nil && t.Wait.ResumeState == "verifying_recovery"
+	}
 	repair := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning"))
 	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && t.ResumeState == "verifying_recovery")
 	return repair || recovery
@@ -355,7 +360,7 @@ func activeAdmission(t Task) bool {
 }
 
 func parkedFailure(state string) bool {
-	return state == "waiting_slot" || state == "waiting_recheck" || state == "waiting_maintenance"
+	return state == "waiting_slot" || state == "waiting_recheck" || state == "waiting_maintenance" || state == "waiting_condition"
 }
 
 func dueKey(t Task) string {
