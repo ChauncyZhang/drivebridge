@@ -1,0 +1,8 @@
+{
+  "source_commit": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "command": "go test ./internal/bridge/... ./cmd/feishu -count=1",
+  "exit_code": 0,
+  "status": "passed",
+  "log": "/tmp/drivebridge-autonomy-baseline-full.log",
+  "scope": "Existing product baseline only; not verification of planned additions."
+}

@@ -1,0 +1,59 @@
+{
+  "kind": "gate",
+  "work_id": "ai-autonomy-completion",
+  "stage": "development",
+  "checks": [
+    {
+      "id": "1",
+      "score": 10,
+      "evidence": "设计SHA256已绑定，R01–R12/V01–V22/S01–S44为完整执行范围，已有系统Goal获用户授权。"
+    },
+    {
+      "id": "2",
+      "score": 10,
+      "evidence": "已核对store统一put、目录Online、jobs/namespace、manager认证IPC、runner Recent发现及历史维护入口。"
+    },
+    {
+      "id": "3",
+      "score": 10,
+      "evidence": "development.md需求差异表将全部12需求映射T01–T12，保留全部22验证组。"
+    },
+    {
+      "id": "4",
+      "score": 10,
+      "evidence": "按worker事实、runner持久队列、manager历史维护及原执行器分块；产品路径统一相对于internal/bridge。"
+    },
+    {
+      "id": "5",
+      "score": 10,
+      "evidence": "T01/T02显式分页及持久交接接口，等待/屏障/维护等后续接口在任务开始按依赖实际签名核对。"
+    },
+    {
+      "id": "6",
+      "score": 10,
+      "evidence": "旧版Recent遗漏、维护超时及内容覆盖差异有源码与认证快照依据；不把配置放宽当修复。"
+    },
+    {
+      "id": "7",
+      "score": 10,
+      "evidence": "12任务有依赖图；发现先于调度，保护屏障先于维护发布；整体验收最后执行。"
+    },
+    {
+      "id": "8",
+      "score": 10,
+      "evidence": "单worker写store、类型化owner、预算保留、取消守卫、协议下限及备份均为明确约束。"
+    },
+    {
+      "id": "9",
+      "score": 5,
+      "evidence": "已定义组件/进程/真实服务/大历史/原生安装的分层验证；真实第二账号、精确断响应及峰值磁盘条件尚待准备，不宣称已通过。"
+    },
+    {
+      "id": "10",
+      "score": 10,
+      "evidence": "全部任务及必需验证通过、审计无关键缺口后才完成Goal；已有目标保持不覆盖。"
+    }
+  ],
+  "critical_unknowns": [],
+  "notes": "95分仅衡量规划信息；产品新增能力尚未实施，真实验收保持待验证。"
+}
