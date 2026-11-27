@@ -1,17 +1,17 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "7a8f674e2ce4d16b123422d7dae688d572f7e768",
+  "source_commit": "e0b13865cc06d2c7320b5d98aedf4aa05c7906c7",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service recovery and API/model/SK correction wake verified; original upstream executor closure and T06 legacy adoption pending",
-    "T05": "in progress: original executor cooldown RED→GREEN and named recovery/race regressions verified; pending lost-receipt/crash, partial writes, exact namespace, dependencies and full task gate"
+    "T05": "in progress: executor cooldown, real directory crash reconstruction and strict original receipt binding verified; file observations, partial writes, exact namespace, dependencies and whole task gate pending"
   },
   "next": [
-    "T05: reproduce original recovery execution finished before receipt commit, versus old/pre-admission observation and wrong identity negatives. aiRecoveryRecord has no admission timestamp, and current receipt fallback excludes readonly refresh descriptors; establish safe original proof without unknown mutation replay.",
+    "T05: separate successful action observation from original job completion; verify missing progress capability and original snapshot integrity. Continue file readonly receipt-gap and partial mutation closure.",
     "T05: finish V06/V07 not-dispatched, partial write, creation ambiguity, permission, parent dependencies and namespace exact identity via original executor. Keep T04/T05 unchecked until shared acceptance.",
     "T06–T12: legacy/rolling owner adoption, protection/migrations, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; current7 issues and full V01–V22/S01–S44 remain in scope."
   ],

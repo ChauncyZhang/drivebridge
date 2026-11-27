@@ -1,0 +1,29 @@
+{
+  "source_commit": "e0b13865cc06d2c7320b5d98aedf4aa05c7906c7",
+  "scope": "T05 directory crash and receipt binding component only",
+  "exit_codes": {
+    "targeted": 0,
+    "first_full_wrong_cli_path": 1,
+    "full_bridge_cli_corrected": 0,
+    "race": 0,
+    "node_47": 0
+  },
+  "sha256": {
+    "t05-directory-crash-red.log": "d51079c5650a88a7e00ae1ad3e03d08c3c4873a0b0091b252e8a60b5dcce7946",
+    "t05-directory-invalid-red.log": "3db8b90ec98ae8cefbee03f7b8c1b8d6bd1754131c4505bd3f60b110fdaf1a22",
+    "t05-receipt-binding-red.log": "bd2e195eaf392249e6c62c438efad9a861c0513b3e74e0785ca56ec261dccd2c",
+    "t05-directory-proof-target.log": "b0bd326b30bfff2759c11460e86ab7af80a0677de0efb91bdef3382f7ce502a8",
+    "t05-directory-proof-target.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-directory-full-go.log": "45e0fef2cb184817a280efc96eece1ecd8b80d12110121fd1ecb3ca0886ce3c4",
+    "t05-directory-full-go.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t05-directory-final-go.log": "1d9d0e40cd27afa7b7889ac10a63e9ea5e94cfeec611aabc66a125eec74a72ad",
+    "t05-directory-final-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-directory-cli.log": "ab8aeecdfd32f2f0a50835d5ed85232909bdef5360e1ccf7d8e5881635903671",
+    "t05-directory-cli.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-directory-race.log": "caba75d05e279095707d01ea6ec80e0d4aa394b1f530faece72abad1aa736e41",
+    "t05-directory-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-directory-node.log": "676aedff526e0fcbb5c92294e8b12e328698b5ec8f10283b53235c6df25a5143",
+    "t05-directory-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-directory-receipt.md": "83fdc09cb4c2fe138b4c2e614fb2ef175afd3628863e1e296ab54e710db31708"
+  }
+}

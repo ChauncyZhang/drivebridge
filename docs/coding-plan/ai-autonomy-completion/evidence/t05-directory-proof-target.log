@@ -1,0 +1,76 @@
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time
+=== RUN   TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed
+--- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion (0.22s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/valid (0.04s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_action (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_expected (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_descriptor (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_version (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_before (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_after (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/wrong_verification_hash (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/missing_time (0.02s)
+    --- PASS: TestRecoveryProofMustMatchOriginalRequestBeforeCompletion/not_completed (0.02s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.062s
+=== RUN   TestAIRecoveryQuarantinePreservesIndependentFormatPointer
+--- PASS: TestAIRecoveryQuarantinePreservesIndependentFormatPointer (0.07s)
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/legacy_missing_time
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_hash
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_version
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_cycle
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/missing_input_hash
+--- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence (0.27s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/legacy_missing_time (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_hash (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_version (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_cycle (0.05s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/missing_input_hash (0.05s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	1.068s
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037
+--- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission (0.28s)
+    --- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60 (0.14s)
+    --- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037 (0.14s)
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/after_read
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/ai_off_after_read
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/canceled_after_read
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/before_read
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/cleared_diagnostic_only
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/new_failure_after_read
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/wrong_identity
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/route_changed
+=== RUN   TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/same_name_replacement
+--- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof (1.95s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/after_read (0.22s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/ai_off_after_read (0.23s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/canceled_after_read (0.28s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/before_read (0.19s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/cleared_diagnostic_only (0.19s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/new_failure_after_read (0.19s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/wrong_identity (0.19s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/route_changed (0.22s)
+    --- PASS: TestAIDirectoryRecoveryReconstructsOnlyPostAdmissionOriginalProof/same_name_replacement (0.24s)
+=== RUN   TestAIRecoveryLostResponseReceipt
+--- PASS: TestAIRecoveryLostResponseReceipt (0.31s)
+=== RUN   TestAIRecoveryScheduledWorkNeedsReadback
+--- PASS: TestAIRecoveryScheduledWorkNeedsReadback (0.41s)
+=== RUN   TestAIRecoveryUnknownNeverReplays
+--- PASS: TestAIRecoveryUnknownNeverReplays (0.56s)
+=== RUN   TestAIRecoveryCancellationIsCheckedBeforeAdmission
+--- PASS: TestAIRecoveryCancellationIsCheckedBeforeAdmission (0.19s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	4.956s
