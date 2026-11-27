@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"testing"
 )
@@ -18,6 +19,30 @@ func TestAIWorkerErrorsRetainRejectionSemantics(t *testing.T) {
 		if err = json.Unmarshal(raw, &received); err != nil || !errors.Is(&received, original) {
 			t.Fatal("worker rejection lost its type", string(raw), err)
 		}
+	}
+}
+
+func TestAIUTF8PatchFeedbackSurvivesWorkerIPC(t *testing.T) {
+	capture, _, err := ai.BuildContext(model.AIExpected{}, map[string][]byte{"local": []byte("金额 120\n")}, nil, 65536)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := model.AIResponse{SchemaVersion: "1", Kind: "merge", Assessment: "repairable", Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "local", End: 1}}}}
+	_, rejected := ai.ValidateProposal(capture, response, config.DefaultAISettings())
+	if rejected == nil {
+		t.Fatal("partial UTF-8 range was accepted")
+	}
+	raw, err := json.Marshal(aiWorkerErrorInfo(rejected))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var received Error
+	if err := json.Unmarshal(raw, &received); err != nil {
+		t.Fatal(err)
+	}
+	f := received.AIValidationFeedback()
+	if !errors.Is(&received, ai.ErrInvalidProposal) || f == nil || f.Code != "invalid_patch_range" || f.Field != "patches[0].range" {
+		t.Fatal("actual range rejection lost its actionable field across IPC")
 	}
 }
 

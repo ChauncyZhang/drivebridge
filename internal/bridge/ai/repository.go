@@ -22,6 +22,7 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	OutputCorrections     int                         `json:"output_corrections,omitempty"`
 	OwnerKey              string                      `json:"owner_key,omitempty"`
 	EpisodeID             string                      `json:"episode_id,omitempty"`
 	RuleResolvedFrom      string                      `json:"rule_resolved_from,omitempty"`

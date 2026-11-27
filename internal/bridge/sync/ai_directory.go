@@ -52,7 +52,10 @@ func (e *Engine) captureAIDirectory(ctx context.Context, target model.AITarget, 
 		return capture, nil, err
 	}
 	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: hashAIValue([]any{scope, entry.ID, entry.Token, entry.Remote}), Bundle: ref, PolicyRevision: settings.PolicyRevision}
-	expected.InputHash = hashAIValue([]any{expected, metadata.DirectoryVerifiedAt, failure.ID, failure.Cause})
+	// Bind the original persisted observation, including API code and dispatch
+	// evidence. The model-facing cooldown is a countdown and must not invalidate
+	// the same capture on every second while an action is being planned.
+	expected.InputHash = hashAIValue([]any{expected, metadata.DirectoryVerifiedAt, metadata.DirectoryOnline})
 	capture, mapping, err = ai.BuildContext(expected, map[string][]byte{"metadata": body}, nil, settings.Budgets.ContextBytes)
 	if err != nil {
 		return capture, nil, err

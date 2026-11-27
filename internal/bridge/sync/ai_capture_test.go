@@ -9,6 +9,7 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 func TestAICaptureDoesNotHoldEntryLockDuringModelCall(t *testing.T) {
@@ -41,6 +42,48 @@ func TestAICaptureDoesNotHoldEntryLockDuringModelCall(t *testing.T) {
 	}
 	if capture.Expected.Generation == 0 {
 		t.Fatal("generation not captured")
+	}
+}
+
+func TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable(t *testing.T) {
+	s, e, _, en := setup(t, model.KindFile)
+	defer s.Close()
+	folder, err := s.ObserveEntry(bg, store.Observation{Remote: "folder", Kind: model.KindFolder, Token: "private-directory-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.AllowedMounts = "auto", []model.MountID{en.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	e.deps.AIRefreshDirectory = func(context.Context, model.EntryID) error { return nil }
+	at := time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)
+	e.opt.Now = func() time.Time { return at }
+	failure := model.OnlineFailure{SchemaVersion: 1, ID: "same-observation", Cause: "api_error_unknown", APICode: "1061007", Phase: "metadata_lookup", Outcome: "not_dispatched", At: at, RetryAfterSeconds: 60}
+	if err = s.RecordDirectoryOnline(bg, folder, &failure); err != nil {
+		t.Fatal(err)
+	}
+	target := model.AITarget{MountID: en.MountID, EntryID: folder.ID}
+	first, err := e.CaptureAI(bg, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at = at.Add(5 * time.Second)
+	second, err := e.CaptureAI(bg, target)
+	if err != nil || first.Expected != second.Expected || first.Failure.RetryAfterSeconds == second.Failure.RetryAfterSeconds {
+		t.Fatal("countdown changed authoritative binding or fixture did not advance", err)
+	}
+	failure.APICode = "99991672"
+	if err = s.RecordDirectoryOnline(bg, folder, &failure); err != nil {
+		t.Fatal(err)
+	}
+	third, err := e.CaptureAI(bg, target)
+	if err != nil || third.Expected.InputHash == first.Expected.InputHash {
+		t.Fatal("API code changed without invalidating old diagnostic plan", err)
+	}
+	for _, source := range third.Sources {
+		if strings.Contains(string(source.Body), "private-directory-token") {
+			t.Fatal("private identity leaked into diagnostic facts")
+		}
 	}
 }
 

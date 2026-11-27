@@ -3,9 +3,11 @@ package ai
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"reflect"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/rclone/rclone/internal/bridge/model"
 )
@@ -62,6 +64,14 @@ func decisionSchema() map[string]any {
 // Reject duplicate keys before unmarshalling; last-key-wins is not an execution
 // policy. Require every schema field, including empty arrays and nullable data.
 func uniqueJSON(raw []byte) bool {
+	return jsonStructuralIssue(raw) == ""
+}
+
+func jsonStructuralIssue(raw []byte) string {
+	if !utf8.Valid(raw) {
+		return "invalid_json"
+	}
+	issue := "invalid_json"
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	var value func() bool
@@ -83,7 +93,11 @@ func uniqueJSON(raw []byte) bool {
 					return false
 				}
 				s, ok := key.(string)
-				if !ok || seen[s] {
+				if !ok {
+					return false
+				}
+				if seen[s] {
+					issue = "duplicate_json_key"
 					return false
 				}
 				seen[s] = true
@@ -105,10 +119,86 @@ func uniqueJSON(raw []byte) bool {
 		return false
 	}
 	if !value() {
-		return false
+		return issue
 	}
 	_, err := d.Token()
-	return err == io.EOF
+	if err != io.EOF {
+		return "invalid_json"
+	}
+	return ""
+}
+
+func invalidDecision(code, field string, allowed ...string) error {
+	return &Error{Code: "invalid_output", Feedback: &model.AIValidationFeedback{Code: code, Field: field, Allowed: allowed}}
+}
+
+// Paths and allowed values come only from the application schema. Unknown
+// incoming keys and values are never echoed into trusted feedback or prompts.
+func decisionShape(raw json.RawMessage, t reflect.Type, path string) error {
+	field := path
+	if field == "" {
+		field = "response"
+	}
+	if t.Kind() == reflect.Pointer {
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return nil
+		}
+		return decisionShape(raw, t.Elem(), path)
+	}
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return invalidDecision("invalid_field_type", field)
+	}
+	switch t.Kind() {
+	case reflect.Struct:
+		var object map[string]json.RawMessage
+		if json.Unmarshal(raw, &object) != nil || object == nil {
+			return invalidDecision("invalid_field_type", field)
+		}
+		known := map[string]reflect.Type{}
+		var names []string
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			if name == "" || name == "-" {
+				continue
+			}
+			known[name] = f.Type
+			names = append(names, name)
+		}
+		for name := range object {
+			if _, ok := known[name]; !ok {
+				return invalidDecision("unknown_field", field, names...)
+			}
+		}
+		for _, name := range names {
+			child := name
+			if path != "" {
+				child = path + "." + name
+			}
+			value, ok := object[name]
+			if !ok {
+				return invalidDecision("missing_field", child)
+			}
+			if err := decisionShape(value, known[name], child); err != nil {
+				return err
+			}
+		}
+	case reflect.Slice:
+		var items []json.RawMessage
+		if json.Unmarshal(raw, &items) != nil {
+			return invalidDecision("invalid_field_type", field)
+		}
+		for i, item := range items {
+			if err := decisionShape(item, t.Elem(), fmt.Sprintf("%s[%d]", path, i)); err != nil {
+				return err
+			}
+		}
+	default:
+		if json.Unmarshal(raw, reflect.New(t).Interface()) != nil {
+			return invalidDecision("invalid_field_type", field)
+		}
+	}
+	return nil
 }
 func requiredJSON(raw json.RawMessage, t reflect.Type) bool {
 	if t.Kind() == reflect.Pointer {
@@ -149,33 +239,45 @@ func requiredJSON(raw json.RawMessage, t reflect.Type) bool {
 	return true
 }
 func parseDecision(raw []byte, kind string) (r model.AIResponse, err error) {
-	if !uniqueJSON(raw) || !requiredJSON(raw, reflect.TypeOf(r)) {
-		return r, &Error{Code: "invalid_output"}
+	if code := jsonStructuralIssue(raw); code != "" {
+		return r, invalidDecision(code, "response")
+	}
+	if err := decisionShape(raw, reflect.TypeOf(r), ""); err != nil {
+		return r, err
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if d.Decode(&r) != nil {
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("invalid_field_type", "response")
 	}
-	if r.SchemaVersion != "1" || r.Kind != kind || !validKind(r.Kind) || len(r.Summary) > 8000 {
-		return r, &Error{Code: "invalid_output"}
+	if r.SchemaVersion != "1" {
+		return r, invalidDecision("invalid_schema_version", "schema_version", "1")
+	}
+	if r.Kind != kind || !validKind(r.Kind) {
+		return r, invalidDecision("task_kind_mismatch", "task_kind", kind)
+	}
+	if len(r.Summary) > 8000 {
+		return r, invalidDecision("field_too_long", "summary")
 	}
 	switch r.Assessment {
 	case "repairable", "needs_observation", "wait_external", "unsupported":
 	default:
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("invalid_assessment", "assessment", "repairable", "needs_observation", "wait_external", "unsupported")
+	}
+	if r.Assessment == "repairable" && r.StopReason != nil {
+		return r, invalidDecision("invalid_stop_reason", "stop_reason", "null")
 	}
 	if (kind == "diagnose" || kind == "verify") && (len(r.Patches) > 0 || len(r.Actions) > 0 || r.Rule != nil) {
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("forbidden_diagnostic_action", "response")
 	}
 	if kind == "learn_rule" && (len(r.Patches) > 0 || len(r.Actions) > 0) {
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("forbidden_learning_action", "response")
 	}
 	if (kind == "merge" || kind == "convert") && (len(r.Actions) > 0 || r.Rule != nil) {
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("forbidden_content_action", "response")
 	}
 	if kind == "recover" && (len(r.Patches) > 0 || r.Rule != nil) {
-		return r, &Error{Code: "invalid_output"}
+		return r, invalidDecision("forbidden_recovery_content", "response")
 	}
 	return r, nil
 }

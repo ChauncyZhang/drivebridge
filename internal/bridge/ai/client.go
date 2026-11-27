@@ -41,9 +41,11 @@ type Error struct {
 	Code       string
 	HTTPStatus int
 	RetryAfter time.Duration
+	Feedback   *model.AIValidationFeedback
 }
 
-func (e *Error) Error() string { return "AI request: " + e.Code }
+func (e *Error) Error() string                                     { return "AI request: " + e.Code }
+func (e *Error) AIValidationFeedback() *model.AIValidationFeedback { return e.Feedback }
 
 type DecisionRequest struct {
 	ValidationFeedback *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
@@ -200,7 +202,7 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		} `json:"output"`
 	}
 	if json.Unmarshal(raw, &envelope) != nil || envelope.Status != "completed" || nonNull(envelope.Error) || nonNull(envelope.Incomplete) {
-		return result, usage, &Error{Code: "incomplete_response"}
+		return result, usage, &Error{Code: "incomplete_response", Feedback: &model.AIValidationFeedback{Code: "response_incomplete", Field: "response"}}
 	}
 	if envelope.Usage != nil {
 		usage = *envelope.Usage
@@ -247,6 +249,7 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 // IPC/storage use []byte for exact UTF-8, but the model must see readable text,
 // not encoding/json's default base64 representation of byte slices.
 func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
+	r.AllowedActions = AdmissibleRecoveryDescriptors(r.Capture, r.AllowedActions)
 	type source struct {
 		Ref           string `json:"ref"`
 		Side          string `json:"side"`
@@ -289,6 +292,12 @@ func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
 			return nil, er
 		}
 		wire["merge_changes"], err = json.Marshal(changes)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !r.probe {
+		wire["diagnostic_evidence"], err = json.Marshal(diagnosticEvidence(r.Capture, r.AllowedActions, r.Kind))
 		if err != nil {
 			return nil, err
 		}

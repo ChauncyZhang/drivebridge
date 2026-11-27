@@ -153,29 +153,31 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		kind := "diagnose"
 		var actions []ActionDescriptor
-		if t.State == "recovering" {
-			kind = "recover"
+		if t.State == "diagnosing" || t.State == "recovering" {
 			port, ok := p.Worker.(RecoveryPort)
-			if !ok {
+			if !ok && t.State == "recovering" {
 				t.State = "stopped"
 				t.LastError = "recovery_unavailable"
 				return t, nil
 			}
-			actions, err = port.AIRecoveryActions(ctx, t.Target.MountID)
-			if err != nil {
-				return p.workerError(t, err)
+			if ok {
+				advertised, capabilityErr := port.AIRecoveryActions(ctx, t.Target.MountID)
+				if capabilityErr != nil && t.State == "recovering" {
+					return p.workerError(t, capabilityErr)
+				}
+				if capabilityErr == nil {
+					actions = AdmissibleRecoveryDescriptors(*t.Capture, advertised)
+				}
 			}
-			actions = ScopedRecoveryDescriptors(t.Capture.Kind, actions)
-			if t.Capture.RecoveryDomain == "namespace" {
-				actions = nil
-			}
+			// Missing recovery capability is explicit evidence for diagnosis,
+			// but does not block an independently validated content conversion.
+		}
+		if t.State == "recovering" {
+			kind = "recover"
 			if len(actions) == 0 {
 				t.State = "stopped"
 				t.LastError = "no_implemented_recovery_action"
 				return t, nil
-			}
-			if err != nil {
-				return p.workerError(t, err)
 			}
 		}
 		if t.State == "planning" {
@@ -203,6 +205,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.Summary = response.Summary
 		t.Response = &response
+		t.ValidationFeedback = nil
 		t.LastError = ""
 		if kind == "diagnose" {
 			if s.Mode == "diagnose" {
@@ -470,6 +473,19 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	return t, nil
 }
 func (p *Pipeline) modelError(t Task, err error) (Task, error) {
+	var output *Error
+	if errors.As(err, &output) && output.Feedback != nil && (output.Code == "invalid_output" || output.Code == "incomplete_response") {
+		t.ValidationFeedback = output.Feedback
+		t.Response = nil
+		t.LastError = output.Code
+		t.OutputCorrections++
+		if t.OutputCorrections <= 2 && (t.State == "diagnosing" || t.State == "planning" || t.State == "recovering") {
+			t.NextAt = time.Now().Add(time.Second)
+			return t, nil
+		}
+		t.State = "stopped"
+		return t, nil
+	}
 	var revoked *Error
 	if errors.As(err, &revoked) && revoked.Code == "policy_revoked" {
 		t.State = "queued"

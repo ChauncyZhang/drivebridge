@@ -73,12 +73,15 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 			p.Range.End = at + len(literal)
 			p.BeforeSHA256 = hashBytes(literal)
 		}
+		if p.Range.SourceRef != target || !validSourceRange(p.Range, sources) {
+			return candidate, &ValidationError{Feedback: model.AIValidationFeedback{Code: "invalid_patch_range", Field: fmt.Sprintf("patches[%d].range", i)}}
+		}
 	}
 	sort.Slice(patches, func(i, j int) bool { return patches[i].Range.Start < patches[j].Range.Start })
 	var body bytes.Buffer
 	position := 0
 	for _, p := range patches {
-		if p.Range.SourceRef != target || !validSourceRange(p.Range, sources) || p.Range.Start < position || p.BeforeSHA256 != hashBytes(source.Body[p.Range.Start:p.Range.End]) || !utf8.ValidString(p.Replacement) || strings.ContainsRune(p.Replacement, 0) {
+		if p.Range.Start < position || p.BeforeSHA256 != hashBytes(source.Body[p.Range.Start:p.Range.End]) || !utf8.ValidString(p.Replacement) || strings.ContainsRune(p.Replacement, 0) {
 			return candidate, ErrInvalidProposal
 		}
 		body.Write(source.Body[position:p.Range.Start])
