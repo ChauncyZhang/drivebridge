@@ -1,0 +1,15 @@
+# github.com/rclone/rclone/internal/bridge/ai.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1349968266/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/store.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1000055038/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/ui.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3196003587/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/sync.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-428591723/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-945327119/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	github.com/rclone/rclone/internal/bridge/store	121.784s
+ok  	github.com/rclone/rclone/internal/bridge/sync	189.962s
+ok  	github.com/rclone/rclone/internal/bridge/ai	9.442s
+ok  	github.com/rclone/rclone/internal/bridge/manager	119.839s
+ok  	github.com/rclone/rclone/internal/bridge/ui	14.717s

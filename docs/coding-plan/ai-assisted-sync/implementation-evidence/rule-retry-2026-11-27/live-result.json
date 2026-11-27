@@ -1,0 +1,68 @@
+{
+  "version": "0.2.41",
+  "name": "DriveBridge-AI-LocalTest-20261127-rule-972674a0.md",
+  "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-rule-972674a0.md",
+  "input": "Auto rule retry 410 <mark>no resave required</mark>\n\nShared topic: baseline.\n",
+  "input_sha256": "6cc5cb89be97487ec20e9495e8ea8d2a289ded439d552b34a0f9720eca7c9fa2",
+  "initial_sync_trigger": "one normal retry before rule enable; no save/retry after enabling rules",
+  "diagnostic_probe": "32a90eb7-eb06-472b-a79c-7a42ddbe0eee",
+  "before": {
+    "task_id": "ffa4ac70-7537-4845-99ec-d970a1176b9a",
+    "task_state": "completed",
+    "target": {
+      "conflict_id": "",
+      "diagnostic_cycle": "b304d1d6-9372-4fbd-982e-8fb3e7f352b0",
+      "entry_id": "7e05f1fb-b7ae-454c-8ed8-88d8b8f0e705",
+      "job_id": "b304d1d6-9372-4fbd-982e-8fb3e7f352b0",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    },
+    "generation": 1,
+    "bundle": {
+      "id": "4c1e397ff312a8b7afad06e26effe51ea7ba14dac607e5dd8202d08f10fa6dc4",
+      "codec_version": 1,
+      "projection_version": 2
+    },
+    "local_hash": "6cc5cb89be97487ec20e9495e8ea8d2a289ded439d552b34a0f9720eca7c9fa2",
+    "blocked": true
+  },
+  "state": "completed",
+  "resolution": {
+    "candidate": {
+      "job_id": "b304d1d6-9372-4fbd-982e-8fb3e7f352b0",
+      "entry_id": "7e05f1fb-b7ae-454c-8ed8-88d8b8f0e705",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+      "generation": 1,
+      "local": "6cc5cb89be97487ec20e9495e8ea8d2a289ded439d552b34a0f9720eca7c9fa2",
+      "identity_digest": "a8deeed49899113211e6618706bbed002a88716630161afb982b7ebc6aa6883a",
+      "from": {
+        "id": "4c1e397ff312a8b7afad06e26effe51ea7ba14dac607e5dd8202d08f10fa6dc4",
+        "codec_version": 1,
+        "projection_version": 2
+      },
+      "to": {
+        "id": "10c322c2ef1376a4195de04bc02eeba6fe3a34fae4ff94415741b1a5930626da",
+        "codec_version": 1,
+        "projection_version": 2
+      }
+    },
+    "final_snapshot": "1c5cfd91-7f2a-4f32-ba45-24470348d138",
+    "losses": [
+      "unsupported presentation converted to native representation"
+    ]
+  },
+  "after_task_state": "resolved_by_rule",
+  "original_task_state": "completed",
+  "new_ai_tasks_after_enable": 0,
+  "resaves_after_enable": 0,
+  "retries_after_enable": 0,
+  "job_and_generation_preserved": true,
+  "expected_file": "/Users/rrong/Library/Application Support/DriveBridge AI Test/DriveBridge-AI-LocalTest-20261127-rule-972674a0.md.expected.md",
+  "independent_cloud_readback": {
+    "entries": 11,
+    "found": true,
+    "markdown": "Auto rule retry 410 no resave required\n\nShared topic\\: baseline\\.\n",
+    "matches_expected": true,
+    "revision": "4",
+    "token": "E212dDEuDovxSixSErEcxFtNn3e"
+  }
+}

@@ -1,0 +1,6 @@
+Created a fresh blocked mark sample with learned rules disabled and model diagnosis only: DriveBridge-AI-LocalTest-20261127-rule-972674a0.md
+Initial diagnostic task: queued
+Initial diagnostic task: diagnosing
+Initial diagnostic task: completed
+Confirmed rules enabled, model off. Waiting with read-only observations only; no resave or retry.
+{"state": "completed", "task_state": "resolved_by_rule", "job_preserved": true, "generation": 1, "new_ai_tasks": 0, "resaves": 0, "retries": 0, "final_snapshot": "1c5cfd91-7f2a-4f32-ba45-24470348d138"}

@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/rule_resolution_test.go:29:16: r.ResolveByConfirmedRules undefined (type *Repository has no field or method ResolveByConfirmedRules)
+internal/bridge/ai/rule_resolution_test.go:36:15: r.ResolveByConfirmedRules undefined (type *Repository has no field or method ResolveByConfirmedRules)
+internal/bridge/ai/rule_resolution_test.go:40:15: r.ResolveByConfirmedRules undefined (type *Repository has no field or method ResolveByConfirmedRules)
+internal/bridge/ai/rule_resolution_test.go:48:44: got.RuleResolvedFrom undefined (type Task has no field or method RuleResolvedFrom)
+internal/bridge/ai/rule_resolution_test.go:48:81: got.RuleResolution undefined (type Task has no field or method RuleResolution)
+internal/bridge/ai/rule_resolution_test.go:54:15: r.ResolveByConfirmedRules undefined (type *Repository has no field or method ResolveByConfirmedRules)
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL
