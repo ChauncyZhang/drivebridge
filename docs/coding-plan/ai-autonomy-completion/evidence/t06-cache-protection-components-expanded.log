@@ -1,0 +1,20 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker
+--- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.40s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.07s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.07s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.05s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker (0.05s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	0.889s

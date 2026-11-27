@@ -1,0 +1,22 @@
+=== RUN   TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata
+2026/11/28 06:02:13 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3618409687", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3978912379", Modify Window "1ns"
+--- PASS: TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata (0.01s)
+=== RUN   TestItemHandleCaching
+2026/11/28 06:02:13 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2978282679", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2904786630", Modify Window "1ns"
+--- PASS: TestItemHandleCaching (1.51s)
+=== RUN   TestItemHandleCachingDisabled
+2026/11/28 06:02:15 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2552964563", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone11162515", Modify Window "1ns"
+--- PASS: TestItemHandleCachingDisabled (0.01s)
+=== RUN   TestItemHandleCachingReset
+2026/11/28 06:02:15 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2558643321", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1982408353", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReset (1.51s)
+=== RUN   TestItemHandleCachingReopenDuringGraceClose
+2026/11/28 06:02:16 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone80534750", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3396461888", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReopenDuringGraceClose (0.21s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	3.880s

@@ -1,0 +1,14 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+--- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.18s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.04s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	0.804s

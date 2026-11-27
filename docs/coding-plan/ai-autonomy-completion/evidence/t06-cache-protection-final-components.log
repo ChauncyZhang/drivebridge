@@ -1,0 +1,34 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker
+--- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.27s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.02s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker (0.04s)
+=== RUN   TestProtectedCacheCancellationPreservesWAL
+=== RUN   TestProtectedCacheCancellationPreservesWAL/flush
+=== RUN   TestProtectedCacheCancellationPreservesWAL/archive
+=== RUN   TestProtectedCacheCancellationPreservesWAL/drain
+=== RUN   TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint
+--- PASS: TestProtectedCacheCancellationPreservesWAL (0.64s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/flush (0.15s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/archive (0.15s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/drain (0.15s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint (0.19s)
+=== RUN   TestProtectedCacheArchiveReusesExclusiveOwner
+--- PASS: TestProtectedCacheArchiveReusesExclusiveOwner (0.05s)
+=== RUN   TestProtectedCacheWorkerReleasesAdmissionDuringIdle
+--- PASS: TestProtectedCacheWorkerReleasesAdmissionDuringIdle (0.05s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	1.638s

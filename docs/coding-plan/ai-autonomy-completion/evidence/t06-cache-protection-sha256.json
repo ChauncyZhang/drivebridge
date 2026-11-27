@@ -1,0 +1,74 @@
+{
+  "source_commit": "0009bf27a57c12dfbeb5d61d50c1af7894939143",
+  "new_main_tests": 6,
+  "component_scenarios": 16,
+  "original_ref_producer_reds": 8,
+  "detached_context_loss_red": true,
+  "grace_metadata_generation_red": true,
+  "first_full_exit": 1,
+  "first_full_failures": [
+    "TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication",
+    "TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC"
+  ],
+  "final_exit_codes": {
+    "final-expanded-components": 0,
+    "grace-generation-green": 0,
+    "final-components-race": 0,
+    "final-full": 0,
+    "final-race": 0,
+    "final-node": 0,
+    "final-windows-compile": 0,
+    "final-linux-compile": 0
+  },
+  "final_race_packages": [
+    "vfs",
+    "vfscache",
+    "history",
+    "overlay",
+    "integration"
+  ],
+  "final_race_main_passes": 393,
+  "final_frozen_files": 13,
+  "scope": "Cache WAL producer guards and safe delayed-reader cleanup only; startup/offline/global roots/RPC/AI refs/AI3/T04/full goal remain pending",
+  "compressed_originals": {
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-native-open-stress.log": {
+      "bytes": 10879433,
+      "sha256": "373e990800c9fd6b81a9756ca9ae67110830d9f2db8b90c4551c51a3980086b3"
+    }
+  },
+  "files": {
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-components-expanded.log": "273b5f985016ec6f78b31435725b2a8a3866576e6b98022f9d22508bbbebd2aa",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-components.log": "b5df241250ef255b4be9af487044c9cfc8e917fe5eb9eb243353d68ae7bd2161",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-components-race.log": "ff20b880c170359377e1ba453b2165f8c11d05ee2e5aa478bd4f0955b6f2f51f",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-components.log": "d2a7a1995823456c2e97a0b3414e8316d438f563ab7c818d16a5443d28c56a15",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-expanded-components.log": "fb9f18b168101de305cb21c819ad57c07a9993146dcfb953e82fb35402f7a0ae",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-frozen-source.json": "c07bc22826ff0658a3e7a1ff8ee18adad136407ad1bb137a0792c30b39c0068c",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-full.log": "0a1a20a64dddb910ed4241abdd6403ffbedcff1f3a35c7126ab4510dafa618bc",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-linux-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-node.log": "cee8a28a6d55dcfdf83e82eba8b037e00e2d2d60d53806f6b8d66fc3defd8893",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-race.log": "1396e963c76e20f9ef2c3d1adfe7b99664bf37c93c0d4be658e0521f9c91de11",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-red.log": "21cae01f25c6966bc1ae725fb32fb6b43bc6a1c1e68277af846f6453d52bf472",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-final-windows-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-frozen-source.json": "00f7ace53f8e92a6f97ae3e0ee3e35adde04eec625c54805de6222da858c4609",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-full.log": "3a1c926a8fbd40735ff261ad0c1e8135a760c3939fa7c3c5300d511e71db48c0",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-grace-generation-green.log": "ae312c7352f0402c85628bc3bd19c2c43c5f9d76e8f0567c2bafbc9a53932c00",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-grace-generation-red.log": "94f5f8274496f65ac6738aa05241a73869ede59ae3d3ee45f93db01e2fdab5bd",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-history-lease-watchdog-mutation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-history-lease-watchdog-mutation.log": "2c621ed954be931bade93eac7113ae6731401ba48f4cde6db5f8012516595139",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-history-timeout-repro.log": "5391b4fe577e39efd01e23cec458c1a98b7993ad60b6010a35356122ee5f6fd9",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-linux-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-native-open-repro.log": "334bb5548252b45f3e350b4a57d29a5627cbe26aaf7239ff43b6481adee12cac",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-native-open-stress.log.gz": "7552b960eb296b2c7c5c744c2a2b20a67933f3c2f5535a71273e0e1ffffd6340",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-node.log": "28314703b5f8e2506038b54db39b3276709fec5a5a69e72392ed140083b01931",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-pre-watchdog-frozen-source.json": "00f7ace53f8e92a6f97ae3e0ee3e35adde04eec625c54805de6222da858c4609",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-race.log": "8302b770bbd3f09a886e5a30b33d18b618499a2bb5eeeaeb0b9b05e431cb299e",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-red.log": "ac53c3ea52a88b50ec8303295dc3e4fb18337cc536fbbf7c14223856f7e430e0",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-retire-owner-watchdog-mutation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-retire-owner-watchdog-mutation.log": "3853027dae37b0458ab7df55e99eb47005ff23906045c7845f6e13116d85bb4d",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-retire-red.log": "dde13e3873f715482f45f51bfe91082fa4ca4e79366bb3482e0680807c9ba90d",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-watchdogs-race.log": "90f3cf8eed5c6755251af0f76e872a199f14392b2e9f210baa95a57d551c5c00",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-windows-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-worker-red.log": "4e10a680ea131a81d659a04473c3cca46064d802a02eb85366741dd6a360e3c1",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-cache-protection-next-preflight.md": "3447ab35e444a3b3baf0ec74fc829363dba8ef061b4c3e090f7389de39dc7726"
+  }
+}

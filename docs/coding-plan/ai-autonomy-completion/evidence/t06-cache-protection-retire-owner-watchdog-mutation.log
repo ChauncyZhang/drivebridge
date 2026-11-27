@@ -1,0 +1,10 @@
+=== RUN   TestProtectedCacheDetachedRetirementRetainsExclusiveContext
+    history_protection_test.go:395: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:395
+        	Error:      	Received unexpected error:
+        	            	context deadline exceeded
+        	Test:       	TestProtectedCacheDetachedRetirementRetainsExclusiveContext
+--- FAIL: TestProtectedCacheDetachedRetirementRetainsExclusiveContext (2.01s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	2.538s
+FAIL

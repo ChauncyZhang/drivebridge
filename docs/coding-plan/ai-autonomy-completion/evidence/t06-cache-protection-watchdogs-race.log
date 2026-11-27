@@ -1,0 +1,48 @@
+# github.com/rclone/rclone/internal/bridge/history.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-4010590830/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/vfs/vfscache.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3689447183/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+--- PASS: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (2.22s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	3.798s
+2026/11/28 05:54:32 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker
+--- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.32s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.03s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker (0.06s)
+=== RUN   TestProtectedCacheCancellationPreservesWAL
+=== RUN   TestProtectedCacheCancellationPreservesWAL/flush
+=== RUN   TestProtectedCacheCancellationPreservesWAL/archive
+=== RUN   TestProtectedCacheCancellationPreservesWAL/drain
+=== RUN   TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint
+--- PASS: TestProtectedCacheCancellationPreservesWAL (0.56s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/flush (0.13s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/archive (0.14s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/drain (0.15s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint (0.14s)
+=== RUN   TestProtectedCacheArchiveReusesExclusiveOwner
+--- PASS: TestProtectedCacheArchiveReusesExclusiveOwner (0.14s)
+=== RUN   TestProtectedCacheWorkerReleasesAdmissionDuringIdle
+--- PASS: TestProtectedCacheWorkerReleasesAdmissionDuringIdle (0.10s)
+=== RUN   TestProtectedCacheDetachedRetirementRetainsExclusiveContext
+--- PASS: TestProtectedCacheDetachedRetirementRetainsExclusiveContext (0.13s)
+PASS
+2026/11/28 05:54:33 ERROR : error listing: directory not found
+2026/11/28 05:54:33 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3299030206: no such file or directory
+2026/11/28 05:54:33 NOTICE: purge failed: directory not found
+ok  	github.com/rclone/rclone/vfs/vfscache	3.288s
