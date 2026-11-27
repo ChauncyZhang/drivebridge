@@ -59,34 +59,56 @@ func (s *Store) VerifiedSnapshot(ctx context.Context, id model.SnapshotID) (sn m
 }
 
 func verifiedAIJobSnapshotTx(tx *bolt.Tx, expected model.AIExpected) (sn model.Snapshot, err error) {
+	en, j, err := aiRecoveryJobIdentityTx(tx, expected)
+	if err != nil {
+		return sn, err
+	}
+	return confirmedResolutionSnapshotTx(tx, en, j)
+}
+
+// ValidateAIRecoveryJobIdentity checks only the original job/entry binding,
+// including an unbound resource becoming owned through its original creation
+// journal. It does not establish completion or permit a cloud write.
+func (s *Store) ValidateAIRecoveryJobIdentity(ctx context.Context, expected model.AIExpected) error {
+	return s.view(ctx, func(tx *bolt.Tx) error { _, _, err := aiRecoveryJobIdentityTx(tx, expected); return err })
+}
+
+func aiRecoveryJobIdentityTx(tx *bolt.Tx, expected model.AIExpected) (en model.Entry, j jobRecord, err error) {
 	target := expected.Target
 	var scope Scope
 	if err = get(tx, "meta", "scope", &scope); err != nil {
 		return
 	}
 	if target.JobID == "" || target.NamespaceID != "" || target.MountID != scope.MountID || target.ProfileID != "" && target.ProfileID != scope.ProfileID {
-		return sn, model.ErrIdentityChanged
+		return en, j, model.ErrIdentityChanged
 	}
 	en, metadata, live, err := aiFailureEntryTx(tx, target.EntryID)
 	if err != nil {
-		return sn, err
+		return en, j, err
 	}
 	if !live || metadata.Tombstone || en.FrozenBy != "" || en.MountID != target.MountID || en.Generation != expected.Generation {
-		return sn, model.ErrVersionChanged
+		return en, j, model.ErrVersionChanged
+	}
+	j, err = jobTx(tx, target.JobID)
+	if err != nil {
+		return
+	}
+	if j.Superseded || j.LocalReceipt || j.Job.EntryID != target.EntryID || j.Job.Generation != expected.Generation {
+		return en, j, model.ErrVersionChanged
 	}
 	identity := scope.IdentityHash
 	if en.Kind == model.KindFile && !model.IsMarkdownFile(en) {
 		identity = hashAIFailure([]any{scope, en.ID, en.Token, en.Kind})
+		if en.Token != "" && expected.IdentityDigest == hashAIFailure([]any{scope, en.ID, "", en.Kind}) {
+			op, er := createForJobTx(tx, j.Job.ID)
+			owned := op.State == "bound" || op.State == "renaming" || op.State == "finished"
+			if er == nil && owned && op.Token == en.Token && op.EntryID == en.ID && op.JobID == j.Job.ID && op.Generation == expected.Generation && op.Kind == en.Kind && op.Input == j.Job.Local && op.Bundle == j.Job.Bundle && op.ParentToken != "" && op.TemporaryName != "" && (op.CandidateToken == "" || op.CandidateToken == en.Token) {
+				identity = expected.IdentityDigest
+			}
+		}
 	}
 	if identity == "" || identity != expected.IdentityDigest {
-		return sn, model.ErrIdentityChanged
+		return en, j, model.ErrIdentityChanged
 	}
-	j, err := jobTx(tx, target.JobID)
-	if err != nil {
-		return sn, err
-	}
-	if j.Job.EntryID != target.EntryID || j.Job.Generation != expected.Generation {
-		return sn, model.ErrVersionChanged
-	}
-	return confirmedResolutionSnapshotTx(tx, en, j)
+	return
 }

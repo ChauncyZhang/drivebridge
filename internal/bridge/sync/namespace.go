@@ -122,9 +122,25 @@ func listedToken(items []larkcli.DriveItem, token string) (larkcli.DriveItem, bo
 	}
 	return larkcli.DriveItem{}, false
 }
+
+func listedNamespaceResource(items []larkcli.DriveItem, token string, kind model.Kind) (out larkcli.DriveItem, found bool, err error) {
+	for _, item := range items {
+		if item.Token != token {
+			continue
+		}
+		if found {
+			return out, false, model.ErrUnknownResult
+		}
+		if item.Type != string(kind) {
+			return out, false, model.ErrIdentityChanged
+		}
+		out, found = item, true
+	}
+	return
+}
 func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (retErr error) {
 	defer func() {
-		if retErr == nil || errors.Is(retErr, store.ErrBusy) || errors.Is(retErr, store.ErrSafeSavePending) || errors.Is(retErr, store.ErrFrozen) || errors.Is(retErr, store.ErrNamespaceWritePaused) {
+		if retErr == nil || errors.Is(retErr, store.ErrBusy) && !errors.Is(retErr, errParentPending) || errors.Is(retErr, store.ErrSafeSavePending) || errors.Is(retErr, store.ErrFrozen) || errors.Is(retErr, store.ErrNamespaceWritePaused) {
 			return
 		}
 		// The action may have dispatched a mutation since its scheduling snapshot.
@@ -221,6 +237,13 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 	if err != nil {
 		return err
 	}
+	destination, err := e.store.NamespaceDestinationProof(ctx, op.ID)
+	if err != nil {
+		return err
+	}
+	if destination.Entry != en || destination.ParentToken != parent {
+		return model.ErrIdentityChanged
+	}
 	desired := path.Base(op.Dst)
 	if en.Kind == model.KindDocx {
 		desired = cloudName(model.Entry{Remote: op.Dst, Kind: en.Kind})
@@ -229,7 +252,10 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 	if err != nil {
 		return err
 	}
-	item, atDestination := listedToken(items, en.Token)
+	item, atDestination, err := listedNamespaceResource(items, en.Token, en.Kind)
+	if err != nil {
+		return err
+	}
 	if !atDestination {
 		if work.Dispatched {
 			return model.ErrUnknownResult
@@ -245,7 +271,10 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 		if err != nil {
 			return errors.Join(moveErr, err)
 		}
-		item, atDestination = listedToken(items, en.Token)
+		item, atDestination, err = listedNamespaceResource(items, en.Token, en.Kind)
+		if err != nil {
+			return errors.Join(moveErr, err)
+		}
 		if !atDestination {
 			return errors.Join(model.ErrUnknownResult, moveErr)
 		}
@@ -280,7 +309,10 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 		if err != nil {
 			return errors.Join(renameErr, err)
 		}
-		item, atDestination = listedToken(items, en.Token)
+		item, atDestination, err = listedNamespaceResource(items, en.Token, en.Kind)
+		if err != nil {
+			return errors.Join(renameErr, err)
+		}
 		if !atDestination || item.Name != desired {
 			return errors.Join(model.ErrUnknownResult, renameErr)
 		}
@@ -292,10 +324,10 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 			return err
 		}
 	}
-	if err = e.store.RecordCloudName(ctx, en.ID, en.Token, desired); err != nil {
-		return err
+	if err = e.check(ctx); err != nil {
+		return online.AtPhase(err, op.Kind, "identity_check")
 	}
-	return e.store.AcknowledgeNamespaceAction(ctx, op.ID)
+	return e.store.ConfirmNamespaceDestination(ctx, destination)
 }
 func (e *Engine) deleteResource(ctx context.Context, work store.NamespaceWork, en model.Entry, step string) error {
 	if work.Dispatched {

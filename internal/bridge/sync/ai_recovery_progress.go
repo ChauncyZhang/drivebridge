@@ -7,6 +7,11 @@ import (
 
 // A successful observation is not automatically a repaired original job.
 func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpected) (out model.AIRecoveryProgress, err error) {
+	// Namespace completion belongs to its exact original journal proof, not the
+	// file/jobless shortcut or an ordinary job retry descriptor.
+	if expected.Target.NamespaceID != "" || expected.Target.Type == "namespace_op" {
+		return out, model.ErrUnsupportedContent
+	}
 	if err = e.check(ctx); err != nil {
 		return out, err
 	}
@@ -40,12 +45,8 @@ func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpect
 			out.Stale = true
 			return out, nil
 		}
-		identity := scope.IdentityHash
-		if entry.Kind == model.KindFile && !model.IsMarkdownFile(entry) {
-			identity = hashAIValue([]any{scope, entry.ID, entry.Token, entry.Kind})
-		}
-		if identity == "" || identity != expected.IdentityDigest {
-			return out, model.ErrIdentityChanged
+		if er = e.store.ValidateAIRecoveryJobIdentity(ctx, expected); er != nil {
+			return out, er
 		}
 		if journal.Job.State == model.StatusSynced {
 			_, err = e.store.VerifiedAIJobSnapshot(ctx, expected)

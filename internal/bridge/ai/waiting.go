@@ -159,7 +159,12 @@ func ModelConfigurationEpoch(s config.AISettings) string {
 
 func boundWait(t Task, scope FailureScope) bool {
 	w := t.Wait
-	return t.State == "waiting_condition" && w != nil && !t.CancellationRequested && w.TaskID == t.ID && w.CycleID == t.CycleID && w.OwnerKey == t.OwnerKey && w.EpisodeID == t.EpisodeID && w.Target == t.Target && t.OwnerKey != "" && wakeOwner(scope, t.Target) == t.OwnerKey
+	// Cancellation revokes execution. It still permits observing an already
+	// admitted original receipt, whose only resume phase is verification.
+	if t.CancellationRequested && (w == nil || w.Condition.Event != "receipt_observation" || !passiveReceipt(t)) {
+		return false
+	}
+	return t.State == "waiting_condition" && w != nil && w.TaskID == t.ID && w.CycleID == t.CycleID && w.OwnerKey == t.OwnerKey && w.EpisodeID == t.EpisodeID && w.Target == t.Target && t.OwnerKey != "" && wakeOwner(scope, t.Target) == t.OwnerKey
 }
 
 // ObservationCandidates claim read-only probes separately from completion

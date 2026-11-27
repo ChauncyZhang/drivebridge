@@ -380,8 +380,14 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				}
 				return t, nil
 			}
-			t.State = "stopped"
 			t.LastError = "recovery_unconfirmed"
+			if t.OwnerKey != "" {
+				if mismatched {
+					t.LastError = "recovery_receipt_mismatch"
+				}
+				return waitForObservation(t, WaitObservation, time.Now()), nil
+			}
+			t.State = "stopped"
 			return t, nil
 		}
 		t.CompletedRecovery = &proof

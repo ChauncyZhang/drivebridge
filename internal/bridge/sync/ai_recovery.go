@@ -190,13 +190,14 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		if err != nil {
 			break
 		}
-		if en.Kind == model.KindFile && j.Job.Plan != "" {
-			err = model.ErrUnknownResult
-			break
-		}
 		knownCreate := false
 		if op, er := e.store.CreateForJob(ctx, j.Job.ID); er == nil {
-			knownCreate = op.ObservationReady && !op.NeedsAttention
+			pending := op.State == "prepared" || op.State == "unknown" || op.State == "bound" || op.State == "renaming"
+			knownCreate = pending && op.ObservationReady && !op.NeedsAttention && op.CandidateToken != "" && op.JobID == j.Job.ID && op.EntryID == en.ID && op.Generation == en.Generation && op.Kind == en.Kind && op.Input == j.Job.Local && op.Bundle == j.Job.Bundle
+		}
+		if en.Kind == model.KindFile && j.Job.Plan != "" && !knownCreate {
+			err = model.ErrUnknownResult
+			break
 		}
 		knownPartial, er := e.aiVerifiedPartial(ctx, en, j)
 		if er != nil {

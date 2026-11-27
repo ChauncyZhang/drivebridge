@@ -16,7 +16,7 @@ import (
 )
 
 func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T) {
-	for _, scenario := range []string{"unchanged", "changed", "wrong_target", "stopped", "off", "canceled", "cooldown", "cooldown_extended", "cooldown_maximum", "passive_off", "passive_stopped", "passive_revoked", "credential_restored", "credential_same", "permission_restored", "credential_off", "credential_canceled", "credential_stopped", "foreign_identity_marker", "worker_restored", "model_service", "model_service_future", "credential_marker_removed", "model_configuration_key", "model_configuration_endpoint", "model_configuration_model", "model_configuration_revision", "model_configuration_deleted", "model_configuration_canceled", "model_configuration_off", "model_configuration_stopped", "model_configuration_budget", "model_configuration_new_origin", "model_configuration_new_origin_key"} {
+	for _, scenario := range []string{"unchanged", "changed", "wrong_target", "stopped", "off", "canceled", "cooldown", "cooldown_extended", "cooldown_maximum", "passive_off", "passive_stopped", "passive_revoked", "passive_canceled", "credential_restored", "credential_same", "permission_restored", "credential_off", "credential_canceled", "credential_stopped", "foreign_identity_marker", "worker_restored", "model_service", "model_service_future", "credential_marker_removed", "model_configuration_key", "model_configuration_endpoint", "model_configuration_model", "model_configuration_revision", "model_configuration_deleted", "model_configuration_canceled", "model_configuration_off", "model_configuration_stopped", "model_configuration_budget", "model_configuration_new_origin", "model_configuration_new_origin_key"} {
 		t.Run(scenario, func(t *testing.T) {
 			m, mount, _, stop := fixture(t, nil)
 			defer stop()
@@ -133,13 +133,13 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 					task.Wait.Condition.NotBefore = time.Now().Add(time.Hour)
 				}
 			}
-			if scenario == "canceled" || scenario == "credential_canceled" || scenario == "model_configuration_canceled" {
+			if scenario == "canceled" || scenario == "credential_canceled" || scenario == "model_configuration_canceled" || scenario == "passive_canceled" {
 				task.CancellationRequested = true
 			}
 			if scenario == "cooldown" || scenario == "cooldown_extended" || scenario == "cooldown_maximum" {
 				task.Wait.Condition = ai.ResumeCondition{Event: "cooldown_elapsed", NotBefore: time.Now().Add(-time.Minute)}
 			}
-			if scenario == "passive_off" || scenario == "passive_stopped" || scenario == "passive_revoked" {
+			if scenario == "passive_off" || scenario == "passive_stopped" || scenario == "passive_revoked" || scenario == "passive_canceled" {
 				task.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected}
 				task.Wait.ResumeState = "verifying_recovery"
 				task.Wait.Condition = ai.ResumeCondition{Event: "receipt_observation"}
@@ -236,13 +236,13 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 			if scenario == "changed" || scenario == "cooldown" || scenario == "credential_restored" || scenario == "permission_restored" || scenario == "worker_restored" || scenario == "model_service" || scenario == "model_configuration_key" || scenario == "model_configuration_endpoint" || scenario == "model_configuration_model" || scenario == "model_configuration_new_origin_key" {
 				want = "queued"
 			}
-			if scenario == "passive_off" || scenario == "passive_revoked" {
+			if scenario == "passive_off" || scenario == "passive_revoked" || scenario == "passive_canceled" {
 				want = "verifying_recovery"
 			}
 			if err != nil || got.State != want || got.ID != task.ID || got.CycleID != task.CycleID {
 				t.Fatalf("wrong observation disposition: %+v %v", got, err)
 			}
-			if scenario == "off" || scenario == "canceled" || scenario == "stopped" || scenario == "passive_off" || scenario == "passive_stopped" || scenario == "passive_revoked" || scenario == "credential_off" || scenario == "credential_canceled" || scenario == "credential_stopped" || strings.HasPrefix(scenario, "model_service") || modelWait {
+			if scenario == "off" || scenario == "canceled" || scenario == "stopped" || scenario == "passive_off" || scenario == "passive_stopped" || scenario == "passive_revoked" || scenario == "passive_canceled" || scenario == "credential_off" || scenario == "credential_canceled" || scenario == "credential_stopped" || strings.HasPrefix(scenario, "model_service") || modelWait {
 				if calls != 0 {
 					t.Fatal("inactive task made a capture call", calls)
 				}
@@ -252,7 +252,7 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 			if scenario == "model_configuration_budget" && (got.Wait == nil || got.Wait.Reason != ai.WaitCycleBudget || got.BudgetStop == nil || got.BudgetStop.Used != 1) {
 				t.Fatal("configuration correction reset/mislabeled budget", got.State)
 			}
-			if scenario == "passive_off" || scenario == "passive_revoked" {
+			if scenario == "passive_off" || scenario == "passive_revoked" || scenario == "passive_canceled" {
 				next, err := m.aiProcessor(repo, nil)(ctx, got)
 				if err != nil || next.Recovery == nil || next.Recovery.ActionID != task.Recovery.ActionID || next.State == "canceled" || next.State == "queued" {
 					t.Fatal("manager lost passive intent or required model configuration", err)
