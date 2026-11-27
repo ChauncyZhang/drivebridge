@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/waiting_test.go:30:72: undefined: WaitReason
+internal/bridge/ai/waiting_test.go:30:94: undefined: ResumeCondition
+internal/bridge/ai/waiting_test.go:32:9: undefined: waitTask
+internal/bridge/ai/waiting_test.go:63:40: undefined: WaitDailyBudget
+internal/bridge/ai/waiting_test.go:63:57: undefined: ResumeCondition
+internal/bridge/ai/waiting_test.go:67:11: undefined: WakeEvent
+internal/bridge/ai/waiting_test.go:68:19: r.WakeEligible undefined (type *Repository has no field or method WakeEligible)
+internal/bridge/ai/waiting_test.go:80:16: r.WakeEligible undefined (type *Repository has no field or method WakeEligible)
+internal/bridge/ai/waiting_test.go:85:134: got.Wait undefined (type Task has no field or method Wait)
+internal/bridge/ai/waiting_test.go:85:157: got.WaitHistory undefined (type Task has no field or method WaitHistory)
+internal/bridge/ai/waiting_test.go:85:157: too many errors
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

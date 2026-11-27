@@ -1,0 +1,18 @@
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/daily_calls
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/cycle_calls
+=== RUN   TestPipelineTypedBudgetStopBecomesBoundCondition/candidate_plans
+--- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition (0.09s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/daily_calls (0.03s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/cycle_calls (0.03s)
+    --- PASS: TestPipelineTypedBudgetStopBecomesBoundCondition/candidate_plans (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.627s
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped
+--- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan (0.40s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running (0.20s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped (0.20s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.079s

@@ -1,0 +1,22 @@
+=== RUN   TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart
+--- PASS: TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart (0.06s)
+=== RUN   TestWaitingCycleLimitCannotResetByDayOrSettingsRevision
+--- PASS: TestWaitingCycleLimitCannotResetByDayOrSettingsRevision (0.18s)
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event
+=== RUN   TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed
+--- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity (0.24s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/canceled (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/disabled (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/user_stopped (0.04s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/other_identity (0.02s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/unchanged_epoch (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/wrong_event (0.03s)
+    --- PASS: TestWaitingWakeRequiresChangedConditionLiveMountAndSameIdentity/policy_changed (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.294s

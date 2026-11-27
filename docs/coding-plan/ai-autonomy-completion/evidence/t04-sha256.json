@@ -1,0 +1,18 @@
+{
+  "source_commit": "dd192a45954446c8c1b60e63b204f940aee1b819",
+  "scope": "T04 partial only; complete task and native/cloud verification pending",
+  "files": {
+    "t04-budget-packages.log": "f6727553a4d0e129780e741afafbe0a20b7888100b81fe0551f41832c3221649",
+    "t04-budget-pipeline-red.log": "c376cfd57f94781167b05ab537fd5706fb53680d13d385fba241240eaf8c2ee5",
+    "t04-budget-runtime-lifecycle.log": "f016499aaefbd0e108bad70fafc321c3fe65b2a7e11fd179705c5e6e30c212ab",
+    "t04-budget-runtime-race.log": "f31b827c19becc4f7283994251ec5e20576326ae677e7dc35708a2f9b053c72e",
+    "t04-budget-runtime-target.log": "68e0ac17f11525e29e2ddfa282649b44d3377c7656272efcd27c3d158efe5932",
+    "t04-budget-worker-red.log": "cc10b899199d0b5446ee41b8ca56269d58c0579831d6866fbea55c341568c8d9",
+    "t04-core-ai.log": "6e8f4197734c24d97dd89e6effa8109c4605829ef6523dae64288d89652085ef",
+    "t04-core-manager.log": "8f7023d72a259b1c492494127b7da961e7a3a7072d9123c7b021bb09e02b07e0",
+    "t04-core-race.log": "bf5d06cf2a2349aae49d246773a7cd2231d88e85bd317785977fd88f99b0d15c",
+    "t04-core-red.log": "e5f6d559d1e8be6c2b4c4197f15125ee9fadde1e90725ddc2610bc29fbcb4f52",
+    "t04-core-target.log": "0f8769f9f7cebcf44c4259eab1a1a0c68c3acc73427e81c6bbb5c8c2840aacfa",
+    "t04-partial-waits.md": "8c075943e3f27e16d8bb8e4426163fc799b8136356fad10f7c9108626ad67e62"
+  }
+}
