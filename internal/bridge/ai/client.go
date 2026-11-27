@@ -46,12 +46,13 @@ type Error struct {
 func (e *Error) Error() string { return "AI request: " + e.Code }
 
 type DecisionRequest struct {
-	probe          bool                   // application-owned only; never accepted from JSON
-	Kind           string                 `json:"task_kind"`
-	Capture        model.AICapture        `json:"capture"`
-	Previous       []model.AIActionResult `json:"previous_results"`
-	AllowedActions []ActionDescriptor     `json:"allowed_actions"`
-	Objective      string                 `json:"objective"`
+	ValidationFeedback *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
+	probe              bool                        // application-owned only; never accepted from JSON
+	Kind               string                      `json:"task_kind"`
+	Capture            model.AICapture             `json:"capture"`
+	Previous           []model.AIActionResult      `json:"previous_results"`
+	AllowedActions     []ActionDescriptor          `json:"allowed_actions"`
+	Objective          string                      `json:"objective"`
 }
 
 // ActionDescriptor contains only advertised, implemented capabilities.

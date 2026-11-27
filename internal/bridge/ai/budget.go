@@ -13,6 +13,19 @@ import (
 
 var ErrBudget = errors.New("AI automatic budget exhausted")
 
+type BudgetLimit struct {
+	Dimension string `json:"dimension"`
+	Used      int64  `json:"used"`
+	Limit     int64  `json:"limit"`
+}
+type BudgetError struct{ BudgetLimit }
+
+func (e *BudgetError) Error() string { return ErrBudget.Error() }
+func (e *BudgetError) Unwrap() error { return ErrBudget }
+func budgetLimit(dimension string, used, limit int64) error {
+	return &BudgetError{BudgetLimit{dimension, used, limit}}
+}
+
 type budgetCount struct {
 	Plans    []string
 	Calls    int
@@ -63,8 +76,17 @@ func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits
 			return err
 		}
 		learning := kind == "learn_rule"
-		if day.Calls >= limits.DailyCalls || active >= 5*time.Minute || (!learning && c.Calls >= limits.CycleCalls) || (learning && c.Learning >= limits.LearningCalls) {
-			return ErrBudget
+		if day.Calls >= limits.DailyCalls {
+			return budgetLimit("daily_calls", int64(day.Calls), int64(limits.DailyCalls))
+		}
+		if active >= 5*time.Minute {
+			return budgetLimit("cycle_active_seconds", int64(active/time.Second), 300)
+		}
+		if !learning && c.Calls >= limits.CycleCalls {
+			return budgetLimit("cycle_calls", int64(c.Calls), int64(limits.CycleCalls))
+		}
+		if learning && c.Learning >= limits.LearningCalls {
+			return budgetLimit("learning_calls", int64(c.Learning), int64(limits.LearningCalls))
 		}
 		day.Calls++
 		if learning {
@@ -145,7 +167,7 @@ func (r *Repository) ReservePlan(ctx context.Context, cycle, plan string) error 
 			}
 		}
 		if len(c.Plans) >= 3 {
-			return ErrBudget
+			return budgetLimit("candidate_plans", int64(len(c.Plans)), 3)
 		}
 		c.Plans = append(c.Plans, plan)
 		return aiPut(tx, "budgets", key, c)
@@ -170,7 +192,7 @@ func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string,
 			return nil
 		}
 		if len(cycles) >= 3 {
-			return ErrBudget
+			return budgetLimit("entry_cycles_24h", int64(len(cycles)), 3)
 		}
 		cycles[cycle] = now
 		return aiPut(tx, "budgets", key, cycles)

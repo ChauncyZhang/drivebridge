@@ -188,7 +188,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if contextErr != nil {
 			return p.modelError(t, contextErr)
 		}
-		response, usage, er := p.Model.Decide(callCtx, DecisionRequest{Kind: kind, Capture: *t.Capture, Previous: t.Previous, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. Use full-source patches for short targets or exact unique before_text anchors for long targets, following the system protocol. Use supplied SHA256 values. Preserve protected markers exactly. Previous validation feedback: " + t.LastError})
+		response, usage, er := p.Model.Decide(callCtx, DecisionRequest{ValidationFeedback: t.ValidationFeedback, Kind: kind, Capture: *t.Capture, Previous: t.Previous, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. Use full-source patches for short targets or exact unique before_text anchors for long targets, following the system protocol. Use supplied SHA256 values. Preserve protected markers exactly. Previous validation feedback: " + t.LastError})
 		stop()
 		finishErr := p.Repository.FinishCall(context.WithoutCancel(ctx), id, usage, time.Now())
 		if finishErr != nil {
@@ -242,7 +242,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			}
 		}
 	case "validating":
-		if er := p.Repository.ReservePlan(ctx, t.CycleID, hashJSON([]any{"repair", t.Capture.Expected.InputHash, t.Response.Patches})); er != nil {
+		if er := p.Repository.ReservePlan(ctx, t.CycleID, repairPlanHash(t.Capture.Expected.InputHash, t.Response.Patches)); er != nil {
 			return p.modelError(t, er)
 		}
 		validation, er := p.Worker.ValidateAI(ctx, model.AIPlanRequest{Expected: t.Capture.Expected, Response: *t.Response, RequestID: t.ID})
@@ -408,6 +408,12 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	return t, nil
 }
 func (p *Pipeline) workerError(t Task, err error) (Task, error) {
+	var detailed interface {
+		AIValidationFeedback() *model.AIValidationFeedback
+	}
+	if errors.As(err, &detailed) {
+		t.ValidationFeedback = detailed.AIValidationFeedback()
+	}
 	t.Failures++
 	if errors.Is(err, model.ErrAIFormatNeedsMerge) && t.State == "validating" && t.ProposalRetries < 2 {
 		t.ProposalRetries++
@@ -474,6 +480,11 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 	if errors.Is(err, ErrBudget) {
 		t.State = "stopped"
 		t.LastError = "budget_exhausted"
+		var limit *BudgetError
+		if errors.As(err, &limit) {
+			copy := limit.BudgetLimit
+			t.BudgetStop = &copy
+		}
 		return t, nil
 	}
 	t.Failures++
@@ -510,4 +521,14 @@ func (p *Pipeline) learnEvidence(ctx context.Context, t *Task, evidence model.AI
 	if err = p.Repository.PublishRules(ctx, records); err != nil {
 		t.LastError = "learning_registry_unavailable"
 	}
+}
+
+// Transform identifiers describe a patch; changing an annotation does not buy
+// another distinct candidate or consume another plan slot.
+func repairPlanHash(input string, patches []model.AIPatch) string {
+	canonical := append([]model.AIPatch(nil), patches...)
+	for i := range canonical {
+		canonical[i].TransformID = ""
+	}
+	return hashJSON([]any{"repair", input, canonical})
 }

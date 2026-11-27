@@ -43,11 +43,14 @@ type envelope struct {
 	Error      *Error          `json:"error,omitempty"`
 }
 type Error struct {
-	Online    *model.OnlineFailure `json:"online,omitempty"`
-	Code      string               `json:"code"`
-	Retryable bool                 `json:"retryable"`
-	Message   string               `json:"message"`
+	Validation *model.AIValidationFeedback `json:"validation,omitempty"`
+	Online     *model.OnlineFailure        `json:"online,omitempty"`
+	Code       string                      `json:"code"`
+	Retryable  bool                        `json:"retryable"`
+	Message    string                      `json:"message"`
 }
+
+func (e *Error) AIValidationFeedback() *model.AIValidationFeedback { return e.Validation }
 
 func (e *Error) Error() string     { return e.Code }
 func (e *Error) Is(err error) bool { return errors.Is(errorFromCode(e.Code), err) }

@@ -8,6 +8,7 @@
     function render(view,config){
       settings=view.settings;secretState=view.secret_state;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
       $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
+      const b=settings.budgets;$('ai-budget-daily').value=b.daily_calls;$('ai-budget-cycle').value=b.cycle_calls;$('ai-budget-learning').value=b.learning_calls;$('ai-budget-context').value=b.context_bytes/1024;$('ai-budget-queue').value=b.queue_size;
       $('ai-key-state').textContent={missing:'尚未配置密钥',persistent:'旧版密钥位于系统钥匙串；保存时将迁移到本地文件',local_file:'密钥已保存在本地明文文件，不使用系统钥匙串',session:'密钥仅保存在当前后台进程内存中；重启后需重新输入'}[view.secret_state]||'密钥状态待检查';
       $('ai-mounts').replaceChildren();for(const mount of config.mounts||[]){const o=make('option',mount.display_name||mount.name||mount.id);o.value=mount.id;o.selected=settings.allowed_mounts.includes(mount.id);$('ai-mounts').append(o);}
       $('ai-save').disabled=false;$('ai-probe').disabled=settings.mode==='off';
@@ -20,6 +21,8 @@
           const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',task.summary||task.last_error||'后台处理中'));
           if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
           if(task.last_error)card.append(make('p','状态：'+task.last_error));
+          if(task.validation_feedback){const f=task.validation_feedback;card.append(make('p','校验反馈：'+f.code+' · '+f.field+(f.allowed?.length?' · 允许值：'+f.allowed.join(', '):'')));}
+          if(task.budget_stop){const b=task.budget_stop,names={daily_calls:'每日调用',cycle_calls:'本问题周期调用',learning_calls:'学习调用',cycle_active_seconds:'本周期活动秒数',candidate_plans:'不同候选方案',entry_cycles_24h:'本文件24小时问题周期'};card.append(make('p','触发预算：'+(names[b.dimension]||b.dimension)+' '+b.used+' / '+b.limit));}
           if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}
           if(task.completed&&task.receipt&&!task.receipt.original_request_id){const undo=make('button','撤销本次 AI 修改');undo.className='button small';undo.addEventListener('click',async()=>{undo.disabled=true;try{await api('/api/ai/undo','POST',{task_id:task.id,request_id:crypto.randomUUID()});notice('已创建补偿修改；后续编辑会保留，等待后台回读。');}catch(e){notice(e.message,true);}finally{undo.disabled=false;}});card.append(undo);}
           if(!['completed','stopped','stale','canceled'].includes(task.state)){const cancel=make('button','停止此任务');cancel.className='button small';cancel.addEventListener('click',async()=>{try{await api('/api/ai/cancel','POST',{id:task.id});await refresh();}catch(e){notice(e.message,true);}});card.append(cancel);}
@@ -32,7 +35,7 @@
     function load(){if(flight)return flight;flight=(async()=>{try{const [view,config]=await Promise.all([api('/api/ai/settings'),api('/api/config')]);render(view,config);loaded=true;await refresh();}catch(e){notice(e.message,true);}finally{flight=null;}})();return flight;}
     $('ai-form').addEventListener('submit',async event=>{
       event.preventDefault();if(!settings)return;$('ai-save').disabled=true;
-      const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked};
+      const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked,budgets:{daily_calls:Number($('ai-budget-daily').value),cycle_calls:Number($('ai-budget-cycle').value),learning_calls:Number($('ai-budget-learning').value),context_bytes:Number($('ai-budget-context').value)*1024,queue_size:Number($('ai-budget-queue').value)}};
       if(next.mode!=='off'&&!next.allowed_mounts.length){notice('启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。',true);$('ai-save').disabled=false;return;}
       const secret=$('ai-key').value;$('ai-key').value='';
       try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false,migrate_to_local:!secret&&!$('ai-session').checked&&secretState==='persistent'});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}

@@ -278,6 +278,17 @@ func aiMountAllowed(s config.AISettings, id model.MountID) bool {
 }
 
 func aiWorkerErrorInfo(err error) *Error {
+	var detailed interface {
+		AIValidationFeedback() *model.AIValidationFeedback
+	}
+	if errors.As(err, &detailed) && detailed.AIValidationFeedback() != nil {
+		code := "ai_validation_rejected"
+		if errors.Is(err, model.ErrUnsupportedContent) {
+			code = "unsupported_content"
+		}
+		return &Error{Code: code, Message: "候选校验未通过，请按字段反馈修正", Validation: detailed.AIValidationFeedback()}
+	}
+
 	if errors.Is(err, model.ErrAIFormatNeedsMerge) {
 		return &Error{Code: "ai_format_needs_merge", Message: "格式已校验，需要先协调并发内容变化"}
 	}

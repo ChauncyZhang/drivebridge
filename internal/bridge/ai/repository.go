@@ -22,6 +22,8 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	ValidationFeedback    *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
+	BudgetStop            *BudgetLimit                `json:"budget_stop,omitempty"`
 	CancellationRequested bool                        `json:"cancellation_requested,omitempty"`
 	ResumeState           string                      `json:"resume_state,omitempty"`
 	Losses                []string                    `json:"losses,omitempty"`

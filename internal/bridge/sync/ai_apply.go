@@ -68,7 +68,7 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		}
 		proof, er := codec.CheckTransform(mapping[candidate.TargetRef].Original, desired)
 		if er != nil {
-			return validation, errors.Join(ai.ErrInvalidProposal, er)
+			return validation, &ai.ValidationError{Feedback: model.AIValidationFeedback{Code: "format_content_or_structure_not_preserved", Field: "patches[].replacement"}, Cause: errors.Join(ai.ErrInvalidProposal, er)}
 		}
 		losses = append(losses, proof.Losses...)
 		converted, er = e.store.PutBlob(ctx, bytes.NewReader(desired))

@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -95,11 +96,9 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 	if bytes.Contains(result, []byte("<<<<<<<")) || bytes.Contains(result, []byte(">>>>>>>")) {
 		return candidate, ErrInvalidProposal
 	}
-	for _, d := range r.Decisions {
-		switch d.Choice {
-		case "preserved", "combined", "selected_local", "selected_remote", "deduplicated", "deleted_by_policy":
-		default:
-			return candidate, ErrInvalidProposal
+	for i, d := range r.Decisions {
+		if !validDecisionChoice(d.Choice) {
+			return candidate, &ValidationError{Feedback: model.AIValidationFeedback{Code: "invalid_decision_choice", Field: fmt.Sprintf("decisions[%d].choice", i), Allowed: decisionChoices()}}
 		}
 		if len(d.Sources) == 0 || len(d.Reason) > 8000 {
 			return candidate, ErrInvalidProposal

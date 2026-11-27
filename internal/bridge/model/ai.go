@@ -230,3 +230,10 @@ type AIRuleRecord struct {
 	Reason      string               `json:"reason"`
 	CreatedAt   time.Time            `json:"created_at"`
 }
+
+// AIValidationFeedback contains only worker-generated metadata, never raw errors.
+type AIValidationFeedback struct {
+	Code    string   `json:"code"`
+	Field   string   `json:"field"`
+	Allowed []string `json:"allowed,omitempty"`
+}
