@@ -1,0 +1,8 @@
+--- FAIL: TestPendingReadRevalidatesChangedConditionsWithoutLosingOriginalCycle (0.47s)
+    --- FAIL: TestPendingReadRevalidatesChangedConditionsWithoutLosingOriginalCycle/source_recovered (0.23s)
+        ai_read_recheck_test.go:119: healed original read still requires manual intervention waiting_condition <nil>
+    --- FAIL: TestPendingReadRevalidatesChangedConditionsWithoutLosingOriginalCycle/policy_changed (0.23s)
+        ai_read_recheck_test.go:119: healed original read still requires manual intervention waiting_condition <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.169s
+FAIL
