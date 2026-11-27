@@ -1,0 +1,10 @@
+=== RUN   TestFailureCoverageCannotCallUnsupportedWorkerHealthy
+--- PASS: TestFailureCoverageCannotCallUnsupportedWorkerHealthy (0.06s)
+=== RUN   TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset
+=== RUN   TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset/precommit
+=== RUN   TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset/postcommit
+--- PASS: TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset (0.21s)
+    --- PASS: TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset/precommit (0.07s)
+    --- PASS: TestFailureIntakeProcessCrashHasNoPartialCursorOrBudgetReset/postcommit (0.14s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.877s

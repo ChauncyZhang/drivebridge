@@ -1,0 +1,14 @@
+=== RUN   TestFailureCoverageCannotCallUnsupportedWorkerHealthy
+--- PASS: TestFailureCoverageCannotCallUnsupportedWorkerHealthy (0.03s)
+=== RUN   TestFailureIntakeConflictClassificationPreservesDiagnosticCause
+--- PASS: TestFailureIntakeConflictClassificationPreservesDiagnosticCause (0.02s)
+=== RUN   TestFailureIntakePipelineCaptureCannotReplaceCanonicalBudgetCycle
+--- PASS: TestFailureIntakePipelineCaptureCannotReplaceCanonicalBudgetCycle (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.624s
+=== RUN   TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI
+--- PASS: TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI (16.12s)
+=== RUN   TestAIFailurePollUnsupportedProtocolNeverBecomesHealthyEmpty
+--- PASS: TestAIFailurePollUnsupportedProtocolNeverBecomesHealthyEmpty (0.20s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	16.978s

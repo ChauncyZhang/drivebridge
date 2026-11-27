@@ -1,18 +1,17 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "c4d04cf42a1a7d038ce3b3b8e5f8e081d284c744",
+  "source_commit": "44f6df868",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
-    "T02": "in progress: evidence/t02-partial-intake.md"
+    "T02": "complete: evidence/t02-discovery-health.md",
+    "T03": "next: diagnostic evidence and prompt feedback"
   },
   "next": [
-    "Replace manager Recent discovery with authenticated pages + durable cursor/intake; drain indexing/pages under a bounded poll budget.",
-    "Cancel obsolete in-flight planning using IntakeResult.ChangedTaskIDs; preserve mutation observation.",
-    "Promote waiting slots only under current policy; add waiting_upgrade/coverage persistence.",
-    "Add typed profile-history source discovery and domain/overall health UI.",
-    "Run full T02 gates; then continue T03–T12 without shrinking goal."
+    "T03: bounded fact capture, unknown-code preservation, actionable feedback and untrusted-input tests.",
+    "T04/T06: waiting lifecycle, canonical/legacy budget ownership and persistence protocol migrations.",
+    "Continue all T03–T12 and all real V01–V22/S01–S44 gates; current7 failures remain pending native candidate."
   ],
   "remaining_tasks": [
     "T03",
@@ -25,5 +24,12 @@
     "T10",
     "T11",
     "T12"
-  ]
+  ],
+  "verification_boundaries": {
+    "V01": "controlled complete; native pending",
+    "V02": "controlled complete",
+    "V03": "intake pre/postcommit subprocess complete; mutation stages pending",
+    "V04": "old native protocol/read-only aggregate observed; actual7 dispositions pending",
+    "V22": "pending"
+  }
 }

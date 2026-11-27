@@ -67,11 +67,11 @@
 
 **Interfaces:** `Manager.AIFailuresPage(ctx,mount,request)`经POST `/ai/failures`且严格绑定worker mount；`Repository.AcceptFailurePage(ctx,scope,page,limit)`持久保存规范episode/owner键、游标和waiting_slot；file/directory/namespace/profile_history使用显式目标类型，history不得伪造EntryID。
 
-- [ ] 写V01–V04集成RED：Recent8均queued仍发现全部；活动队列20，其余持久可见；进程在intake后/游标前崩溃；重复交接不重复准入。
-- [ ] 实现worker端直接事实分页，不依赖昂贵/截断UI status；旧端不支持时明确waiting_upgrade，禁止回退成“已扫描完”。runner先intake落盘再确认游标，队列满不吞异常；恢复/规则证明仍独立核对。
-- [ ] 接入manager的profile历史异常发现（只读事实及显式history目标，执行由T07实现）；新增分项健康及覆盖数据，不改变旧cloud_state的文件同步语义。
-- [ ] Run `go test ./internal/bridge/ai ./internal/bridge/manager ./internal/bridge/ui -count=1`、相关Node测试。Expected:完整故障处置集合可核对；跨mount/profile拒绝；无模型调用发生于纯扫描。
-- [ ] Commit，记录真实7目录只读发现的实施条件；当前正式运行仍旧端时不得虚构已接入。
+- [x] 写V01–V04集成RED：Recent8均queued仍发现全部；活动队列20，其余持久可见；进程在intake后/游标前崩溃；重复交接不重复准入。
+- [x] 实现worker端直接事实分页，不依赖昂贵/截断UI status；旧端不支持时明确waiting_upgrade，禁止回退成“已扫描完”。runner先intake落盘再确认游标，队列满不吞异常；恢复/规则证明仍独立核对。
+- [x] 接入manager的profile历史异常发现（只读事实及显式history目标，执行由T07实现）；新增分项健康及覆盖数据，不改变旧cloud_state的文件同步语义。
+- [x] Run `go test ./internal/bridge/ai ./internal/bridge/manager ./internal/bridge/ui -count=1`、相关Node测试。Expected:完整故障处置集合可核对；跨mount/profile拒绝；无模型调用发生于纯扫描。
+- [x] Commit，记录真实7目录只读发现的实施条件；当前正式运行仍旧端时不得虚构已接入。
 
 ### Task 3: 诊断事实、动作约束和具体反馈（T03）
 
