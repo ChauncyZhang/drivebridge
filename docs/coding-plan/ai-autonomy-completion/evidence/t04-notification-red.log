@@ -1,0 +1,8 @@
+=== RUN   TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures
+--- PASS: TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures (0.08s)
+=== RUN   TestAINotificationsGroupActionableWaitsAcrossSettingsChanges
+    ai_notifications_test.go:69: same login reason generated repeated notifications 1 true <nil>
+--- FAIL: TestAINotificationsGroupActionableWaitsAcrossSettingsChanges (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.811s
+FAIL

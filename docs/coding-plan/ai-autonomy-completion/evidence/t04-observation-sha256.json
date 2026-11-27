@@ -1,0 +1,28 @@
+{
+  "source_commit": "7a507a1556a315b79538b5b9e9b6205aaf4236c0",
+  "scope": "T04 observation/notification component only; no native/model/cloud completion claim",
+  "final_checks": {
+    "named_components": 0,
+    "ai_manager_packages": 0,
+    "targeted_race": 0,
+    "node_47": 0
+  },
+  "full_bridge_provenance": "exit0 before final boundary additions; final changed-package suites are separate",
+  "sha256": {
+    "t04-observation-red.log": "503954fcf7b58cdbb970bcf71769b3906c5fec81adb001d0cb1956d0fdc81068",
+    "t04-observation-runtime-red.log": "c4ecbb3a2e6f5cde8565f932c822ac20a64ea4fce37e3d5494f48b9ab3934c17",
+    "t04-notification-red.log": "fed4f559b3c8886a2428c8d1ff0282305cbdbae95e8287c1788f7127a50f426f",
+    "t04-passive-policy-red.log": "810e57e946793efcc98d9bc6321bae55c0f5bb247966aa28924581d5ec523b8d",
+    "t04-passive-runtime-red.log": "b8eac8662d9cf531e330c44ba0ce933918bc2f5aadd816cfa5532d9f913af549",
+    "t04-observation-boundary-red.log": "0c808f54fc339535b1dbac701647049351a814ef4b7ecf5c6236de5a83a97daf",
+    "t04-observation-boundary-runtime-red.log": "c07807b0ac1318743123679f1946870d3946ab79c858e75c815db3579306dedb",
+    "t04-observation-revocation-red.log": "3eb9cae2c1d21c611308c13729c7a2b5b6e2e0b91039be8297c1f52d966e4c24",
+    "t04-observation-cooldown-red.log": "5a1ab67da9a85d1afd31e56ebc4c3ee1575d62af69c54eadc679243208d9f175",
+    "t04-observation-components.log": "de89e9cb7c8bc6a39e02bf7fbcf0feeea1c541f2efb5d5bcd4d8fb1aebd2c180",
+    "t04-observation-full-go.log": "f8e9810fe4ef1fcf8f565fa9a91e347cae2d5f6df8d6d314b185cd31eda654ce",
+    "t04-observation-final-packages.log": "e20394a6f7c1d62c899b7b94b592bef2dfc46168b34a28091d95a0df049ee4f3",
+    "t04-observation-final-race.log": "223d3e430155546d0154a480cb696eaa91fd496cfe36a0ec0589fd738689fb43",
+    "t04-observation-node.log": "c1a36830da0aa0b3fcbeeb4349082f9763ee978f26f7deec3558c65c59a59d51",
+    "t04-observation-wake.md": "c55d4c1e50fe94af6be361c04e09973157777db507942cd052d7a4e2ac962b85"
+  }
+}

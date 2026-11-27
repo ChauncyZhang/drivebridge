@@ -1,0 +1,32 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/waiting_observation_test.go:118:17: r.ObservationCandidates undefined (type *Repository has no field or method ObservationCandidates)
+internal/bridge/ai/waiting_observation_test.go:131:19: r.ObservationCandidates undefined (type *Repository has no field or method ObservationCandidates)
+internal/bridge/ai/waiting_observation_test.go:134:19: r.ObservationCandidates undefined (type *Repository has no field or method ObservationCandidates)
+internal/bridge/ai/waiting_observation_test.go:158:21: r.ObservationCandidates undefined (type *Repository has no field or method ObservationCandidates)
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged
+    ai_observation_test.go:119: missing or repeated readonly worker capture 0
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed
+    ai_observation_test.go:112: wrong observation disposition: {OriginalFailure:0x14000583180 Resolution:<nil> ResolvedFrom: Wait:0x14000380a08 WaitHistory:[] OutputCorrections:0 OwnerKey:1f732d70a1d32a53f1aeae135a69595c2555d982ecad6c3b37b9cc0fd0b86979 EpisodeID:183d7138-4b11-4067-84d6-a90e7a52ca16 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:b5d42064-64e6-4506-8454-1d701f2bca86 Revision:2 Target:{Type:directory_entry ProfileID:d188c81f-0656-4b61-8d24-86770f6da1e3 RepositoryID: NamespaceID: MountID:35e998a8-2fe6-4912-a032-baeb3584ac13 EntryID:15c7d65b-fdec-4da3-a355-def87814acf0 JobID: ConflictID: DiagnosticCycle:183d7138-4b11-4067-84d6-a90e7a52ca16} Failure:api_error_unknown InputHash:f4549d0c9947a816c56c6a1c8617ac9581ff060a6e787afa743801cfff9460a0 CycleID:c4bc66ec2d9cad8075922b6a002009059bde596050efeb63161ba63797f0223e State:waiting_condition LastError: Failures:0 Completed:<nil> Summary: Capture:0x14000380c88 Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 12:20:40.305375 +0000 UTC UpdatedAt:2026-11-27 12:20:40.327222 +0000 UTC NextAt:2026-11-27 11:21:10.563996 +0000 UTC} <nil>
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target
+    ai_observation_test.go:119: missing or repeated readonly worker capture 0
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown
+    ai_observation_test.go:112: wrong observation disposition: {OriginalFailure:0x14000782e00 Resolution:<nil> ResolvedFrom: Wait:0x1400022ac88 WaitHistory:[] OutputCorrections:0 OwnerKey:dca7d67d167c5bbe5266a4d264ce417639b82845cb01c3146854af3088964c5e EpisodeID:dc17ac50-f70c-4d19-b2d5-bc6ad6536fd2 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:36d7ebb2-3992-463c-a0a7-6e45c43045e7 Revision:2 Target:{Type:directory_entry ProfileID:d3b3aaa7-3a68-4457-9d23-3bd9cc564630 RepositoryID: NamespaceID: MountID:24c21e96-d2c9-4104-87d4-5c96b1da4467 EntryID:cb9e98ff-a3dd-4175-80bb-64693c6b35b0 JobID: ConflictID: DiagnosticCycle:dc17ac50-f70c-4d19-b2d5-bc6ad6536fd2} Failure:api_error_unknown InputHash:53ca2624b34f16a7a0fd8034a4c040ceeaa7e7d14e960abf095e8be47994147c CycleID:68eeb6445f4bab41e564d2e0e4f66302db31a070885bc8b5b835dc579220aa15 State:waiting_condition LastError: Failures:0 Completed:<nil> Summary: Capture:0x1400022af08 Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 12:20:41.441477 +0000 UTC UpdatedAt:2026-11-27 12:20:41.46193 +0000 UTC NextAt:2026-11-27 11:21:11.70102 +0000 UTC} <nil>
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended
+    ai_observation_test.go:119: missing or repeated readonly worker capture 0
+--- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (1.87s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged (0.29s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed (0.20s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target (0.22s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped (0.25s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off (0.26s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled (0.21s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown (0.21s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended (0.24s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	2.926s
+FAIL

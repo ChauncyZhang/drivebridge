@@ -1,0 +1,94 @@
+=== RUN   TestResolutionCandidatesAreBoundedFairAndDoNotChangeTaskRevision
+--- PASS: TestResolutionCandidatesAreBoundedFairAndDoNotChangeTaskRevision (0.11s)
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing
+=== RUN   TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing_recovery
+--- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange (0.11s)
+    --- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing (0.05s)
+    --- PASS: TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange/executing_recovery (0.05s)
+=== RUN   TestPipelineLegacyWaitingWorkerIntentOnlyObservesAfterDisable
+--- PASS: TestPipelineLegacyWaitingWorkerIntentOnlyObservesAfterDisable (0.02s)
+=== RUN   TestCaptureEpochIgnoresRetryClockButTracksActualEvidence
+=== RUN   TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/directory
+=== RUN   TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/binary
+=== RUN   TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/namespace
+=== RUN   TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/document
+--- PASS: TestCaptureEpochIgnoresRetryClockButTracksActualEvidence (0.00s)
+    --- PASS: TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/directory (0.00s)
+    --- PASS: TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/binary (0.00s)
+    --- PASS: TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/namespace (0.00s)
+    --- PASS: TestCaptureEpochIgnoresRetryClockButTracksActualEvidence/document (0.00s)
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/auth_required
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/permission_denied
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/connection_error
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/transport_error
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/tls_error
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/unknown_result
+--- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence (0.46s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/auth_required (0.08s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/permission_denied (0.10s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/connection_error (0.07s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/transport_error (0.07s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/tls_error (0.06s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/unknown_result (0.08s)
+=== RUN   TestPipelineCooldownWaitConsumesNoModelCall
+--- PASS: TestPipelineCooldownWaitConsumesNoModelCall (0.04s)
+=== RUN   TestPipelineCooldownMaximumRetryAfterCannotOverflow
+--- PASS: TestPipelineCooldownMaximumRetryAfterCannotOverflow (0.05s)
+=== RUN   TestPipelineCooldownArrivingDuringDiagnosisConsumesNoCall
+--- PASS: TestPipelineCooldownArrivingDuringDiagnosisConsumesNoCall (0.04s)
+=== RUN   TestObservationCandidatesAreFairBoundedAndRetainCAS
+--- PASS: TestObservationCandidatesAreFairBoundedAndRetainCAS (0.14s)
+=== RUN   TestObservationWakeRejectsStaleTaskRevision
+--- PASS: TestObservationWakeRejectsStaleTaskRevision (0.05s)
+=== RUN   TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits
+=== RUN   TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/cancel
+=== RUN   TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/future
+=== RUN   TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/budget
+=== RUN   TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/wrong_owner
+--- PASS: TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits (0.18s)
+    --- PASS: TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/cancel (0.04s)
+    --- PASS: TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/future (0.04s)
+    --- PASS: TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/budget (0.06s)
+    --- PASS: TestObservationCandidatesExcludeCancellationFutureAndBudgetWaits/wrong_owner (0.04s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	2.415s
+=== RUN   TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures
+--- PASS: TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures (0.07s)
+=== RUN   TestAINotificationsGroupActionableWaitsAcrossSettingsChanges
+--- PASS: TestAINotificationsGroupActionableWaitsAcrossSettingsChanges (0.22s)
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked
+--- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (3.43s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged (0.27s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed (0.25s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target (0.24s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped (0.23s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off (0.24s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled (0.27s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown (0.22s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended (0.30s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum (0.27s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off (0.45s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped (0.22s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked (0.49s)
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped
+--- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan (0.49s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running (0.22s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped (0.26s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	5.382s
