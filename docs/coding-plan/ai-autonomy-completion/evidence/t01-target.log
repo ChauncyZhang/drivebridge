@@ -1,0 +1,16 @@
+=== RUN   TestAIFailureIndexFindsAllFailedDirectories
+--- PASS: TestAIFailureIndexFindsAllFailedDirectories (2.08s)
+=== RUN   TestAIFailurePaginationConcurrentChanges
+--- PASS: TestAIFailurePaginationConcurrentChanges (0.11s)
+=== RUN   TestAIFailureIndexReopenAndResolvedSources
+--- PASS: TestAIFailureIndexReopenAndResolvedSources (0.07s)
+=== RUN   TestAIFailureIndexFilesAndNamespaceLifecycle
+--- PASS: TestAIFailureIndexFilesAndNamespaceLifecycle (0.08s)
+=== RUN   TestAIFailureCorruptSequenceFailsClosed
+--- PASS: TestAIFailureCorruptSequenceFailsClosed (0.04s)
+=== RUN   TestAIFailureEntryChangesPublishAboveCursor
+--- PASS: TestAIFailureEntryChangesPublishAboveCursor (0.07s)
+=== RUN   TestAIFailureScanDoesNotWakeContentWork
+--- PASS: TestAIFailureScanDoesNotWakeContentWork (0.04s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	3.071s

@@ -54,12 +54,12 @@
 
 **Interfaces:** 新增 `model.AIFailure`（Seq/Domain/Target/EpisodeID/EvidenceHash/Generation/Failure/NotBefore）、`AIFailurePageRequest{MountID,After,Through,Limit}`、`AIFailurePage{Through,Next,Done,Indexing,Items}`；`(*store.Store).AIFailuresPage(context.Context, model.AIFailurePageRequest) (model.AIFailurePage,error)`。Limit默认100、有效1..500；初始Through=0冻结high-water，Next仅推进已遍历事件。
 
-- [ ] 先写 `TestAIFailureIndexFindsAllFailedDirectories`：10000健康+100失败，页长17，必须只返回100条独立失败，包含正确entry、各自错误码/冷却；正常queued/stale不变成故障。
-- [ ] Run目标测试，Expected: RED（接口/行为缺失）；补 `TestAIFailurePaginationConcurrentChanges`、`TestAIFailureIndexReopenAndResolvedSources`，覆盖页间变化、恢复、源删除及重新打开。
-- [ ] 实现文件job/冲突、目录Online、namespace事实索引：失败→新序号，事实变化→新序号，重复相同事实不换episode；resolve/tombstone/superseded消除当前行。全局序号单调不复用；索引行不含正文/原始token。
-- [ ] 初始化/重开按有界batch回填并与当前事实核对；旧writer可能不维护新索引，不能仅凭存在版本标志信任旧结果。未完成返回Indexing，不报告空健康。查询对已删除/过期源再验证，不能错误恢复成功。
-- [ ] Run `go test ./internal/bridge/store -run TestAIFailure -count=1`，Expected:所有指定测试真实运行且PASS；再运行store回归及必要race，记录耗时/分页数量。
-- [ ] Commit产品及测试，记录RED/GREEN与兼容决定。
+- [x] 先写 `TestAIFailureIndexFindsAllFailedDirectories`：10000健康+100失败，页长17，必须只返回100条独立失败，包含正确entry、各自错误码/冷却；正常queued/stale不变成故障。
+- [x] Run目标测试，Expected: RED（接口/行为缺失）；补 `TestAIFailurePaginationConcurrentChanges`、`TestAIFailureIndexReopenAndResolvedSources`，覆盖页间变化、恢复、源删除及重新打开。
+- [x] 实现文件job/冲突、目录Online、namespace事实索引：失败→新序号，事实变化→新序号，重复相同事实不换episode；resolve/tombstone/superseded消除当前行。全局序号单调不复用；索引行不含正文/原始token。
+- [x] 初始化/重开按有界batch回填并与当前事实核对；旧writer可能不维护新索引，不能仅凭存在版本标志信任旧结果。未完成返回Indexing，不报告空健康。查询对已删除/过期源再验证，不能错误恢复成功。
+- [x] Run `go test ./internal/bridge/store -run TestAIFailure -count=1`，Expected:所有指定测试真实运行且PASS；再运行store回归及必要race，记录耗时/分页数量。
+- [x] Commit产品及测试，记录RED/GREEN与兼容决定。
 
 ### Task 2: 认证分页交接、持久intake与分项健康（T02）
 
