@@ -1,0 +1,37 @@
+=== RUN   TestHistoryProtectionSharedWritersAndExclusivePublication
+--- PASS: TestHistoryProtectionSharedWritersAndExclusivePublication (0.35s)
+=== RUN   TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes
+--- PASS: TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes (0.17s)
+=== RUN   TestHistoryProtectionContextOnlyBoundsAcquisition
+--- PASS: TestHistoryProtectionContextOnlyBoundsAcquisition (0.10s)
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-""
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock
+--- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths (0.02s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock (0.01s)
+=== RUN   TestHistoryProtectionAcrossRealProcesses
+=== RUN   TestHistoryProtectionAcrossRealProcesses/worker-before-publisher
+=== RUN   TestHistoryProtectionAcrossRealProcesses/publisher-before-worker
+=== RUN   TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart
+--- PASS: TestHistoryProtectionAcrossRealProcesses (0.45s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/worker-before-publisher (0.12s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/publisher-before-worker (0.11s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart (0.22s)
+=== RUN   TestHistoryProtectionProcessHelper
+    history_protection_test.go:320: subprocess only
+--- SKIP: TestHistoryProtectionProcessHelper (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/platform	1.548s

@@ -1,0 +1,19 @@
+--- FAIL: TestHistoryProtectionSharedWritersAndExclusivePublication (0.00s)
+    history_protection_test.go:54: history protection not implemented
+--- FAIL: TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes (0.00s)
+    history_protection_test.go:70: history protection not implemented
+--- FAIL: TestHistoryProtectionContextOnlyBoundsAcquisition (0.00s)
+    history_protection_test.go:127: history protection not implemented
+--- FAIL: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths (0.00s)
+    --- FAIL: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock (0.00s)
+        history_protection_test.go:185: history protection not implemented
+--- FAIL: TestHistoryProtectionAcrossRealProcesses (0.02s)
+    --- FAIL: TestHistoryProtectionAcrossRealProcesses/worker-before-publisher (0.01s)
+        history_protection_test.go:285: child event="--- FAIL: TestHistoryProtectionProcessHelper (0.00s)" open=true, want "ACQUIRED"
+    --- FAIL: TestHistoryProtectionAcrossRealProcesses/publisher-before-worker (0.00s)
+        history_protection_test.go:293: history protection not implemented
+    --- FAIL: TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart (0.01s)
+        history_protection_test.go:307: child event="--- FAIL: TestHistoryProtectionProcessHelper (0.00s)" open=true, want "ACQUIRED"
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/platform	0.576s
+FAIL
