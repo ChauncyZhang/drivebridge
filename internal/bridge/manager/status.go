@@ -26,6 +26,8 @@ func errorCode(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, ErrHistoryProtectionSnapshot):
+		return "waiting_protection_snapshot"
 	case errors.Is(err, ErrLinkUnsupported):
 		return "link_unsupported"
 	case errors.Is(err, ErrLinkNotUploaded):
@@ -74,6 +76,8 @@ func errorCode(err error) string {
 }
 func errorFromCode(code string) error {
 	switch code {
+	case "waiting_protection_snapshot":
+		return ErrHistoryProtectionSnapshot
 	case "link_unsupported":
 		return ErrLinkUnsupported
 	case "link_not_uploaded":
@@ -150,6 +154,8 @@ func ErrorInfo(err error) *Error {
 		}
 	}
 	switch code {
+	case "waiting_protection_snapshot":
+		message = "等待同步服务提供完整的历史保护快照，稍后自动重试。"
 	case "link_unsupported":
 		message = "此项目不属于可分享的飞书文件或文件夹。"
 	case "link_not_uploaded":
@@ -165,7 +171,7 @@ func ErrorInfo(err error) *Error {
 	case "cleanup_pending":
 		message = "挂载已删除，缓存清理待完成；后台将自动重试。"
 	}
-	return &Error{Online: facts, Code: code, Message: message, Retryable: code == "link_lookup_timeout" || code == "network" || code == "credential_unavailable" || code == "worker_unavailable" || code == "history_pending" || code == "cleanup_pending"}
+	return &Error{Online: facts, Code: code, Message: message, Retryable: code == "waiting_protection_snapshot" || code == "link_lookup_timeout" || code == "network" || code == "credential_unavailable" || code == "worker_unavailable" || code == "history_pending" || code == "cleanup_pending"}
 }
 func ExitCode(err error) int {
 	switch errorCode(err) {
@@ -179,7 +185,7 @@ func ExitCode(err error) int {
 		return 4
 	case "network", "link_lookup_timeout", "credential_unavailable", "worker_unavailable":
 		return 5
-	case "pending", "mount_unsynced", "history_pending", "cleanup_pending":
+	case "pending", "mount_unsynced", "history_pending", "cleanup_pending", "waiting_protection_snapshot":
 		return 6
 	case "identity_changed", "version_changed":
 		return 7

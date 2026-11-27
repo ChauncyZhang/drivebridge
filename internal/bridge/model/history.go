@@ -115,6 +115,7 @@ type HistoryProtectionRequest struct {
 	ScopeHash        string    `json:"scope_hash"`
 	Fence            string    `json:"fence"`
 	ExpectedInstance string    `json:"expected_instance,omitempty"`
+	ExpectedSource   string    `json:"expected_source,omitempty"`
 }
 type HistoryProtectionSnapshot struct {
 	SchemaVersion int               `json:"schema_version"`

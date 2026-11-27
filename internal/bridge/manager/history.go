@@ -79,6 +79,8 @@ func historyError(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, ErrHistoryProtectionSnapshot):
+		return "waiting_protection_snapshot"
 	case errors.Is(err, history.ErrGitUnavailable):
 		return "git_unavailable"
 	case errors.Is(err, history.ErrIntegrity):

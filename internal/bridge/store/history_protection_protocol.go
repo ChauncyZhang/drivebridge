@@ -181,12 +181,20 @@ func (s *Store) HistoryProtectionSnapshot(ctx context.Context, req model.History
 		if req.ExpectedInstance != "" && req.ExpectedInstance != instance {
 			return model.ErrVersionChanged
 		}
+		for _, bucket := range buckets {
+			if tx.Bucket([]byte(bucket)) == nil {
+				return ErrIntegrity
+			}
+		}
 		protected, e := historyProtectionTx(ctx, tx)
 		if e != nil {
 			return e
 		}
 		if !canonicalUUID(protected.Source) {
 			return ErrIntegrity
+		}
+		if req.ExpectedSource != "" && req.ExpectedSource != protected.Source {
+			return model.ErrVersionChanged
 		}
 		out = model.HistoryProtectionSnapshot{SchemaVersion: 1, ProfileID: p.scope.ProfileID, MountID: p.scope.MountID, IdentityHash: p.scope.IdentityHash, Root: s.dir, ScopeHash: req.ScopeHash, Instance: instance, Revision: uint64(tx.ID()), Fence: req.Fence, Protection: protected}
 		return ctx.Err()

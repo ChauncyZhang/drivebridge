@@ -1,0 +1,104 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/gofrs/flock"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
+	bolt "go.etcd.io/bbolt"
+)
+
+// ReadHistoryProtectionSnapshot is the offline, strictly read-only counterpart
+// of the worker RPC. It requires exclusive original worker.lock ownership and
+// never calls Open/BindScope, recovers jobs, rotates an instance, or migrates a
+// legacy floor. The coordinator must also exclude worker startup via its runtime
+// lock and keep its account publication fence through validation/publication.
+func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest) (out model.HistoryProtectionSnapshot, err error) {
+	if err = ctx.Err(); err != nil {
+		return out, err
+	}
+	if !validScope(scope) || !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || req.ProfileID != scope.ProfileID || req.MountID != scope.MountID || req.IdentityHash != scope.IdentityHash || req.Root != dir || req.ScopeHash != protectionScopeHash(scope) {
+		return out, model.ErrIdentityChanged
+	}
+	if !canonicalUUID(req.Fence) || !canonicalUUID(req.ExpectedSource) {
+		return out, ErrInvalidState
+	}
+	// Require both existing files before opening even the ownership lock. Its
+	// flags deliberately omit O_CREATE, so vanished known state stays missing.
+	var before os.FileInfo
+	for _, name := range []string{"store.db", "worker.lock"} {
+		path := filepath.Join(dir, name)
+		if err = platform.CheckNoSymlinks(path); err != nil {
+			return out, err
+		}
+		info, e := os.Lstat(path)
+		if e != nil {
+			return out, e
+		}
+		if !info.Mode().IsRegular() || name == "store.db" && info.Size() == 0 {
+			return out, ErrIntegrity
+		}
+		if name == "worker.lock" {
+			before = info
+		}
+	}
+	lock := flock.New(filepath.Join(dir, "worker.lock"), flock.SetFlag(os.O_RDWR))
+	defer lock.Close()
+	ok, err := lock.TryLock()
+	if err != nil {
+		return out, err
+	}
+	if !ok {
+		return out, ErrLocked
+	}
+	held, e := lock.Stat()
+	named, statErr := os.Lstat(filepath.Join(dir, "worker.lock"))
+	if err = errors.Join(e, statErr, platform.CheckNoSymlinks(filepath.Join(dir, "worker.lock")), ctx.Err()); err != nil {
+		return out, err
+	}
+	if !os.SameFile(before, held) || !os.SameFile(held, named) {
+		return out, ErrIntegrity
+	}
+	// No legitimate writer can own the database after the original lock was
+	// acquired. Bound a nonparticipating database owner rather than hanging.
+	timeout := 100 * time.Millisecond
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < timeout {
+		timeout = time.Until(deadline)
+	}
+	if timeout <= 0 {
+		return out, ctx.Err()
+	}
+	db, err := bolt.Open(filepath.Join(dir, "store.db"), 0600, &bolt.Options{ReadOnly: true, Timeout: timeout})
+	if err != nil {
+		return out, err
+	}
+	defer db.Close()
+	p := &storeProtection{scope: scope}
+	err = db.View(func(tx *bolt.Tx) error {
+		meta := tx.Bucket([]byte("meta"))
+		if meta == nil || string(meta.Get([]byte("schema_version"))) != "6" {
+			return ErrHistoryProtectionRequired
+		}
+		if err := validateProtectionScopeTx(tx, scope); err != nil {
+			return err
+		}
+		if err := get(tx, "meta", "history_protection_upgrade", &p.upgrade); err != nil {
+			return errors.Join(ErrIntegrity, err)
+		}
+		if err := validateProtectionRecord(p.upgrade, scope); err != nil {
+			return err
+		}
+		p.instance = string(meta.Get([]byte("history_protection_instance")))
+		return ctx.Err()
+	})
+	if err != nil {
+		return out, err
+	}
+	s := &Store{db: db, dir: dir, scope: scope, bound: true, protection: p}
+	return s.HistoryProtectionSnapshot(ctx, req)
+}

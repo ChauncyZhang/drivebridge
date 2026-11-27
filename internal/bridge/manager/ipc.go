@@ -272,7 +272,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -281,6 +281,17 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/history/protection-snapshot":
+		var in model.HistoryProtectionRequest
+		if decodeInput(r, &in) != nil || in.MountID != w.spec.Mount.ID || in.ProfileID != w.spec.Profile.ID || in.IdentityHash != w.spec.Profile.IdentityHash || in.Root != w.spec.Paths.Root || !validID(in.Fence) || !validID(in.ExpectedSource) {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		// Read the original committed transaction without reference admission:
+		// the authenticated coordinator is holding account exclusion already.
+		return s.store.HistoryProtectionSnapshot(ctx, in)
 	case "/ai/read-recovery-recheck":
 		var in model.AIRecoveryRequest
 		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID || in.Expected.Target.ProfileID != w.spec.Profile.ID || !validID(in.ActionID) {
