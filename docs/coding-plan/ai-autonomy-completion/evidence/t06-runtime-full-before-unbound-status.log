@@ -1,0 +1,38 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	26.200s
+ok  	github.com/rclone/rclone/internal/bridge/auth	33.218s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	11.454s
+ok  	github.com/rclone/rclone/internal/bridge/config	4.181s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	1.881s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	1.753s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	2.659s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	130.689s
+ok  	github.com/rclone/rclone/internal/bridge/integration	148.791s
+ok  	github.com/rclone/rclone/internal/bridge/manager	407.405s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	2.008s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	10.803s
+ok  	github.com/rclone/rclone/internal/bridge/model	1.171s
+ok  	github.com/rclone/rclone/internal/bridge/online	1.599s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	5.035s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	97.092s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	1.782s
+ok  	github.com/rclone/rclone/internal/bridge/platform	3.956s
+ok  	github.com/rclone/rclone/internal/bridge/store	202.874s
+ok  	github.com/rclone/rclone/internal/bridge/sync	400.704s
+ok  	github.com/rclone/rclone/internal/bridge/tray	1.041s
+--- FAIL: TestManagerOpenMountFolderOnlyOpensConfiguredRunningMounts (0.27s)
+    open_folder_test.go:163: stopped mount must not open invalid history protection scope
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ui	10.765s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	8.009s
+ok  	github.com/rclone/rclone/vfs	87.002s
+?   	github.com/rclone/rclone/vfs/test_vfs	[no test files]
+ok  	github.com/rclone/rclone/vfs/vfscache	84.633s
+ok  	github.com/rclone/rclone/vfs/vfscache/downloaders	30.203s
+ok  	github.com/rclone/rclone/vfs/vfscache/writeback	3.711s
+ok  	github.com/rclone/rclone/vfs/vfscommon	0.537s
+?   	github.com/rclone/rclone/vfs/vfsflags	[no test files]
+?   	github.com/rclone/rclone/vfs/vfstest	[no test files]
+FAIL

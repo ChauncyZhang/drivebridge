@@ -1,0 +1,38 @@
+=== RUN   TestDesktopQuiescencePreservesIntent
+--- PASS: TestDesktopQuiescencePreservesIntent (0.17s)
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+--- PASS: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.13s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+--- PASS: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.08s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+--- PASS: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.19s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.03s)
+=== RUN   TestProtectedOfflineCallbackUsesInheritedOwner
+--- PASS: TestProtectedOfflineCallbackUsesInheritedOwner (0.13s)
+=== RUN   TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner
+--- PASS: TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner (0.09s)
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup
+--- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup (0.35s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured (0.13s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup (0.21s)
+=== RUN   TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof
+--- PASS: TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof (0.16s)
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+--- PASS: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.15s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.24s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+--- PASS: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (0.12s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+--- PASS: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (0.08s)
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+--- PASS: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (0.16s)
+=== RUN   TestQuiescenceStopsMountAndExcludesWorkerStarts
+--- PASS: TestQuiescenceStopsMountAndExcludesWorkerStarts (0.16s)
+=== RUN   TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen
+--- PASS: TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen (0.21s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	3.109s

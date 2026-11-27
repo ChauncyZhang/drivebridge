@@ -1,0 +1,25 @@
+{
+  "reason": "actual focused quiescence self-deadlock, preserve interrupted broad gates as non-passing",
+  "terminated_owned_processes": [
+    {
+      "pid": 94741,
+      "parent": 93650,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build111415128/b254/manager.test -test.paniconexit0 -test.timeout=10m0s -test.count=1 -test.v=true"
+    },
+    {
+      "pid": 94192,
+      "parent": 93651,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build1356318884/b524/manager.test -test.paniconexit0 -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 93651,
+      "parent": 93610,
+      "command": "go test ./internal/bridge/... ./cmd/feishu ./vfs/... -count=1"
+    },
+    {
+      "pid": 93650,
+      "parent": 93609,
+      "command": "go test -race ./internal/bridge/platform ./internal/bridge/store ./internal/bridge/history ./internal/bridge/manager ./internal/bridge/sync ./internal/bridge/integration -count=1 -v"
+    }
+  ]
+}

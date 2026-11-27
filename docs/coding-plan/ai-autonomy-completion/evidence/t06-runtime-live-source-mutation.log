@@ -1,0 +1,6 @@
+=== RUN   TestProtectedStoreRefusesChangedProducerSourceBeforeAcceptance
+    history_protection_protocol_test.go:105: source changed under open producer: <nil>
+--- FAIL: TestProtectedStoreRefusesChangedProducerSourceBeforeAcceptance (0.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.537s
+FAIL

@@ -1,0 +1,14 @@
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+    history_offline_runtime_test.go:36: protected offline status lost original queue: {WaitingForParent:0 CloudSyncInterval:5m0s History:<nil> Issues:[] DirectoryIndex:<nil> CacheBytes:<nil> SchemaVersion:1 MountID:3756e674-f404-4f1d-a1fc-7bff186c0be8 Running:false LocalSaved:true VFSPending:0 Queued:0 Inflight:0 Conflicts:0 CloudState:stopped LastError:} unsupported store schema "6"
+--- FAIL: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.10s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+    history_offline_runtime_test.go:54: lost metadata reported stopped/healthy: {WaitingForParent:0 CloudSyncInterval:5m0s History:<nil> Issues:[] DirectoryIndex:<nil> CacheBytes:<nil> SchemaVersion:1 MountID:7e3ae4f3-62ff-4850-8a68-bc8e04206ecd Running:false LocalSaved:true VFSPending:0 Queued:0 Inflight:0 Conflicts:0 CloudState:stopped LastError:} <nil>
+--- FAIL: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.07s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+    history_offline_runtime_test.go:91: offline call crossed account exclusion: unsupported store schema "6"
+--- FAIL: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.15s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.948s
+FAIL

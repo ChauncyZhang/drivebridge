@@ -1,0 +1,12 @@
+=== RUN   TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof
+--- PASS: TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof (0.11s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.19s)
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+    history_worker_runtime_test.go:179: private directory belongs to another configuration: /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint2879350355/001/state
+--- FAIL: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (0.13s)
+=== RUN   TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState
+--- PASS: TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState (0.47s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.594s
+FAIL

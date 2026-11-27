@@ -1,0 +1,4 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_store_test.go:65:17: s.OpenBlob undefined (type *store.Store has no field or method OpenBlob)
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

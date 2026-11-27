@@ -1,0 +1,6 @@
+=== RUN   TestLegacyStoreOpenCannotIgnoreExpectedHistorySource
+    history_protection_protocol_test.go:91: legacy open silently ignored protected source expectation: <nil>
+--- FAIL: TestLegacyStoreOpenCannotIgnoreExpectedHistorySource (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.511s
+FAIL

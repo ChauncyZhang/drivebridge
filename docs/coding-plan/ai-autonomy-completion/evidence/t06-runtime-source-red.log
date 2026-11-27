@@ -1,0 +1,5 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/history_protection_protocol_test.go:50:53: unknown field ExpectedHistorySource in struct literal of type Options
+internal/bridge/store/history_protection_protocol_test.go:54:55: unknown field ExpectedHistorySource in struct literal of type Options
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

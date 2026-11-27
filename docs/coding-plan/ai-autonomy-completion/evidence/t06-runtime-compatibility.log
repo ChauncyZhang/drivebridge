@@ -1,0 +1,54 @@
+=== RUN   TestCredentialStatusClassification
+--- PASS: TestCredentialStatusClassification (0.00s)
+=== RUN   TestInstallationLeaseWaitsForDesktopReleaseAcrossConfig
+--- PASS: TestInstallationLeaseWaitsForDesktopReleaseAcrossConfig (0.11s)
+=== RUN   TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState
+    install_lease_test.go:129: unsupported store schema "6"
+--- FAIL: TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState (0.44s)
+=== RUN   TestInstallationLeaseHoldsHistoricalRootsAndBlocksStartsAndWriters
+--- PASS: TestInstallationLeaseHoldsHistoricalRootsAndBlocksStartsAndWriters (0.15s)
+=== RUN   TestInstallationLeaseRefusesMissingWrongOrDirtyRoot
+=== RUN   TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/missing
+=== RUN   TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/wrong
+=== RUN   TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/dirty
+=== RUN   TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/corrupt
+--- PASS: TestInstallationLeaseRefusesMissingWrongOrDirtyRoot (0.24s)
+    --- PASS: TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/missing (0.04s)
+    --- PASS: TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/wrong (0.05s)
+    --- PASS: TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/dirty (0.06s)
+    --- PASS: TestInstallationLeaseRefusesMissingWrongOrDirtyRoot/corrupt (0.09s)
+=== RUN   TestInstallationLeaseCancellationAndCallbackErrorReleaseOwnership
+--- PASS: TestInstallationLeaseCancellationAndCallbackErrorReleaseOwnership (0.11s)
+=== RUN   TestInstallationLeaseRejectsOpenHandlesWithoutDiscardingCache
+--- PASS: TestInstallationLeaseRejectsOpenHandlesWithoutDiscardingCache (0.22s)
+=== RUN   TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore
+=== RUN   TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore/false
+=== RUN   TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore/true
+--- PASS: TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore (0.04s)
+    --- PASS: TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore/false (0.02s)
+    --- PASS: TestInstallationLeaseAllowsUnstartedConfiguredMountWithoutCreatingStore/true (0.02s)
+=== RUN   TestInstallationLeaseStillRejectsHistoricalMissingStore
+--- PASS: TestInstallationLeaseStillRejectsHistoricalMissingStore (0.02s)
+=== RUN   TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot
+=== RUN   TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/file
+=== RUN   TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/directory
+=== RUN   TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/valid-store
+--- PASS: TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot (0.08s)
+    --- PASS: TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/file (0.02s)
+    --- PASS: TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/directory (0.02s)
+    --- PASS: TestInstallationLeaseRejectsUnaccountedNonemptyConfiguredRoot/valid-store (0.03s)
+=== RUN   TestCacheCleanSkipsReferencedData
+--- PASS: TestCacheCleanSkipsReferencedData (0.16s)
+=== RUN   TestInstallationRejectsForeignConfigReference
+--- PASS: TestInstallationRejectsForeignConfigReference (0.03s)
+=== RUN   TestWorkerStartupWaitsForShortOfflineStatusOwnership
+--- PASS: TestWorkerStartupWaitsForShortOfflineStatusOwnership (0.15s)
+=== RUN   TestWorkerStartupDoesNotTakeLiveWorkerOwnership
+--- PASS: TestWorkerStartupDoesNotTakeLiveWorkerOwnership (0.15s)
+=== RUN   TestWorkerStartupClaimHonorsCancellation
+--- PASS: TestWorkerStartupClaimHonorsCancellation (0.06s)
+=== RUN   TestStartupStatusSkipsOfflineStoreAndRequiresAuthenticatedIPC
+--- PASS: TestStartupStatusSkipsOfflineStoreAndRequiresAuthenticatedIPC (0.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	2.378s
+FAIL
