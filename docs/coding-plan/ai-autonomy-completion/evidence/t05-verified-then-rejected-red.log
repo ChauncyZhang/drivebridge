@@ -1,0 +1,6 @@
+=== RUN   TestAIRecoveryVerifiedStepThenGuardRejectionDoesNotBecomeNeverDispatched
+    ai_recovery_not_dispatched_test.go:104: already verified original steps cannot establish no outstanding dispatch {bea70076-ee55-4ea1-bcc0-f36662fdb89a unknown false [] 0001-01-01 00:00:00 +0000 UTC} <nil> 1
+--- FAIL: TestAIRecoveryVerifiedStepThenGuardRejectionDoesNotBecomeNeverDispatched (0.51s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.184s
+FAIL
