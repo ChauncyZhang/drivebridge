@@ -1,0 +1,93 @@
+package platform
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+var ErrHistoryProtectionUpgrade = errors.New("history protection shared admission cannot be upgraded")
+var ErrHistoryProtectionExpired = errors.New("history protection admission expired")
+
+type historyProtectionContextKey struct{}
+type historyProtectionAdmission struct {
+	parent           *historyProtectionAdmission
+	domain, identity string
+	shared           bool
+	mu               sync.Mutex
+	open             bool
+	refs             int
+	release          func()
+}
+
+// AdmitHistoryProtection returns a process-local ownership context for nested
+// operations, plus its release. An empty domain selects the same fixed OS-user
+// domain as AcquireHistoryProtection. Acquire before all local locks. Derived
+// contexts preserve this ownership; RPC callers must not serialize or manufacture
+// it. A read-only snapshot RPC uses its own authenticated snapshot protocol.
+//
+// An existing exclusive owner may call shared or exclusive helpers without
+// re-entering the OS lock. Shared-to-exclusive upgrades are rejected, so final
+// publication must start outside the shared operation. An ended owner cannot
+// admit further work. Already admitted children retain the OS lock until drained,
+// including when the parent releases early; each release is concurrency-safe.
+func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared bool) (context.Context, func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if domain == "" {
+		root, err := os.UserConfigDir()
+		if err != nil {
+			return nil, nil, err
+		}
+		domain = filepath.Join(root, "DriveBridge")
+	}
+	domain = filepath.Clean(domain)
+	parent, _ := ctx.Value(historyProtectionContextKey{}).(*historyProtectionAdmission)
+	for p := parent; p != nil; p = p.parent {
+		if p.domain != domain || p.identity != identity {
+			continue
+		}
+		p.mu.Lock()
+		if !p.open {
+			p.mu.Unlock()
+			return nil, nil, ErrHistoryProtectionExpired
+		}
+		if p.shared && !shared {
+			p.mu.Unlock()
+			return nil, nil, ErrHistoryProtectionUpgrade
+		}
+		p.refs++
+		p.mu.Unlock()
+		return ctx, p.releaseReference(false), nil
+	}
+	release, err := AcquireHistoryProtectionAt(ctx, domain, identity, shared)
+	if err != nil {
+		return nil, nil, err
+	}
+	owner := &historyProtectionAdmission{parent: parent, domain: domain, identity: identity, shared: shared, open: true, refs: 1, release: release}
+	return context.WithValue(ctx, historyProtectionContextKey{}, owner), owner.releaseReference(true), nil
+}
+
+func (p *historyProtectionAdmission) releaseReference(root bool) func() {
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			p.mu.Lock()
+			if root {
+				p.open = false
+			}
+			p.refs--
+			var release func()
+			if p.refs == 0 {
+				release, p.release = p.release, nil
+			}
+			p.mu.Unlock()
+			if release != nil {
+				release()
+			}
+		})
+	}
+}

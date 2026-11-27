@@ -132,7 +132,7 @@ func (r *Repository) readPins() (map[string]bool, error) {
 	return pins, nil
 }
 func (r *Repository) Pin(ctx context.Context, id string, pin bool) error {
-	return r.locked(ctx, func() error {
+	return r.locked(ctx, func(ctx context.Context) error {
 		if err := r.syncIndex(ctx); err != nil {
 			return err
 		}
@@ -160,6 +160,11 @@ func (r *Repository) LeaseVersion(ctx context.Context, id string) (func(), error
 	if !validVersion(id) {
 		return nil, ErrBodyUnavailable
 	}
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	p := filepath.Join(r.dir, "leases", leaseName(id))
 	if err := platform.CheckNoSymlinks(p); err != nil {
 		return nil, err
@@ -229,7 +234,7 @@ func (r *Repository) allVersions(ctx context.Context) (out []Version, err error)
 	return
 }
 func cloneRepository(r *Repository) *Repository {
-	return &Repository{dir: r.dir, gitDir: r.gitDir, executable: r.executable, profile: r.profile, identity: r.identity}
+	return &Repository{dir: r.dir, gitDir: r.gitDir, executable: r.executable, profile: r.profile, identity: r.identity, protectionDomain: r.protectionDomain}
 }
 func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[string]bool) []Version {
 	keep := map[string]bool{}
@@ -337,6 +342,11 @@ func (r *Repository) Compact(ctx context.Context, p RetentionPolicy) (result Com
 	if p.Keep < 0 || p.MinimumVersions < 1 {
 		return result, ErrIntegrity
 	}
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer admission()
 	// Only one rebuild per account. Normal ingest keeps using its separate lock.
 	if err := platform.CheckNoSymlinks(filepath.Join(r.dir, "compact.lock")); err != nil {
 		return result, err
@@ -354,7 +364,7 @@ func (r *Repository) Compact(ctx context.Context, p RetentionPolicy) (result Com
 	var base string
 	var l ledger
 	var versions, retained []Version
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		if e := r.syncIndex(ctx); e != nil {
 			return e
 		}
@@ -434,7 +444,7 @@ func (r *Repository) Compact(ctx context.Context, p RetentionPolicy) (result Com
 		var tail []Version
 		var tip string
 		var nextLedger ledger
-		err = r.locked(ctx, func() error {
+		err = r.locked(ctx, func(ctx context.Context) error {
 			if r.gitDir != old.gitDir {
 				return ErrIntegrity
 			}
@@ -487,7 +497,7 @@ func (r *Repository) Compact(ctx context.Context, p RetentionPolicy) (result Com
 		}
 		tailBase = tip
 		switched := false
-		err = r.locked(ctx, func() error {
+		err = r.locked(ctx, func(ctx context.Context) error {
 			if r.gitDir != old.gitDir {
 				return ErrIntegrity
 			}
@@ -564,7 +574,7 @@ func (r *Repository) Clean(ctx context.Context, now time.Time) (removed int, err
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		c, e := r.loadCatalogue()
 		if e != nil {
 			return e

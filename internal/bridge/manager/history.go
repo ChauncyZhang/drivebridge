@@ -35,8 +35,8 @@ type HistoryPage struct {
 }
 
 type historyRepositoryCache struct {
-	Dir, Identity, Git string
-	Repo               *history.Repository
+	Dir, Identity, Git, ProtectionDomain string
+	Repo                                 *history.Repository
 }
 
 func (m *Manager) historyRepository(ctx context.Context, profile model.ProfileID) (*history.Repository, error) {
@@ -57,10 +57,10 @@ func (m *Manager) historyRepository(ctx context.Context, profile model.ProfileID
 			m.mu.Lock()
 			cached, ok := m.historyRepositories[p.ID]
 			m.mu.Unlock()
-			if ok && cached.Dir == dir && cached.Identity == p.IdentityHash && cached.Git == m.options.GitExecutable {
+			if ok && cached.Dir == dir && cached.Identity == p.IdentityHash && cached.Git == m.options.GitExecutable && cached.ProtectionDomain == m.domain {
 				return cached.Repo, nil
 			}
-			repo, e := history.Open(ctx, history.Options{Dir: dir, ProfileID: p.ID, IdentityHash: p.IdentityHash, GitExecutable: m.options.GitExecutable})
+			repo, e := history.Open(ctx, history.Options{ProtectionDomain: m.domain, Dir: dir, ProfileID: p.ID, IdentityHash: p.IdentityHash, GitExecutable: m.options.GitExecutable})
 			if e != nil {
 				return nil, e
 			}
@@ -68,7 +68,7 @@ func (m *Manager) historyRepository(ctx context.Context, profile model.ProfileID
 			if m.historyRepositories == nil {
 				m.historyRepositories = map[model.ProfileID]historyRepositoryCache{}
 			}
-			m.historyRepositories[p.ID] = historyRepositoryCache{dir, p.IdentityHash, m.options.GitExecutable, repo}
+			m.historyRepositories[p.ID] = historyRepositoryCache{Dir: dir, Identity: p.IdentityHash, Git: m.options.GitExecutable, ProtectionDomain: m.domain, Repo: repo}
 			m.mu.Unlock()
 			return repo, nil
 		}

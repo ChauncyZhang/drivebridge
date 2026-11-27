@@ -26,12 +26,16 @@ import (
 )
 
 type Options struct {
+	// ProtectionDomain is the canonical OS-user domain; empty selects the global
+	// default. It must never be derived from the configurable history directory.
+	ProtectionDomain   string
 	Dir, GitExecutable string
 	ProfileID          model.ProfileID
 	IdentityHash       string
 }
 type Repository struct {
 	dir, gitDir, executable string
+	protectionDomain        string
 	profile                 model.ProfileID
 	identity                string
 	mu                      sync.Mutex
@@ -96,17 +100,22 @@ func Open(ctx context.Context, o Options) (*Repository, error) {
 	if !filepath.IsAbs(o.Dir) || !validUUID(string(o.ProfileID)) || o.IdentityHash == "" {
 		return nil, model.ErrIdentityChanged
 	}
+	ctx, admission, err := platform.AdmitHistoryProtection(ctx, o.ProtectionDomain, o.IdentityHash, true)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	executable, err := resolveGit(ctx, o.GitExecutable)
 	if err != nil {
 		return nil, err
 	}
-	r := &Repository{dir: o.Dir, gitDir: filepath.Join(o.Dir, "history.git"), executable: executable, profile: o.ProfileID, identity: o.IdentityHash}
+	r := &Repository{dir: o.Dir, gitDir: filepath.Join(o.Dir, "history.git"), executable: executable, profile: o.ProfileID, identity: o.IdentityHash, protectionDomain: o.ProtectionDomain}
 	for _, dir := range []string{r.dir, filepath.Join(r.dir, "objects"), filepath.Join(r.dir, "leases")} {
 		if err = platform.EnsurePrivateDir(dir); err != nil {
 			return nil, err
 		}
 	}
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		account := filepath.Join(r.dir, "account.json")
 		if err := platform.CheckNoSymlinks(account); err != nil {
 			return err
@@ -142,7 +151,12 @@ func Open(ctx context.Context, o Options) (*Repository, error) {
 	})
 	return r, err
 }
-func (r *Repository) locked(ctx context.Context, fn func() error) error {
+func (r *Repository) locked(ctx context.Context, fn func(context.Context) error) error {
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	p := filepath.Join(r.dir, "history.lock")
@@ -164,7 +178,7 @@ func (r *Repository) locked(ctx context.Context, fn func() error) error {
 	if err := r.refreshEpoch(); err != nil {
 		return err
 	}
-	return fn()
+	return fn(ctx)
 }
 func writePrivate(name string, data []byte) error {
 	if err := platform.CheckNoSymlinks(name); err != nil {
@@ -286,6 +300,11 @@ func (r contextReader) Read(p []byte) (int, error) {
 	return r.r.Read(p)
 }
 func (r *Repository) Ingest(ctx context.Context, s Source) (result IngestResult, err error) {
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer admission()
 	source, ack, err := s.HistoryCursor(ctx)
 	if err != nil {
 		return result, err
@@ -302,7 +321,7 @@ func (r *Repository) Ingest(ctx context.Context, s Source) (result IngestResult,
 			return result, model.ErrIdentityChanged
 		}
 		already := false
-		if err := r.locked(ctx, func() error {
+		if err := r.locked(ctx, func(ctx context.Context) error {
 			if err := r.syncIndex(ctx); err != nil {
 				return err
 			}
@@ -326,7 +345,7 @@ func (r *Repository) Ingest(ctx context.Context, s Source) (result IngestResult,
 			result.Acknowledged++
 			continue
 		}
-		err = r.locked(ctx, func() error {
+		err = r.locked(ctx, func(ctx context.Context) error {
 			head, err := r.head(ctx)
 			if err != nil {
 				return err

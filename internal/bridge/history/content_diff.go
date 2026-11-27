@@ -45,7 +45,7 @@ func (r *Repository) DiffContent(ctx context.Context, a, b []byte) (d Difference
 	}
 	limited, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	err = r.locked(limited, func() error {
+	err = r.locked(limited, func(limited context.Context) error {
 		left, e := r.blob(limited, bytes.NewReader(a))
 		if e != nil {
 			return e

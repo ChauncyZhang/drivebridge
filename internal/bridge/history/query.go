@@ -46,7 +46,7 @@ func (r *Repository) List(ctx context.Context, q Query) (page Page, err error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 100
 	}
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		if err := r.syncIndex(ctx); err != nil {
 			return err
 		}
@@ -118,7 +118,7 @@ func (r *Repository) version(ctx context.Context, id string) (v Version, err err
 	return
 }
 func (r *Repository) Version(ctx context.Context, id string) (v Version, err error) {
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		if e := r.syncIndex(ctx); e != nil {
 			return e
 		}
@@ -162,11 +162,16 @@ func chooseRef(v Version, role string) (Ref, error) {
 	return Ref{}, ErrBodyUnavailable
 }
 func (r *Repository) OpenBody(ctx context.Context, id, role string) (body io.ReadCloser, err error) {
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	release, err := r.LeaseVersion(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	err = r.locked(ctx, func() error {
+	err = r.locked(ctx, func(ctx context.Context) error {
 		if err := r.syncIndex(ctx); err != nil {
 			return err
 		}
@@ -264,6 +269,11 @@ func (r *Repository) Read(ctx context.Context, id, role string) ([]byte, error) 
 	return b, nil
 }
 func (r *Repository) Diff(ctx context.Context, left, right string) (d Difference, err error) {
+	ctx, admission, err := r.admit(ctx)
+	if err != nil {
+		return d, err
+	}
+	defer admission()
 	for _, id := range []string{left, right} {
 		release, e := r.LeaseVersion(ctx, id)
 		if e != nil {
@@ -305,7 +315,7 @@ func (r *Repository) Diff(ctx context.Context, left, right string) (d Difference
 	}
 	limited, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	err = r.locked(limited, func() error {
+	err = r.locked(limited, func(limited context.Context) error {
 		raw, e := r.git(limited, nil, "diff", "--no-ext-diff", "--no-textconv", d.Left.OID, d.Right.OID, "--")
 		if e != nil {
 			return e

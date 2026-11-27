@@ -26,7 +26,7 @@ func archiveStoreHistory(t *testing.T, s *store.Store) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo, err := history.Open(ctx, history.Options{Dir: dir, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash})
+	repo, err := history.Open(ctx, history.Options{ProtectionDomain: filepath.Join(dir, "account-domain"), Dir: dir, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestHistoryRestoresOldDocumentImagesWithoutCloudDownload(t *testing.T) {
 	}
 	scope, _ := s.Scope(ctx)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
-	r, err := history.Open(ctx, history.Options{Dir: dir, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash})
+	r, err := history.Open(ctx, history.Options{ProtectionDomain: filepath.Join(dir, "account-domain"), Dir: dir, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -35,7 +35,7 @@ func fixture(t *testing.T) (*store.Store, history.Options, model.Entry) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, history.Options{GitExecutable: os.Getenv("DRIVEBRIDGE_TEST_GIT"), Dir: filepath.Join(dir, "history"), ProfileID: sc.ProfileID, IdentityHash: sc.IdentityHash}, e
+	return s, history.Options{ProtectionDomain: filepath.Join(dir, "account-domain"), GitExecutable: os.Getenv("DRIVEBRIDGE_TEST_GIT"), Dir: filepath.Join(dir, "history"), ProfileID: sc.ProfileID, IdentityHash: sc.IdentityHash}, e
 }
 func TestArchiveReadsAndDiffsWithoutWorkingCopies(t *testing.T) {
 	ctx := context.Background()
