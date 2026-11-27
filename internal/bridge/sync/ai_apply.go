@@ -185,7 +185,7 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 	if err = e.check(ctx); err != nil {
 		return receipt, err
 	}
-	unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
 	if err != nil {
 		return receipt, err
 	}
@@ -204,7 +204,7 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 			return receipt, err
 		}
 	}
-	err = e.withAIAdmission(ctx, func() error {
+	err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 		if e.deps.AIRequestAllowed != nil {
 			if er := e.deps.AIRequestAllowed(ctx, req.RequestID); er != nil {
 				return er
@@ -234,21 +234,31 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 	}
 	return receipt, nil
 }
-func (e *Engine) withAIAdmission(ctx context.Context, fn func() error) error {
-	if e.deps.AIAdmission != nil {
-		return e.deps.AIAdmission(ctx, fn)
+func (e *Engine) withAIAdmission(ctx context.Context, fn func(context.Context) error) error {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
 	}
-	return fn()
+	defer admission()
+	if e.deps.AIAdmission != nil {
+		return e.deps.AIAdmission(ctx, func() error { return fn(ctx) })
+	}
+	return fn(ctx)
 }
-func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() error) error {
+func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func(context.Context) error) error {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	journal, err := e.store.Journal(ctx, job.ID)
 	if err != nil {
 		return err
 	}
 	if job.Bundle.ID == "" && journal.ResolutionOrigin == "" {
-		return fn()
+		return fn(ctx)
 	}
-	return e.withAIAdmission(ctx, func() error {
+	return e.withAIAdmission(ctx, func(ctx context.Context) error {
 		request, canceled, er := e.store.AIJobRequest(ctx, job.ID)
 		if er != nil {
 			return er
@@ -319,7 +329,7 @@ func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() e
 				return model.ErrVersionChanged
 			}
 		}
-		return fn()
+		return fn(ctx)
 	})
 }
 func jobTargetMount(s *store.Store, ctx context.Context) model.MountID {

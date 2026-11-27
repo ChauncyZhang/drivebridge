@@ -98,7 +98,7 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 			name = en.CloudName
 		}
 		var created model.CreateOp
-		err = e.admitAIMutation(ctx, j, func() error {
+		err = e.admitAIMutation(ctx, j, func(ctx context.Context) error {
 			if journal.Job.Plan == "" {
 				if err = e.store.RecordPlan(ctx, j.ID, nil, j.Local); err != nil {
 					return err
@@ -222,7 +222,7 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		if op.State == "renaming" {
 			return en, e.failedCreateCheck(ctx, *op, "rename_unconfirmed", model.ErrUnknownResult)
 		}
-		if err = e.admitAIMutation(ctx, j, func() error { return e.store.MarkCreateRenaming(ctx, op.ID) }); err != nil {
+		if err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.MarkCreateRenaming(ctx, op.ID) }); err != nil {
 			return en, err
 		}
 		renameErr := e.source.Rename(ctx, op.Token, en.Kind, op.FinalName)

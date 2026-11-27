@@ -67,11 +67,16 @@ func (e *Engine) RecoverCreation(ctx context.Context, req model.CreateRecoveryRe
 	if err := e.check(ctx); err != nil {
 		return out, err
 	}
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return out, err
+	}
+	defer admission()
 	op, err := e.store.CreateForJob(ctx, req.JobID)
 	if err != nil {
 		return out, recoveryVersionError(err)
 	}
-	unlock, err := e.entryLock(ctx, op.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, op.EntryID)
 	if err != nil {
 		return out, err
 	}

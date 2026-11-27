@@ -177,7 +177,7 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 	for _, rule := range rules {
 		records = append(records, model.AIRuleRecord{Rule: rule, Bundle: ref, Evidence: evidence, CreatedAt: e.now()})
 	}
-	err = e.withAIAdmission(ctx, func() error {
+	err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 		settings, er := e.aiSettings(ctx, entry.MountID)
 		if er != nil {
 			return er
@@ -260,5 +260,5 @@ func (e *Engine) bindCurrentAIJob(ctx context.Context, job *model.Job) error {
 }
 
 func (e *Engine) QuarantineAIRule(ctx context.Context, id, reason string) error {
-	return e.withAIAdmission(ctx, func() error { return e.store.QuarantineAIRule(ctx, id, reason) })
+	return e.withAIAdmission(ctx, func(ctx context.Context) error { return e.store.QuarantineAIRule(ctx, id, reason) })
 }

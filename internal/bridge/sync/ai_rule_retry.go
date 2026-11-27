@@ -65,7 +65,7 @@ func (d *backgroundDispatcher) admitConfirmedRuleRetries(now time.Time) {
 	}
 }
 func (e *Engine) adoptConfirmedRule(ctx context.Context, c model.AIRuleRetryCandidate) (bool, error) {
-	unlock, err := e.entryLock(ctx, c.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, c.EntryID)
 	if err != nil {
 		return false, err
 	}
@@ -132,7 +132,7 @@ func (e *Engine) adoptConfirmedRule(ctx context.Context, c model.AIRuleRetryCand
 	if _, err = codec.Encode(after); err != nil {
 		return false, e.store.RejectAIRuleRetry(ctx, c, "unsupported_result")
 	}
-	err = e.withAIAdmission(ctx, func() error {
+	err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 		current, er := e.deps.AISettings(ctx)
 		if er != nil {
 			return er

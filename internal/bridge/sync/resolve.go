@@ -48,7 +48,7 @@ func (e *Engine) Resolve(ctx context.Context, r model.ResolveRequest) (model.Ent
 			return model.Entry{}, model.Job{}, err
 		}
 	}
-	unlock, err := e.entryLock(ctx, captured.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, captured.EntryID)
 	if err != nil {
 		return model.Entry{}, model.Job{}, err
 	}
@@ -140,7 +140,7 @@ func (e *Engine) RefreshConflict(ctx context.Context, id model.ConflictID) (mode
 	if c.ID == "" {
 		return c, store.ErrNotFound
 	}
-	unlock, err := e.entryLock(ctx, c.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, c.EntryID)
 	if err != nil {
 		return c, err
 	}

@@ -91,6 +91,11 @@ func (e *Engine) cycle(ctx context.Context) error {
 	return e.cycleWithPolicy(ctx, false)
 }
 func (e *Engine) cycleWithPolicy(ctx context.Context, skipWriteBack bool) error {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -177,7 +182,7 @@ func (e *Engine) RefreshEntry(ctx context.Context, id model.EntryID) error {
 	if err := e.check(ctx); err != nil {
 		return err
 	}
-	unlock, err := e.entryLock(ctx, id)
+	ctx, unlock, err := e.entryLock(ctx, id)
 	if err != nil {
 		return err
 	}

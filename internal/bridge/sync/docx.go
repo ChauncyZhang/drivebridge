@@ -198,9 +198,9 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		}
 		index := len(journal.Operations)
 		if index == 0 {
-			err = e.admitAIMutation(ctx, j, func() error { return e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired) })
+			err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired) })
 		} else {
-			err = e.admitAIMutation(ctx, j, func() error { return e.store.AppendOperation(ctx, j.ID, op, desired) })
+			err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.AppendOperation(ctx, j.ID, op, desired) })
 		}
 		if err != nil {
 			return err

@@ -179,7 +179,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		}
 		observations = append(observations, observed)
 	}
-	unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
 	if err != nil {
 		return result, err
 	}
@@ -192,7 +192,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		return result, model.ErrVersionChanged
 	}
 	var started bool
-	err = e.withAIAdmission(ctx, func() error {
+	err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 		if e.deps.AIRequestAllowed != nil {
 			if er := e.deps.AIRequestAllowed(ctx, req.ActionID); er != nil {
 				return er
@@ -309,7 +309,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			err = model.ErrUnknownResult
 			break
 		}
-		err = e.withAIAdmission(ctx, func() error {
+		err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 			if e.deps.AIRequestAllowed != nil {
 				if er := e.deps.AIRequestAllowed(ctx, req.ActionID); er != nil {
 					return er

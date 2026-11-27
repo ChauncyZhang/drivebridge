@@ -15,6 +15,11 @@ import (
 )
 
 func (e *Engine) syncNamespace(ctx context.Context) error {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -169,7 +174,7 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 	if op.Kind == "mkdir" || op.Kind == "replace" {
 		id = op.ResultID
 	}
-	unlock, err := e.entryLock(ctx, id)
+	ctx, unlock, err := e.entryLock(ctx, id)
 	if err != nil {
 		return err
 	}

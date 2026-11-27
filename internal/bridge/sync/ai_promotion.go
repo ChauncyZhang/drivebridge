@@ -113,7 +113,7 @@ func (e *Engine) promoteAIFormatRule(ctx context.Context, narrow model.AIRuleRec
 		return nil, store.ErrIntegrity
 	}
 	promoted := model.AIRuleRecord{Rule: rule, Bundle: compiled.Ref(), Evidence: narrow.Evidence, Supporting: supporting, Parents: parents, CreatedAt: e.now()}
-	err = e.withAIAdmission(ctx, func() error {
+	err = e.withAIAdmission(ctx, func(ctx context.Context) error {
 		s, er := e.aiSettings(ctx, rule.MountID)
 		if er != nil {
 			return er

@@ -122,16 +122,22 @@ func New(d Dependencies, o Options) (*Engine, error) {
 	namespaceGate <- struct{}{}
 	return &Engine{namespaceGate: namespaceGate, cycleGate: gate, store: d.Store, source: phasedSource{d.Source}, publisher: d.Publisher, deps: d, opt: o, retries: map[model.JobID]retryState{}}, nil
 }
-func (e *Engine) entryLock(ctx context.Context, id model.EntryID) (func(), error) {
+func (e *Engine) entryLock(ctx context.Context, id model.EntryID) (context.Context, func(), error) {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	candidate := make(chan struct{}, 1)
 	candidate <- struct{}{}
 	raw, _ := e.locks.LoadOrStore(id, candidate)
 	ch := raw.(chan struct{})
 	select {
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		admission()
+		return nil, nil, ctx.Err()
 	case <-ch:
-		return func() { ch <- struct{}{} }, nil
+		var once sync.Once
+		return ctx, func() { once.Do(func() { ch <- struct{}{}; admission() }) }, nil
 	}
 }
 func (e *Engine) SyncEntry(ctx context.Context, id model.EntryID) error {
@@ -142,8 +148,12 @@ func (e *Engine) syncEntry(ctx context.Context, id model.EntryID, maxGeneration 
 		e.recordEntryOnline(ctx, id, err, "identity_check")
 		return err
 	}
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	var unlock func()
-	var err error
 	if _, background := ctx.Value(quantumKey{}).(dispatchQuantum); background {
 		candidate := make(chan struct{}, 1)
 		candidate <- struct{}{}
@@ -158,7 +168,7 @@ func (e *Engine) syncEntry(ctx context.Context, id model.EntryID, maxGeneration 
 			return errEntryBusy
 		}
 	} else {
-		unlock, err = e.entryLock(ctx, id)
+		ctx, unlock, err = e.entryLock(ctx, id)
 		if err != nil {
 			return err
 		}

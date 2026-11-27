@@ -32,7 +32,7 @@ func TestAICaptureDoesNotHoldEntryLockDuringModelCall(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(bg, time.Second)
 	defer cancel()
-	unlock, err := e.entryLock(ctx, en.ID)
+	_, unlock, err := e.entryLock(ctx, en.ID)
 	if err != nil {
 		t.Fatalf("capture kept entry lock while waiting for model: %v", err)
 	}
