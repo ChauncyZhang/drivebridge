@@ -71,10 +71,10 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	t.NextAt = time.Time{}
 	if t.Failure == "probe" {
 		if p.Ready == nil {
-			return p.modelError(t, &Error{Code: "probe_unavailable"})
+			return p.modelError(t, &Error{Code: "probe_unavailable"}, s)
 		}
 		if er := p.Ready(ctx, s, t.CycleID); er != nil {
-			return p.modelError(t, er)
+			return p.modelError(t, er, s)
 		}
 		t.State = "completed"
 		t.Summary = "Responses 协议和自动处理能力检查通过"
@@ -118,7 +118,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.State = "diagnosing"
 		if t.Target.EntryID != "" {
 			if er = p.Repository.ReserveEntryCycle(ctx, hashJSON([]any{t.Target.MountID, t.Target.EntryID}), t.CycleID, time.Now()); er != nil {
-				return p.modelError(t, er)
+				return p.modelError(t, er, s)
 			}
 		}
 		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
@@ -147,7 +147,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		if p.Ready != nil {
 			if er := p.Ready(ctx, s, t.CycleID); er != nil {
-				return p.modelError(t, er)
+				return p.modelError(t, er, s)
 			}
 		}
 		current, policyErr := p.Settings(ctx)
@@ -201,11 +201,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		id, er := p.Repository.ReserveCall(ctx, t.CycleID, kind, s.Budgets, time.Now())
 		if er != nil {
-			return p.modelError(t, er)
+			return p.modelError(t, er, s)
 		}
 		callCtx, stop, contextErr := p.Repository.CallContext(ctx, id)
 		if contextErr != nil {
-			return p.modelError(t, contextErr)
+			return p.modelError(t, contextErr, s)
 		}
 		response, usage, er := p.Model.Decide(callCtx, DecisionRequest{ValidationFeedback: t.ValidationFeedback, Kind: kind, Capture: *t.Capture, Previous: t.Previous, AllowedActions: actions, Objective: "Resolve this sync failure autonomously. Use full-source patches for short targets or exact unique before_text anchors for long targets, following the system protocol. Use supplied SHA256 values. Preserve protected markers exactly. Previous validation feedback: " + t.LastError})
 		stop()
@@ -214,7 +214,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, finishErr
 		}
 		if er != nil {
-			return p.modelError(t, er)
+			return p.modelError(t, er, s)
 		}
 		t.Summary = response.Summary
 		t.Response = &response
@@ -279,7 +279,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 	case "validating":
 		if er := p.Repository.ReservePlan(ctx, t.CycleID, repairPlanHash(t.Capture.Expected.InputHash, t.Response.Patches)); er != nil {
-			return p.modelError(t, er)
+			return p.modelError(t, er, s)
 		}
 		validation, er := p.Worker.ValidateAI(ctx, model.AIPlanRequest{Expected: t.Capture.Expected, Response: *t.Response, RequestID: t.ID})
 		if er != nil {
@@ -342,7 +342,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	case "executing_recovery":
 		if t.Recovery != nil {
 			if er := p.Repository.ReservePlan(ctx, t.CycleID, hashJSON([]any{"recovery", t.Recovery.Expected.InputHash, t.Recovery.Action.DescriptorID, t.Recovery.Action.Arguments})); er != nil {
-				return p.modelError(t, er)
+				return p.modelError(t, er, s)
 			}
 		}
 		port, ok := p.Worker.(RecoveryPort)
@@ -527,7 +527,7 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	t.NextAt = time.Now().Add(10 * time.Second)
 	return t, nil
 }
-func (p *Pipeline) modelError(t Task, err error) (Task, error) {
+func (p *Pipeline) modelError(t Task, err error, settings ...config.AISettings) (Task, error) {
 	var output *Error
 	if errors.As(err, &output) && output.Feedback != nil && (output.Code == "invalid_output" || output.Code == "incomplete_response") {
 		t.ValidationFeedback = output.Feedback
@@ -537,6 +537,9 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 		if t.OutputCorrections <= 2 && (t.State == "diagnosing" || t.State == "planning" || t.State == "recovering") {
 			t.NextAt = time.Now().Add(time.Second)
 			return t, nil
+		}
+		if t.ID != "" && t.OwnerKey != "" && len(settings) == 1 {
+			return waitTask(t, WaitAIConfiguration, ResumeCondition{Event: "model_configuration_changed", Epoch: ModelConfigurationEpoch(settings[0])}, time.Now()), nil
 		}
 		t.State = "stopped"
 		return t, nil
@@ -566,6 +569,10 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 	var api *Error
 	if errors.As(err, &api) {
 		t.LastError = api.Code
+		setup := api.Code == "credential_unavailable" || api.Code == "invalid_configuration" || api.Code == "unsupported_stream" || api.Code == "probe_echo_mismatch" || api.Code == "probe_patch_mismatch" || api.HTTPStatus == 400 || api.HTTPStatus == 401 || api.HTTPStatus == 403 || api.HTTPStatus == 404
+		if setup && t.ID != "" && t.OwnerKey != "" && len(settings) == 1 {
+			return waitTask(t, WaitAIConfiguration, ResumeCondition{Event: "model_configuration_changed", Epoch: ModelConfigurationEpoch(settings[0])}, time.Now()), nil
+		}
 		if api.RetryAfter > 0 {
 			t.NextAt = time.Now().Add(api.RetryAfter)
 		}

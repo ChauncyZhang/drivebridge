@@ -21,6 +21,8 @@ const root={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../as
  assert.match(text(get('ai-tasks')),/等待每日预算恢复/);assert.match(text(get('ai-tasks')),/UTC 00:00/);assert.match(text(get('ai-tasks')),/停止此任务/);
  tasks=[{state:'waiting_condition',wait:{reason:'cycle_budget'},last_error:'budget_exhausted',budget_stop:{dimension:'cycle_calls',used:8,limit:8}}];
  await ui.refresh();assert.match(text(get('ai-tasks')),/等待本问题预算条件/);assert.match(text(get('ai-tasks')),/跨日或重启不会清零/);
+ tasks=[{state:'waiting_condition',wait:{reason:'ai_configuration'},last_error:'unauthorized'}];
+ await ui.refresh();assert.match(text(get('ai-tasks')),/等待 AI 接口设置修正/);assert.match(text(get('ai-tasks')),/保存新的接口、模型或密钥后/);assert.match(text(get('ai-tasks')),/原任务和预算/);
  tasks=[{state:'resolved_by_followup',resolution:{result:{kind:'directory_observation'}},summary:'old diagnostic',last_error:'original_diagnostic',budget_stop:{dimension:'cycle_calls',used:8,limit:8}}];
  await ui.refresh();const result=text(get('ai-tasks'));
  assert.match(result,/已由后续处理修复/);assert.match(result,/目录完整刷新确认/);assert.match(result,/原诊断：old diagnostic/);assert.match(result,/历史预算：/);

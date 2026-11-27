@@ -78,6 +78,13 @@ func TestAINotificationsGroupActionableWaitsAcrossSettingsChanges(t *testing.T) 
 	if claimed, err := m.claimAITaskNotification(ctx, repo, task); err != nil || !claimed {
 		t.Fatal("different actionable reason suppressed", err)
 	}
+	task.Wait.Reason = ai.WaitAIConfiguration
+	if claimed, err := m.claimAITaskNotification(ctx, repo, task); err != nil || !claimed {
+		t.Fatal("AI setup repair need was not notified", err)
+	}
+	if claimed, err := m.claimAITaskNotification(ctx, repo, task); err != nil || claimed {
+		t.Fatal("same AI setup problem notified repeatedly", err)
+	}
 	for _, reason := range []ai.WaitReason{ai.WaitWorker, ai.WaitService, ai.WaitObservation, ai.WaitDailyBudget, ai.WaitCycleBudget} {
 		task.Wait.Reason = reason
 		if claimed, err := m.claimAITaskNotification(ctx, repo, task); err != nil || claimed {

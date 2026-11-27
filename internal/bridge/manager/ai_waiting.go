@@ -27,6 +27,12 @@ func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, sc
 			return err
 		}
 	}
+	if settings.Endpoint != "" && settings.Model != "" && settings.SecretRef != "" && config.ValidateAISettings(settings) == nil {
+		event.Kind, event.Epoch, event.ModelConfigured = "model_configuration_changed", ai.ModelConfigurationEpoch(settings), true
+		if _, err := repo.WakeEligible(ctx, event, time.Now().UTC()); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

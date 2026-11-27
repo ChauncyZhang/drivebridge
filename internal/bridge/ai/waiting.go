@@ -16,13 +16,14 @@ type WaitReason string
 const CredentialEpochUnobserved = "unobserved"
 
 const (
-	WaitDailyBudget WaitReason = "daily_budget"
-	WaitCycleBudget WaitReason = "cycle_budget"
-	WaitWorker      WaitReason = "worker"
-	WaitService     WaitReason = "service"
-	WaitCredentials WaitReason = "credentials"
-	WaitPermission  WaitReason = "permission"
-	WaitObservation WaitReason = "observation"
+	WaitDailyBudget     WaitReason = "daily_budget"
+	WaitCycleBudget     WaitReason = "cycle_budget"
+	WaitWorker          WaitReason = "worker"
+	WaitService         WaitReason = "service"
+	WaitCredentials     WaitReason = "credentials"
+	WaitPermission      WaitReason = "permission"
+	WaitObservation     WaitReason = "observation"
+	WaitAIConfiguration WaitReason = "ai_configuration"
 )
 
 type ResumeCondition struct {
@@ -53,6 +54,7 @@ type WaitState struct {
 // settings and runtime observation. A model response cannot supply this event.
 // A changed epoch is evidence to recapture, not permission to dispatch a write.
 type WakeEvent struct {
+	ModelConfigured bool
 	CredentialEpoch string
 	Scope           FailureScope
 	OwnerKey        string
@@ -111,6 +113,9 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 	if !event.MountRunning || (event.Mode != "auto" && event.Mode != "diagnose" && !passiveReceipt(t)) {
 		return false
 	}
+	if w.Reason == WaitAIConfiguration && !event.ModelConfigured {
+		return false
+	}
 	credentialsChanged := event.Kind == "credentials_changed" && (w.Reason == WaitCredentials || w.Reason == WaitPermission) && w.Condition.CredentialEpoch != "" && event.CredentialEpoch != "" && event.CredentialEpoch != CredentialEpochUnobserved && event.CredentialEpoch != w.Condition.CredentialEpoch
 	if event.Kind != w.Condition.Event && !(w.Reason == WaitDailyBudget && event.Kind == "budget_changed") && !credentialsChanged {
 		return false
@@ -140,6 +145,16 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 		return false
 	}
 	return true
+}
+
+// The opaque fingerprint identifies actual connection settings, never the key
+// bytes. A new key saved through settings already has a new SecretRef.
+func ModelConfigurationEpoch(s config.AISettings) string {
+	endpoint, err := config.NormalizeAIEndpoint(s.Endpoint)
+	if err != nil {
+		endpoint = s.Endpoint
+	}
+	return hashJSON([]string{"model_configuration_v1", endpoint, s.Model, s.SecretRef})
 }
 
 func boundWait(t Task, scope FailureScope) bool {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/platform"
 )
@@ -93,6 +94,9 @@ func TestAISettingsPersistentKeyIsLocalAndPrivate(t *testing.T) {
 		t.Fatal("replaced key retained")
 	}
 	current, _ := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	if current.SecretRef == saved.SecretRef || ai.ModelConfigurationEpoch(current) == ai.ModelConfigurationEpoch(saved) {
+		t.Fatal("saving a new key did not produce a distinct nonsecret configuration signal")
+	}
 	_, err = m.SaveAISettings(ctx, AISetupRequest{Revision: next.Settings.Revision, Settings: current, DeleteSecret: true})
 	if err != nil {
 		t.Fatal(err)

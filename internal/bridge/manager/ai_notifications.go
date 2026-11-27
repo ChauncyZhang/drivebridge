@@ -63,7 +63,7 @@ func aiNotificationReason(t ai.Task) string {
 	}
 	if t.State == "waiting_condition" && t.Wait != nil {
 		switch t.Wait.Reason {
-		case ai.WaitCredentials, ai.WaitPermission:
+		case ai.WaitCredentials, ai.WaitPermission, ai.WaitAIConfiguration:
 			return string(t.Wait.Reason)
 		default:
 			return ""

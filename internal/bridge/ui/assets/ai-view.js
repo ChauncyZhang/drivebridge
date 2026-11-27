@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
   const labels={resolved_by_followup:'已由后续处理修复',resolved_by_rule:'已由学习规则修复',waiting_condition:'等待条件恢复',waiting_slot:'等待执行名额',waiting_recheck:'等待原任务核验',waiting_maintenance:'等待历史维护',waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
-  const waitLabels={daily_budget:'等待每日预算恢复',cycle_budget:'等待本问题预算条件',worker:'等待挂载恢复',service:'等待服务恢复',credentials:'等待重新登录',permission:'等待访问权限恢复',observation:'等待原操作结果'};
+  const waitLabels={daily_budget:'等待每日预算恢复',cycle_budget:'等待本问题预算条件',worker:'等待挂载恢复',service:'等待服务恢复',credentials:'等待重新登录',permission:'等待访问权限恢复',observation:'等待原操作结果',ai_configuration:'等待 AI 接口设置修正'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     let settings=null,secretState="missing",loaded=false,flight=null;
@@ -35,6 +35,7 @@
           if(task.rule_resolution)card.append(make('p','确认规则已处理该输入，云端回读成功。原失败记录和预算保留。'));
           if(task.resolution){const kinds={job_f3:'原同步任务回读确认',directory_observation:'目录完整刷新确认',namespace_confirmation:'原目录操作确认',ai_followup_f3:'后续 AI 修复回读确认'};card.append(make('p','确认依据：'+(kinds[task.resolution.result?.kind]||'原任务独立核验')+'。原失败记录和预算保留。'));}
           if(task.state==='waiting_condition'&&task.wait?.reason==='daily_budget')card.append(make('p','每日额度在 UTC 00:00（北京时间 08:00）恢复，后台将按原任务继续。'));
+          if(task.state==='waiting_condition'&&task.wait?.reason==='ai_configuration')card.append(make('p','保存新的接口、模型或密钥后，后台将按原任务和预算重新检查，无需逐个重试。'));
           if(task.state==='waiting_condition'&&task.wait?.reason==='cycle_budget')card.append(make('p','本周期消耗跨日或重启不会清零。'+(['cycle_calls','learning_calls'].includes(task.budget_stop?.dimension)?'明确提高对应限额后，后台重新核验。':'当前保护上限保持，已保留原输入和诊断。')));
           if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
           if(task.last_error)card.append(make('p',(resolved?'历史状态：':'状态：')+task.last_error));
