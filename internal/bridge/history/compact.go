@@ -16,6 +16,7 @@ import (
 
 	"github.com/gofrs/flock"
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	bolt "go.etcd.io/bbolt"
 )
@@ -37,9 +38,11 @@ type retiredEpoch struct {
 	After time.Time `json:"after"`
 }
 type catalogue struct {
-	Schema   int            `json:"schema"`
-	Active   string         `json:"active"`
-	Previous []retiredEpoch `json:"previous,omitempty"`
+	Schema         int              `json:"schema"`
+	Active         string           `json:"active"`
+	Previous       []retiredEpoch   `json:"previous,omitempty"`
+	UpgradeBackups []string         `json:"upgrade_backups,omitempty"`
+	UpgradeBackup  *catalogueBackup `json:"upgrade_backup,omitempty"`
 }
 
 func validEpoch(name string) bool {
@@ -61,13 +64,30 @@ func (r *Repository) loadCatalogue() (c catalogue, err error) {
 	if err != nil {
 		return c, err
 	}
-	if len(b) > 1<<20 || json.Unmarshal(b, &c) != nil || c.Schema != 1 || !validEpoch(c.Active) {
+	if len(b) > 4<<20 || json.Unmarshal(b, &c) != nil || c.Schema != 1 && c.Schema != 2 || c.Schema == 1 && len(b) > 1<<20 || !validEpoch(c.Active) {
 		return c, ErrIntegrity
 	}
 	for _, v := range c.Previous {
 		if !validEpoch(v.Git) || v.Git == c.Active {
 			return c, ErrIntegrity
 		}
+	}
+	if c.Schema == 2 && !r.validCatalogueBackup(c) || c.Schema == 1 && c.UpgradeBackup != nil {
+		if c.UpgradeBackup != nil && (c.UpgradeBackup.Profile != r.profile || c.UpgradeBackup.Identity != r.identity) {
+			return c, model.ErrIdentityChanged
+		}
+		return c, ErrIntegrity
+	}
+	known := map[string]bool{c.Active: true}
+	for _, v := range c.Previous {
+		known[v.Git] = true
+	}
+	seen := map[string]bool{}
+	for _, epoch := range c.UpgradeBackups {
+		if c.Schema != 2 || !known[epoch] || seen[epoch] {
+			return c, ErrIntegrity
+		}
+		seen[epoch] = true
 	}
 	return
 }
@@ -516,7 +536,7 @@ func (r *Repository) Compact(ctx context.Context, p RetentionPolicy) (result Com
 			}
 			c.Previous = append(c.Previous, retiredEpoch{filepath.ToSlash(oldRelative), p.Now.Add(7 * 24 * time.Hour)})
 			c.Active = relative
-			c.Schema = 1
+			c.Schema = 2
 			data, _ := json.Marshal(c)
 			if e = writePrivate(filepath.Join(r.dir, "active.json"), data); e != nil {
 				return e
@@ -551,7 +571,11 @@ func (r *Repository) Clean(ctx context.Context, now time.Time) (removed int, err
 		}
 		var remaining []retiredEpoch
 		for _, epoch := range c.Previous {
-			if now.Before(epoch.After) {
+			protected := false
+			for _, backup := range c.UpgradeBackups {
+				protected = protected || backup == epoch.Git
+			}
+			if protected || now.Before(epoch.After) {
 				remaining = append(remaining, epoch)
 				continue
 			}

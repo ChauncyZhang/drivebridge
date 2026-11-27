@@ -135,7 +135,10 @@ func Open(ctx context.Context, o Options) (*Repository, error) {
 		} else if err != nil {
 			return err
 		}
-		return r.syncIndex(ctx)
+		if err := r.syncIndex(ctx); err != nil {
+			return err
+		}
+		return r.migrateCatalogue(ctx)
 	})
 	return r, err
 }
