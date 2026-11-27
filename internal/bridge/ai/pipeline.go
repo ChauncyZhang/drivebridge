@@ -322,6 +322,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.State = "canceled"
 				return t, nil
 			}
+			if errors.Is(er, model.ErrAIReceiptAbsent) && s.Mode == "auto" && allowed && !t.CancellationRequested {
+				if next, handled, absentErr := p.recheckAbsentApply(ctx, t, s); handled || absentErr != nil {
+					return next, absentErr
+				}
+			}
 			if errors.Is(er, model.ErrAIJobBlocked) {
 				t.State = "stopped"
 				t.LastError = "accepted_job_blocked"
