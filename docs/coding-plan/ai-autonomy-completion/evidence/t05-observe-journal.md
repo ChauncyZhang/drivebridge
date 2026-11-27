@@ -1,0 +1,15 @@
+# T05 文档操作回读后的中断恢复
+
+本证据覆盖文档普通operation journal中的回读结果，不外推到创建资源的CreateOp。完整R01–R12、V01–V22、S01–S44仍在执行；正式0.2.43、账号盘和SK设置未改变，没有真实模型或云端调用。
+
+实际子进程通过ExecuteAIRecovery的原准入回调调用原observeAIPending，在意图及原回读结果落盘后直接os.Exit(77)，跳过FinishAIRecovery和Store.Close。RED中7个正例重启后都返回unknown：原job尚未完成F3，而恢复回执只会查询F3，不能把已确认的部分结果交回原任务准入。
+
+现在observe_pending_operation也保存原JobBinding；其普通job可变准入接口仍明确拒绝观察描述符。Store准备同一原请求、entry及完整journal的绑定快照；Engine在事务外验证原before/after全部blob哈希及原codec操作效果。最后Store在单个事务中重查原请求、scope/资源/路径/generation/输入/bundle、entry和整个journal，再保存原观察回执。期间任一变化均拒绝，不调用云端或模型，也不恢复job。
+
+14个实际进程中断场景覆盖两类原任务：第一次实际写入丢响应后等待回读，以及第一步已核验、第二步在派发前被guard拒绝。每类均包含回读后退出、回读前退出、AI关闭、取消、新保存、实际XML blob损坏及错误身份。已核验的历史结果可以在AI关闭/取消后被识别；新版本/错误账号/坏blob没有回执。缺失原readback的unknown_partial/before_read保持unknown；guard拒绝模式已有完整原结果，可以独立核验，不能因此被改写为“整个任务从未派发”。所有receipt查询均0次新云端读取、0次新云端写入。
+
+两个after_read正例继续经过真实Pipeline→Engine：模型调用预算已经耗尽，仍以原owner/cycle进入resume_dependency、准入原job、完成剩余写入并取得独立F3。总共只有2次实际写入，没有重放第一步，没有模型调用或预算重置。重建出的观察回执本身不标记原job完成。
+
+另10个Store事务场景覆盖journal结果/操作/entry变化、旧绑定/旧时间缺失、缺失result、修改准备好的evidence、其他Store、描述符变化及不变正例。它们检查元数据接受边界；codec和blob核验由真实Engine中断测试承担。每个场景都确认观察动作不能直接获得普通可变准入，原job继续保持blocked且没有F3。
+
+最终源码`eae35fea81e1b2919f6ea14f7cd4eee746d9abd1`。本轮24个场景、Pipeline集成、全量Bridge+CLI、相关race和Node47均通过。全量manager206.889s/store107.856s/sync206.676s/CLI5.787s；race28个主测试通过，无失败和数据竞争，只有既有macOS linker warning。所有进程已结束，原始日志、真实退出码及SHA清单位于同目录。components/crash-green是Pipeline预算集成扩展前的中间运行，最终full/race及pipeline日志覆盖扩展后的源码。Task4/5仍未关闭：CreateOp观察后回执中断须单独验证，不能套用普通operation journal；缺失apply回执及已接受mutable任务的当前策略交接、V06/V07汇总、T06绑定保护/floor/legacy迁移、T10原子活跃槽位、T11独立评测、T12本机问题及最终安装门槛仍保留。
