@@ -80,11 +80,8 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	if err != nil || settings.Mode != "auto" || settings.PolicyRevision != req.Expected.PolicyRevision {
 		return result, model.ErrVersionChanged
 	}
-	if seconds := capture.Failure.RetryAfterSeconds; seconds > 0 {
-		until := capture.Failure.At.Add(time.Duration(seconds) * time.Second)
-		if e.now().Before(until) {
-			return model.AIActionResult{ActionID: req.ActionID, Outcome: "cooldown", RetryAt: until}, nil
-		}
+	if until := ai.RetryAfterDeadline(capture.Failure); e.now().Before(until) {
+		return model.AIActionResult{ActionID: req.ActionID, Outcome: "cooldown", RetryAt: until}, nil
 	}
 	unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
 	if err != nil {
