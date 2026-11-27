@@ -53,7 +53,11 @@ func pendingUploadCopy(ctx context.Context, s *store.Store, id model.JobID) (Upl
 func (m *Manager) UploadLocalCopy(ctx context.Context, mount model.MountID, job model.JobID) (out UploadCopy, err error) {
 	err = m.withStore(ctx, mount, "/upload-copy", struct {
 		ID model.JobID `json:"id"`
-	}{job}, &out, func(s *store.Store) error { var e error; out, e = pendingUploadCopy(ctx, s, job); return e })
+	}{job}, &out, func(ctx context.Context, s *store.Store) error {
+		var e error
+		out, e = pendingUploadCopy(ctx, s, job)
+		return e
+	})
 	return
 }
 

@@ -72,7 +72,11 @@ func (m *Manager) historyProtections(ctx context.Context, profile model.ProfileI
 			continue
 		}
 		var p model.HistoryProtection
-		err = m.withStore(ctx, mount.ID, "/history/protection", nil, &p, func(s *store.Store) error { var e error; p, e = s.HistoryProtection(ctx); return e })
+		err = m.withStore(ctx, mount.ID, "/history/protection", nil, &p, func(ctx context.Context, s *store.Store) error {
+			var e error
+			p, e = s.HistoryProtection(ctx)
+			return e
+		})
 		if errors.Is(err, errNoState) {
 			continue
 		}
@@ -181,7 +185,11 @@ func (m *Manager) historyUsage(ctx context.Context, profile model.ProfileID) (by
 				pending, e = service.store.PendingHistoryBytes(ctx)
 			}
 		} else {
-			e = m.withStore(ctx, mount.ID, "/history/pending-bytes", nil, &pending, func(s *store.Store) error { var e error; pending, e = s.PendingHistoryBytes(ctx); return e })
+			e = m.withStore(ctx, mount.ID, "/history/pending-bytes", nil, &pending, func(ctx context.Context, s *store.Store) error {
+				var e error
+				pending, e = s.PendingHistoryBytes(ctx)
+				return e
+			})
 		}
 		if errors.Is(e, errNoState) {
 			continue

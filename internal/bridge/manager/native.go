@@ -213,10 +213,10 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	if err != nil {
 		return nil, err
 	}
-	s, err := store.OpenWithOptions(spec.Paths.Root, store.Options{CurrentAIBundle: func() model.AIBundleRef { return startupCodec.Ref() }, UseLearnedAIBundle: func() bool {
+	s, err := m.openHistoryStore(ctx, ownershipFor(m.options.ConfigFile, spec), store.Options{CurrentAIBundle: func() model.AIBundleRef { return startupCodec.Ref() }, UseLearnedAIBundle: func() bool {
 		settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		return er == nil && settings.UseLearnedRules
-	}})
+	}}, true)
 	if err != nil {
 		return nil, err
 	}
@@ -226,9 +226,6 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 			_ = s.Close()
 		}
 	}()
-	if err = s.BindScope(ctx, ownershipFor(m.options.ConfigFile, spec).Scope); err != nil {
-		return nil, err
-	}
 	if err = s.Validate(ctx); err != nil {
 		return nil, err
 	}

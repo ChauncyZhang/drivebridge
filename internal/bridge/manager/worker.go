@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
@@ -103,6 +104,19 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	if spec.Mount.Archived {
 		return ErrArchived
 	}
+	if spec.Profile.IdentityHash == "" {
+		return auth.ErrUserMissing
+	}
+	serviceCtx := platform.WithoutHistoryProtection(ctx)
+	ctx, startupAdmission, err := platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	if err != nil {
+		return err
+	}
+	defer startupAdmission()
+	owner := ownershipFor(m.options.ConfigFile, spec)
+	if _, err = m.prepareHistoryStore(ctx, owner, true); err != nil {
+		return err
+	}
 	l, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
 		return err
@@ -162,6 +176,11 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	if err = m.recordOwner(spec); err != nil {
 		return err
 	}
+	aliases, err := m.lockHistoryRootAliases(ctx, owner)
+	if err != nil {
+		return err
+	}
+	defer aliases()
 	server, err := m.serveWorker(w)
 	if err != nil {
 		return err
@@ -172,10 +191,21 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 		w.recordError(err)
 		return err
 	}
+	defer func() { _ = services.runtime.Close(); _ = services.store.Close() }()
+	// Only a current protected producer may become ready. Read its original
+	// transaction and persist the root/source handshake before exposing services.
+	snapshot, err := services.store.HistoryProtectionSnapshot(ctx, historyOwnerSnapshotRequest(owner, uuid.NewString(), ""))
+	if err != nil {
+		w.recordError(err)
+		return err
+	}
+	if _, err = m.bindHistoryRoot(ctx, owner, snapshot.Protection.Source); err != nil {
+		w.recordError(err)
+		return err
+	}
 	w.mu.Lock()
 	w.services = services
 	w.mu.Unlock()
-	defer func() { _ = services.runtime.Close(); _ = services.store.Close() }()
 	data, meta := services.runtime.CachePaths()
 	if err = atomicJSON(filepath.Join(spec.Paths.Root, "cache-manifest.json"), cacheManifest{SchemaVersion: 1, MountID: id, DataRoot: data, MetaRoot: meta}); err != nil {
 		w.recordError(err)
@@ -194,6 +224,9 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 		_ = services.runtime.Unmount()
 		return err
 	}
+	aliases()
+	startupAdmission()
+	ctx = serviceCtx
 	engineCtx, cancel := context.WithCancelCause(context.Background())
 	w.engineCancel = cancel
 	w.engineDone = make(chan struct{})
@@ -544,7 +577,7 @@ func (m *Manager) stopAdmittedOrigin(ctx context.Context, id model.MountID, wait
 	if err = m.waitOffline(finishCtx, id); err != nil {
 		return errors.Join(ErrPending, err)
 	}
-	status, err := m.Status(ctx, id)
+	status, err := m.statusAdmitted(ctx, id)
 	if err != nil {
 		return err
 	}

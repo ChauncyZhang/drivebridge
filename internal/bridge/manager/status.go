@@ -357,6 +357,16 @@ func storeStatus(ctx context.Context, id model.MountID, s *store.Store) (model.M
 	return out, nil
 }
 func (m *Manager) Status(ctx context.Context, id model.MountID) (model.MountStatus, error) {
+	return m.statusWithLifecycle(ctx, id, false)
+}
+
+// statusAdmitted is for maintenance callers already holding the outer lifecycle
+// lease, including exclusive quiescence. Re-entering it would wait on oneself.
+func (m *Manager) statusAdmitted(ctx context.Context, id model.MountID) (model.MountStatus, error) {
+	return m.statusWithLifecycle(ctx, id, true)
+}
+
+func (m *Manager) statusWithLifecycle(ctx context.Context, id model.MountID, lifecycleAdmitted bool) (model.MountStatus, error) {
 	var out model.MountStatus
 	var currentHistory *model.HistoryStatus
 	err := m.call(ctx, id, "/status", nil, &out)
@@ -370,11 +380,45 @@ func (m *Manager) Status(ctx context.Context, id model.MountID) (model.MountStat
 	if err != nil {
 		return out, err
 	}
+	if !lifecycleAdmitted {
+		lifecycle, err := m.startLease(ctx)
+		if err != nil {
+			return out, err
+		}
+		defer lifecycle()
+	}
+	if spec.Profile.IdentityHash == "" {
+		// An unbound, never-initialized mapping has no account reference to
+		// protect. Preserve its read-only stopped status; known owners or any
+		// unexplained local data must still refuse rather than look empty.
+		owners, e := m.owners(ctx)
+		if e != nil {
+			return out, e
+		}
+		for _, owner := range owners {
+			if owner.Scope.MountID == id {
+				return out, auth.ErrUserMissing
+			}
+		}
+		if e = auditUninitializedRemoval(ownershipFor(m.options.ConfigFile, spec)); e != nil {
+			return out, errors.Join(ErrHistoryProtectionSnapshot, e)
+		}
+		out = model.MountStatus{CloudSyncInterval: syncer.BackgroundSyncInterval.String(), SchemaVersion: 1, MountID: id, CloudState: "stopped", LocalSaved: true}
+		readLastWorkerError(spec.Paths.Root, &out)
+		return out, nil
+	}
+	ctx, admission, err := platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	if err != nil {
+		return out, err
+	}
+	defer admission()
+	owner := ownershipFor(m.options.ConfigFile, spec)
 	if err = m.validateOwnership(ctx, spec); err != nil {
 		return out, err
 	}
 	out = model.MountStatus{CloudSyncInterval: syncer.BackgroundSyncInterval.String(), SchemaVersion: 1, MountID: id, CloudState: "stopped", LocalSaved: true}
-	if _, statErr := os.Stat(filepath.Join(spec.Paths.Root, "store.db")); statErr == nil {
+	_, statErr := m.prepareHistoryStore(ctx, owner, false)
+	if statErr == nil {
 		lock, lockErr := privateLock(m.runtimeLockPath(id))
 		if lockErr != nil {
 			return out, lockErr
@@ -387,14 +431,11 @@ func (m *Manager) Status(ctx context.Context, id model.MountID) (model.MountStat
 			return out, ErrPending
 		}
 		defer lock.Unlock()
-		s, openErr := store.Open(spec.Paths.Root)
+		s, openErr := m.openHistoryStore(ctx, owner, store.Options{}, false)
 		if openErr != nil {
 			return out, openErr
 		}
 		defer s.Close()
-		if openErr = s.BindScope(ctx, ownershipFor(m.options.ConfigFile, spec).Scope); openErr != nil {
-			return out, openErr
-		}
 		out, openErr = storeStatus(ctx, id, s)
 		if openErr != nil {
 			return out, openErr
@@ -413,7 +454,7 @@ func (m *Manager) Status(ctx context.Context, id model.MountID) (model.MountStat
 			out.VFSPending++
 		}
 		out.LocalSaved = out.VFSPending == 0
-	} else if !os.IsNotExist(statErr) {
+	} else if !errors.Is(statErr, errNoState) {
 		return out, statErr
 	}
 	readLastWorkerError(spec.Paths.Root, &out)
@@ -494,7 +535,7 @@ func cacheStatus(root string) (CacheStatus, error) {
 func storeGCOptions(budget int64) store.GCOptions { return store.GCOptions{CleanBudgetBytes: budget} }
 func (m *Manager) UploadStatus(ctx context.Context, id model.MountID) ([]model.Job, error) {
 	var out []model.Job
-	err := m.withStore(ctx, id, "/uploads", nil, &out, func(s *store.Store) error { var err error; out, err = s.Pending(ctx); return err })
+	err := m.withStore(ctx, id, "/uploads", nil, &out, func(ctx context.Context, s *store.Store) error { var err error; out, err = s.Pending(ctx); return err })
 	if errors.Is(err, errNoState) {
 		return []model.Job{}, nil
 	}
@@ -506,7 +547,7 @@ func (m *Manager) Retry(ctx context.Context, id model.MountID) error {
 }
 func (m *Manager) CleanCache(ctx context.Context, id model.MountID) (store.GCResult, error) {
 	var out store.GCResult
-	err := m.withStore(ctx, id, "/cache/clean", struct{}{}, &out, func(s *store.Store) error {
+	err := m.withStore(ctx, id, "/cache/clean", struct{}{}, &out, func(ctx context.Context, s *store.Store) error {
 		var err error
 		spec, err := m.spec(ctx, id)
 		if err != nil {
@@ -522,7 +563,7 @@ func (m *Manager) CleanCache(ctx context.Context, id model.MountID) (store.GCRes
 }
 func (m *Manager) CacheStatus(ctx context.Context, id model.MountID) (CacheStatus, error) {
 	var out CacheStatus
-	err := m.withStore(ctx, id, "/cache", nil, &out, func(s *store.Store) error {
+	err := m.withStore(ctx, id, "/cache", nil, &out, func(ctx context.Context, s *store.Store) error {
 		spec, err := m.spec(ctx, id)
 		if err == nil {
 			out, err = cacheStatus(spec.Paths.Root)
@@ -537,7 +578,7 @@ func (m *Manager) CacheStatus(ctx context.Context, id model.MountID) (CacheStatu
 
 var errNoState = errors.New("mount state has not been created")
 
-func (m *Manager) withStore(ctx context.Context, id model.MountID, route string, input, output any, fn func(*store.Store) error) error {
+func (m *Manager) withStore(ctx context.Context, id model.MountID, route string, input, output any, fn func(context.Context, *store.Store) error) error {
 	if err := m.call(ctx, id, route, input, output); err == nil {
 		return nil
 	} else if !os.IsNotExist(err) {
@@ -547,10 +588,19 @@ func (m *Manager) withStore(ctx context.Context, id model.MountID, route string,
 	if err != nil {
 		return err
 	}
-	if _, statErr := os.Stat(filepath.Join(spec.Paths.Root, "store.db")); os.IsNotExist(statErr) {
-		return errNoState
-	} else if statErr != nil {
-		return statErr
+	lifecycle, err := m.startLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer lifecycle()
+	ctx, admission, err := platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	if err != nil {
+		return err
+	}
+	defer admission()
+	owner := ownershipFor(m.options.ConfigFile, spec)
+	if _, err = m.prepareHistoryStore(ctx, owner, false); err != nil {
+		return err
 	}
 	l, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
@@ -564,15 +614,12 @@ func (m *Manager) withStore(ctx context.Context, id model.MountID, route string,
 		return ErrPending
 	}
 	defer l.Unlock()
-	s, err := store.Open(spec.Paths.Root)
+	s, err := m.openHistoryStore(ctx, owner, store.Options{}, false)
 	if err != nil {
 		return err
 	}
 	defer s.Close()
-	if err = s.BindScope(ctx, ownershipFor(m.options.ConfigFile, spec).Scope); err != nil {
-		return err
-	}
-	return fn(s)
+	return fn(ctx, s)
 }
 
 type LogEvent struct {

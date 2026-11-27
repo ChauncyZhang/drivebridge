@@ -40,6 +40,75 @@ func protectionRequest(dir string, sc Scope) model.HistoryProtectionRequest {
 	h := sha256.Sum256(raw)
 	return model.HistoryProtectionRequest{ProfileID: sc.ProfileID, MountID: sc.MountID, IdentityHash: sc.IdentityHash, Root: dir, ScopeHash: hex.EncodeToString(h[:]), Fence: uuid.NewString()}
 }
+
+func TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite(t *testing.T) {
+	s, dir, sc, domain := protectionFixture(t)
+	req := protectionRequest(dir, sc)
+	before, err := s.HistoryProtectionSnapshot(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	original, err := os.ReadFile(filepath.Join(dir, "store.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrong, err := OpenProtected(ctx, dir, sc, domain, Options{ExpectedHistorySource: uuid.NewString()})
+	if wrong != nil {
+		wrong.Close()
+	}
+	if !errors.Is(err, model.ErrVersionChanged) {
+		t.Fatalf("unrelated producer upgraded/opened: %v", err)
+	}
+	after, err := os.ReadFile(filepath.Join(dir, "store.db"))
+	if err != nil || string(after) != string(original) {
+		t.Fatal("rejected producer changed DB", err)
+	}
+	matched, err := OpenProtected(ctx, dir, sc, domain, Options{ExpectedHistorySource: before.Protection.Source})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer matched.Close()
+	if got, err := matched.HistoryProtection(ctx); err != nil || got.Source != before.Protection.Source {
+		t.Fatal("matched producer changed source", got, err)
+	}
+}
+
+func TestLegacyStoreOpenCannotIgnoreExpectedHistorySource(t *testing.T) {
+	s, dir, _ := openTest(t)
+	p, err := s.HistoryProtection(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	opened, err := OpenWithOptions(dir, Options{ExpectedHistorySource: p.Source})
+	if opened != nil {
+		opened.Close()
+	}
+	if !errors.Is(err, ErrHistoryProtectionRequired) {
+		t.Fatalf("legacy open silently ignored protected source expectation: %v", err)
+	}
+}
+
+func TestProtectedStoreRefusesChangedProducerSourceBeforeAcceptance(t *testing.T) {
+	s, _, _, _ := protectionFixture(t)
+	e := entry(t, s, "source-seal.txt")
+	e, _ = stage(t, s, e, "original accepted")
+	if err := s.db.Update(func(tx *bolt.Tx) error {
+		return tx.Bucket([]byte("meta")).Put([]byte("history_source"), []byte(uuid.NewString()))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.Stage(ctx, e.ID, nil, strings.NewReader("must not be accepted")); !errors.Is(err, model.ErrVersionChanged) {
+		t.Fatalf("source changed under open producer: %v", err)
+	}
+	after, err := s.Entry(ctx, e.ID)
+	if err != nil || after.Generation != e.Generation || after.Local != e.Local {
+		t.Fatal("source mismatch accepted new generation", after, err)
+	}
+}
 func protectionSchema(t *testing.T, dir string) string {
 	t.Helper()
 	db, err := bolt.Open(filepath.Join(dir, "store.db"), 0600, &bolt.Options{ReadOnly: true, Timeout: time.Second})

@@ -7,13 +7,95 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"sort"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 var ErrHistoryProtectionSnapshot = errors.New("history protection snapshot unavailable")
+
+// The caller owns the outer lifecycle lease. Admit all affected accounts in a
+// stable order before config/runtime/Store locks, retaining that same context.
+func (m *Manager) admitHistoryIdentities(ctx context.Context, identities []string) (context.Context, func(), error) {
+	unique := map[string]bool{}
+	for _, id := range identities {
+		unique[id] = true
+	}
+	ordered := make([]string, 0, len(unique))
+	for id := range unique {
+		ordered = append(ordered, id)
+	}
+	sort.Strings(ordered)
+	releases := []func(){}
+	finish := func() {
+		for i := len(releases) - 1; i >= 0; i-- {
+			releases[i]()
+		}
+	}
+	for _, identity := range ordered {
+		owned, release, err := platform.AdmitHistoryProtection(ctx, m.domain, identity, true)
+		if err != nil {
+			finish()
+			return nil, nil, err
+		}
+		ctx = owned
+		releases = append(releases, release)
+	}
+	return ctx, finish, nil
+}
+
+// Runtime locks are config-local while the physical Store may have registered
+// config aliases. Retain all other alias owners through startup so an attempted
+// second worker cannot replace a live root's authenticated endpoint before its
+// later Store.Open discovers the original worker.lock is busy.
+func (m *Manager) lockHistoryRootAliases(ctx context.Context, owner ownership) (func(), error) {
+	c, err := m.historyRootSnapshot(ctx, owner.Scope.IdentityHash)
+	if err != nil {
+		return nil, err
+	}
+	aliases := []ownership{}
+	for _, root := range c.Roots {
+		if root.Owner.Root == owner.Root && root.Owner.ConfigFile != owner.ConfigFile {
+			if root.Owner.Scope != owner.Scope {
+				return nil, model.ErrIdentityChanged
+			}
+			aliases = append(aliases, root.Owner)
+		}
+	}
+	sort.Slice(aliases, func(i, j int) bool { return aliases[i].ConfigFile < aliases[j].ConfigFile })
+	releases := []func(){}
+	finish := func() {
+		for i := len(releases) - 1; i >= 0; i-- {
+			releases[i]()
+		}
+	}
+	for _, alias := range aliases {
+		if err = ctx.Err(); err != nil {
+			finish()
+			return nil, err
+		}
+		other := &Manager{domain: m.domain, options: Options{ConfigFile: alias.ConfigFile}}
+		lock, e := privateLock(other.runtimeLockPath(alias.Scope.MountID))
+		if e != nil {
+			finish()
+			return nil, e
+		}
+		ok, e := lock.TryLock()
+		if e != nil || !ok {
+			lock.Close()
+			finish()
+			if e != nil {
+				return nil, e
+			}
+			return nil, ErrPending
+		}
+		releases = append(releases, func() { _ = lock.Close() })
+	}
+	return finish, nil
+}
 
 type historyOwnerSnapshot struct {
 	Snapshot       model.HistoryProtectionSnapshot

@@ -124,7 +124,7 @@ func TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState(t *testing.T) 
 		t.Fatal(err)
 	}
 	spec, _ := other.spec(ctx, otherID)
-	reopened, err := store.Open(spec.Paths.Root)
+	reopened, err := other.openHistoryStore(ctx, ownershipFor(other.ConfigFile(), spec), store.Options{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

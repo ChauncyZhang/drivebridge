@@ -84,7 +84,8 @@ func fixture(t *testing.T, gate chan struct{}) (*Manager, model.MountID, *fakeRu
 	}
 	runtime := &fakeRuntime{done: make(chan error)}
 	workerCtx, cancel := context.WithCancel(context.Background())
-	m, err := newManager(Options{ConfigFile: file, CLIExecutable: "", Executable: "/fixture/bridge", ReadyTimeout: 2 * time.Second}, dependencies{domain: filepath.Join(root, "global"), startLease: func(ctx context.Context) (func(), error) {
+	var m *Manager
+	m, err = newManager(Options{ConfigFile: file, CLIExecutable: "", Executable: "/fixture/bridge", ReadyTimeout: 2 * time.Second}, dependencies{domain: filepath.Join(root, "global"), startLease: func(ctx context.Context) (func(), error) {
 		return fixtureLease(ctx, filepath.Join(root, "global", "test-admission.lock"), true)
 	}, lifecycleLease: func(ctx context.Context) (func(), error) {
 		return fixtureLease(ctx, filepath.Join(root, "global", "test-admission.lock"), false)
@@ -96,7 +97,7 @@ func fixture(t *testing.T, gate chan struct{}) (*Manager, model.MountID, *fakeRu
 				return nil, ctx.Err()
 			}
 		}
-		s, err := store.Open(spec.Paths.Root)
+		s, err := m.openHistoryStore(ctx, ownershipFor(file, spec), store.Options{}, true)
 		if err != nil {
 			return nil, err
 		}

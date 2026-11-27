@@ -49,7 +49,7 @@ func (m *Manager) HistoryDetail(ctx context.Context, profile model.ProfileID, id
 	var current HistoryCurrent
 	err = m.withStore(ctx, mount, "/history/current", struct {
 		ID model.EntryID `json:"id"`
-	}{out.Version.Event.Entry.ID}, &current, func(s *store.Store) error {
+	}{out.Version.Event.Entry.ID}, &current, func(ctx context.Context, s *store.Store) error {
 		var err error
 		current, err = historyCurrent(ctx, s, out.Version.Event.Entry.ID)
 		return err
@@ -177,7 +177,7 @@ func (m *Manager) HistoryRestore(ctx context.Context, req model.HistoryRestoreRe
 	if spec.Mount.Archived {
 		return out, ErrArchived
 	}
-	err = m.withStore(ctx, req.MountID, "/history/restore", req, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, req.MountID, "/history/restore", req, &out, func(ctx context.Context, s *store.Store) error {
 		pending, e := offlineCachePending(ownershipFor(m.options.ConfigFile, spec))
 		if e != nil {
 			return e

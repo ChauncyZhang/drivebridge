@@ -165,7 +165,7 @@ func readLinkTarget(ctx context.Context, s *store.Store, remote string) (linkTar
 }
 
 func (m *Manager) linkTarget(ctx context.Context, id model.MountID, remote string) (out linkTarget, err error) {
-	err = m.withStore(ctx, id, "/link/target", linkTargetRequest{remote}, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, id, "/link/target", linkTargetRequest{remote}, &out, func(ctx context.Context, s *store.Store) error {
 		var err error
 		out, err = readLinkTarget(ctx, s, remote)
 		return err
@@ -273,7 +273,7 @@ func (m *Manager) link(ctx context.Context, absolutePath string, lookup func(con
 	}
 	if !cached {
 		in := linkCacheRequest{Expected: current.Entry, VirtualType: current.Metadata.VirtualType, URL: link}
-		if err = m.withStore(ctx, selected.ID, "/link/cache", in, nil, func(s *store.Store) error { return cacheLinkTarget(ctx, s, in) }); err != nil {
+		if err = m.withStore(ctx, selected.ID, "/link/cache", in, nil, func(ctx context.Context, s *store.Store) error { return cacheLinkTarget(ctx, s, in) }); err != nil {
 			return out, err
 		}
 	}

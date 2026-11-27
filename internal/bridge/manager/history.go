@@ -347,7 +347,7 @@ func (m *Manager) HistorySync(ctx context.Context, id model.MountID) (out histor
 	if err != nil {
 		return out, err
 	}
-	err = m.withStore(ctx, id, "/history/sync", struct{}{}, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, id, "/history/sync", struct{}{}, &out, func(ctx context.Context, s *store.Store) error {
 		r, e := m.historyRepository(ctx, spec.Profile.ID)
 		if e != nil {
 			return e
@@ -365,7 +365,11 @@ func (m *Manager) HistoryStates(ctx context.Context) (map[model.MountID]model.Hi
 	out := map[model.MountID]model.HistoryStatus{}
 	for _, mount := range c.Mounts {
 		var state model.HistoryStatus
-		e := m.withStore(ctx, mount.ID, "/history/status", nil, &state, func(s *store.Store) error { var err error; state, err = s.HistoryStatus(ctx); return err })
+		e := m.withStore(ctx, mount.ID, "/history/status", nil, &state, func(ctx context.Context, s *store.Store) error {
+			var err error
+			state, err = s.HistoryStatus(ctx)
+			return err
+		})
 		if errors.Is(e, errNoState) {
 			continue
 		}

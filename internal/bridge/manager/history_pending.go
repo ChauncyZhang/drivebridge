@@ -107,7 +107,11 @@ func (m *Manager) localCapturedVersion(ctx context.Context, profile model.Profil
 		return out, err
 	}
 	for _, mount := range mounts {
-		err = m.withStore(ctx, mount.ID, "/history/version-local", historyLocalRequest{ID: id}, &out, func(s *store.Store) error { var err error; out, err = localHistoryVersion(ctx, s, id); return err })
+		err = m.withStore(ctx, mount.ID, "/history/version-local", historyLocalRequest{ID: id}, &out, func(ctx context.Context, s *store.Store) error {
+			var err error
+			out, err = localHistoryVersion(ctx, s, id)
+			return err
+		})
 		if err == nil {
 			if out.Event.ProfileID != profile {
 				return out, model.ErrIdentityChanged
@@ -126,7 +130,11 @@ func (m *Manager) localCapturedBody(ctx context.Context, profile model.ProfileID
 		return nil, err
 	}
 	var body []byte
-	err = m.withStore(ctx, v.Event.MountID, "/history/body-local", historyLocalRequest{ID: id, Role: role}, &body, func(s *store.Store) error { var err error; body, err = localHistoryBody(ctx, s, id, role); return err })
+	err = m.withStore(ctx, v.Event.MountID, "/history/body-local", historyLocalRequest{ID: id, Role: role}, &body, func(ctx context.Context, s *store.Store) error {
+		var err error
+		body, err = localHistoryBody(ctx, s, id, role)
+		return err
+	})
 	return body, err
 }
 func (m *Manager) HistoryPending(ctx context.Context, q HistoryQuery) (out HistoryPage, err error) {
@@ -138,7 +146,11 @@ func (m *Manager) HistoryPending(ctx context.Context, q HistoryQuery) (out Histo
 	for _, mount := range mounts {
 		var rows []history.Version
 		in := historyLocalRequest{EntryID: q.EntryID, Search: q.Search, Limit: 50}
-		err = m.withStore(ctx, mount.ID, "/history/pending", in, &rows, func(s *store.Store) error { var err error; rows, err = localPendingHistory(ctx, s, in); return err })
+		err = m.withStore(ctx, mount.ID, "/history/pending", in, &rows, func(ctx context.Context, s *store.Store) error {
+			var err error
+			rows, err = localPendingHistory(ctx, s, in)
+			return err
+		})
 		if errors.Is(err, errNoState) {
 			continue
 		}

@@ -106,7 +106,7 @@ func TestStoppedConflictEngineRejectsChangedScopeBeforeAuth(t *testing.T) {
 	ctx := context.Background()
 	m, mountID, _, _ := stoppedConflictFixture(t, true, []byte("saved content"))
 	var out struct{}
-	if err := m.withStore(ctx, mountID, "/conflict", nil, &out, func(s *store.Store) error {
+	if err := m.withStore(ctx, mountID, "/conflict", nil, &out, func(ctx context.Context, s *store.Store) error {
 		spec, err := m.spec(ctx, mountID)
 		if err != nil {
 			return err
@@ -156,7 +156,7 @@ func TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting(t *testing.T) {
 			source := &stoppedConflictSource{}
 			build := stoppedEngineBuilder(t, source, mountID)
 			var view ConflictView
-			err := m.withStore(ctx, mountID, "/conflict", struct{ ID model.ConflictID }{c.ID}, &view, func(s *store.Store) error {
+			err := m.withStore(ctx, mountID, "/conflict", struct{ ID model.ConflictID }{c.ID}, &view, func(ctx context.Context, s *store.Store) error {
 				var err error
 				view, err = m.stoppedConflict(ctx, s, c.ID, build)
 				return err
@@ -166,13 +166,13 @@ func TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting(t *testing.T) {
 			}
 			request := model.ResolveRequest{Action: action, ConflictID: c.ID, ExpectedGeneration: entry.Generation, ExpectedRemoteRevision: view.Conflict.RemoteRevision}
 			var out struct{}
-			err = m.withStore(ctx, mountID, "/resolve", request, &out, func(s *store.Store) error {
+			err = m.withStore(ctx, mountID, "/resolve", request, &out, func(ctx context.Context, s *store.Store) error {
 				return m.stoppedResolve(ctx, s, request, build)
 			})
 			if err != nil || source.lists.Load() != 2 {
 				t.Fatal("resolution did not recheck fresh absence", source.lists.Load(), err)
 			}
-			if err = m.withStore(ctx, mountID, "/conflicts", nil, &[]ConflictView{}, func(s *store.Store) error {
+			if err = m.withStore(ctx, mountID, "/conflicts", nil, &[]ConflictView{}, func(ctx context.Context, s *store.Store) error {
 				conflicts, err := s.Conflicts(ctx)
 				if err != nil || len(conflicts) != 0 {
 					t.Fatal("resolved conflict still active", conflicts, err)
@@ -214,7 +214,7 @@ func TestStoppedResolutionListingFailurePreservesQueuedData(t *testing.T) {
 	build := stoppedEngineBuilder(t, source, mountID)
 	var view ConflictView
 	var out struct{}
-	err := m.withStore(ctx, mountID, "/conflict", nil, &out, func(s *store.Store) error {
+	err := m.withStore(ctx, mountID, "/conflict", nil, &out, func(ctx context.Context, s *store.Store) error {
 		var err error
 		view, err = m.stoppedConflict(ctx, s, c.ID, build)
 		return err
@@ -224,7 +224,7 @@ func TestStoppedResolutionListingFailurePreservesQueuedData(t *testing.T) {
 	}
 	source.err = errors.New("incomplete listing")
 	request := model.ResolveRequest{Action: model.ResolveAcceptDelete, ConflictID: c.ID, ExpectedGeneration: entry.Generation, ExpectedRemoteRevision: view.Conflict.RemoteRevision}
-	err = m.withStore(ctx, mountID, "/resolve", request, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, mountID, "/resolve", request, &out, func(ctx context.Context, s *store.Store) error {
 		if err := m.stoppedResolve(ctx, s, request, build); !errors.Is(err, source.err) {
 			t.Fatal("incomplete proof did not fail resolution", err)
 		}
@@ -330,7 +330,7 @@ func TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth(t *testing.T) {
 				t.Fatal("local deletion choice required managed auth", err)
 			}
 			var out struct{}
-			if err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(s *store.Store) error {
+			if err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(ctx context.Context, s *store.Store) error {
 				pending, err := s.Pending(ctx)
 				if err != nil {
 					return err
@@ -391,7 +391,7 @@ func TestArchivedLocalDeletionKeepsUnknownPredecessorProtected(t *testing.T) {
 	var unknown model.Job
 	var captured model.Conflict
 	var out struct{}
-	err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(ctx context.Context, s *store.Store) error {
 		pending, err := s.Pending(ctx)
 		if err != nil || len(pending) != 1 {
 			t.Fatal(pending, err)
@@ -423,7 +423,7 @@ func TestArchivedLocalDeletionKeepsUnknownPredecessorProtected(t *testing.T) {
 	if err = m.ResolveConflict(ctx, model.ResolveRequest{Action: model.ResolveAcceptDelete, ConflictID: captured.ID, ExpectedGeneration: entry.Generation, ExpectedRemoteRevision: captured.RemoteRevision}); !errors.Is(err, model.ErrUnknownResult) {
 		t.Fatal("local delete discarded an unknown predecessor", err)
 	}
-	err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(s *store.Store) error {
+	err = m.withStore(ctx, mountID, "/conflicts", nil, &out, func(ctx context.Context, s *store.Store) error {
 		job, err := s.Job(ctx, unknown.ID)
 		if err != nil || job.State != model.StatusAwaitingVerification {
 			t.Fatal("unknown journal was changed", job, err)

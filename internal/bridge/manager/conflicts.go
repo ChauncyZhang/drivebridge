@@ -119,7 +119,11 @@ func (w *worker) conflictDetail(ctx context.Context, id model.ConflictID, refres
 }
 func (m *Manager) Conflicts(ctx context.Context, id model.MountID) ([]ConflictView, error) {
 	var out []ConflictView
-	err := m.withStore(ctx, id, "/conflicts", nil, &out, func(s *store.Store) error { var err error; out, err = conflictSummaries(ctx, s); return err })
+	err := m.withStore(ctx, id, "/conflicts", nil, &out, func(ctx context.Context, s *store.Store) error {
+		var err error
+		out, err = conflictSummaries(ctx, s)
+		return err
+	})
 	if errors.Is(err, errNoState) {
 		return []ConflictView{}, nil
 	}
@@ -172,7 +176,7 @@ func (m *Manager) conflictView(ctx context.Context, id model.ConflictID, refresh
 	err = m.withStore(ctx, summary.Entry.MountID, "/conflict", struct {
 		ID        model.ConflictID `json:"id"`
 		NoRefresh bool             `json:"no_refresh,omitempty"`
-	}{id, !refresh}, &out, func(s *store.Store) error {
+	}{id, !refresh}, &out, func(ctx context.Context, s *store.Store) error {
 		if !refresh {
 			out, err = findSummary(ctx, s, id)
 			if err == nil {
@@ -194,7 +198,7 @@ func (m *Manager) SaveDraft(ctx context.Context, id model.ConflictID, content []
 	return m.withStore(ctx, view.Entry.MountID, "/draft", struct {
 		ID      model.ConflictID `json:"id"`
 		Content []byte           `json:"content"`
-	}{id, content}, &out, func(s *store.Store) error { return s.SaveDraft(ctx, id, bytes.NewReader(content)) })
+	}{id, content}, &out, func(ctx context.Context, s *store.Store) error { return s.SaveDraft(ctx, id, bytes.NewReader(content)) })
 }
 func (m *Manager) ResolveConflict(ctx context.Context, r model.ResolveRequest) error {
 	if r.Action != "" && r.Action != model.ResolveRestoreLocal && r.Action != model.ResolveAcceptDelete {
@@ -210,7 +214,7 @@ func (m *Manager) ResolveConflict(ctx context.Context, r model.ResolveRequest) e
 		}
 	}
 	var out struct{}
-	return m.withStore(ctx, view.Entry.MountID, "/resolve", r, &out, func(s *store.Store) error {
+	return m.withStore(ctx, view.Entry.MountID, "/resolve", r, &out, func(ctx context.Context, s *store.Store) error {
 		return m.stoppedResolve(ctx, s, r, m.buildConflictEngine)
 	})
 }
@@ -337,7 +341,11 @@ func (m *Manager) ClaimConflictNotification(ctx context.Context, id model.Confli
 	var out bool
 	err = m.withStore(ctx, view.Entry.MountID, "/conflict/claim", struct {
 		ID model.ConflictID `json:"id"`
-	}{id}, &out, func(s *store.Store) error { var err error; out, err = s.ClaimConflictNotification(ctx, id); return err })
+	}{id}, &out, func(ctx context.Context, s *store.Store) error {
+		var err error
+		out, err = s.ClaimConflictNotification(ctx, id)
+		return err
+	})
 	return out, err
 }
 
@@ -351,6 +359,10 @@ func (m *Manager) ExportConflict(ctx context.Context, id model.ConflictID) (stor
 	var out store.ConflictCopies
 	err = m.withStore(ctx, view.Entry.MountID, "/conflict/export", struct {
 		ID model.ConflictID `json:"id"`
-	}{id}, &out, func(s *store.Store) error { var err error; out, err = s.ExportConflictCopies(ctx, id); return err })
+	}{id}, &out, func(ctx context.Context, s *store.Store) error {
+		var err error
+		out, err = s.ExportConflictCopies(ctx, id)
+		return err
+	})
 	return out, err
 }

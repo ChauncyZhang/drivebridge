@@ -78,7 +78,7 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 		return out, err
 	}
 	defer db.Close()
-	p := &storeProtection{scope: scope}
+	p := &storeProtection{scope: scope, source: req.ExpectedSource}
 	err = db.View(func(tx *bolt.Tx) error {
 		meta := tx.Bucket([]byte("meta"))
 		if meta == nil || string(meta.Get([]byte("schema_version"))) != "6" {

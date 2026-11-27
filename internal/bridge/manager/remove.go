@@ -30,6 +30,35 @@ func (m *Manager) removalPath(id model.MountID) string {
 	return filepath.Join(m.ownerDir(), "removals", string(id)+".json")
 }
 
+// Read only the durable cleanup owners before taking desktop/config/runtime
+// locks, so an interrupted removal retains the original account admission.
+func (m *Manager) removalAdmissionOwners(id model.MountID) ([]ownership, error) {
+	name := m.removalPath(id)
+	if err := platform.CheckNoSymlinks(name); err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(name)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var record removalRecord
+	if len(raw) > 64<<10 || json.Unmarshal(raw, &record) != nil || record.Schema != 1 || record.Mount != id {
+		return nil, ErrConfig
+	}
+	for _, owner := range record.Owners {
+		if owner.ConfigFile != m.options.ConfigFile || owner.Scope.MountID != id {
+			return nil, ErrConfig
+		}
+		if err := validateInstallationOwner(owner); err != nil {
+			return nil, err
+		}
+	}
+	return record.Owners, nil
+}
+
 // DeleteMount removes a clean local mapping and its owned caches. Cloud files
 // and the account history repository are outside every deletion path.
 func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
@@ -41,6 +70,30 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 		return err
 	}
 	defer release()
+	initialSpec, specErr := m.spec(ctx, id)
+	identities := []string{}
+	if specErr == nil {
+		identities = append(identities, initialSpec.Profile.IdentityHash)
+	} else {
+		if !errors.Is(specErr, ErrConfig) {
+			return specErr
+		}
+		if _, e := m.ResolveMount(ctx, string(id)); e == nil {
+			return specErr
+		}
+		owners, e := m.removalAdmissionOwners(id)
+		if e != nil {
+			return e
+		}
+		for _, o := range owners {
+			identities = append(identities, o.Scope.IdentityHash)
+		}
+	}
+	ctx, admission, err := m.admitHistoryIdentities(ctx, identities)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	intent, err := m.desktopIntentLock(ctx)
 	if err != nil {
 		return err
@@ -59,10 +112,17 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 	if err != nil {
 		return err
 	}
+	if specErr != nil || ownershipFor(m.options.ConfigFile, initialSpec) != ownershipFor(m.options.ConfigFile, spec) {
+		return model.ErrVersionChanged
+	}
 	// Old OS metadata jobs are local-only under the native product policy.
 	// Reconcile their complete journals before deciding that cloud work remains.
 	var settled int
-	err = m.withStore(ctx, id, "/local-metadata/reconcile", struct{}{}, &settled, func(s *store.Store) error { var e error; settled, e = s.ReconcileSystemMetadata(ctx); return e })
+	err = m.withStore(ctx, id, "/local-metadata/reconcile", struct{}{}, &settled, func(ctx context.Context, s *store.Store) error {
+		var e error
+		settled, e = s.ReconcileSystemMetadata(ctx)
+		return e
+	})
 	if err != nil && !errors.Is(err, errNoState) {
 		return err
 	}
@@ -174,14 +234,11 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
 	if pending, err := offlineCachePending(o); err != nil || pending {
 		return errors.Join(ErrMountUnsynced, err)
 	}
-	s, err := store.Open(o.Root)
+	s, err := m.openHistoryStore(ctx, o, store.Options{}, false)
 	if err != nil {
 		return err
 	}
 	defer s.Close()
-	if err := s.BindScope(ctx, o.Scope); err != nil {
-		return err
-	}
 	jobs, err := s.Pending(ctx)
 	if err != nil {
 		return err

@@ -23,6 +23,7 @@ type storeProtection struct {
 	domain   string
 	scope    Scope
 	instance string
+	source   string
 	upgrade  protectionUpgradeRecord
 }
 type protectionUpgradeRecord struct {
@@ -53,12 +54,15 @@ func OpenProtected(ctx context.Context, dir string, scope Scope, domain string, 
 	if !validScope(scope) || !filepath.IsAbs(dir) {
 		return nil, model.ErrIdentityChanged
 	}
+	if o.ExpectedHistorySource != "" && !canonicalUUID(o.ExpectedHistorySource) {
+		return nil, ErrInvalidState
+	}
 	ctx, release, err := platform.AdmitHistoryProtection(ctx, domain, scope.IdentityHash, true)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	return openWithContext(ctx, filepath.Clean(dir), o, &storeProtection{domain: domain, scope: scope, instance: uuid.NewString()})
+	return openWithContext(ctx, filepath.Clean(dir), o, &storeProtection{domain: domain, scope: scope, instance: uuid.NewString(), source: o.ExpectedHistorySource})
 }
 
 // AdmitHistoryReferences must precede the caller's entry/path/policy locks. Store
@@ -109,6 +113,12 @@ func validateProtectionScopeTx(tx *bolt.Tx, scope Scope) error {
 func prepareProtectionUpgrade(ctx context.Context, s *Store, existed bool) (record protectionUpgradeRecord, err error) {
 	currentSchema := 0
 	err = s.db.View(func(tx *bolt.Tx) error {
+		if s.protection.source != "" {
+			meta := tx.Bucket([]byte("meta"))
+			if meta == nil || string(meta.Get([]byte("history_source"))) != s.protection.source {
+				return model.ErrVersionChanged
+			}
+		}
 		if err := validateProtectionScopeTx(tx, s.protection.scope); err != nil {
 			return err
 		}
@@ -212,6 +222,9 @@ func (s *Store) checkProtectionTx(tx *bolt.Tx) error {
 	m := tx.Bucket([]byte("meta"))
 	if m == nil || string(m.Get([]byte("schema_version"))) != "6" {
 		return ErrIntegrity
+	}
+	if p.source != "" && string(m.Get([]byte("history_source"))) != p.source {
+		return model.ErrVersionChanged
 	}
 	if err := validateProtectionScopeTx(tx, p.scope); err != nil {
 		return err

@@ -17,9 +17,10 @@ import (
 )
 
 type historyRoot struct {
-	Owner  ownership `json:"owner"`
-	Source string    `json:"source,omitempty"`
-	State  string    `json:"state"`
+	InitialAbsent bool      `json:"initial_absent"`
+	Owner         ownership `json:"owner"`
+	Source        string    `json:"source,omitempty"`
+	State         string    `json:"state"`
 }
 type historyRootCatalogue struct {
 	Schema       int           `json:"schema"`
@@ -196,7 +197,14 @@ func (m *Manager) registerHistoryRoot(ctx context.Context, owner ownership) (his
 				return false, nil
 			}
 		}
-		c.Roots = append(c.Roots, historyRoot{Owner: owner, State: "pending"})
+		info, err := os.Stat(filepath.Join(owner.Root, "store.db"))
+		if err != nil && !os.IsNotExist(err) {
+			return false, err
+		}
+		if err == nil && (!info.Mode().IsRegular() || info.Size() == 0) {
+			return false, ErrHistoryProtectionSnapshot
+		}
+		c.Roots = append(c.Roots, historyRoot{Owner: owner, State: "pending", InitialAbsent: os.IsNotExist(err)})
 		return true, nil
 	})
 }

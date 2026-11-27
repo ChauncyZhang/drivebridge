@@ -90,10 +90,13 @@ func (nativeIO) SyncDir(p string) error    { return platform.SyncDir(p) }
 // SpacePolicy admits additional snapshots; it must never remove accepted data.
 type SpacePolicy func(context.Context, string, int64) error
 type Options struct {
-	UseLearnedAIBundle func() bool
-	CurrentAIBundle    func() model.AIBundleRef
-	IO                 PersistenceIO
-	SpacePolicy        SpacePolicy
+	// ExpectedHistorySource is supported only by OpenProtected and is checked
+	// before any original database migration, recovery or instance write.
+	ExpectedHistorySource string
+	UseLearnedAIBundle    func() bool
+	CurrentAIBundle       func() model.AIBundleRef
+	IO                    PersistenceIO
+	SpacePolicy           SpacePolicy
 }
 type Store struct {
 	protection         *storeProtection
@@ -114,6 +117,9 @@ type Store struct {
 
 func Open(dir string) (*Store, error) { return OpenWithOptions(dir, Options{}) }
 func OpenWithOptions(dir string, o Options) (*Store, error) {
+	if o.ExpectedHistorySource != "" {
+		return nil, ErrHistoryProtectionRequired
+	}
 	return openWithContext(context.Background(), dir, o, nil)
 }
 func openWithContext(ctx context.Context, dir string, o Options, protection *storeProtection) (*Store, error) {
@@ -217,6 +223,9 @@ func openWithContext(ctx context.Context, dir string, o Options, protection *sto
 		}
 		if err := initHistoryTx(tx); err != nil {
 			return err
+		}
+		if protection != nil {
+			protection.source = string(tx.Bucket([]byte("meta")).Get([]byte("history_source")))
 		}
 		if tx.Bucket([]byte("meta")).Get([]byte("history_media_seeded")) == nil {
 			if err := each[snapshotRecord](tx, "snapshots", func(r snapshotRecord) error { return indexHistoryMediaTx(tx, r.Snapshot) }); err != nil {
