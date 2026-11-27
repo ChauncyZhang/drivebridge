@@ -1,0 +1,8 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/media
+    history_protection_test.go:161: media flight registered before account admission 1
+--- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks (0.20s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/media (0.20s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/overlay	0.738s
+FAIL

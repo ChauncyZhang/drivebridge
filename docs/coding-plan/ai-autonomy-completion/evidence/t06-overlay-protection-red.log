@@ -1,0 +1,17 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/update
+    history_protection_test.go:111: blocked producer retained Object.mu
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime
+    history_protection_test.go:111: blocked producer retained Object.mu
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/rename
+    history_protection_test.go:115: blocked producer retained listMu
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh
+    history_protection_test.go:115: blocked producer retained listMu
+--- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks (0.48s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/update (0.13s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime (0.11s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/rename (0.11s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh (0.13s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/overlay	1.144s
+FAIL
