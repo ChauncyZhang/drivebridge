@@ -46,6 +46,7 @@ type Error struct {
 func (e *Error) Error() string { return "AI request: " + e.Code }
 
 type DecisionRequest struct {
+	probe          bool                   // application-owned only; never accepted from JSON
 	Kind           string                 `json:"task_kind"`
 	Capture        model.AICapture        `json:"capture"`
 	Previous       []model.AIActionResult `json:"previous_results"`
@@ -124,7 +125,11 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	if bytes.ContainsAny(key, "\r\n\x00") {
 		return result, usage, &Error{Code: "credential_unavailable"}
 	}
-	payload := map[string]any{"model": c.options.Model, "store": false, "stream": false, "max_output_tokens": 4096, "instructions": promptFor(r.Kind), "input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": string(input)}}}}, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "drivebridge_decision_v1", "strict": true, "schema": decisionSchema()}}}
+	instructions := promptFor(r.Kind)
+	if r.probe {
+		instructions = probePrompt
+	}
+	payload := map[string]any{"model": c.options.Model, "store": false, "stream": false, "max_output_tokens": 4096, "instructions": instructions, "input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": string(input)}}}}, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "drivebridge_decision_v1", "strict": true, "schema": decisionSchema()}}}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return result, usage, &Error{Code: "invalid_configuration"}

@@ -26,6 +26,7 @@ func (p ProbeResult) Matches(endpoint, model string, config, key uint64) bool {
 func protocolRevision() string {
 	raw, _ := json.Marshal(decisionSchema())
 	raw = append(raw, []byte("input-v6:shared-windows-recipe-provenance-draft-intent:pre-create-metadata-domains-kind-byte-length-literal-anchors")...)
+	raw = append(raw, []byte(probePrompt)...)
 	for _, kind := range []string{"diagnose", "merge", "convert", "recover", "verify", "learn_rule"} {
 		raw = append(raw, []byte(promptFor(kind))...)
 	}
@@ -46,7 +47,7 @@ func (c *Client) probeLevel(ctx context.Context, caller DecisionModel, r ProbeRe
 		return
 	}
 	code := hex.EncodeToString(nonce[:])
-	reply, _, err := caller.Decide(ctx, DecisionRequest{Kind: "diagnose", Objective: "Synthetic protocol probe. Set summary to exactly " + code + " and assessment to repairable. Return no patches or actions."})
+	reply, _, err := caller.Decide(ctx, DecisionRequest{probe: true, Kind: "diagnose", Objective: "Synthetic protocol probe. Set summary to exactly " + code + " and assessment to repairable. Return no patches or actions."})
 	if err != nil {
 		return p, err
 	}
@@ -61,7 +62,7 @@ func (c *Client) probeLevel(ctx context.Context, caller DecisionModel, r ProbeRe
 	source := []byte("alpha\n")
 	hash := sha256.Sum256(source)
 	capture := model.AICapture{Sources: []model.AISource{{Ref: "local", Side: "local", Body: source, SHA256: hex.EncodeToString(hash[:]), Complete: true}}}
-	reply, _, err = caller.Decide(ctx, DecisionRequest{Kind: "merge", Capture: capture, Objective: "Synthetic capability probe. Produce exactly one patch replacing the entire local source with alpha followed by beta, each on its own newline-terminated line. The source range is [0,6), use its supplied SHA256. Record the source decision."})
+	reply, _, err = caller.Decide(ctx, DecisionRequest{probe: true, Kind: "merge", Capture: capture, Objective: "Synthetic capability probe. Produce exactly one patch replacing the entire local source with alpha followed by beta, each on its own newline-terminated line. The source range is [0,6), use its supplied SHA256. Record the source decision."})
 	if err != nil {
 		return p, err
 	}
