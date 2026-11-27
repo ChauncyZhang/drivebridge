@@ -14,9 +14,10 @@ var ErrAISecretMissing = errors.New("AI secret missing")
 
 // AISecrets owns session keys in one runner. OS keys use a separate namespace.
 type AISecrets struct {
-	mu      sync.Mutex
-	session map[string][]byte
-	closed  bool
+	mu       sync.Mutex
+	session  map[string][]byte
+	closed   bool
+	localDir string
 }
 
 func NewAISecrets() *AISecrets { return &AISecrets{session: map[string][]byte{}} }
@@ -61,6 +62,9 @@ func (s *AISecrets) Load(ctx context.Context, ref string) ([]byte, error) {
 			return nil, ErrAISecretMissing
 		}
 		return append([]byte(nil), key...), nil
+	}
+	if strings.HasPrefix(ref, "local:") {
+		return loadLocalAISecret(ctx, s.localDir, ref)
 	}
 	if !validAISecretRef(ref) {
 		return nil, ErrAISecretMissing

@@ -3,12 +3,12 @@
   const labels={waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
-    let settings=null,loaded=false,flight=null;
+    let settings=null,secretState="missing",loaded=false,flight=null;
     function notice(text,error=false){$('ai-feedback').textContent=text;$('ai-feedback').classList.toggle('error',error);}
     function render(view,config){
-      settings=view.settings;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
+      settings=view.settings;secretState=view.secret_state;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
       $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
-      $('ai-key-state').textContent={missing:'尚未配置密钥',persistent:'密钥已存入系统安全存储',session:'密钥仅保存在当前后台进程内存中；重启后需重新输入'}[view.secret_state]||'密钥状态待检查';
+      $('ai-key-state').textContent={missing:'尚未配置密钥',persistent:'旧版密钥位于系统钥匙串；保存时将迁移到本地文件',local_file:'密钥已保存在本地明文文件，不使用系统钥匙串',session:'密钥仅保存在当前后台进程内存中；重启后需重新输入'}[view.secret_state]||'密钥状态待检查';
       $('ai-mounts').replaceChildren();for(const mount of config.mounts||[]){const o=make('option',mount.display_name||mount.name||mount.id);o.value=mount.id;o.selected=settings.allowed_mounts.includes(mount.id);$('ai-mounts').append(o);}
       $('ai-save').disabled=false;$('ai-probe').disabled=settings.mode==='off';
     }
@@ -35,7 +35,7 @@
       const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked};
       if(next.mode!=='off'&&!next.allowed_mounts.length){notice('启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。',true);$('ai-save').disabled=false;return;}
       const secret=$('ai-key').value;$('ai-key').value='';
-      try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
+      try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false,migrate_to_local:!secret&&!$('ai-session').checked&&secretState==='persistent'});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
     });
     $('ai-probe').addEventListener('click',async()=>{try{await api('/api/ai/probe','POST',{});notice('接口检查已排队，可在下方查看结果。');await refresh();}catch(e){notice(e.message,true);}});
     $('ai-reload').addEventListener('click',load);

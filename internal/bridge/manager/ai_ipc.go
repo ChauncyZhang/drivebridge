@@ -151,7 +151,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			ref, err := secrets.SaveSession(ctx, hashConfig(m.options.ConfigFile), in.Value)
 			return map[string]string{"ref": ref}, err
 		}
-		return map[string]string{"ref": in.Ref}, platform.SaveAISecret(ctx, in.Ref, in.Value)
+		return map[string]string{"ref": in.Ref}, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), in.Ref, in.Value)
 	}
 	return nil, ErrConfig
 }

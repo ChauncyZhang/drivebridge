@@ -117,7 +117,7 @@ func validateAISettings(s AISettings) error {
 	if len(s.Model) > 200 || strings.ContainsAny(s.Model, "\x00\r\n") || len(s.SecretRef) > 512 || strings.ContainsAny(s.SecretRef, "\x00\r\n") {
 		return ErrAISettingsInvalid
 	}
-	if s.SecretRef != "" && !strings.HasPrefix(s.SecretRef, "ai/") && !strings.HasPrefix(s.SecretRef, "session:") {
+	if s.SecretRef != "" && !strings.HasPrefix(s.SecretRef, "ai/") && !strings.HasPrefix(s.SecretRef, "session:") && !strings.HasPrefix(s.SecretRef, "local:") {
 		return ErrAISettingsInvalid
 	}
 	if s.MergePolicy != "preserve_local_intent" || s.FormatPolicy != "preserve_content" {

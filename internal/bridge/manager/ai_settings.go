@@ -18,17 +18,20 @@ type AISettingsView struct {
 	RunnerReady bool              `json:"runner_ready"`
 }
 type AISetupRequest struct {
-	Revision     uint64            `json:"revision"`
-	Settings     config.AISettings `json:"settings"`
-	Secret       *string           `json:"secret"`
-	SessionOnly  bool              `json:"session_only"`
-	DeleteSecret bool              `json:"delete_secret"`
+	Revision       uint64            `json:"revision"`
+	Settings       config.AISettings `json:"settings"`
+	Secret         *string           `json:"secret"`
+	SessionOnly    bool              `json:"session_only"`
+	DeleteSecret   bool              `json:"delete_secret"`
+	MigrateToLocal bool              `json:"migrate_to_local"`
 }
 
 func publicAISettings(s config.AISettings) AISettingsView {
 	state := "missing"
 	if strings.HasPrefix(s.SecretRef, "session:") {
 		state = "session"
+	} else if strings.HasPrefix(s.SecretRef, "local:") {
+		state = "local_file"
 	} else if s.SecretRef != "" {
 		state = "persistent"
 	}
@@ -87,6 +90,9 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 	if err = config.ValidateAISettings(s); err != nil {
 		return view, err
 	}
+	if in.MigrateToLocal && (in.Secret != nil || in.SessionOnly || in.DeleteSecret || !strings.HasPrefix(old.SecretRef, "ai/") || !sameAIOrigin(old.Endpoint, s.Endpoint)) {
+		return view, config.ErrAISettingsInvalid
+	}
 	if in.DeleteSecret {
 		s.SecretRef = ""
 	}
@@ -110,21 +116,37 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 			}
 			created = out.Ref
 		} else {
-			u, er := url.Parse(s.Endpoint)
-			if er != nil || u.Host == "" {
-				return view, ErrConfig
-			}
-			created = "ai/" + hashConfig(m.options.ConfigFile) + "/" + hashConfig(u.Scheme + "://" + u.Host)[:16] + "/" + uuid.NewString()
-			if err = platform.SaveAISecret(ctx, created, key); err != nil {
+			created = "local:" + uuid.NewString()
+			if err = platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), created, key); err != nil {
 				return view, err
 			}
+		}
+		s.SecretRef = created
+	}
+	if in.MigrateToLocal {
+
+		provider := platform.NewAISecrets()
+		key, loadErr := provider.Load(ctx, old.SecretRef)
+		provider.Close()
+		if loadErr != nil {
+			return view, loadErr
+		}
+		defer clear(key)
+		created = "local:" + uuid.NewString()
+		if err = platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), created, key); err != nil {
+			return view, err
 		}
 		s.SecretRef = created
 	}
 	saved, err := config.SaveAISettings(ctx, path, in.Revision, s)
 	if err != nil {
 		if created != "" {
-			_ = m.deleteAISecret(ctx, created)
+			// A failed directory fsync can follow a committed settings rename.
+			// Remove only a key that a readable current config does not use.
+			current, checkErr := config.LoadAISettings(path)
+			if checkErr == nil && current.SecretRef != created {
+				_ = m.deleteAISecret(context.WithoutCancel(ctx), created)
+			}
 		}
 		return view, err
 	}
@@ -146,6 +168,9 @@ func (m *Manager) deleteAISecret(ctx context.Context, ref string) error {
 		return m.callAI(ctx, "/secret-delete", struct {
 			Ref string `json:"ref"`
 		}{ref}, nil)
+	}
+	if strings.HasPrefix(ref, "local:") {
+		return platform.DeleteLocalAISecret(ctx, m.aiLocalKeyDir(), ref)
 	}
 	return platform.DeleteAISecret(ctx, ref)
 }
@@ -183,7 +208,16 @@ func aiSettingsError(err error) *Error {
 		return &Error{Code: "invalid_request", Message: "请检查 Responses 地址、模型和自动处理范围。"}
 	}
 	if errors.Is(err, platform.ErrAISecretUnavailable) {
-		return &Error{Code: "credential_unavailable", Message: "系统安全存储暂不可用，可选择仅本次运行保存密钥。"}
+		return &Error{Code: "credential_unavailable", Message: "密钥存储不可用，请检查本地密钥文件或重新输入密钥。"}
 	}
 	return aiErrorInfo(err)
+}
+
+func (m *Manager) aiLocalKeyDir() string {
+	return strings.TrimSuffix(config.AISettingsPath(m.options.ConfigFile), ".json") + "-keys"
+}
+func sameAIOrigin(a, b string) bool {
+	first, e1 := url.Parse(a)
+	second, e2 := url.Parse(b)
+	return e1 == nil && e2 == nil && first.Host != "" && first.Scheme == second.Scheme && strings.EqualFold(first.Host, second.Host)
 }

@@ -153,7 +153,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		return err
 	}
 	defer repo.Close()
-	secrets := platform.NewAISecrets()
+	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
 	defer secrets.Close()
 	runner := &ai.Runner{Repository: repo}
 	// Task execution is composed in the manager; the repository has no mount DB.
