@@ -14,8 +14,82 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/manager"
+	"github.com/rclone/rclone/internal/bridge/platform"
+	"github.com/rclone/rclone/internal/bridge/ui"
 	"strings"
 )
+
+func TestIndependentConfigUIRunsBesideDefaultHost(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("startup task query requires injected native Windows runner")
+	}
+	home := desktopTestHome(t)
+	file := filepath.Join(home, "independent.json")
+	c := config.Default()
+	c.StateDir, c.CacheDir = filepath.Join(home, "independent-state"), filepath.Join(home, "independent-cache")
+	if err := config.Save(file, c); err != nil {
+		t.Fatal(err)
+	}
+	m, err := manager.New(manager.Options{ConfigFile: file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	backend, err := ui.NewManagerBackend(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := platform.StateDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreign, err := ui.Start(context.Background(), ui.Options{Backend: backend, RuntimeDir: filepath.Join(state, "ui"), ConfigKey: "existing-production-config"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer foreign.Close(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	opened := make(chan string, 1)
+	go func() {
+		done <- Run(ctx, Options{Manager: m, Executable: filepath.Join(home, "drivebridge-desktop"), Headless: true, Open: func(_ context.Context, raw string) error { opened <- raw; return nil }})
+	}()
+	defer func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Error("independent desktop did not exit")
+		}
+	}()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if running, _ := m.DesktopRunning(ctx); running {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("independent desktop not ready")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := m.DesktopOpen(ctx); err != nil {
+		t.Fatalf("independent UI collided with default host: %v", err)
+	}
+	select {
+	case raw := <-opened:
+		if strings.HasPrefix(raw, foreign.URL()+"/") {
+			t.Fatal("opened the production host")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("independent management UI was not opened")
+	}
+	if _, err := os.Stat(filepath.Join(c.StateDir, "ui", "host.json")); err != nil {
+		t.Fatalf("UI descriptor missing from independent state: %v", err)
+	}
+}
 
 func TestHeadlessInitializesPrivateRootsBeforeUIAndOwnsUntilQuit(t *testing.T) {
 	if runtime.GOOS == "windows" {

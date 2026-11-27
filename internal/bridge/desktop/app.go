@@ -2,12 +2,9 @@ package desktop
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
-	"path/filepath"
 	"sync"
 	"time"
 
@@ -62,13 +59,10 @@ func Run(ctx context.Context, o Options) error {
 	if open == nil {
 		open = platform.OpenBrowser
 	}
-	stateDir, err := platform.StateDir()
+	runtimeDir, key, err := o.Manager.ManagementUIRuntime(ctx)
 	if err != nil {
 		return err
 	}
-	sum := sha256.Sum256([]byte(filepath.Clean(o.Manager.ConfigFile())))
-	key := hex.EncodeToString(sum[:])
-	runtimeDir := filepath.Join(stateDir, "ui")
 	uiBackend, err := ui.NewManagerBackend(o.Manager)
 	if err != nil {
 		return err
