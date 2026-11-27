@@ -14,15 +14,24 @@ import (
 type aiRecoveryRecord struct {
 	StartedAt                 time.Time
 	BeforeDirectoryVerifiedAt time.Time
+	ReadBinding               string
+	ObservationSnapshot       model.SnapshotID
 	Request                   model.AIRecoveryRequest
 	Result                    model.AIActionResult
 	Completed                 *model.AICompletedRecovery
 }
 
 // BeginAIRecovery is an immutable intent, committed before any action executes.
-func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest) (result model.AIActionResult, started bool, err error) {
-	if uuid.Validate(req.ActionID) != nil || len(req.ActionHash) != 64 {
+func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest, observation ...AIReadObservation) (result model.AIActionResult, started bool, err error) {
+	if uuid.Validate(req.ActionID) != nil || len(req.ActionHash) != 64 || len(observation) > 1 {
 		return result, false, ErrIntegrity
+	}
+	var observed model.Snapshot
+	if len(observation) == 1 {
+		if observation[0].owner != s || observation[0].snapshot.ID == "" {
+			return result, false, ErrIntegrity
+		}
+		observed = observation[0].snapshot
 	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
 		if tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+req.ActionID)) != nil {
@@ -43,8 +52,19 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 			if json.Unmarshal(raw, &old) != nil {
 				return ErrIntegrity
 			}
+			if old.Request.ActionID != req.ActionID || old.Result.ActionID != req.ActionID {
+				return ErrIntegrity
+			}
 			if old.Request.ActionHash != req.ActionHash {
 				return model.ErrVersionChanged
+			}
+			if observed.ID != "" && old.Completed == nil {
+				if err := completeAIReadTx(tx, &old, observed); err != nil {
+					return err
+				}
+				if err := put(tx, "ai_recovery_receipts", req.ActionID, old); err != nil {
+					return err
+				}
 			}
 			result = old.Result
 			return nil
@@ -67,8 +87,20 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 				return err
 			}
 		}
-		started = true
-		return put(tx, "ai_recovery_receipts", req.ActionID, aiRecoveryRecord{Request: req, Result: result, StartedAt: time.Now().UTC(), BeforeDirectoryVerifiedAt: before.DirectoryVerifiedAt})
+		record := aiRecoveryRecord{Request: req, Result: result, StartedAt: time.Now().UTC(), BeforeDirectoryVerifiedAt: before.DirectoryVerifiedAt}
+		if aiReadDescriptor(req.Action.DescriptorID) {
+			record.ReadBinding, _, err = aiReadBindingTx(tx, req)
+			if err != nil {
+				return err
+			}
+		}
+		if observed.ID != "" {
+			if err := completeAIReadTx(tx, &record, observed); err != nil {
+				return err
+			}
+		}
+		started, result = true, record.Result
+		return put(tx, "ai_recovery_receipts", req.ActionID, record)
 	})
 	return
 }

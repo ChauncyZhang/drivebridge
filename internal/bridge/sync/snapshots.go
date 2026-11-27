@@ -140,6 +140,10 @@ func (e *Engine) fetchEntryDoc(ctx context.Context, entry model.Entry) (model.Sn
 	return e.fetchDocProjection(ctx, entry.Token, version)
 }
 func (e *Engine) observeFile(ctx context.Context, token string) (model.Snapshot, error) {
+	return e.observeFileForAIRead(ctx, token, "")
+}
+
+func (e *Engine) observeFileForAIRead(ctx context.Context, token, actionID string) (model.Snapshot, error) {
 	o, err := e.source.ObserveFile(ctx, token)
 	if err != nil {
 		return model.Snapshot{}, err
@@ -151,7 +155,12 @@ func (e *Engine) observeFile(ctx context.Context, token string) (model.Snapshot,
 	if o.Token != token || o.Size < 0 {
 		return model.Snapshot{}, model.ErrIdentityChanged
 	}
-	sn, err := e.store.SaveFileSnapshot(ctx, token, o.Identity, o.Reader)
+	var sn model.Snapshot
+	if actionID != "" {
+		sn, err = e.store.SaveAIRecoveryFileSnapshot(ctx, actionID, token, o.Identity, o.Reader, o.Size)
+	} else {
+		sn, err = e.store.SaveFileSnapshot(ctx, token, o.Identity, o.Reader)
+	}
 	if err != nil {
 		return sn, err
 	}

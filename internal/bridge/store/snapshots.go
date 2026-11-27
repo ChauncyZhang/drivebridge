@@ -128,6 +128,14 @@ func (s *Store) Snapshot(ctx context.Context, id model.SnapshotID) (sn model.Sna
 	return
 }
 func (s *Store) SaveFileSnapshot(ctx context.Context, token string, identity model.FileIdentity, src io.Reader) (model.Snapshot, error) {
+	sn, err := s.importFileSnapshot(ctx, token, identity, src)
+	if err != nil {
+		return sn, err
+	}
+	return s.SaveSnapshot(ctx, sn)
+}
+
+func (s *Store) importFileSnapshot(ctx context.Context, token string, identity model.FileIdentity, src io.Reader) (model.Snapshot, error) {
 	if token == "" {
 		return model.Snapshot{}, errors.New("missing file token")
 	}
@@ -145,7 +153,7 @@ func (s *Store) SaveFileSnapshot(ctx context.Context, token string, identity mod
 	if err != nil {
 		return model.Snapshot{}, err
 	}
-	return s.SaveSnapshot(ctx, model.Snapshot{Token: token, FileData: b, FileIdentity: &identity, Size: size, ModTime: identity.CompletedAt})
+	return model.Snapshot{Token: token, FileData: b, FileIdentity: &identity, Size: size, ModTime: identity.CompletedAt}, nil
 }
 func (s *Store) AdoptFileSnapshot(ctx context.Context, id model.EntryID, expected uint64, snapshotID model.SnapshotID) (e model.Entry, err error) {
 	err = s.update(ctx, func(tx *bolt.Tx) error {

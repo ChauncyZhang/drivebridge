@@ -6,6 +6,7 @@ import (
 	"errors"
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"time"
 )
@@ -23,6 +24,27 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 		return proof, err
 	}
 	switch intent.Action.DescriptorID {
+	case "refresh_document", "refresh_metadata":
+		pending, er := e.store.AIReadRecoveryPending(ctx, id, e.now())
+		if er != nil {
+			return proof, er
+		}
+		if !pending {
+			return proof, model.ErrUnknownResult
+		}
+		settings, er := e.aiSettings(ctx, intent.Expected.Target.MountID)
+		if er != nil || settings.Mode != "auto" || settings.PolicyRevision != intent.Expected.PolicyRevision {
+			return proof, model.ErrUnknownResult
+		}
+		if e.deps.AIRequestAllowed != nil {
+			if er = e.deps.AIRequestAllowed(ctx, id); er != nil {
+				return proof, er
+			}
+		}
+		if _, er = e.ExecuteAIRecovery(ctx, intent); er != nil {
+			return proof, er
+		}
+		return e.store.AIRecoveryReceipt(ctx, id)
 	case "refresh_directory":
 		if err = e.check(ctx); err != nil {
 			return proof, err
@@ -67,6 +89,27 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		result, _, err = e.store.BeginAIRecovery(ctx, req)
 		return
 	}
+	if req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata" {
+		if e.deps.AIRequestAllowed != nil {
+			if er := e.deps.AIRequestAllowed(ctx, req.ActionID); er != nil {
+				return result, er
+			}
+		}
+		if prior, er := e.store.AIRecoveryIntent(ctx, req.ActionID); er == nil {
+			if prior.ActionHash != req.ActionHash {
+				return result, model.ErrVersionChanged
+			}
+			pending, er := e.store.AIReadRecoveryPending(ctx, req.ActionID, e.now())
+			if er != nil {
+				return result, er
+			}
+			if !pending {
+				return model.AIActionResult{ActionID: req.ActionID, Outcome: "unknown"}, nil
+			}
+		} else if !errors.Is(er, store.ErrNotFound) {
+			return result, er
+		}
+	}
 	capture, _, err := e.captureAI(ctx, req.Expected.Target)
 	if err != nil {
 		return result, err
@@ -83,6 +126,14 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	}
 	if until := ai.RetryAfterDeadline(capture.Failure); e.now().Before(until) {
 		return model.AIActionResult{ActionID: req.ActionID, Outcome: "cooldown", RetryAt: until}, nil
+	}
+	var observations []store.AIReadObservation
+	if (req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata") && capture.RemoteFresh && capture.RemoteSnapshot != "" {
+		observed, er := e.store.PrepareAIReadObservation(ctx, capture.RemoteSnapshot)
+		if er != nil {
+			return result, er
+		}
+		observations = append(observations, observed)
 	}
 	unlock, err := e.entryLock(ctx, req.Expected.Target.EntryID)
 	if err != nil {
@@ -115,9 +166,12 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		if current.Mode != "auto" || current.PolicyRevision != req.Expected.PolicyRevision {
 			return model.ErrVersionChanged
 		}
-		result, started, er = e.store.BeginAIRecovery(ctx, req)
+		result, started, er = e.store.BeginAIRecovery(ctx, req, observations...)
 		return er
 	})
+	if err == nil && !started && (req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata") {
+		started, err = e.store.AIReadRecoveryPending(ctx, req.ActionID, e.now())
+	}
 	if err != nil || !started {
 		return result, err
 	}
@@ -127,7 +181,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	switch req.Action.DescriptorID {
 	case "refresh_document", "refresh_metadata":
 		if en.Kind == model.KindFile && !model.IsMarkdownFile(en) {
-			snapshot, er := e.observeFile(ctx, en.Token)
+			snapshot, er := e.observeFileForAIRead(ctx, en.Token, req.ActionID)
 			err = er
 			effect = snapshot
 			break
@@ -278,6 +332,12 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		result.Outcome = "pending"
 	} else {
 		result.Outcome = "unknown"
+		if req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata" {
+			result.RetryAt = ai.RetryAfterDeadline(online.Capture(ctx, err, "update", "readback", "not_dispatched", e.now()))
+			if result.RetryAt.IsZero() {
+				result.RetryAt = e.now().Add(30 * time.Second)
+			}
+		}
 	}
 	saveErr := e.store.FinishAIRecovery(context.WithoutCancel(ctx), req.ActionID, result, proof)
 	if saveErr != nil {
@@ -353,7 +413,13 @@ func (e *Engine) observeAIPending(ctx context.Context, en model.Entry, id model.
 		observed++
 	}
 	if observed == 0 {
-		return nil, model.ErrUnknownResult
+		verified, er := e.aiVerifiedPartial(ctx, en, journal)
+		if er != nil {
+			return nil, er
+		}
+		if !verified {
+			return nil, model.ErrUnknownResult
+		}
 	}
 	return struct {
 		Job      model.JobID
