@@ -3,7 +3,9 @@ package manager
 import (
 	"context"
 	"errors"
+	"time"
 
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -55,4 +57,55 @@ func (m *Manager) AIFailuresPage(ctx context.Context, mount model.MountID, req m
 		}
 	}
 	return page, nil
+}
+
+func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, limit int, runners []*ai.Runner) error {
+	cursor, err := repo.FailureCursor(ctx, scope)
+	if err != nil {
+		return err
+	}
+	// Bound one mount's work, while draining rebuild batches inside the scan
+	// rather than spending a ten-second interval per500 healthy directories.
+	until := time.Now().Add(2 * time.Second)
+	for batches := 0; batches < 500 && time.Now().Before(until); batches++ {
+		if err := ctx.Err(); err != nil {
+			return noteAIFailureScan(ctx, repo, scope, "waiting_worker", "scan_interrupted")
+		}
+		req := model.AIFailurePageRequest{MountID: scope.MountID, After: cursor.After, Limit: 100}
+		if !cursor.Complete {
+			req.Through = cursor.Through
+		}
+		page, err := m.AIFailuresPage(ctx, scope.MountID, req)
+		if err != nil {
+			state, code := "waiting_worker", errorCode(err)
+			if errors.Is(err, ErrAIFailureProtocol) || errors.Is(err, ErrConfig) {
+				state, code = "waiting_upgrade", "unsupported_protocol"
+			}
+			if errors.Is(err, ErrInstanceChanged) || errors.Is(err, model.ErrIdentityChanged) {
+				state = "waiting_identity"
+			}
+			return noteAIFailureScan(ctx, repo, scope, state, code)
+		}
+		result, err := repo.AcceptFailurePage(ctx, scope, page, limit)
+		if err != nil {
+			if errors.Is(err, ai.ErrFailurePage) {
+				return noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")
+			}
+			return err
+		}
+		cancelAIPlanning(runners, result.ChangedTaskIDs)
+		cursor = result.Cursor
+		if page.Done {
+			break
+		}
+	}
+	return nil
+}
+
+// A scan's deadline must not prevent recording that coverage is now stale.
+// This bounded cleanup writes diagnostics only; it admits no model/cloud work.
+func noteAIFailureScan(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, state, code string) error {
+	noteCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	return repo.NoteFailureScan(noteCtx, scope, state, code)
 }

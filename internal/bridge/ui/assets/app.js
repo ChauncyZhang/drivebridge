@@ -151,7 +151,7 @@
     if (index?.online && online) { const detail=online.present({online:index.online});meta.append(make('p',`${detail.phase}：${detail.cause}`,'muted')); }
     if (index && index.known > 0) {
       const hints = [`较旧 ${index.stale || 0}，待刷新 ${index.pending || 0}`];
-      if (index.failed) hints.push('部分更新失败，保留旧清单');
+      if (index.failed) hints.push(`更新失败 ${index.failed}，保留旧清单`);
       if (index.refreshing) hints.push('后台更新中');
       meta.append(meter(`目录缓存覆盖 ${index.cached || 0} / ${index.known}`,index.cached || 0,index.known,hints.join('；')));
       const stamp = value => { const ms = Date.parse(value || ''); return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleString() : '尚未取得'; };
@@ -352,7 +352,7 @@
   function renderGlobalStatus(status) {
     const mounts = (status.mounts || []).filter(m => !m.archived), conflicts = (status.conflicts || []).length;
     const authorization = mounts.map(mountAuthorization).find(p => p?.busy);
-    const failing = mounts.some(m => m.state && (m.state.last_error || ['blocked','offline'].includes(m.state.cloud_state)));
+    const failing = mounts.some(m => m.state && (m.state.last_error || ['blocked','offline'].includes(m.state.cloud_state) || m.state.directory_index?.failed > 0 || m.state.history?.maintenance_error || m.state.history?.last_error || m.state.history?.over_budget));
     const waiting = mounts.some(m => m.state?.running && ((m.state.queued || 0) + (m.state.inflight || 0) > 0));
     const [text,tone] = !mounts.length ? ['尚未挂载','stopped'] : authorization ? [authorization.label,'info'] : status.partial ? ['部分状态更新中','info'] : conflicts ? [`${conflicts} 个文件需要合并`,'pending'] : failing ? ['同步遇到问题','error'] : waiting ? ['有内容等待同步','pending'] : mounts.every(m => !m.state?.running) ? ['挂载未启动','stopped'] : ['同步正常','ok'];
     $('global-status').textContent = text; $('global-status').className = `chip global-status ${tone}`;

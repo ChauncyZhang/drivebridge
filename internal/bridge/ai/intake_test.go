@@ -138,7 +138,7 @@ func TestFailureIntakeRejectsPageGapsAndCrossAccountAtomically(t *testing.T) {
 	defer r.Close()
 	ctx := context.Background()
 	scope := FailureScope{ConfigID: "config", MountID: "mount", ProfileID: "profile", IdentityHash: "identity"}
-	for _, scenario := range []string{"gap", "last_item_wrong_profile", "wrong_identity", "unknown_target"} {
+	for _, scenario := range []string{"gap", "last_item_wrong_profile", "wrong_identity", "unknown_target", "wrong_domain"} {
 		p := intakeFixturePage(scope, 10)
 		switch scenario {
 		case "gap":
@@ -149,6 +149,8 @@ func TestFailureIntakeRejectsPageGapsAndCrossAccountAtomically(t *testing.T) {
 			p.IdentityHash = "other"
 		case "unknown_target":
 			p.Items[9].Target.Type = "invented"
+		case "wrong_domain":
+			p.Items[9].Domain = "history"
 		}
 		if _, err := r.AcceptFailurePage(ctx, scope, p, 20); err == nil {
 			t.Fatalf("accepted %s", scenario)
@@ -313,5 +315,60 @@ func TestFailureIntakePruningPreservesCancellationAndDurableReferences(t *testin
 	}
 	if got, err := r.Task(ctx, task.ID); err != nil || got.State != "canceled" {
 		t.Fatalf("later source fact revived cancellation: %+v, %v", got, err)
+	}
+}
+
+func TestFailureIntakeConflictClassificationPreservesDiagnosticCause(t *testing.T) {
+	r, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	scope := FailureScope{ConfigID: "config", MountID: "mount", ProfileID: "profile", IdentityHash: "identity"}
+	p := intakeFixturePage(scope, 1)
+	p.Items[0].Target.JobID, p.Items[0].Target.ConflictID = "", "conflict"
+	p.Items[0].Failure.Cause = "overlapping_edits"
+	if _, err := r.AcceptFailurePage(context.Background(), scope, p, 20); err != nil {
+		t.Fatal(err)
+	}
+	task := intakeTask(t, r, "entry-1")
+	rows, err := r.FailureInventory(context.Background(), scope)
+	if err != nil || task.Failure != "conflict" || len(rows) != 1 || rows[0].Failure.Failure.Cause != "overlapping_edits" {
+		t.Fatalf("lost merge routing or detailed cause: task=%s rows=%+v, %v", task.Failure, rows, err)
+	}
+}
+
+type intakeCaptureWorker struct {
+	pipelineWorker
+	capture model.AICapture
+}
+
+func (w *intakeCaptureWorker) CaptureAI(context.Context, model.AITarget) (model.AICapture, error) {
+	return w.capture, nil
+}
+
+func TestFailureIntakePipelineCaptureCannotReplaceCanonicalBudgetCycle(t *testing.T) {
+	r, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	ctx := context.Background()
+	scope := FailureScope{ConfigID: "config", MountID: "mount", ProfileID: "profile", IdentityHash: "identity"}
+	if _, err := r.AcceptFailurePage(ctx, scope, intakeFixturePage(scope, 1), 20); err != nil {
+		t.Fatal(err)
+	}
+	task := intakeTask(t, r, "entry-1")
+	w := &intakeCaptureWorker{capture: model.AICapture{RemoteFresh: true, Expected: model.AIExpected{Target: task.Target}}}
+	w.capture.Expected.Target.DiagnosticCycle = "worker-journal-cycle"
+	s := config.DefaultAISettings()
+	s.Mode, s.AllowedMounts = "auto", []model.MountID{"mount"}
+	if _, err := r.ReserveCall(ctx, task.CycleID, "merge", s.Budgets, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	p := Pipeline{Repository: r, Worker: w, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	next, err := p.Process(ctx, task)
+	if err != nil || next.CycleID != task.CycleID || next.State != "diagnosing" {
+		t.Fatalf("worker capture replaced canonical budget identity: %s -> %s, %s, %v", task.CycleID, next.CycleID, next.State, err)
 	}
 }

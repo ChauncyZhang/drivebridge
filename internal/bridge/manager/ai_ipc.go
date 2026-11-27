@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
@@ -46,7 +45,11 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if r.Method != "GET" {
 			return nil, ErrConfig
 		}
-		return map[string]bool{"ready": true}, nil
+		health, err := repo.FailureHealth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"ready": true, "health": health}, nil
 	case "/undo":
 		var in struct {
 			TaskID    string `json:"task_id"`
@@ -225,95 +228,62 @@ func (m *Manager) CompletedAI(ctx context.Context, mount model.MountID, id strin
 	return
 }
 
-// pollAIFailures performs authenticated status reads; it never opens a live
-// worker's Store. Actual body capture is a separate, versioned worker request.
+// pollAIFailures uses durable source pagination, independently of UI status.
 func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runners ...*ai.Runner) error {
-	s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 	if err != nil {
 		return err
 	}
-	for _, id := range s.AllowedMounts {
-		status, err := m.Status(ctx, id)
-		if err != nil || !status.Running {
-			continue
-		}
+	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
+	for _, id := range settings.AllowedMounts {
+		// Confirmed rule receipts remain observable with model work switched off.
 		var resolutions []model.AIRuleResolution
-		if er := m.call(ctx, id, "/ai/rule-resolutions", nil, &resolutions); er == nil {
+		if err := m.call(ctx, id, "/ai/rule-resolutions", nil, &resolutions); err == nil {
 			scoped := resolutions[:0]
 			for _, p := range resolutions {
 				if p.Candidate.MountID == id {
 					scoped = append(scoped, p)
 				}
 			}
-			if ids, resolveErr := repo.ResolveByConfirmedRules(ctx, scoped); resolveErr == nil {
-				for _, taskID := range ids {
-					for _, runner := range runners {
-						runner.Cancel(taskID)
-					}
-				}
+			if ids, err := repo.ResolveByConfirmedRules(ctx, scoped); err == nil {
+				cancelAIPlanning(runners, ids)
 			}
 		}
-		if s.Mode == "off" {
+		spec, err := m.spec(ctx, id)
+		if err != nil {
 			continue
 		}
-		if directory := status.DirectoryIndex; directory != nil && directory.Online != nil && !directory.Online.Resolved && directory.Online.Last != nil {
-			for _, recent := range directory.Recent {
-				if recent.State != "failed" && recent.State != "waiting" {
-					continue
-				}
-				var target model.AITarget
-				er := m.call(ctx, id, "/ai/directory-target", struct {
-					Remote string `json:"remote"`
-				}{recent.Remote}, &target)
-				if er != nil {
-					continue
-				}
-				target.DiagnosticCycle = directory.Online.CycleID
-				_, _ = repo.EnqueueWithLimit(ctx, target, directory.Online.Last.Cause, fmt.Sprintf("directory:%s:%s:%d", recent.Remote, directory.Online.Last.ID, s.PolicyRevision), s.Budgets.QueueSize)
+		scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: id, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+		if settings.Mode == "off" {
+			if err := repo.NoteFailureScan(ctx, scope, "disabled", ""); err != nil {
+				return err
 			}
+			continue
 		}
-		for _, issue := range status.Issues {
-			if issue.EntryID == "" && issue.NamespaceID != "" {
-				var target model.AITarget
-				if er := m.call(ctx, id, "/ai/namespace-target", struct {
-					ID string `json:"id"`
-				}{issue.NamespaceID}, &target); er == nil {
-					issue.EntryID = target.EntryID
-				}
-			}
-			if issue.EntryID == "" || !eligibleAIIssue(issue, time.Now()) {
-				continue
-			}
-			failure := issue.Code
-			if failure == "" {
-				failure = string(issue.State)
-			}
-			cycle := string(issue.JobID)
-			if issue.Online != nil && issue.Online.CycleID != "" {
-				cycle = issue.Online.CycleID
-			}
-			target := model.AITarget{MountID: id, EntryID: issue.EntryID, JobID: issue.JobID, NamespaceID: issue.NamespaceID, DiagnosticCycle: cycle}
-			_, _ = repo.EnqueueWithLimit(ctx, target, failure, fmt.Sprintf("%s:%s:%d", issue.JobID, failure, s.PolicyRevision), s.Budgets.QueueSize)
+		if err := m.discoverAIMountFailures(ctx, repo, scope, settings.Budgets.QueueSize, runners); err != nil {
+			return err
 		}
-		conflicts, err := m.Conflicts(ctx, id)
-		if err == nil {
-			for _, view := range conflicts {
-				c := view.Conflict
-				target := model.AITarget{MountID: id, EntryID: c.EntryID, ConflictID: c.ID, DiagnosticCycle: string(c.ID)}
-				_, _ = repo.EnqueueWithLimit(ctx, target, "conflict", fmt.Sprintf("%s:%s:%s:%d", c.Local, c.Remote, c.Draft, s.PolicyRevision), s.Budgets.QueueSize)
-			}
+		if err := m.collectAIHistoryObservation(ctx, repo, scope, historyObservations); err != nil {
+			return err
 		}
-
+	}
+	if settings.Mode != "off" {
+		if err := m.discoverAIHistoryFailures(ctx, repo, historyObservations, settings.Budgets.QueueSize, runners); err != nil {
+			return err
+		}
+		return repo.PromoteFailureWaiting(ctx, settings.Budgets.QueueSize)
 	}
 	return nil
 }
 
-func eligibleAIIssue(issue model.SyncIssue, now time.Time) bool {
-	switch issue.Code {
-	case "ai_policy_changed", "ai_rule_quarantined", "ai_rule_unavailable", "unsupported_content", "unknown_result", "protocol_error", "api_error_unknown", "unclassified_error":
-		return true
+func cancelAIPlanning(runners []*ai.Runner, ids []string) {
+	for _, id := range ids {
+		for _, runner := range runners {
+			if runner != nil {
+				runner.Cancel(id)
+			}
+		}
 	}
-	return issue.Online != nil && issue.Online.First != nil && issue.Online.RequestFailures >= 3 && now.Sub(issue.Online.First.At) >= 5*time.Minute
 }
 
 func (m *Manager) CaptureAI(ctx context.Context, target model.AITarget) (out model.AICapture, err error) {

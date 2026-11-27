@@ -63,7 +63,7 @@ type Repository struct {
 	dir string
 }
 
-var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources"}
+var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources"}
 
 func OpenRepository(dir string) (*Repository, error) {
 	if !filepath.IsAbs(dir) {

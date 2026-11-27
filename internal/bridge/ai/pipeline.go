@@ -103,7 +103,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return p.workerError(t, er)
 		}
 		t.Capture = &capture
-		t.CycleID = hashJSON([]any{capture.Expected.Target.MountID, capture.Expected.Target.EntryID, capture.Expected.Target.DiagnosticCycle})
+		if t.OwnerKey == "" {
+			t.CycleID = hashJSON([]any{capture.Expected.Target.MountID, capture.Expected.Target.EntryID, capture.Expected.Target.DiagnosticCycle})
+		} else if t.CycleID == "" {
+			return t, ErrFailurePage
+		}
 		t.State = "diagnosing"
 		if t.Target.EntryID != "" {
 			if er = p.Repository.ReserveEntryCycle(ctx, hashJSON([]any{t.Target.MountID, t.Target.EntryID}), t.CycleID, time.Now()); er != nil {

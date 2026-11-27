@@ -26,13 +26,14 @@ type FailureScope struct {
 }
 
 type FailureCursor struct {
-	SchemaVersion int       `json:"schema_version"`
-	After         uint64    `json:"after"`
-	Through       uint64    `json:"through"`
-	Complete      bool      `json:"complete"`
-	State         string    `json:"state"`
-	LastError     string    `json:"last_error,omitempty"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	SchemaVersion int          `json:"schema_version"`
+	Scope         FailureScope `json:"scope"`
+	After         uint64       `json:"after"`
+	Through       uint64       `json:"through"`
+	Complete      bool         `json:"complete"`
+	State         string       `json:"state"`
+	LastError     string       `json:"last_error,omitempty"`
+	UpdatedAt     time.Time    `json:"updated_at"`
 }
 
 type FailureIntake struct {
@@ -57,23 +58,33 @@ func failureOwner(s FailureScope, f model.AIFailure) (string, error) {
 		return "", ErrFailurePage
 	}
 	var object string
+	var domain string
 	switch t.Type {
 	case "file_entry", "directory_entry":
 		if s.MountID == "" || t.EntryID == "" {
 			return "", ErrFailurePage
 		}
 		object = string(t.EntryID)
+		domain = "file"
+		if t.Type == "directory_entry" {
+			domain = "directory"
+		}
 	case "namespace_op":
 		if s.MountID == "" || t.NamespaceID == "" {
 			return "", ErrFailurePage
 		}
 		object = t.NamespaceID
+		domain = "namespace"
 	case "profile_history":
 		if s.MountID != "" || t.EntryID != "" || s.RepositoryID == "" || t.RepositoryID != s.RepositoryID {
 			return "", ErrFailurePage
 		}
 		object = t.RepositoryID
+		domain = "history"
 	default:
+		return "", ErrFailurePage
+	}
+	if f.Domain != domain {
 		return "", ErrFailurePage
 	}
 	return hashJSON([]any{s, t.Type, object}), nil
@@ -81,6 +92,13 @@ func failureOwner(s FailureScope, f model.AIFailure) (string, error) {
 
 func failureSource(s FailureScope, f model.AIFailure) string {
 	return hashJSON([]any{s, f.Target.Type, f.Target.EntryID, f.Target.JobID, f.Target.ConflictID, f.Target.NamespaceID, f.Target.RepositoryID})
+}
+
+func failureTaskClass(f model.AIFailure) string {
+	if f.Target.Type == "file_entry" && f.Target.ConflictID != "" {
+		return "conflict"
+	}
+	return f.Failure.Cause
 }
 
 func (r *Repository) FailureCursor(ctx context.Context, scope FailureScope) (cursor FailureCursor, err error) {
@@ -186,7 +204,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 			return ErrFailurePage
 		}
 		now := time.Now().UTC()
-		cursor.SchemaVersion, cursor.UpdatedAt = 1, now
+		cursor.SchemaVersion, cursor.UpdatedAt, cursor.Scope = 1, now, scope
 		if page.Indexing {
 			cursor.State, cursor.Complete, cursor.Through = "indexing", false, 0
 			result.Cursor = cursor
@@ -276,7 +294,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 						state = "queued"
 						active++
 					}
-					task = Task{ID: uuid.NewString(), Revision: 1, OwnerKey: item.owner, EpisodeID: f.EpisodeID, Target: f.Target, Failure: f.Failure.Cause, InputHash: f.EvidenceHash, CycleID: hashJSON([]string{item.owner, f.EpisodeID}), State: state, CreatedAt: now, UpdatedAt: now, NextAt: f.NotBefore}
+					task = Task{ID: uuid.NewString(), Revision: 1, OwnerKey: item.owner, EpisodeID: f.EpisodeID, Target: f.Target, Failure: failureTaskClass(f), InputHash: f.EvidenceHash, CycleID: hashJSON([]string{item.owner, f.EpisodeID}), State: state, CreatedAt: now, UpdatedAt: now, NextAt: f.NotBefore}
 					if err := indexTaskTx(tx, task, nil); err != nil {
 						return err
 					}
@@ -286,7 +304,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 					row.TaskID = task.ID
 				} else if !terminal(task.State) && task.Capture == nil && task.Apply == nil && task.Recovery == nil {
 					old := task
-					task.Target, task.Failure, task.InputHash = f.Target, f.Failure.Cause, f.EvidenceHash
+					task.Target, task.Failure, task.InputHash = f.Target, failureTaskClass(f), f.EvidenceHash
 					if task.State == "waiting_recheck" {
 						task.State = "waiting_slot"
 						if active < limit {

@@ -2,13 +2,19 @@ package manager
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -105,5 +111,377 @@ func TestAIFailurePageAuthenticatedScopeAndIndependentFacts(t *testing.T) {
 	c.Profiles[0], c.Remotes[0] = originalProfile, originalRemote
 	if err := config.Save(m.options.ConfigFile, c); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	stores := make(chan *store.Store, 1)
+	var statusReads, modelCalls atomic.Int32
+	original := m.factory
+	m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
+		s, err := original(ctx, spec)
+		if err == nil {
+			s.directoryStatus = func(context.Context) (model.DirectoryIndexStatus, error) {
+				statusReads.Add(1)
+				recent := make([]model.DirectoryRefreshStatus, 8)
+				for i := range recent {
+					recent[i].State = "queued"
+				}
+				return model.DirectoryIndexStatus{Known: 10100, Failed: 100, Recent: recent, Online: &model.OnlineRecord{Last: &model.OnlineFailure{ID: "global-last", Cause: "api_error_unknown"}}}, nil
+			}
+			stores <- s.store
+		}
+		return s, err
+	}
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	s := <-stores
+	want := map[model.EntryID]string{}
+	seedStart := time.Now()
+	for i := 0; i < 10100; i++ {
+		en, err := s.ObserveEntry(ctx, store.Observation{Remote: fmt.Sprintf("controlled-folder-%05d", i), Kind: model.KindFolder, Token: fmt.Sprintf("controlled-token-%d", i)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i < 100 {
+			code := fmt.Sprintf("upstream-%d", i)
+			f := model.OnlineFailure{SchemaVersion: 1, ID: code, Cause: "api_error_unknown", APICode: code, At: time.Now()}
+			if err := s.RecordDirectoryOnline(ctx, en, &f); err != nil {
+				t.Fatal(err)
+			}
+			want[en.ID] = code
+		}
+	}
+	t.Logf("seeded 10000 healthy +100 failed source objects in %s", time.Since(seedStart))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { modelCalls.Add(1); w.WriteHeader(500) }))
+	defer server.Close()
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.Endpoint, settings.Model, settings.AllowedMounts = "auto", server.URL, "controlled", []model.MountID{mount}
+	if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, settings); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = repo.Close() })
+	beforeStatus := statusReads.Load()
+	start := time.Now()
+	call, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	for i := 0; i < 2; i++ {
+		if err := m.pollAIFailures(call, repo); err != nil {
+			t.Fatal(err)
+		}
+		tasks, err := repo.Tasks(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(tasks) == 100 {
+			break
+		}
+	}
+	tasks, err := repo.Tasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	queued, waiting := 0, 0
+	for _, task := range tasks {
+		if task.State == "queued" {
+			queued++
+		}
+		if task.State == "waiting_slot" {
+			waiting++
+		}
+	}
+	if len(tasks) != 100 || queued != 20 || waiting != 80 {
+		t.Fatalf("lost overflow/Recent failures: %d tasks, %d queued, %d waiting", len(tasks), queued, waiting)
+	}
+	if time.Since(start) > 20*time.Second {
+		t.Fatal("discovery exceeded two scan intervals")
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	rows, err := repo.FailureInventory(ctx, scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		code, ok := want[row.Failure.Target.EntryID]
+		if !ok || code != row.Failure.Failure.APICode {
+			t.Fatalf("shared/lost per-object evidence: %+v", row)
+		}
+		delete(want, row.Failure.Target.EntryID)
+	}
+	if len(want) != 0 {
+		t.Fatalf("lost %d failure owners", len(want))
+	}
+	if statusReads.Load() != beforeStatus || modelCalls.Load() != 0 {
+		t.Fatal("pure discovery used UI status or invoked model")
+	}
+	if err := repo.Close(); err != nil {
+		t.Fatal(err)
+	}
+	repo, err = ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.pollAIFailures(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	after, err := repo.Tasks(ctx)
+	if err != nil || len(after) != 100 {
+		t.Fatalf("restart duplicated or lost intake: %d, %v", len(after), err)
+	}
+}
+
+func TestAIFailurePollUnsupportedProtocolNeverBecomesHealthyEmpty(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.Endpoint, settings.Model, settings.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+	if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, settings); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	ep, key, err := m.readEndpoint(mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var malformed atomic.Bool
+	var uiReads atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+key {
+			w.WriteHeader(403)
+			return
+		}
+		out := envelope{InstanceID: ep.InstanceID, PID: ep.PID, MountID: mount, ConfigFile: ep.ConfigFile, Ready: true}
+		switch r.URL.Path {
+		case "/ai/rule-resolutions":
+			out.Data = json.RawMessage(`[]`)
+		case "/ai/failures":
+			if !malformed.Load() {
+				out.Error = &Error{Code: "config"}
+			} else {
+				p := model.AIFailurePage{SchemaVersion: 1, MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash, Through: 1, Next: 1, Done: true, Items: []model.AIFailure{{SchemaVersion: 1, Seq: 1, Domain: "file", EpisodeID: "episode", EvidenceHash: "hash", Target: model.AITarget{Type: "invented", MountID: mount, ProfileID: spec.Profile.ID, EntryID: "entry"}}}}
+				out.Data, _ = json.Marshal(p)
+			}
+		case "/status":
+			uiReads.Add(1)
+			out.Data, _ = json.Marshal(model.MountStatus{SchemaVersion: 1, MountID: mount, Running: true, CloudState: "synced"})
+		default:
+			out.Error = &Error{Code: "config"}
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	}))
+	defer server.Close()
+	defer func() { _ = m.writeEndpoint(mount, ep) }()
+	scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	for _, invalid := range []bool{false, true} {
+		malformed.Store(invalid)
+		legacy := ep
+		legacy.Address = server.URL
+		if err := m.writeEndpoint(mount, legacy); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.pollAIFailures(ctx, repo); err != nil {
+			t.Fatalf("failed to retain explicit protocol wait: %v", err)
+		}
+		cursor, err := repo.FailureCursor(ctx, scope)
+		if err != nil || cursor.State != "waiting_upgrade" || cursor.Complete {
+			t.Fatalf("missing explicit upgrade wait: %+v, %v", cursor, err)
+		}
+		health, err := repo.FailureHealth(ctx)
+		if err != nil || health.State != "incomplete" {
+			t.Fatalf("legacy/malformed port treated as healthy: %+v, %v", health, err)
+		}
+		if err := m.writeEndpoint(mount, ep); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.pollAIFailures(ctx, repo); err != nil {
+			t.Fatal(err)
+		}
+		cursor, err = repo.FailureCursor(ctx, scope)
+		if err != nil || !cursor.Complete || cursor.State != "ready" {
+			t.Fatalf("new worker did not resume original cursor: %+v, %v", cursor, err)
+		}
+	}
+	if uiReads.Load() != 0 {
+		t.Fatal("protocol failure fell back to a truncated UI status")
+	}
+}
+
+func TestAIFailurePollHistoryUsesProfileOwnerAndIndependentResolution(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := m.localWorker(mount)
+	w.mu.Lock()
+	w.historyState = model.HistoryStatus{State: "synced", MaintenanceError: "history_timeout", Bytes: 6 << 30, BudgetBytes: 5 << 30, OverBudget: true, UsageAt: time.Now()}
+	w.mu.Unlock()
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.Endpoint, settings.Model, settings.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+	if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, settings); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	for i := 0; i < 2; i++ {
+		if err := m.pollAIFailures(ctx, repo); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tasks, err := repo.Tasks(ctx)
+	if err != nil || len(tasks) != 1 {
+		t.Fatalf("history failure missing or duplicated: %d, %v", len(tasks), err)
+	}
+	task := tasks[0]
+	if task.Target.Type != "profile_history" || task.Target.ProfileID != spec.Profile.ID || task.Target.EntryID != "" || task.Target.MountID != "" || task.State != "waiting_maintenance" {
+		t.Fatalf("history failure routed as a file: %+v", task)
+	}
+	health, err := repo.FailureHealth(ctx)
+	if err != nil || health.Domains["history"] != 1 || health.State != "issues" {
+		t.Fatalf("history failure hidden by file sync: %+v, %v", health, err)
+	}
+	w.mu.Lock()
+	w.historyState = model.HistoryStatus{State: "synced", Bytes: 4 << 30, BudgetBytes: 5 << 30, UsageAt: time.Now()}
+	w.mu.Unlock()
+	if err := m.pollAIFailures(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	after, err := repo.Task(ctx, task.ID)
+	if err != nil || after.State != "waiting_recheck" || after.Completed != nil || after.CycleID != task.CycleID {
+		t.Fatalf("healthy measurement fabricated a maintenance completion: %+v, %v", after, err)
+	}
+}
+
+func TestAIFailurePollTimeoutPersistsIncompleteCoverage(t *testing.T) {
+	for _, route := range []string{"/ai/failures", "/history/status"} {
+		t.Run(route, func(t *testing.T) { checkAIFailureTimeout(t, route) })
+	}
+}
+
+func checkAIFailureTimeout(t *testing.T, route string) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.Endpoint, settings.Model, settings.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+	if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, settings); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	w := m.localWorker(mount)
+	w.mu.Lock()
+	w.historyState = model.HistoryStatus{State: "synced", Bytes: 1 << 30, BudgetBytes: 5 << 30, UsageAt: time.Now()}
+	w.mu.Unlock()
+	if err := m.pollAIFailures(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	if route == "/history/status" {
+		scope.MountID = ""
+		scope.RepositoryID = "account-history"
+	}
+	before, err := repo.FailureCursor(ctx, scope)
+	if err != nil || !before.Complete {
+		t.Fatal("test needs a previously ready scan", err)
+	}
+	ep, _, err := m.readEndpoint(mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := make(chan struct{})
+	var blockedReads atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == route {
+			blockedReads.Add(1)
+			select {
+			case <-r.Context().Done():
+			case <-release:
+			}
+			return
+		}
+		out := envelope{InstanceID: ep.InstanceID, PID: ep.PID, MountID: mount, ConfigFile: ep.ConfigFile, Ready: true, Data: json.RawMessage(`[]`)}
+		if r.URL.Path == "/ai/failures" {
+			var req model.AIFailurePageRequest
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			out.Data, _ = json.Marshal(model.AIFailurePage{SchemaVersion: 1, MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash, After: req.After, Through: req.After, Next: req.After, Done: true})
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	}))
+	defer server.Close()
+	defer close(release)
+	defer func() { _ = m.writeEndpoint(mount, ep) }()
+	hung := ep
+	hung.Address = server.URL
+	if err := m.writeEndpoint(mount, hung); err != nil {
+		t.Fatal(err)
+	}
+	call, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	_ = m.pollAIFailures(call, repo)
+	if blockedReads.Load() != 1 {
+		t.Fatal("test did not reach its injected timeout boundary")
+	}
+	after, err := repo.FailureCursor(ctx, scope)
+	if err != nil || after.Complete || after.State != "waiting_worker" || !after.UpdatedAt.After(before.UpdatedAt) {
+		t.Fatalf("timed-out scan retained healthy coverage: %+v, %v", after, err)
 	}
 }

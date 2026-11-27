@@ -1,10 +1,22 @@
 'use strict';
 (function(root){
-  const labels={resolved_by_rule:'已由学习规则修复',waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
+  const labels={resolved_by_rule:'已由学习规则修复',waiting_slot:'等待执行名额',waiting_recheck:'等待原任务核验',waiting_maintenance:'等待历史维护',waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     let settings=null,secretState="missing",loaded=false,flight=null;
     function notice(text,error=false){$('ai-feedback').textContent=text;$('ai-feedback').classList.toggle('error',error);}
+    function renderHealth(health){
+      const card=make('article');card.className='ai-result';card.setAttribute?.('role','status');
+      const states={unknown:'异常扫描尚未完成',incomplete:'异常扫描尚未完成',issues:'已发现待处理问题',verifying:'等待原任务核验',healthy:'异常扫描完成'};
+      card.append(make('strong',health?.schema_version===1?(states[health.state]||states.unknown):states.unknown));
+      if(health?.schema_version===1){
+        const d=health.domains||{};card.append(make('p',`文件问题 ${d.file||0} · 目录问题 ${d.directory||0} · 目录操作问题 ${d.namespace||0} · 历史问题 ${d.history||0}`));
+        card.append(make('p',`活动 ${health.active||0}，等待名额 ${health.waiting_slot||0}`));
+        const reasons={waiting_upgrade:'等待后台升级',waiting_worker:'等待挂载恢复',waiting_identity:'等待账号身份核验',waiting_service:'等待历史测量或服务恢复',disabled:'AI 已关闭',indexing:'正在建立异常索引',scanning:'正在扫描异常'};
+        for(const state of new Set((health.scans||[]).map(s=>s.state))){if(reasons[state])card.append(make('p',reasons[state]));}
+      }
+      $('ai-tasks').append(card);
+    }
     function render(view,config){
       settings=view.settings;secretState=view.secret_state;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
       $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
@@ -16,7 +28,7 @@
     async function refresh(){
       if(!loaded)return;
       try{
-        const [tasks,rules]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules')]);$('ai-tasks').replaceChildren();
+        const [tasks,rules,status]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules'),api('/api/ai/status')]);$('ai-tasks').replaceChildren();renderHealth(status?.health);
         for(const task of (Array.isArray(tasks)?tasks:[]).slice().reverse()){
           const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',(task.rule_resolution?'原诊断：':'')+(task.summary||task.last_error||'后台处理中')));
           if(task.rule_resolution)card.append(make('p','确认规则已处理该输入，云端回读成功。原失败记录和预算保留。'));

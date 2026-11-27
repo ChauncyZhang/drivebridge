@@ -87,3 +87,41 @@ func TestRuleHistorySupervisorRunsWithoutEnablingModel(t *testing.T) {
 		t.Fatal("supervisor crossed mount scope")
 	}
 }
+
+func TestAIStatusSeparatesServerReadinessFromFailureCoverage(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	if err := repo.NoteFailureScan(ctx, scope, "waiting_upgrade", "unsupported_protocol"); err != nil {
+		t.Fatal(err)
+	}
+	closeServer, err := m.serveAI(ctx, root, repo, nil, &ai.Runner{Repository: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeServer()
+	var status struct {
+		Ready  bool             `json:"ready"`
+		Health ai.FailureHealth `json:"health"`
+	}
+	if err := m.callAI(ctx, "/status", nil, &status); err != nil {
+		t.Fatal(err)
+	}
+	if !status.Ready || status.Health.State != "incomplete" || len(status.Health.Scans) != 1 {
+		t.Fatalf("readiness hid incomplete discovery: %+v", status)
+	}
+}
