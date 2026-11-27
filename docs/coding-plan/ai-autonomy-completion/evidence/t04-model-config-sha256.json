@@ -1,0 +1,26 @@
+{
+  "source_commit": "158d8a5e87add1cdd8542f6179cbb4cd8e89dde6",
+  "scope": "T04 model configuration correction component; original executor and migration handoff pending",
+  "final_exit_codes": {
+    "components": 0,
+    "full_bridge_cli": 0,
+    "targeted_race": 0,
+    "node_47": 0
+  },
+  "runtime_scenarios": 34,
+  "sha256": {
+    "t04-model-config-red.log": "806a01f37d3091d8a85aa39c0111edb950fdcfd8ee05f396178d4cdb05c4680d",
+    "t04-model-config-runtime-red.log": "de9a6ca83038765aa6c3f65c0f88ceed07230b88707ac2bdf18f1a0ed6e64cd4",
+    "t04-model-config-compatibility-red.log": "f02be58308d91fbd9707c384c4daaeef20ad204916d8b521236c00faf48f9c40",
+    "t04-model-config-ui-red.log": "7c66b823098034e97d0bb4240f619837f1c01dd977afdc46a006a92a71ce5ae9",
+    "t04-model-config-components.log": "b6afe458c00fc24920b9e480c13fbdc11b3d67dacb081b67992b85c9c963999d",
+    "t04-model-config-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-model-config-full-go.log": "8204cfda1859f472d4444f94b7a9efc9bbc29c11d09428dbd2bc381910920f66",
+    "t04-model-config-full-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-model-config-race.log": "9bd54234801a5f976c74328f7ab0428e96a89c6a773f12f2873312d1276b7ae6",
+    "t04-model-config-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-model-config-node.log": "bc97e3f0c39a7cb5b5ac85420f8edeb75edbd8ef88bb5d670ca8b176cbb5373c",
+    "t04-model-config-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t04-model-configuration.md": "95e12817b1fd188643d3c181c67ed7a2b4cb01a20f77146bbfc0838969363f9b"
+  }
+}

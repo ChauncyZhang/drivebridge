@@ -1,18 +1,18 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "613fc375bffdcf8b3daa8243af93be7ea5424e6a",
+  "source_commit": "158d8a5e87add1cdd8542f6179cbb4cd8e89dde6",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
-    "T04": "partial: exact completion proofs, wait/budget lifecycle, authenticated object/credential/worker wake, original receipt observation, transient Responses backoff and coalesced notifications verified; API/SK correction wake and T06 adoption pending"
+    "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service recovery and API/model/SK correction wake verified; original upstream executor closure and T06 legacy adoption pending"
   },
   "next": [
-    "T04: use endpoint/model/SecretRef fingerprint for API configuration/SK corrections; SaveAISettings already rotates refs on new keys, so no secret read or additional nonce is needed. Preserve revision-only/deleted-key/cancel/off/stopped/budget negatives. Latest evidence: evidence/t04-recovery-signals.md.",
-    "T04/T05: complete original upstream permission/network recovery and final proof with real executor; verified login alone is not document ACL proof.",
-    "T04/T06: adopt legacy/rolling owner budgets, cancellation/receipts and protocol floors before any install. Continue T05–T12 and full V01–V22/S01–S44; current7/native/model gates remain pending."
+    "T05: original executor integration for not-dispatched, lost response, partial write, namespace exact identity, cooldown and parent dependencies. Preserve T04 unchecked until shared recovery/migration acceptance; model configuration component evidence is evidence/t04-model-configuration.md.",
+    "T06: legacy/rolling owner budgets, cancellation/receipts, history protection and protocol floors before installation.",
+    "Continue T05–T12 and full V01–V22/S01–S44; current7 real directory issues, model and native gates remain pending."
   ],
   "remaining_tasks": [
     "T04",
