@@ -227,14 +227,33 @@ func (m *Manager) CompletedAI(ctx context.Context, mount model.MountID, id strin
 
 // pollAIFailures performs authenticated status reads; it never opens a live
 // worker's Store. Actual body capture is a separate, versioned worker request.
-func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository) error {
+func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runners ...*ai.Runner) error {
 	s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-	if err != nil || s.Mode == "off" {
+	if err != nil {
 		return err
 	}
 	for _, id := range s.AllowedMounts {
 		status, err := m.Status(ctx, id)
 		if err != nil || !status.Running {
+			continue
+		}
+		var resolutions []model.AIRuleResolution
+		if er := m.call(ctx, id, "/ai/rule-resolutions", nil, &resolutions); er == nil {
+			scoped := resolutions[:0]
+			for _, p := range resolutions {
+				if p.Candidate.MountID == id {
+					scoped = append(scoped, p)
+				}
+			}
+			if ids, resolveErr := repo.ResolveByConfirmedRules(ctx, scoped); resolveErr == nil {
+				for _, taskID := range ids {
+					for _, runner := range runners {
+						runner.Cancel(taskID)
+					}
+				}
+			}
+		}
+		if s.Mode == "off" {
 			continue
 		}
 		if directory := status.DirectoryIndex; directory != nil && directory.Online != nil && !directory.Online.Resolved && directory.Online.Last != nil {

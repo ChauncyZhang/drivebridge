@@ -31,6 +31,7 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
+	ruleResolutionsAI  func(context.Context) ([]model.AIRuleResolution, error)
 	recoveryProgressAI func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
 	recoveryReceiptAI  func(context.Context, string) (model.AICompletedRecovery, error)
 	undoAI             func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
@@ -641,7 +642,7 @@ func (m *Manager) superviseAIRunner(ctx context.Context, id model.MountID, inter
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && settings.Mode != "off" && aiMountAllowed(settings, id) {
+		if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && shouldSuperviseAIRunner(settings, id) {
 			call, stop := context.WithTimeout(ctx, 10*time.Second)
 			_ = m.EnsureAIRunner(call)
 			stop()

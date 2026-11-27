@@ -43,7 +43,10 @@ func saveJob(tx *bolt.Tx, j jobRecord) error {
 	if j.Job.State == model.StatusSynced && j.Online != nil {
 		j.Online.Resolved = true
 	}
-	return put(tx, "jobs", string(j.Job.ID), j)
+	if err := put(tx, "jobs", string(j.Job.ID), j); err != nil {
+		return err
+	}
+	return finalizeAIRuleRetryTx(tx, j)
 }
 func active(st model.Status) bool {
 	return st == model.StatusMerging || st == model.StatusUploading || st == model.StatusAwaitingVerification

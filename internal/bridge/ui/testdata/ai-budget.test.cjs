@@ -14,12 +14,17 @@ const api=async(path,method,body)=>{
   if(method==='PUT'){saved=structuredClone(body);settings=structuredClone(body.settings);settings.revision++;}
   return {settings:structuredClone(settings),secret_state:'local_file'};
  }
+ if(path==='/api/ai/tasks')return [{state:'resolved_by_rule',rule_resolution:{final_snapshot:'confirmed'},summary:'old diagnostic',last_error:'budget_exhausted',budget_stop:{dimension:'candidate_plans',used:3,limit:3}}];
  if(path==='/api/config')return {mounts:[{id:'mount'}]};
  return [];
 };
 const root={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../assets/ai-view.js'),'utf8'),root);
 (async()=>{
  const ui=root.window.DriveBridgeAI.create({document,api});await ui.load();
+ const texts=node=>[node.textContent||'',...node.children.flatMap(x=>typeof x==='object'?texts(x):[String(x)])];
+ assert.ok(texts(get('ai-tasks')).includes('已由学习规则修复'),'confirmed rule resolution needs its own status');
+ assert.ok(texts(get('ai-tasks')).some(s=>s.startsWith('历史状态：')));
+ assert.ok(!texts(get('ai-tasks')).includes('停止此任务'),'resolved history is terminal');
  assert.equal(Number(get('ai-budget-daily').value),100,'current daily budget must appear');
  const html=fs.readFileSync(require.resolve('../assets/index.html'),'utf8'),tag=html.match(/<input id="ai-budget-context"[^>]*>/)[0],step=Number(tag.match(/step="([^"]+)/)[1]);
  const steps=(Number(get('ai-budget-context').value)-1)/step;

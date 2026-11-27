@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
-  const labels={waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
+  const labels={resolved_by_rule:'已由学习规则修复',waiting_worker:'等待挂载恢复',queued:'排队中',diagnosing:'分析原因',planning:'规划修复',validating:'校验候选',executing:'已提交，正在同步',verifying:'等待云端回读',recovering:'规划上游恢复',executing_recovery:'执行恢复',verifying_recovery:'核验恢复结果',learning:'学习可复用规则',completed:'已处理',stopped:'待外部条件',stale:'输入已变化',canceled:'已取消',awaiting_review:'等待审阅'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     let settings=null,secretState="missing",loaded=false,flight=null;
@@ -18,14 +18,15 @@
       try{
         const [tasks,rules]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules')]);$('ai-tasks').replaceChildren();
         for(const task of (Array.isArray(tasks)?tasks:[]).slice().reverse()){
-          const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',task.summary||task.last_error||'后台处理中'));
+          const card=make('article');card.className='ai-result';const heading=make('strong',labels[task.state]||task.state);card.append(heading,make('p',(task.rule_resolution?'原诊断：':'')+(task.summary||task.last_error||'后台处理中')));
+          if(task.rule_resolution)card.append(make('p','确认规则已处理该输入，云端回读成功。原失败记录和预算保留。'));
           if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
-          if(task.last_error)card.append(make('p','状态：'+task.last_error));
+          if(task.last_error)card.append(make('p',(task.rule_resolution?'历史状态：':'状态：')+task.last_error));
           if(task.validation_feedback){const f=task.validation_feedback;card.append(make('p','校验反馈：'+f.code+' · '+f.field+(f.allowed?.length?' · 允许值：'+f.allowed.join(', '):'')));}
-          if(task.budget_stop){const b=task.budget_stop,names={daily_calls:'每日调用',cycle_calls:'本问题周期调用',learning_calls:'学习调用',cycle_active_seconds:'本周期活动秒数',candidate_plans:'不同候选方案',entry_cycles_24h:'本文件24小时问题周期'};card.append(make('p','触发预算：'+(names[b.dimension]||b.dimension)+' '+b.used+' / '+b.limit));}
+          if(task.budget_stop){const b=task.budget_stop,names={daily_calls:'每日调用',cycle_calls:'本问题周期调用',learning_calls:'学习调用',cycle_active_seconds:'本周期活动秒数',candidate_plans:'不同候选方案',entry_cycles_24h:'本文件24小时问题周期'};card.append(make('p',(task.rule_resolution?'历史预算：':'触发预算：')+(names[b.dimension]||b.dimension)+' '+b.used+' / '+b.limit));}
           if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}
           if(task.completed&&task.receipt&&!task.receipt.original_request_id){const undo=make('button','撤销本次 AI 修改');undo.className='button small';undo.addEventListener('click',async()=>{undo.disabled=true;try{await api('/api/ai/undo','POST',{task_id:task.id,request_id:crypto.randomUUID()});notice('已创建补偿修改；后续编辑会保留，等待后台回读。');}catch(e){notice(e.message,true);}finally{undo.disabled=false;}});card.append(undo);}
-          if(!['completed','stopped','stale','canceled'].includes(task.state)){const cancel=make('button','停止此任务');cancel.className='button small';cancel.addEventListener('click',async()=>{try{await api('/api/ai/cancel','POST',{id:task.id});await refresh();}catch(e){notice(e.message,true);}});card.append(cancel);}
+          if(!['completed','stopped','stale','canceled','resolved_by_rule'].includes(task.state)){const cancel=make('button','停止此任务');cancel.className='button small';cancel.addEventListener('click',async()=>{try{await api('/api/ai/cancel','POST',{id:task.id});await refresh();}catch(e){notice(e.message,true);}});card.append(cancel);}
           $('ai-tasks').append(card);
         }
         if(!tasks?.length)$('ai-tasks').append(make('p','暂无 AI 任务；符合范围的异常会由后台自动发现。'));

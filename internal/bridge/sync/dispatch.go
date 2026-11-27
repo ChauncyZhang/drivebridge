@@ -20,6 +20,7 @@ type dispatchQuantum struct {
 }
 
 type dispatchWork struct {
+	ruleCandidate       *model.AIRuleRetryCandidate
 	observationFailures int
 	observeOnly         bool
 	cutoff              uint64
@@ -45,6 +46,8 @@ type dispatchRequest struct {
 // One dispatcher owns its queue. Network goroutines report results; they never
 // mutate admission state or start the next generation of their own file.
 type backgroundDispatcher struct {
+	ruleScanAt     time.Time
+	ruleRetryAfter map[model.EntryID]time.Time
 	e              *Engine
 	ctx            context.Context
 	cancel         context.CancelFunc
@@ -63,7 +66,7 @@ type backgroundDispatcher struct {
 
 func newBackgroundDispatcher(ctx context.Context, e *Engine) *backgroundDispatcher {
 	ctx, cancel := context.WithCancel(ctx)
-	return &backgroundDispatcher{e: e, ctx: ctx, cancel: cancel, next: e.now().Add(BackgroundSyncInterval), entries: map[model.EntryID]*dispatchWork{}, results: make(chan dispatchResult, e.opt.Concurrency+1), requests: make(chan dispatchRequest), done: make(chan struct{})}
+	return &backgroundDispatcher{ruleRetryAfter: map[model.EntryID]time.Time{}, e: e, ctx: ctx, cancel: cancel, next: e.now().Add(BackgroundSyncInterval), entries: map[model.EntryID]*dispatchWork{}, results: make(chan dispatchResult, e.opt.Concurrency+1), requests: make(chan dispatchRequest), done: make(chan struct{})}
 }
 func (d *backgroundDispatcher) close() { d.cancel(); d.wg.Wait(); close(d.done) }
 func (d *backgroundDispatcher) admit(id model.EntryID, cutoff uint64) {
@@ -228,6 +231,7 @@ func (d *backgroundDispatcher) tick() error {
 drained:
 	now := d.e.now()
 	d.admitDueObservations(now)
+	d.admitConfirmedRuleRetries(now)
 	if !now.Before(d.next) {
 		d.next = d.next.Add((now.Sub(d.next)/BackgroundSyncInterval + 1) * BackgroundSyncInterval)
 		jobs, err := d.e.store.Pending(d.ctx)
@@ -277,6 +281,8 @@ func (d *backgroundDispatcher) pump() {
 		w.running = true
 		d.active++
 		cutoff, epoch, observeOnly := w.cutoff, w.epoch, w.observeOnly
+		candidate := w.ruleCandidate
+		w.ruleCandidate = nil
 		d.wg.Add(1)
 		go func() {
 			defer d.wg.Done()
@@ -292,6 +298,14 @@ func (d *backgroundDispatcher) pump() {
 			var err error
 			if observeOnly {
 				err = d.observePass(id)
+			} else if candidate != nil {
+				proofCtx, cancel := context.WithTimeout(d.ctx, d.e.opt.BackgroundTimeout)
+				accepted, adoptErr := d.e.adoptConfirmedRule(proofCtx, *candidate)
+				cancel()
+				err = adoptErr
+				if err == nil && accepted {
+					err = d.pass(id, cutoff)
+				}
 			} else {
 				err = d.pass(id, cutoff)
 			}

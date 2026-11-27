@@ -172,7 +172,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		defer tick.Stop()
 		for {
 			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
-			_ = m.pollAIFailures(callCtx, repo)
+			_ = m.pollAIFailures(callCtx, repo, runner)
 			_ = repo.Prune(callCtx, time.Now())
 			cancel()
 			select {
@@ -308,4 +308,10 @@ func aiWorkerErrorInfo(err error) *Error {
 		return &Error{Code: "ai_validation_rejected", Message: "候选未通过来源和内容保留校验"}
 	}
 	return ErrorInfo(err)
+}
+
+// With confirmed rules enabled, the process also reconciles executor receipts
+// while model requests remain disabled by Mode=off.
+func shouldSuperviseAIRunner(s config.AISettings, id model.MountID) bool {
+	return aiMountAllowed(s, id) && (s.Mode != "off" || s.UseLearnedRules)
 }

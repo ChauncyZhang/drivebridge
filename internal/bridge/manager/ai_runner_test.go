@@ -8,6 +8,7 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 func TestAIRunnerHTTPAndUIIndependence(t *testing.T) {
@@ -68,5 +69,21 @@ func TestAIRunnerHTTPAndUIIndependence(t *testing.T) {
 		}
 	case <-time.After(4 * time.Second):
 		t.Fatal("runner did not shut down")
+	}
+}
+
+func TestRuleHistorySupervisorRunsWithoutEnablingModel(t *testing.T) {
+	s := config.DefaultAISettings()
+	s.AllowedMounts = []model.MountID{"mount"}
+	if !shouldSuperviseAIRunner(s, "mount") {
+		t.Fatal("enabled learned rules lost offline history reconciliation")
+	}
+	s.UseLearnedRules = false
+	if shouldSuperviseAIRunner(s, "mount") {
+		t.Fatal("disabled AI and rules still supervised")
+	}
+	s.Mode = "auto"
+	if !shouldSuperviseAIRunner(s, "mount") || shouldSuperviseAIRunner(s, "other") {
+		t.Fatal("supervisor crossed mount scope")
 	}
 }

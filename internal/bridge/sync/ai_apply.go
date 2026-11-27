@@ -276,6 +276,19 @@ func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func() e
 		if er != nil {
 			return er
 		}
+		if current.ResolutionOrigin == "learned_rule" {
+			if e.deps.AISettings == nil {
+				return model.ErrVersionChanged
+			}
+			settings, policyErr := e.deps.AISettings(ctx)
+			if policyErr != nil {
+				return policyErr
+			}
+			if !ruleRetryEnabled(settings, jobTargetMount(e.store, ctx)) {
+				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
+				return model.ErrVersionChanged
+			}
+		}
 		if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" {
 			s, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
 			if er != nil {

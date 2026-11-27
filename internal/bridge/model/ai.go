@@ -237,3 +237,32 @@ type AIValidationFeedback struct {
 	Field   string   `json:"field"`
 	Allowed []string `json:"allowed,omitempty"`
 }
+
+// AIRuleRetryCandidate binds an unsent job to one immutable confirmed rule bundle.
+type AIRuleRetryCandidate struct {
+	JobID          JobID       `json:"job_id"`
+	EntryID        EntryID     `json:"entry_id"`
+	MountID        MountID     `json:"mount_id"`
+	Generation     uint64      `json:"generation"`
+	Local          BlobID      `json:"local"`
+	IdentityDigest string      `json:"identity_digest"`
+	From           AIBundleRef `json:"from"`
+	To             AIBundleRef `json:"to"`
+}
+type AIRuleRetryRecord struct {
+	FinalSnapshot      SnapshotID           `json:"final_snapshot,omitempty"`
+	ConfirmedAt        time.Time            `json:"confirmed_at,omitempty"`
+	OriginalDiagnostic *SyncDiagnostic      `json:"original_diagnostic,omitempty"`
+	OriginalOnline     *OnlineRecord        `json:"original_online,omitempty"`
+	Candidate          AIRuleRetryCandidate `json:"candidate"`
+	Accepted           bool                 `json:"accepted"`
+	Reason             string               `json:"reason"`
+	OriginalError      string               `json:"original_error"`
+	Losses             []string             `json:"losses,omitempty"`
+	At                 time.Time            `json:"at"`
+}
+type AIRuleResolution struct {
+	Candidate     AIRuleRetryCandidate `json:"candidate"`
+	FinalSnapshot SnapshotID           `json:"final_snapshot"`
+	Losses        []string             `json:"losses,omitempty"`
+}

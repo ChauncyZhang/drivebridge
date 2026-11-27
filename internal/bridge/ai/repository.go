@@ -22,6 +22,8 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	RuleResolvedFrom      string                      `json:"rule_resolved_from,omitempty"`
+	RuleResolution        *model.AIRuleResolution     `json:"rule_resolution,omitempty"`
 	ValidationFeedback    *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
 	BudgetStop            *BudgetLimit                `json:"budget_stop,omitempty"`
 	CancellationRequested bool                        `json:"cancellation_requested,omitempty"`
@@ -218,7 +220,7 @@ var ErrQueueFull = errors.New("AI queue full")
 
 func terminal(state string) bool {
 	switch state {
-	case "completed", "canceled", "stopped", "stale":
+	case "completed", "canceled", "stopped", "stale", "resolved_by_rule":
 		return true
 	}
 	return false
