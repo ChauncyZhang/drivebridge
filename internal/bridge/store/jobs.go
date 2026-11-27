@@ -462,10 +462,14 @@ type JobJournal struct {
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		r, er := jobTx(tx, id)
-		j = JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+		j = jobJournal(r)
 		return er
 	})
 	return
+}
+
+func jobJournal(r jobRecord) JobJournal {
+	return JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
 }
 func (s *Store) Pending(ctx context.Context) (out []model.Job, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {

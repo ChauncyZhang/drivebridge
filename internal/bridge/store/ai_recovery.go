@@ -95,8 +95,8 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 				return err
 			}
 		}
-		if aiJobAdmissionDescriptor(req.Action.DescriptorID) {
-			record.JobBinding, err = aiJobAdmissionBindingTx(tx, req)
+		if aiJobRecoveryDescriptor(req.Action.DescriptorID) {
+			record.JobBinding, err = aiJobRecoveryBindingTx(tx, req)
 			if err != nil {
 				return err
 			}

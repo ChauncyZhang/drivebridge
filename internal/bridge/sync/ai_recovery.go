@@ -62,6 +62,20 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 	}
 	snapshot, err := e.store.VerifiedAIJobSnapshot(ctx, intent.Expected)
 	if err != nil {
+		if errors.Is(err, model.ErrUnknownResult) && intent.Action.DescriptorID == "observe_pending_operation" {
+			observed, er := e.store.PrepareAIObservedRecovery(ctx, id)
+			if er != nil {
+				return proof, er
+			}
+			verified, er := e.aiVerifiedPartial(ctx, observed.Entry, observed.Journal)
+			if er != nil {
+				return proof, er
+			}
+			if !verified {
+				return proof, model.ErrUnknownResult
+			}
+			return e.store.FinishAIObservedRecovery(ctx, observed)
+		}
 		if errors.Is(err, model.ErrUnknownResult) && intent.Action.DescriptorID != "observe_pending_operation" {
 			pending, er := e.store.AIJobRecoveryPending(ctx, id, e.now())
 			if er != nil {
