@@ -1,0 +1,6 @@
+=== RUN   TestHistoryRootsRejectCorruptedAliasSource
+    history_roots_test.go:279: two original sources for one root accepted: <nil>
+--- FAIL: TestHistoryRootsRejectCorruptedAliasSource (0.10s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.671s
+FAIL

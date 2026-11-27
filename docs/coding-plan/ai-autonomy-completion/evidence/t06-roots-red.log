@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_roots_test.go:21:15: m.registerHistoryRoot undefined (type *Manager has no field or method registerHistoryRoot)
+internal/bridge/manager/history_roots_test.go:23:15: m.bindHistoryRoot undefined (type *Manager has no field or method bindHistoryRoot)
+internal/bridge/manager/history_roots_test.go:26:20: other.historyRootSnapshot undefined (type *Manager has no field or method historyRootSnapshot)
+internal/bridge/manager/history_roots_test.go:27:19: other.registerHistoryRoot undefined (type *Manager has no field or method registerHistoryRoot)
+internal/bridge/manager/history_roots_test.go:28:17: other.bindHistoryRoot undefined (type *Manager has no field or method bindHistoryRoot)
+internal/bridge/manager/history_roots_test.go:29:15: m.historyRootSnapshot undefined (type *Manager has no field or method historyRootSnapshot)
+internal/bridge/manager/history_roots_test.go:35:13: m.registerHistoryRoot undefined (type *Manager has no field or method registerHistoryRoot)
+internal/bridge/manager/history_roots_test.go:36:13: m.bindHistoryRoot undefined (type *Manager has no field or method bindHistoryRoot)
+internal/bridge/manager/history_roots_test.go:40:17: m.registerHistoryRoot undefined (type *Manager has no field or method registerHistoryRoot)
+internal/bridge/manager/history_roots_test.go:46:16: m.registerHistoryRoot undefined (type *Manager has no field or method registerHistoryRoot)
+internal/bridge/manager/history_roots_test.go:46:16: too many errors
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

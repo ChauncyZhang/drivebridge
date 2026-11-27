@@ -1,0 +1,13 @@
+# T06 账号历史根登记基础组件
+
+固定账号域内持久化root成员及revision；与当前config、profile/mount UUID和StateDir的可变配置无关。记录完整历史ownership、pending/ready握手和一次性原Store source。注册同一成员幂等；新增路径和config alias增加revision且保留旧根；不删除/退休成员。一个物理root只允许一个scope/source，同一source不能克隆到另一物理root。只读加载后旧快照不会被后续调用原地修改。
+
+账号共享准入先于根catalogue局部锁；已有排他owner可读最终根清单，等待写者不占局部锁。初始origin身份先持久化，后续更新不替换origin；catalogue或origin任一缺失、schema/identity/instance/成员损坏均拒绝，不当空根成功。此基础实现不声称可证明两个文件同时被全部删除、同instance完整旧快照被回滚的完整性；全局owner迁移/原archive sources对账和最终协调仍须检验。首次origin已落盘而catalogue未落盘的中断也保守等待；没有虚称自动恢复完备。
+
+9个新增主测试、2个子测试，包含跨config/重启加载、不可重绑source、改StateDir保留旧根、已知root完全消失不遗忘、scope/alias/source冲突、catalogue损坏不重写、catalogue/origin任一丢失不重建、6路并发注册+绑定得到全部6根且revision12、排他屏障期间首次注册不创建catalogue/origin/局部lock。初始缺API编译RED保留；真正数据RED复现同物理root两个source被加载接受，现拒绝。真实移除账号准入突变使2项屏障测试失败，源文件逐字节恢复。
+
+source ce673a79479ce60adaba27d321c520d82dc84332。新增根组件与认证snapshot及原account-domain组合定向测试、对应selected race16主测试、Windows/Linux manager编译终态退出0；2文件最终摘要一致。此组件新增API尚无生产调用，未重复跑全量Bridge/Node；之前快照组件source7a83eb4d9的全量/582race/Node47证据在t06-snapshot.md，不能冒充本组件全量。完整全局接入后的广泛门槛仍必需。
+
+T06仍未完成。下一个实际接入是：在lifecycle外层下完整发现installationConfigs/历史owners，持账号准入迁移/握手根；已知ready根缺DB拒绝初始化；Native启动在runtime锁前准入并脱离服务ctx；全部离线status/withStore/guard/remove改为相同保护协议与context传递；根完整性/source唯一性/每根认证新鲜快照在最终排他内核验，pending/未知/失联不发布或清理；显式退休必须有原引用/归档/补偿审计。完整AI引用/AI3/旧预算owner仍须完成。根Snapshot返回pending是库存状态，不是发布许可。
+
+正式0.2.43、账号盘、main、配置、SK/钥匙串未修改；无云端/模型/登录/安装/推送。R01–R12/V01–V22/S01–S44/T04/T06–T12范围不变。

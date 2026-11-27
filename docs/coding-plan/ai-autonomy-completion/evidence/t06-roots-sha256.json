@@ -1,0 +1,24 @@
+{
+  "source": "ce673a79479ce60adaba27d321c520d82dc84332",
+  "files": {
+    "t06-roots-alias-red.log": "f29672d66df8e21ae4bb3a1e7da190b31416055ff6388bb556c82e763f5d1aac",
+    "t06-roots-components-final.log": "5c54510def884234ba712dcdaa646309979770eff65fdb12d7fb2d9980e9e01f",
+    "t06-roots-crosscompile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "t06-roots-components-restored.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-roots-components-expanded.log": "ad84d0b4645c305db84a276e8aa6171c6cdf06e49d0d423d13b8fe774071eee0",
+    "t06-roots-crosscompile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-roots-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-roots-admission-mutation.log": "39756b5cea1959b8a1d7941070deb69a95c3db1b554c1af678f2e5324b2bf740",
+    "t06-roots-alias-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-roots-admission-mutation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-roots-race.log": "5fd0ab3cb75201402ed9a3051df200e08274bd426617215fc32f41b0df988c5f",
+    "t06-roots-red.log": "4a5d72664ce32724dd5c8bbcd747a487cdb7f3cd9dce044b2c7c1e892f7f7969",
+    "t06-roots-components-expanded.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-roots-components.log": "5f222f03c30c52c6d8a90aed69b33846f652cf05796b810431da1f1e7f62930a",
+    "t06-roots-frozen-source.json": "6b11d9ee5d80828260508bc9ac24a8d31046e5d84b4e8533fe5058f13688e500",
+    "t06-roots-components-restored.log": "58dfa81f999bf2156b6f3cb86b381eba1f06f0f3b99b14e44fb2f606b457862d",
+    "t06-roots-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-roots-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-roots-components-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

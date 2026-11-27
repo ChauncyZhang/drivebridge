@@ -1,0 +1,88 @@
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-4166657472/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestManagerHistoryUsesAccountDomainAcrossConfigurations
+--- PASS: TestManagerHistoryUsesAccountDomainAcrossConfigurations (0.62s)
+=== RUN   TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource
+--- PASS: TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource (0.09s)
+=== RUN   TestHistoryRootsRetainHistoricalAndArchivedMembers
+--- PASS: TestHistoryRootsRetainHistoricalAndArchivedMembers (0.09s)
+=== RUN   TestHistoryRootsSerializeBeforeRegistryLocks
+--- PASS: TestHistoryRootsSerializeBeforeRegistryLocks (0.14s)
+=== RUN   TestHistoryRootsRejectConflictingAliasesAndDuplicateSource
+--- PASS: TestHistoryRootsRejectConflictingAliasesAndDuplicateSource (0.14s)
+=== RUN   TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess
+--- PASS: TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess (0.07s)
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin
+--- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership (0.14s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue (0.07s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin (0.07s)
+=== RUN   TestHistoryRootsRejectCorruptedAliasSource
+--- PASS: TestHistoryRootsRejectCorruptedAliasSource (0.09s)
+=== RUN   TestHistoryRootsConcurrentRegistrationPreservesEveryRevision
+--- PASS: TestHistoryRootsConcurrentRegistrationPreservesEveryRevision (0.31s)
+=== RUN   TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster
+--- PASS: TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster (0.16s)
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance
+--- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (0.11s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance (0.00s)
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline
+--- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.15s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.05s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store (0.05s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline (0.05s)
+=== RUN   TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig
+--- PASS: TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig (0.08s)
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance
+--- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply (0.18s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance (0.01s)
+=== RUN   TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks
+--- PASS: TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks (0.24s)
+=== RUN   TestHistorySnapshotWaitClassificationSurvivesIPC
+--- PASS: TestHistorySnapshotWaitClassificationSurvivesIPC (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	4.482s
