@@ -1,0 +1,27 @@
+=== RUN   TestProtectedCacheServiceDoesNotRetainConstructorOwner
+    history_protection_test.go:429: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:429
+        	Error:      	Received unexpected error:
+        	            	history protection admission expired
+        	Test:       	TestProtectedCacheServiceDoesNotRetainConstructorOwner
+        	Messages:   	service reused an expired constructor admission
+--- FAIL: TestProtectedCacheServiceDoesNotRetainConstructorOwner (0.05s)
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem/managed
+    history_protection_test.go:469: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:469
+        	Error:      	Should be empty, but was [d vfs/ d vfsMeta/]
+        	Test:       	TestProtectedCacheConstructorAdmissionBeforeFilesystem/managed
+        	Messages:   	constructor created reference roots before account admission
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem/legacy-enable
+    history_protection_test.go:469: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:469
+        	Error:      	Should be empty, but was [d vfs/ d vfsMeta/]
+        	Test:       	TestProtectedCacheConstructorAdmissionBeforeFilesystem/legacy-enable
+        	Messages:   	constructor created reference roots before account admission
+--- FAIL: TestProtectedCacheConstructorAdmissionBeforeFilesystem (0.13s)
+    --- FAIL: TestProtectedCacheConstructorAdmissionBeforeFilesystem/managed (0.11s)
+    --- FAIL: TestProtectedCacheConstructorAdmissionBeforeFilesystem/legacy-enable (0.01s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	0.823s
+FAIL
