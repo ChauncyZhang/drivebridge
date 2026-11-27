@@ -1,0 +1,38 @@
+=== RUN   TestRecoveryActionReceiptNeedsOriginalProgressCapability
+    recovery_proof_test.go:89: a refresh receipt replaced original job F3 learning
+--- FAIL: TestRecoveryActionReceiptNeedsOriginalProgressCapability (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.780s
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/complete
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/corrupt_body
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress corrupt_body
+    ai_recovery_postcondition_test.go:97: unverified original F3 became a completed receipt corrupt_body
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/new_save
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress new_save
+    ai_recovery_postcondition_test.go:97: unverified original F3 became a completed receipt new_save
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/identity_unavailable
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress identity_unavailable
+    ai_recovery_postcondition_test.go:97: unverified original F3 became a completed receipt identity_unavailable
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_entry
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress wrong_entry
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_generation
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress wrong_generation
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_identity
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress wrong_identity
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_profile
+    ai_recovery_postcondition_test.go:88: unverified or unrelated F3 completed original progress wrong_profile
+=== RUN   TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/unpublished
+--- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3 (4.20s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/complete (0.45s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/corrupt_body (0.44s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/new_save (0.46s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/identity_unavailable (0.50s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_entry (0.45s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_generation (0.45s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_identity (0.48s)
+    --- FAIL: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/wrong_profile (0.52s)
+    --- PASS: TestAIRecoveryOriginalJobRequiresVerifiedCurrentF3/unpublished (0.45s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	5.197s
+FAIL

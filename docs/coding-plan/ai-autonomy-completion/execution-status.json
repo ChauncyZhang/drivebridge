@@ -1,18 +1,18 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "e0b13865cc06d2c7320b5d98aedf4aa05c7906c7",
+  "source_commit": "d71dd753e7793daa8c99e9e1210c022e10ca261f",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: wait/budget/proof/UI, verified credential/worker/service recovery and API/model/SK correction wake verified; original upstream executor closure and T06 legacy adoption pending",
-    "T05": "in progress: executor cooldown, real directory crash reconstruction and strict original receipt binding verified; file observations, partial writes, exact namespace, dependencies and whole task gate pending"
+    "T05": "in progress: executor cooldown, directory crash proof, strict receipt binding, verified original F3 and partial-write continuation passed; remaining unknown receipt waiting, creation ambiguity, namespace/parent dependency and whole task acceptance"
   },
   "next": [
-    "T05: separate successful action observation from original job completion; verify missing progress capability and original snapshot integrity. Continue file readonly receipt-gap and partial mutation closure.",
-    "T05: finish V06/V07 not-dispatched, partial write, creation ambiguity, permission, parent dependencies and namespace exact identity via original executor. Keep T04/T05 unchecked until shared acceptance.",
+    "T05: expired unknown recovery receipts currently stop canonical tasks and cannot enter observation/reconciliation; write RED and retain bounded readonly receipt waiting without replay. Namespace jobless progress shortcut must not invent original completion.",
+    "T05: finish original namespace exact proof (including already-at-destination observation), creation multi-candidate and parent dependency V06/V07. Keep T04/T05 unchecked until shared acceptance; do not add generic namespace retry.",
     "T06–T12: legacy/rolling owner adoption, protection/migrations, maintenance, merge/format/cost/evaluation/native gates. No intermediate install; current7 issues and full V01–V22/S01–S44 remain in scope."
   ],
   "remaining_tasks": [

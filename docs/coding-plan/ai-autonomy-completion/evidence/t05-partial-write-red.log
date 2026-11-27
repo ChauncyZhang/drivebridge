@@ -1,0 +1,6 @@
+=== RUN   TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob
+    ai_recovery_partial_test.go:59: verified original step still loops in observation 
+--- FAIL: TestAIRecoveryObservesPartialWriteThenContinuesOriginalJob (0.61s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.480s
+FAIL

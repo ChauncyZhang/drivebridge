@@ -1,0 +1,32 @@
+{
+  "source_commit": "d71dd753e7793daa8c99e9e1210c022e10ca261f",
+  "scope": "T05 original F3 integrity and verified partial continuation; full T04/T05 acceptance still pending",
+  "exit_codes": {
+    "components": 0,
+    "full_bridge_cli": 0,
+    "related_race": 0,
+    "node_47": 0
+  },
+  "scenarios": {
+    "original_F3": 9,
+    "partial_write": 7,
+    "missing_original_progress": 1
+  },
+  "sha256": {
+    "t05-original-postcondition-red.log": "8b6d86e3cb8833b638b6310668c9360106be652304a9e48bb8b3547542002578",
+    "t05-original-postcondition-green.log": "46bc858ada4ed964c00d58e358aa4c6537231278c6c0a197631db1f678a8aa6d",
+    "t05-original-postcondition-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-partial-write-red.log": "900150e6116c4f09efc97af34577c34bf00fd896412da3d9668f83bd3a9350dc",
+    "t05-postcondition-partial-green.log": "93f58e1d7d9840964a579ea05d03b6cc6575656f0f653298b68b7e79171fa0b6",
+    "t05-postcondition-partial-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-postcondition-partial-components.log": "a0f641c16116635d4a56ff9f62a416df5a6d8aeb7ed1d29dc6a7f4b90ddd5aba",
+    "t05-postcondition-partial-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-postcondition-partial-full-go.log": "c4091ec5bb62f64f41ab0b9813b9faee1e7a58c93003649cf1ceb1a8c6510068",
+    "t05-postcondition-partial-full-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-postcondition-partial-race.log": "92b5f3c15f61e9a6c9c9a81f5b38e43b87b1c382b7e41a0111423aa505be11bd",
+    "t05-postcondition-partial-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-postcondition-partial-node.log": "794a886c2d6dc9e7ca681f5a350bdebcbe82dfaa201a7f8a7cc4572d8afdac32",
+    "t05-postcondition-partial-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-original-postcondition.md": "136b3ea03fc5ded4cf8f5b865a5a1a95ec2447b1f747ffba5cb2a1c531c36202"
+  }
+}
