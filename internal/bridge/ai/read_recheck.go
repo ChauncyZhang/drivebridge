@@ -40,6 +40,10 @@ func (p *Pipeline) recheckReadRecovery(ctx context.Context, t Task, s config.AIS
 	if progress == nil {
 		return t, false, nil
 	}
+	if time.Now().Before(progress.RetryAt) {
+		t.NextAt, t.LastError = progress.RetryAt, "original_recovery_cooldown"
+		return t, true, nil
+	}
 	if progress.Stale {
 		t.State, t.LastError = "stale", "input_changed"
 		return t, true, nil
@@ -50,15 +54,26 @@ func (p *Pipeline) recheckReadRecovery(ctx context.Context, t Task, s config.AIS
 		t.State, t.LastError = "waiting_recheck", "original_f3_pending_resolution"
 		return t, true, nil
 	}
-	c := progress.Capture
-	if c == nil || c.Expected.Target != r.Expected.Target || c.Expected.Generation != r.Expected.Generation || c.Expected.IdentityDigest != r.Expected.IdentityDigest || c.Expected.PolicyRevision != s.PolicyRevision || c.Kind != t.Capture.Kind || len(c.Expected.InputHash) != 64 || c.Expected.PolicyRevision == r.Expected.PolicyRevision && CaptureEpoch(*c) == CaptureEpoch(*t.Capture) {
+	if !currentReadProgress(t, *progress, s, true) {
 		return t, false, nil
+	}
+	t.Previous = append(t.Previous, model.AIActionResult{ActionID: r.ActionID, Outcome: "observation_superseded"})
+	t.CompletedRecovery = nil
+	t.LastError = "original_read_revalidated"
+	next, advanceErr := p.advanceOriginalRecovery(t, *progress)
+	return next, true, advanceErr
+}
+
+func currentReadProgress(t Task, progress model.AIRecoveryProgress, s config.AISettings, changed bool) bool {
+	c, r := progress.Capture, t.Recovery
+	if c == nil || r == nil || t.Capture == nil || c.Expected.Target != r.Expected.Target || c.Expected.Generation != r.Expected.Generation || c.Expected.IdentityDigest != r.Expected.IdentityDigest || c.Expected.PolicyRevision != s.PolicyRevision || c.Kind != t.Capture.Kind || len(c.Expected.InputHash) != 64 || changed && c.Expected.PolicyRevision == r.Expected.PolicyRevision && CaptureEpoch(*c) == CaptureEpoch(*t.Capture) {
+		return false
 	}
 	if _, err := hex.DecodeString(c.Expected.InputHash); err != nil {
-		return t, false, nil
+		return false
 	}
 	if progress.PlanKind != "recover" && progress.PlanKind != "merge" && progress.PlanKind != "convert" || progress.NextAction != "" && progress.PlanKind != "recover" {
-		return t, false, nil
+		return false
 	}
 	if progress.NextAction != "" {
 		known := false
@@ -66,14 +81,10 @@ func (p *Pipeline) recheckReadRecovery(ctx context.Context, t Task, s config.AIS
 			known = known || d.ID == progress.NextAction
 		}
 		if !known {
-			return t, false, nil
+			return false
 		}
 	}
-	t.Previous = append(t.Previous, model.AIActionResult{ActionID: r.ActionID, Outcome: "observation_superseded"})
-	t.CompletedRecovery = nil
-	t.LastError = "original_read_revalidated"
-	next, advanceErr := p.advanceOriginalRecovery(t, *progress)
-	return next, true, advanceErr
+	return true
 }
 
 func (p *Pipeline) advanceOriginalRecovery(t Task, progress model.AIRecoveryProgress) (Task, error) {

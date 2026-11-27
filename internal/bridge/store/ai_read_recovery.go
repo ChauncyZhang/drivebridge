@@ -215,3 +215,32 @@ func (s *Store) AIReadRecoveryRecheck(ctx context.Context, req model.AIRecoveryR
 	})
 	return
 }
+
+// A newly observed server deadline remains relevant when the read's input
+// changed before execution. Preserve it on the exact current original intent
+// without certifying that the read or its blocked job completed.
+func (s *Store) DeferAIReadRecovery(ctx context.Context, req model.AIRecoveryRequest, until time.Time) error {
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		var record aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", req.ActionID, &record); err != nil {
+			return err
+		}
+		if record.Completed != nil {
+			return nil
+		}
+		if record.Request != req || record.Result.ActionID != req.ActionID || record.StartedAt.IsZero() || record.ReadBinding == "" {
+			return model.ErrUnknownResult
+		}
+		binding, _, err := aiReadBindingTx(tx, req)
+		if err != nil {
+			return err
+		}
+		if binding != record.ReadBinding {
+			return model.ErrVersionChanged
+		}
+		if until.After(record.Result.RetryAt) {
+			record.Result.RetryAt = until
+		}
+		return put(tx, "ai_recovery_receipts", req.ActionID, record)
+	})
+}

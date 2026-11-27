@@ -57,7 +57,7 @@ func TestRecoveryProofMustMatchOriginalRequestBeforeCompletion(t *testing.T) {
 				t.Fatal(err)
 			}
 			if scenario == "valid" {
-				if got.State != "completed" || got.CompletedRecovery == nil {
+				if got.State != "waiting_condition" || got.CompletedRecovery == nil || got.Wait == nil || got.Wait.ResumeState != "verifying_recovery" {
 					t.Fatal("valid original receipt not observed with AIoff", got.State)
 				}
 			} else if got.CompletedRecovery != nil || got.State == "completed" || got.State == "learning" {

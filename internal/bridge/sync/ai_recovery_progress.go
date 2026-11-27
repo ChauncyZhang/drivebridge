@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"context"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -53,12 +54,20 @@ func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpect
 			out.Done = err == nil
 			return out, err
 		}
+		if journal.Online != nil && e.now().Before(journal.Online.NotBefore) {
+			out.RetryAt = journal.Online.NotBefore
+			return out, nil
+		}
 	}
 	capture, _, err := e.captureAI(ctx, target)
 	if err != nil {
 		return out, err
 	}
 	out.Capture = &capture
+	if until := ai.RetryAfterDeadline(capture.Failure); e.now().Before(until) {
+		out.RetryAt = until
+		return out, nil
+	}
 	if capture.RemoteFresh && (capture.Status == model.StatusConflict || capture.Failure.Cause == "unsupported_content" || capture.Failure.Cause == "ai_rule_quarantined") {
 		out.PlanKind = "merge"
 		if capture.Failure.Cause == "unsupported_content" || capture.Failure.Cause == "ai_rule_quarantined" {

@@ -222,6 +222,7 @@ type AICompletedRecovery struct {
 }
 
 type AIRecoveryProgress struct {
+	RetryAt    time.Time  `json:"retry_at,omitempty"`
 	Done       bool       `json:"done"`
 	Stale      bool       `json:"stale"`
 	PlanKind   string     `json:"plan_kind"`

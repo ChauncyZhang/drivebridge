@@ -44,6 +44,10 @@ func newAIReadRecheckFixture(t *testing.T) *aiReadRecheckFixture {
 }
 
 func newAIReadRecheckFixtureKind(t *testing.T, binary bool) *aiReadRecheckFixture {
+	return newAIReadRecheckFixtureAdmission(t, binary, true)
+}
+
+func newAIReadRecheckFixtureAdmission(t *testing.T, binary, accepted bool) *aiReadRecheckFixture {
 	t.Helper()
 	s, e, base, en := setup(t, model.KindDocx)
 	if binary {
@@ -94,8 +98,10 @@ func newAIReadRecheckFixtureKind(t *testing.T, binary bool) *aiReadRecheckFixtur
 		r.Action.DescriptorID = "refresh_metadata"
 	}
 	r.ActionHash = ai.RecoveryHash(r)
-	if result, err := e.ExecuteAIRecovery(bg, r); err != nil && !binary || result.Outcome != "unknown" {
-		t.Fatal("pending original read fixture missing", result, err)
+	if accepted {
+		if result, err := e.ExecuteAIRecovery(bg, r); err != nil && !binary || result.Outcome != "unknown" {
+			t.Fatal("pending original read fixture missing", result, err)
+		}
 	}
 	e.opt.Now = time.Now
 	f.request = r

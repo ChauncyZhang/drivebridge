@@ -23,7 +23,7 @@ func (w *readRecheckWorker) RecheckAIReadRecovery(context.Context, model.AIRecov
 }
 
 func TestReadRecheckCannotRebindOwnerOrInventActionCompletion(t *testing.T) {
-	for _, scenario := range []string{"valid", "wrong_action", "wrong_hash", "wrong_expected", "wrong_target", "wrong_generation", "wrong_identity", "wrong_policy", "wrong_kind", "bad_input", "unknown_action", "unknown_plan", "contradictory_plan", "unchanged", "missing_capture", "off", "canceled", "mutable", "observe_pending", "future_cooldown", "done_without_action_receipt"} {
+	for _, scenario := range []string{"valid", "wrong_action", "wrong_hash", "wrong_expected", "wrong_target", "wrong_generation", "wrong_identity", "wrong_policy", "wrong_kind", "bad_input", "unknown_action", "unknown_plan", "contradictory_plan", "unchanged", "missing_capture", "off", "canceled", "mutable", "observe_pending", "future_cooldown", "inner_future_cooldown", "done_without_action_receipt"} {
 		t.Run(scenario, func(t *testing.T) {
 			r, task, _ := waitingFixture(t)
 			s := config.DefaultAISettings()
@@ -71,6 +71,8 @@ func TestReadRecheckCannotRebindOwnerOrInventActionCompletion(t *testing.T) {
 				task.Recovery.Action.DescriptorID = "observe_pending_operation"
 			case "done_without_action_receipt":
 				progress = model.AIRecoveryProgress{Done: true}
+			case "inner_future_cooldown":
+				progress.RetryAt = time.Now().Add(time.Hour)
 			}
 			task.Recovery.ActionHash = RecoveryHash(*task.Recovery)
 			w := &readRecheckWorker{deferredRecoveryWorker: deferredRecoveryWorker{err: model.ErrUnknownResult}, observation: model.AIReadRecoveryObservation{ActionID: task.Recovery.ActionID, ActionHash: task.Recovery.ActionHash, Expected: task.Recovery.Expected, Progress: &progress}}
@@ -105,6 +107,9 @@ func TestReadRecheckCannotRebindOwnerOrInventActionCompletion(t *testing.T) {
 			}
 			if scenario == "future_cooldown" && !got.NextAt.Equal(w.observation.RetryAt) {
 				t.Fatal("original read cooldown changed")
+			}
+			if scenario == "inner_future_cooldown" && !got.NextAt.Equal(progress.RetryAt) {
+				t.Fatal("progress source deadline bypassed")
 			}
 		})
 	}

@@ -138,6 +138,13 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		return result, err
 	}
 	if capture.Expected != req.Expected {
+		if req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata" {
+			if until := ai.RetryAfterDeadline(capture.Failure); e.now().Before(until) {
+				if er := e.store.DeferAIReadRecovery(context.WithoutCancel(ctx), req, until); er != nil && !errors.Is(er, store.ErrNotFound) {
+					return result, er
+				}
+			}
+		}
 		return result, model.ErrVersionChanged
 	}
 	if req.FailureCause != capture.Failure.Cause || req.Action.Arguments.DiagnosticCycle != "" && req.Action.Arguments.DiagnosticCycle != req.Expected.Target.DiagnosticCycle {

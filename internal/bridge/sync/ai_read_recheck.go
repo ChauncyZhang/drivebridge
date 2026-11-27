@@ -38,6 +38,9 @@ func (e *Engine) RecheckAIReadRecovery(ctx context.Context, req model.AIRecovery
 	progress, err := e.AIRecoveryProgress(ctx, req.Expected)
 	if err == nil {
 		out.Progress = &progress
+		if progress.RetryAt.After(out.RetryAt) {
+			out.RetryAt = progress.RetryAt
+		}
 	}
 	return out, err
 }

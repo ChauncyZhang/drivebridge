@@ -58,6 +58,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	for _, id := range s.AllowedMounts {
 		allowed = allowed || id == t.Target.MountID
 	}
+	if next, handled := normalizePolicyIntent(t, s, allowed); handled {
+		return next, nil
+	}
 	if (s.Mode == "off" || !allowed) && !passiveReceipt(t) {
 		t.State = "canceled"
 		return t, nil
@@ -380,6 +383,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.State = "canceled"
 				return t, nil
 			}
+			if s.Mode == "auto" && allowed && readonlyRefreshIntent(t) {
+				if next, handled, absentErr := p.recheckAbsentRead(ctx, t, s); handled || absentErr != nil {
+					return next, absentErr
+				}
+			}
 			if s.Mode == "auto" && allowed && t.Recovery.Expected.PolicyRevision == s.PolicyRevision && absentOriginalJobAdmission(t) {
 				t.State = "executing_recovery"
 				t.LastError = "original_recovery_not_admitted"
@@ -412,6 +420,16 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.CompletedRecovery = &proof
 		if t.CancellationRequested || s.Mode != "auto" || !allowed {
+			if t.OriginalFailure != nil && (proof.DescriptorID == "refresh_document" || proof.DescriptorID == "refresh_metadata" || proof.DescriptorID == "observe_pending_operation") {
+				if t.CancellationRequested {
+					t.State, t.LastError = "canceled", ""
+					t.Summary = "自动处理已取消，已保留恢复动作的核验记录"
+					return t, nil
+				}
+				t.LastError = "recovery_verified_waiting_auto"
+				t.Summary = "恢复动作已核验，原同步任务仍待继续"
+				return waitForObservation(t, WaitObservation, time.Now()), nil
+			}
 			t.State = "completed"
 			t.LastError = ""
 			t.Summary = "已提交的恢复动作已完成核验"
@@ -425,6 +443,10 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		progress, er := progressPort.AIRecoveryProgress(ctx, proof.Expected)
 		if er != nil {
 			return p.workerError(t, er)
+		}
+		if time.Now().Before(progress.RetryAt) {
+			t.NextAt, t.LastError = progress.RetryAt, "original_recovery_cooldown"
+			return t, nil
 		}
 		if progress.Stale {
 			t.State = "stale"
