@@ -1,0 +1,105 @@
+package manager
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
+)
+
+func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
+	for _, scenario := range []string{"running", "stopped"} {
+		t.Run(scenario, func(t *testing.T) {
+			m, mount, _, stop := fixture(t, nil)
+			defer stop()
+			ctx := context.Background()
+			stores := make(chan *store.Store, 1)
+			original := m.factory
+			m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
+				services, err := original(ctx, spec)
+				if err == nil {
+					stores <- services.store
+				}
+				return services, err
+			}
+			if _, err := m.Start(ctx, mount, true); err != nil {
+				t.Fatal(err)
+			}
+			s := <-stores
+			folder, err := s.ObserveEntry(ctx, store.Observation{Remote: "controlled-waiting-folder", Kind: model.KindFolder, Token: "controlled-token"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			yesterday := time.Now().UTC().Add(-24 * time.Hour)
+			failure := model.OnlineFailure{SchemaVersion: 1, ID: "original", Cause: "api_error_unknown", Outcome: "not_dispatched", At: yesterday}
+			if err := s.RecordDirectoryOnline(ctx, folder, &failure); err != nil {
+				t.Fatal(err)
+			}
+			settings := config.DefaultAISettings()
+			settings.Mode, settings.Endpoint, settings.Model, settings.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+			settings.Budgets.DailyCalls = 1
+			if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, settings); err != nil {
+				t.Fatal(err)
+			}
+			root, err := m.aiRoot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo, err := ai.OpenRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer repo.Close()
+			spec, err := m.spec(ctx, mount)
+			if err != nil {
+				t.Fatal(err)
+			}
+			scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+			if err := m.discoverAIMountFailures(ctx, repo, scope, 20, nil); err != nil {
+				t.Fatal(err)
+			}
+			tasks, err := repo.Tasks(ctx)
+			if err != nil || len(tasks) != 1 {
+				t.Fatalf("missing controlled source: %d %v", len(tasks), err)
+			}
+			task := tasks[0]
+			id, err := repo.ReserveCall(ctx, task.CycleID, "diagnose", settings.Budgets, yesterday)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := repo.FinishCall(ctx, id, ai.Usage{}, yesterday); err != nil {
+				t.Fatal(err)
+			}
+			task.State, task.LastError = "waiting_condition", "budget_exhausted"
+			task.BudgetStop = &ai.BudgetLimit{Dimension: "daily_calls", Used: 1, Limit: 1}
+			task.Wait = &ai.WaitState{Reason: ai.WaitDailyBudget, TaskID: task.ID, CycleID: task.CycleID, OwnerKey: task.OwnerKey, EpisodeID: task.EpisodeID, Target: task.Target, ResumeState: "diagnosing", Condition: ai.ResumeCondition{Event: "day_boundary", NotBefore: yesterday.Add(time.Hour)}}
+			if _, err := repo.SaveTask(ctx, task); err != nil {
+				t.Fatal(err)
+			}
+			if scenario == "stopped" {
+				if err := m.Stop(ctx, mount, time.Second); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := m.discoverAIMountFailures(ctx, repo, scope, 20, nil); err != nil {
+				t.Fatal(err)
+			}
+			got, err := repo.Task(ctx, task.ID)
+			want := "waiting_condition"
+			if scenario == "running" {
+				want = "queued"
+			}
+			if err != nil || got.State != want || got.CycleID != task.CycleID || got.ID != task.ID {
+				t.Fatalf("incorrect runtime wake for %s: %+v %v", scenario, got, err)
+			}
+			status, err := m.Status(ctx, mount)
+			if err != nil || status.Running != (scenario == "running") {
+				t.Fatal("budget scan changed the user-selected worker lifecycle", status.Running, err)
+			}
+		})
+	}
+}

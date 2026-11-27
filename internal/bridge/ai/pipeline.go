@@ -498,12 +498,26 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 		return t, nil
 	}
 	if errors.Is(err, ErrBudget) {
+		phase := t.State
 		t.State = "stopped"
 		t.LastError = "budget_exhausted"
 		var limit *BudgetError
 		if errors.As(err, &limit) {
 			copy := limit.BudgetLimit
 			t.BudgetStop = &copy
+			// Legacy tasks need canonical ownership adoption before they may
+			// participate in automatic wake. Do not buy another task or cycle.
+			if t.ID != "" && t.OwnerKey != "" && t.CycleID != "" {
+				now := time.Now().UTC()
+				condition := ResumeCondition{Event: "budget_changed"}
+				reason := WaitCycleBudget
+				if limit.Dimension == "daily_calls" {
+					reason = WaitDailyBudget
+					condition = ResumeCondition{Event: "day_boundary", NotBefore: time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)}
+				}
+				t.State = phase
+				t = waitTask(t, reason, condition, now)
+			}
 		}
 		return t, nil
 	}

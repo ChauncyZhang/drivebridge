@@ -96,7 +96,7 @@ func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Reposito
 		cancelAIPlanning(runners, result.ChangedTaskIDs)
 		cursor = result.Cursor
 		if page.Done {
-			break
+			return m.wakeAIBudgetTasks(ctx, repo, scope)
 		}
 	}
 	return nil

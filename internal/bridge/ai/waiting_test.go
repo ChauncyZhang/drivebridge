@@ -203,3 +203,24 @@ func TestWaitingAdmittedRequestResumesOnlyOriginalReadbackWithAIOff(t *testing.T
 		t.Fatal("admitted mutation was replanned or assigned a new request", err)
 	}
 }
+
+func TestPipelineTypedBudgetStopBecomesBoundCondition(t *testing.T) {
+	for _, dimension := range []string{"daily_calls", "cycle_calls", "candidate_plans"} {
+		t.Run(dimension, func(t *testing.T) {
+			r, task, _ := waitingFixture(t)
+			p := Pipeline{Repository: r}
+			next, err := p.modelError(task, budgetLimit(dimension, 8, 8))
+			if err != nil || next.State != "waiting_condition" || next.Wait == nil || next.Wait.TaskID != task.ID || next.CycleID != task.CycleID || next.BudgetStop == nil || next.LastError != "budget_exhausted" {
+				t.Fatalf("typed budget stop still requires manual task restart: %+v %v", next, err)
+			}
+			if dimension == "daily_calls" {
+				deadline := next.Wait.Condition.NotBefore
+				if next.Wait.Reason != WaitDailyBudget || next.Wait.Condition.Event != "day_boundary" || !deadline.After(next.Wait.Since) || deadline.Sub(next.Wait.Since) > 24*time.Hour || deadline.UTC().Hour() != 0 || deadline.UTC().Minute() != 0 || deadline.UTC().Second() != 0 {
+					t.Fatal("daily budget wait is not bound to the real UTC day", next.Wait)
+				}
+			} else if next.Wait.Reason != WaitCycleBudget || next.Wait.Condition.Event != "budget_changed" {
+				t.Fatal("fixed cycle limit became a next-day retry", next.Wait)
+			}
+		})
+	}
+}
