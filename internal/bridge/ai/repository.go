@@ -22,6 +22,8 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	OwnerKey              string                      `json:"owner_key,omitempty"`
+	EpisodeID             string                      `json:"episode_id,omitempty"`
 	RuleResolvedFrom      string                      `json:"rule_resolved_from,omitempty"`
 	RuleResolution        *model.AIRuleResolution     `json:"rule_resolution,omitempty"`
 	ValidationFeedback    *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
@@ -61,7 +63,7 @@ type Repository struct {
 	dir string
 }
 
-var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order"}
+var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources"}
 
 func OpenRepository(dir string) (*Repository, error) {
 	if !filepath.IsAbs(dir) {
@@ -348,7 +350,11 @@ func passiveReceipt(t Task) bool {
 	return repair || recovery
 }
 func activeAdmission(t Task) bool {
-	return !terminal(t.State) && !passiveReceipt(t) && t.State != "waiting_worker"
+	return !terminal(t.State) && !passiveReceipt(t) && t.State != "waiting_worker" && !parkedFailure(t.State)
+}
+
+func parkedFailure(state string) bool {
+	return state == "waiting_slot" || state == "waiting_recheck" || state == "waiting_maintenance"
 }
 
 func dueKey(t Task) string {
@@ -366,7 +372,7 @@ func indexTaskTx(tx *bolt.Tx, t Task, old *Task) error {
 			return er
 		}
 	}
-	if !terminal(t.State) {
+	if !terminal(t.State) && !parkedFailure(t.State) {
 		if er := due.Put([]byte(dueKey(t)), []byte(t.ID)); er != nil {
 			return er
 		}

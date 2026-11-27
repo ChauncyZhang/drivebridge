@@ -218,7 +218,7 @@ func reconcileAIFailureTx(tx *bolt.Tx, key string) error {
 		return nil
 	}
 	seqs := tx.Bucket([]byte(aiFailureSeqs))
-	if old.Active {
+	if old.Fact.Seq != 0 {
 		if err := seqs.Delete(aiFailureSeqKey(old.Fact.Seq)); err != nil {
 			return err
 		}
@@ -243,9 +243,10 @@ func reconcileAIFailureTx(tx *bolt.Tx, key string) error {
 			fact.EpisodeID = hashAIFailure([]any{"namespace", fact.Target.MountID, fact.Target.NamespaceID})
 		}
 		state.Active, state.Fact = true, *fact
-		if err := seqs.Put(aiFailureSeqKey(next), []byte(key)); err != nil {
-			return err
-		}
+	}
+	state.Fact.Seq = next
+	if err := seqs.Put(aiFailureSeqKey(next), []byte(key)); err != nil {
+		return err
 	}
 	// Inactive state remembers the closed episode; a later activation receives
 	// a new one even though OnlineRecord.First retains its historical value.
@@ -403,8 +404,12 @@ func (s *Store) AIFailuresPage(ctx context.Context, req model.AIFailurePageReque
 			if err := get(tx, aiFailureStates, key.source, &state); err != nil {
 				return err
 			}
-			if state.Active && state.Fact.Seq == key.seq {
-				page.Items = append(page.Items, state.Fact)
+			if state.Fact.Seq == key.seq {
+				if state.Active {
+					page.Items = append(page.Items, state.Fact)
+				} else {
+					page.Removed = append(page.Removed, state.Fact)
+				}
 			}
 		}
 		k, _ := seqs.Cursor().Seek(aiFailureSeqKey(page.Next + 1))

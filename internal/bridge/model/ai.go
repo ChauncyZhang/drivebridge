@@ -24,6 +24,7 @@ type AIBundleRef struct {
 type AITarget struct {
 	Type            string     `json:"type,omitempty"`
 	ProfileID       ProfileID  `json:"profile_id,omitempty"`
+	RepositoryID    string     `json:"repository_id,omitempty"`
 	NamespaceID     string     `json:"namespace_id,omitempty"`
 	MountID         MountID    `json:"mount_id"`
 	EntryID         EntryID    `json:"entry_id"`

@@ -376,3 +376,34 @@ func TestAIFailureScanDoesNotWakeContentWork(t *testing.T) {
 		t.Fatal("source mutation stopped waking workers")
 	}
 }
+
+func TestAIFailureRemovalDeliveredAfterDiscoveryCursor(t *testing.T) {
+	s, _, sc := openTest(t)
+	e := failureFolders(t, s, sc, 1)[0]
+	f := directoryFailure("upstream")
+	if err := s.RecordDirectoryOnline(ctx, e, &f); err != nil {
+		t.Fatal(err)
+	}
+	rows, _ := allAIFailures(t, s, sc.MountID, 10)
+	before := rows[0]
+	if err := s.RecordDirectoryOnline(ctx, e, nil); err != nil {
+		t.Fatal(err)
+	}
+	page, err := s.AIFailuresPage(ctx, model.AIFailurePageRequest{MountID: sc.MountID, After: before.Seq, Limit: 10})
+	if err != nil || len(page.Items) != 0 || len(page.Removed) != 1 || !page.Done {
+		t.Fatalf("source disappearance lost above cursor: %+v, %v", page, err)
+	}
+	removed := page.Removed[0]
+	if removed.Target != before.Target || removed.EpisodeID != before.EpisodeID || removed.Seq <= before.Seq {
+		t.Fatalf("removal lost its original owner/episode: %+v", removed)
+	}
+	// This is only an inventory notification, not a fabricated repair receipt.
+	// Repeated resolved metadata must not continually publish new events.
+	if err := s.RecordDirectoryOnline(ctx, e, nil); err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.AIFailuresPage(ctx, model.AIFailurePageRequest{MountID: sc.MountID, After: page.Next, Limit: 10})
+	if err != nil || len(again.Items)+len(again.Removed) != 0 || again.Next != page.Next {
+		t.Fatalf("unchanged resolved source generated events: %+v, %v", again, err)
+	}
+}

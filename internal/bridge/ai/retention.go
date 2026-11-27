@@ -16,13 +16,27 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 	}
 	return r.db.Update(func(tx *bolt.Tx) error {
 		remove := map[string]bool{}
+		referenced := map[string]bool{}
+		if err := tx.Bucket([]byte("failure_intake")).ForEach(func(_, raw []byte) error {
+			var row FailureIntake
+			if err := json.Unmarshal(raw, &row); err != nil {
+				return err
+			}
+			if row.SchemaVersion != 1 {
+				return ErrFailurePage
+			}
+			referenced[row.TaskID] = true
+			return nil
+		}); err != nil {
+			return err
+		}
 		b := tx.Bucket([]byte("tasks"))
 		if err := b.ForEach(func(k, v []byte) error {
 			var t Task
 			if err := json.Unmarshal(v, &t); err != nil {
 				return err
 			}
-			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && (t.Receipt != nil || t.CompletedRecovery != nil || len(t.Rules) > 0) {
+			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && (referenced[t.ID] || t.Receipt != nil || t.CompletedRecovery != nil || len(t.Rules) > 0) {
 				t.Capture = nil
 				t.Apply = nil
 				if t.CompletedRecovery != nil {
@@ -36,7 +50,7 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 					return er
 				}
 			}
-			if terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && t.Receipt == nil && t.Recovery == nil && len(t.Rules) == 0 {
+			if !referenced[t.ID] && terminal(t.State) && now.Sub(t.UpdatedAt) > 7*24*time.Hour && t.Receipt == nil && t.Recovery == nil && len(t.Rules) == 0 {
 				remove[string(k)] = true
 				if er := tx.Bucket([]byte("due_tasks")).Delete([]byte(dueKey(t))); er != nil {
 					return er

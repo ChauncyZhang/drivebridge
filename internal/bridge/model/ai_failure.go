@@ -36,4 +36,7 @@ type AIFailurePage struct {
 	Done          bool        `json:"done"`
 	Indexing      bool        `json:"indexing"`
 	Items         []AIFailure `json:"items"`
+	// Removed closes a source's inventory row, not its AI task. Completion
+	// still requires the original executor's independent confirmation.
+	Removed []AIFailure `json:"removed,omitempty"`
 }
