@@ -1,6 +1,9 @@
 package model
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -105,6 +108,19 @@ type AIRecoveryRequest struct {
 	ActionHash   string           `json:"action_hash"`
 	Expected     AIExpected       `json:"expected"`
 	Action       AIRecoveryAction `json:"action"`
+}
+
+// Digest preserves the v1 recovery hash field order and excludes ActionID.
+// It is an integrity binding, not authorization to execute the action.
+func (r AIRecoveryRequest) Digest() string {
+	raw, _ := json.Marshal(struct {
+		FailureCause string
+		RecipeID     string
+		Expected     AIExpected
+		Action       AIRecoveryAction
+	}{r.FailureCause, r.RecipeID, r.Expected, r.Action})
+	digest := sha256.Sum256(raw)
+	return hex.EncodeToString(digest[:])
 }
 
 // Learned rules are declarative data. Opcodes are implemented by the codec;

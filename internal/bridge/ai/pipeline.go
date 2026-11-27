@@ -367,10 +367,17 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		proof, er := port.CompletedRecoveryAI(ctx, t.Target.MountID, t.Recovery.ActionID)
+		mismatched := er == nil && !RecoveryReceiptMatches(*t.Recovery, proof)
+		if mismatched {
+			er = model.ErrUnknownResult
+		}
 		if er != nil {
 			if !t.VerifyUntil.IsZero() && time.Now().Before(t.VerifyUntil) {
 				t.NextAt = time.Now().Add(10 * time.Second)
 				t.LastError = "awaiting_recovery_readback"
+				if mismatched {
+					t.LastError = "recovery_receipt_mismatch"
+				}
 				return t, nil
 			}
 			t.State = "stopped"

@@ -23,6 +23,11 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 		return proof, err
 	}
 	switch intent.Action.DescriptorID {
+	case "refresh_directory":
+		if err = e.check(ctx); err != nil {
+			return proof, err
+		}
+		return e.store.ResolveAIDirectoryRecovery(ctx, id)
 	case "retry_not_dispatched", "replan_latest", "resume_dependency", "observe_pending_operation":
 	default:
 		return proof, model.ErrUnknownResult

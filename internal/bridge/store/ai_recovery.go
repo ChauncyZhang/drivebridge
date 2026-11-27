@@ -8,12 +8,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
+	"time"
 )
 
 type aiRecoveryRecord struct {
-	Request   model.AIRecoveryRequest
-	Result    model.AIActionResult
-	Completed *model.AICompletedRecovery
+	StartedAt                 time.Time
+	BeforeDirectoryVerifiedAt time.Time
+	Request                   model.AIRecoveryRequest
+	Result                    model.AIActionResult
+	Completed                 *model.AICompletedRecovery
 }
 
 // BeginAIRecovery is an immutable intent, committed before any action executes.
@@ -58,8 +61,75 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 			return err
 		}
 		result = model.AIActionResult{ActionID: req.ActionID, Outcome: "pending"}
+		var before Metadata
+		if req.Action.DescriptorID == "refresh_directory" {
+			if err := get(tx, "metadata", string(req.Expected.Target.EntryID), &before); err != nil {
+				return err
+			}
+		}
 		started = true
-		return put(tx, "ai_recovery_receipts", req.ActionID, aiRecoveryRecord{Request: req, Result: result})
+		return put(tx, "ai_recovery_receipts", req.ActionID, aiRecoveryRecord{Request: req, Result: result, StartedAt: time.Now().UTC(), BeforeDirectoryVerifiedAt: before.DirectoryVerifiedAt})
+	})
+	return
+}
+
+// ResolveAIDirectoryRecovery verifies and stores the original postcondition in
+// one transaction. It performs no cloud operation and never restarts an action.
+// Legacy records without admission evidence conservatively remain unknown.
+func (s *Store) ResolveAIDirectoryRecovery(ctx context.Context, id string) (out model.AICompletedRecovery, err error) {
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		var record aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &record); err != nil {
+			return err
+		}
+		if record.Completed != nil {
+			out = *record.Completed
+			return nil
+		}
+		r := record.Request
+		if record.StartedAt.IsZero() || r.ActionID != id || r.ActionHash != r.Digest() || len(r.Expected.InputHash) != 64 || r.Action.DescriptorID != "refresh_directory" || r.Action.DescriptorVersion != 1 || r.Expected.Target.NamespaceID != "" || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" {
+			return model.ErrUnknownResult
+		}
+		if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
+			return model.ErrUnknownResult
+		}
+		var scope Scope
+		if err := get(tx, "meta", "scope", &scope); err != nil {
+			return err
+		}
+		if scope.MountID != r.Expected.Target.MountID || r.Expected.Target.ProfileID != "" && r.Expected.Target.ProfileID != scope.ProfileID {
+			return model.ErrIdentityChanged
+		}
+		en, err := entryTx(tx, r.Expected.Target.EntryID)
+		if err != nil {
+			return err
+		}
+		var metadata Metadata
+		if err = get(tx, "metadata", string(en.ID), &metadata); err != nil {
+			return err
+		}
+		if en.Kind != model.KindFolder || en.Generation != r.Expected.Generation || en.FrozenBy != "" || metadata.Tombstone || hashAIFailure([]any{scope, en.ID, en.Token, en.Remote}) != r.Expected.IdentityDigest {
+			return model.ErrVersionChanged
+		}
+		if !metadata.DirectoryVerifiedAt.After(record.StartedAt) || !metadata.DirectoryVerifiedAt.After(record.BeforeDirectoryVerifiedAt) {
+			return model.ErrUnknownResult
+		}
+		if online := metadata.DirectoryOnline; online != nil {
+			if !online.Resolved || online.CycleID == "" || online.CycleID != r.Expected.Target.DiagnosticCycle || online.Last != nil && !metadata.DirectoryVerifiedAt.After(online.Last.At) {
+				return model.ErrUnknownResult
+			}
+		} else if r.Expected.Target.DiagnosticCycle != string(en.ID) {
+			return model.ErrUnknownResult
+		}
+		after := hashAIFailure(struct {
+			Entry      model.EntryID
+			VerifiedAt time.Time
+		}{en.ID, metadata.DirectoryVerifiedAt})
+		out = model.AICompletedRecovery{ActionID: id, DescriptorID: r.Action.DescriptorID, DescriptorVersion: r.Action.DescriptorVersion, Expected: r.Expected, BeforeEvidenceHash: r.Expected.InputHash, AfterEvidenceHash: after, Outcome: "completed", CompletedAt: metadata.DirectoryVerifiedAt}
+		out.VerificationHash = hashAIFailure([]any{r.ActionHash, out.BeforeEvidenceHash, out.AfterEvidenceHash})
+		record.Completed = &out
+		record.Result = model.AIActionResult{ActionID: id, Outcome: "completed", EvidenceRefs: []string{out.VerificationHash}}
+		return put(tx, "ai_recovery_receipts", id, record)
 	})
 	return
 }

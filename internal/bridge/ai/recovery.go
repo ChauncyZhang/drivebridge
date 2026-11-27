@@ -3,12 +3,20 @@ package ai
 import "github.com/rclone/rclone/internal/bridge/model"
 
 func RecoveryHash(r model.AIRecoveryRequest) string {
-	return hashJSON(struct {
-		FailureCause string
-		RecipeID     string
-		Expected     model.AIExpected
-		Action       model.AIRecoveryAction
-	}{r.FailureCause, r.RecipeID, r.Expected, r.Action})
+	return r.Digest()
+}
+
+// The worker owns the observation; the runner still binds its receipt to the
+// exact persisted request before treating it as evidence or learning from it.
+func RecoveryReceiptMatches(r model.AIRecoveryRequest, p model.AICompletedRecovery) bool {
+	if r.ActionID == "" || r.ActionHash != RecoveryHash(r) || p.ActionID != r.ActionID || p.DescriptorID != r.Action.DescriptorID || p.DescriptorVersion != r.Action.DescriptorVersion || p.Expected != r.Expected || p.Outcome != "completed" || p.CompletedAt.IsZero() || p.BeforeEvidenceHash == "" || p.BeforeEvidenceHash != r.Expected.InputHash || p.AfterEvidenceHash == "" {
+		return false
+	}
+	known := false
+	for _, d := range RecoveryDescriptors(true) {
+		known = known || d.ID == p.DescriptorID && d.Version == p.DescriptorVersion
+	}
+	return known && p.VerificationHash == hashJSON([]any{r.ActionHash, p.BeforeEvidenceHash, p.AfterEvidenceHash})
 }
 
 func RecoveryDescriptors(directory bool) []ActionDescriptor {
