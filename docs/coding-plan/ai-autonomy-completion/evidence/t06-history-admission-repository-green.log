@@ -1,0 +1,31 @@
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean
+--- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints (11.83s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open (1.27s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin (1.23s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease (1.30s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest (1.51s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list (1.22s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read (1.31s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff (1.43s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact (1.24s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean (1.33s)
+=== RUN   TestHistoryProtectionWaitsOutsideOriginalHistoryLock
+--- PASS: TestHistoryProtectionWaitsOutsideOriginalHistoryLock (0.78s)
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+--- PASS: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (1.82s)
+=== RUN   TestHistoryProtectionActualOpenedWorkerWaitsForPublisher
+--- PASS: TestHistoryProtectionActualOpenedWorkerWaitsForPublisher (0.84s)
+=== RUN   TestHistoryProtectionWorkerHelper
+    protection_test.go:324: controlled worker subprocess only
+--- SKIP: TestHistoryProtectionWorkerHelper (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	15.736s

@@ -1,0 +1,6 @@
+=== RUN   TestManagerHistoryUsesAccountDomainAcrossConfigurations
+    history_protection_test.go:51: config0 bypassed account barrier: <nil>
+--- FAIL: TestManagerHistoryUsesAccountDomainAcrossConfigurations (0.27s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.838s
+FAIL

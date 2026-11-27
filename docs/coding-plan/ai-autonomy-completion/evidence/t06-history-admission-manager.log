@@ -1,0 +1,4 @@
+=== RUN   TestManagerHistoryUsesAccountDomainAcrossConfigurations
+--- PASS: TestManagerHistoryUsesAccountDomainAcrossConfigurations (0.55s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.218s

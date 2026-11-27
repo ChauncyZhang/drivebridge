@@ -1,0 +1,17 @@
+{
+  "base": "21eaad18f9c0b2312dd4c346ea4f91424d176e05",
+  "files": {
+    "internal/bridge/history/compact.go": "5dfae948522f484746fa7c9805efc2a850f6f75635825853ba88bbe030933d8a",
+    "internal/bridge/history/content_diff.go": "cb5c5ceb94bb8585275166d03a51b7e299c449b85b513e50f4b2c8d53e340274",
+    "internal/bridge/history/protection.go": "804c743a84894e297d6785aa68d9c4ca83192fb1cb9434c11bc2f7f16da934f6",
+    "internal/bridge/history/protection_test.go": "7994194fde25a154e35988e006e2280549a8bb72930ee4c8642dd8ade23bfae8",
+    "internal/bridge/history/query.go": "866b40b84f700f0a65031c648ee0ce4036ac254c14537da64466dc953888defc",
+    "internal/bridge/history/repository.go": "356ab2a96219f34b3862a57dabe60f604479b43a06a1d9f0c7df487c07262729",
+    "internal/bridge/history/repository_test.go": "7b8909f5d9822512504bf4974fdad43dd59709e317a765a7ed73f76fb0288523",
+    "internal/bridge/manager/history.go": "ad2dc31249816eafb26da2348a5e4b0c106adbb1e9387a66829fb243abada205",
+    "internal/bridge/manager/history_protection_test.go": "ad25dd0a9d766431efd89397e3d18f9c1ef92e5c0084f12e559b7ad59ad62835",
+    "internal/bridge/overlay/history_integration_test.go": "4b1723815e1099abfe893c326fbcfa7b429ac9c655d3cc2369cecc857e64c5c2",
+    "internal/bridge/platform/history_protection_admission.go": "8f6488f4155c5805c980bb86eac5beeedb0f7d51028a660adbb173dc909d9874",
+    "internal/bridge/platform/history_protection_admission_test.go": "599def8d1ac05c39a9add13f6ef8cab29fb55dedd894e259ea1daa2c111fe4aa"
+  }
+}

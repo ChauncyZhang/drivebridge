@@ -1,0 +1,42 @@
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open
+    protection_test.go:90: open crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin
+    protection_test.go:90: pin crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease
+    protection_test.go:90: lease crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list
+    protection_test.go:90: list crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read
+    protection_test.go:90: read crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact
+    protection_test.go:90: compact crossed publication barrier: <nil>
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean
+    protection_test.go:90: clean crossed publication barrier: <nil>
+--- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints (7.10s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open (0.75s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin (0.69s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease (0.70s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest (1.07s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list (0.68s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read (0.79s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff (0.97s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact (0.73s)
+    --- FAIL: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean (0.73s)
+=== RUN   TestHistoryProtectionWaitsOutsideOriginalHistoryLock
+    protection_test.go:134: profile waiter retained original history.lock: <nil>
+    testing.go:1369: TempDir RemoveAll cleanup: unlinkat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestHistoryProtectionWaitsOutsideOriginalHistoryLock3462409273/001/history: directory not empty
+--- FAIL: TestHistoryProtectionWaitsOutsideOriginalHistoryLock (0.66s)
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+--- PASS: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (1.84s)
+=== RUN   TestHistoryProtectionActualOpenedWorkerWaitsForPublisher
+    protection_test.go:285: already-open worker crossed publication: "PINNED"
+--- FAIL: TestHistoryProtectionActualOpenedWorkerWaitsForPublisher (0.73s)
+=== RUN   TestHistoryProtectionWorkerHelper
+    protection_test.go:311: controlled worker subprocess only
+--- SKIP: TestHistoryProtectionWorkerHelper (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	10.886s
+FAIL
