@@ -32,14 +32,10 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 	default:
 		return proof, model.ErrUnknownResult
 	}
-	journal, err := e.store.Journal(ctx, intent.Expected.Target.JobID)
-	if err != nil {
+	if err = e.check(ctx); err != nil {
 		return proof, err
 	}
-	if journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" {
-		return proof, model.ErrUnknownResult
-	}
-	snapshot, err := e.store.Snapshot(ctx, journal.ConfirmedSnapshot)
+	snapshot, err := e.store.VerifiedAIJobSnapshot(ctx, intent.Expected)
 	if err != nil {
 		return proof, err
 	}
@@ -202,7 +198,12 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 		if op, er := e.store.CreateForJob(ctx, j.Job.ID); er == nil {
 			knownCreate = op.ObservationReady && !op.NeedsAttention
 		}
-		if j.Job.State == model.StatusAwaitingVerification && !knownCreate {
+		knownPartial, er := e.aiVerifiedPartial(ctx, en, j)
+		if er != nil {
+			err = er
+			break
+		}
+		if j.Job.State == model.StatusAwaitingVerification && !knownCreate && !knownPartial {
 			err = model.ErrUnknownResult
 			break
 		}
@@ -239,7 +240,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			if j.Job.State == model.StatusPaused || j.Job.State == model.StatusBlocked {
 				return e.store.ResumeJob(ctx, j.Job.ID)
 			}
-			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading || knownCreate && j.Job.State == model.StatusAwaitingVerification {
+			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading || (knownCreate || knownPartial) && j.Job.State == model.StatusAwaitingVerification {
 				return nil
 			}
 			return model.ErrUnknownResult

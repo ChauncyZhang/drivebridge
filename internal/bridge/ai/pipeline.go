@@ -391,43 +391,46 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.Summary = "已提交的恢复动作已完成核验"
 			return t, nil
 		}
-		if progressPort, ok := p.Worker.(RecoveryProgressPort); ok {
-			progress, er := progressPort.AIRecoveryProgress(ctx, proof.Expected)
-			if er != nil {
-				return p.workerError(t, er)
+		progressPort, ok := p.Worker.(RecoveryProgressPort)
+		if !ok {
+			t.LastError = "original_recovery_progress_unavailable"
+			return waitForObservation(t, WaitWorker, time.Now()), nil
+		}
+		progress, er := progressPort.AIRecoveryProgress(ctx, proof.Expected)
+		if er != nil {
+			return p.workerError(t, er)
+		}
+		if progress.Stale {
+			t.State = "stale"
+			t.LastError = "input_changed"
+			return t, nil
+		}
+		if !progress.Done {
+			if s.LearnRules {
+				p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "recovery", Recovery: &proof})
 			}
-			if progress.Stale {
-				t.State = "stale"
-				t.LastError = "input_changed"
-				return t, nil
+			t.RecoveryHistory = append(t.RecoveryHistory, proof)
+			t.Previous = append(t.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}})
+			t.CompletedRecovery = nil
+			t.Capture = progress.Capture
+			t.Recovery = nil
+			if t.Capture == nil {
+				return p.workerError(t, model.ErrVersionChanged)
 			}
-			if !progress.Done {
-				if s.LearnRules {
-					p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "recovery", Recovery: &proof})
+			if progress.NextAction != "" {
+				t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: model.AIRecoveryAction{DescriptorID: progress.NextAction, DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: t.Capture.Expected.Target.EntryID}, ExpectedEffect: "verify implemented descriptor postconditions"}}
+				t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
+				t.State = "executing_recovery"
+			} else if progress.PlanKind == "merge" || progress.PlanKind == "convert" {
+				t.State = "planning"
+				t.Failure = "conflict"
+				if progress.PlanKind == "convert" {
+					t.Failure = "unsupported_content"
 				}
-				t.RecoveryHistory = append(t.RecoveryHistory, proof)
-				t.Previous = append(t.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{proof.VerificationHash}})
-				t.CompletedRecovery = nil
-				t.Capture = progress.Capture
-				t.Recovery = nil
-				if t.Capture == nil {
-					return p.workerError(t, model.ErrVersionChanged)
-				}
-				if progress.NextAction != "" {
-					t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: t.Capture.Expected, FailureCause: t.Capture.Failure.Cause, Action: model.AIRecoveryAction{DescriptorID: progress.NextAction, DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: t.Capture.Expected.Target.EntryID}, ExpectedEffect: "verify implemented descriptor postconditions"}}
-					t.Recovery.ActionHash = RecoveryHash(*t.Recovery)
-					t.State = "executing_recovery"
-				} else if progress.PlanKind == "merge" || progress.PlanKind == "convert" {
-					t.State = "planning"
-					t.Failure = "conflict"
-					if progress.PlanKind == "convert" {
-						t.Failure = "unsupported_content"
-					}
-				} else {
-					t.State = "recovering"
-				}
-				return t, nil
+			} else {
+				t.State = "recovering"
 			}
+			return t, nil
 		}
 		t.State = "learning"
 		t.LastError = ""

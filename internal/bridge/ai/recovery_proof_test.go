@@ -69,3 +69,26 @@ func TestRecoveryProofMustMatchOriginalRequestBeforeCompletion(t *testing.T) {
 		})
 	}
 }
+
+func TestRecoveryActionReceiptNeedsOriginalProgressCapability(t *testing.T) {
+	r, task, _ := waitingFixture(t)
+	s := config.DefaultAISettings()
+	s.Mode, s.PolicyRevision, s.AllowedMounts = "auto", 1, []model.MountID{task.Target.MountID}
+	task.State, task.VerifyUntil = "verifying_recovery", time.Now().Add(time.Hour)
+	task.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: task.Capture.Expected, Action: model.AIRecoveryAction{DescriptorID: "refresh_metadata", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: task.Target.EntryID}}}
+	task.Recovery.ActionHash = RecoveryHash(*task.Recovery)
+	proof := model.AICompletedRecovery{ActionID: task.Recovery.ActionID, DescriptorID: "refresh_metadata", DescriptorVersion: 1, Expected: task.Recovery.Expected, BeforeEvidenceHash: task.Recovery.Expected.InputHash, AfterEvidenceHash: "verified-refresh", Outcome: "completed", CompletedAt: time.Now()}
+	proof.VerificationHash = hashJSON([]any{task.Recovery.ActionHash, proof.BeforeEvidenceHash, proof.AfterEvidenceHash})
+	w := &recoveryProofWorker{proof: proof} // Original progress interface intentionally absent.
+	p := Pipeline{Repository: r, Worker: w, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	got, err := p.Process(context.Background(), task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.State == "learning" || got.State == "completed" {
+		t.Fatal("a refresh receipt replaced original job F3", got.State)
+	}
+	if got.Recovery == nil || got.Recovery.ActionID != task.Recovery.ActionID || got.CycleID != task.CycleID || w.applies != 0 || w.recoveries != 0 {
+		t.Fatal("waiting for original progress lost or replayed original request")
+	}
+}

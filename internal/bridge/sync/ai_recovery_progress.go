@@ -7,12 +7,15 @@ import (
 
 // A successful observation is not automatically a repaired original job.
 func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpected) (out model.AIRecoveryProgress, err error) {
+	if err = e.check(ctx); err != nil {
+		return out, err
+	}
 	target := expected.Target
 	scope, err := e.store.Scope(ctx)
 	if err != nil {
 		return out, err
 	}
-	if scope.MountID != target.MountID {
+	if scope.MountID != target.MountID || target.ProfileID != "" && target.ProfileID != scope.ProfileID {
 		return out, model.ErrIdentityChanged
 	}
 	if target.JobID == "" {
@@ -26,17 +29,28 @@ func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpect
 		if er != nil {
 			return out, er
 		}
-		if journal.Job.State == model.StatusSynced && journal.ConfirmedSnapshot != "" {
-			out.Done = true
-			return out, nil
+		if journal.Job.EntryID != target.EntryID || journal.Job.Generation != expected.Generation {
+			return out, model.ErrVersionChanged
 		}
 		entry, er := e.store.Entry(ctx, target.EntryID)
 		if er != nil {
 			return out, er
 		}
-		if entry.Generation != journal.Job.Generation {
+		if entry.Generation != expected.Generation {
 			out.Stale = true
 			return out, nil
+		}
+		identity := scope.IdentityHash
+		if entry.Kind == model.KindFile && !model.IsMarkdownFile(entry) {
+			identity = hashAIValue([]any{scope, entry.ID, entry.Token, entry.Kind})
+		}
+		if identity == "" || identity != expected.IdentityDigest {
+			return out, model.ErrIdentityChanged
+		}
+		if journal.Job.State == model.StatusSynced {
+			_, err = e.store.VerifiedAIJobSnapshot(ctx, expected)
+			out.Done = err == nil
+			return out, err
 		}
 	}
 	capture, _, err := e.captureAI(ctx, target)
@@ -56,9 +70,30 @@ func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpect
 		if er != nil {
 			return out, er
 		}
-		if capture.RemoteFresh && journal.Job.Bundle != capture.Expected.Bundle {
+		bundle := journal.Job.Bundle
+		if bundle.ID == "" {
+			bundle, er = e.installStartupAIBundle(ctx)
+			if er != nil {
+				return out, er
+			}
+		}
+		if capture.RemoteFresh && bundle != capture.Expected.Bundle {
 			out.PlanKind = "convert"
 			return out, nil
+		}
+		if capture.RemoteFresh {
+			entry, er := e.store.Entry(ctx, target.EntryID)
+			if er != nil {
+				return out, er
+			}
+			verified, er := e.aiVerifiedPartial(ctx, entry, journal)
+			if er != nil {
+				return out, er
+			}
+			if verified {
+				out.PlanKind, out.NextAction = "recover", "resume_dependency"
+				return out, nil
+			}
 		}
 		if op, er := e.store.CreateForJob(ctx, target.JobID); er == nil && op.ObservationReady && !op.NeedsAttention {
 			out.PlanKind = "recover"
