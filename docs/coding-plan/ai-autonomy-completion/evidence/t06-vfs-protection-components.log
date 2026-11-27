@@ -1,0 +1,20 @@
+2026/11/28 05:23:57 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+--- PASS: TestProtectedManagedAdmissionPrecedesPathReservations (0.04s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.01s)
+PASS
+2026/11/28 05:23:57 ERROR : error listing: directory not found
+2026/11/28 05:23:57 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3823049994: no such file or directory
+2026/11/28 05:23:57 NOTICE: purge failed: directory not found
+ok  	github.com/rclone/rclone/vfs	1.476s
+=== RUN   TestProtectedOverlayExposesReferenceAdmissionForVFS
+--- PASS: TestProtectedOverlayExposesReferenceAdmissionForVFS (0.15s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	0.694s

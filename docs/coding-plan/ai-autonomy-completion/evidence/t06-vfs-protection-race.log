@@ -1,0 +1,2178 @@
+# github.com/rclone/rclone/vfs/vfscache.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-2379080348/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/overlay.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3910096994/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/integration.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3397202991/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/vfs.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-687948733/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+2026/11/28 05:30:22 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestDirHandleMethods
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirHandleMethods (0.02s)
+=== RUN   TestDirHandleReaddir
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirHandleReaddir (0.06s)
+=== RUN   TestDirHandleReaddirnames
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirHandleReaddirnames (0.01s)
+=== RUN   TestDirMethods
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirMethods (0.02s)
+=== RUN   TestDirForgetAll
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirForgetAll (0.02s)
+=== RUN   TestDirForgetPath
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirForgetPath (0.01s)
+=== RUN   TestDirWalk
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirWalk (0.02s)
+=== RUN   TestDirSetModTime
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirSetModTime (0.01s)
+=== RUN   TestDirStat
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirStat (0.01s)
+=== RUN   TestDirReadDirAll
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestDirReadDirAll/Virtual
+--- PASS: TestDirReadDirAll (0.05s)
+    --- PASS: TestDirReadDirAll/Virtual (0.02s)
+=== RUN   TestDirOpen
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:30:22 ERROR : dir/: Can only open directories read only
+--- PASS: TestDirOpen (0.01s)
+=== RUN   TestDirCreate
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirCreate (0.12s)
+=== RUN   TestDirMkdir
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirMkdir (0.13s)
+=== RUN   TestDirMkdirSub
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirMkdirSub (0.04s)
+=== RUN   TestDirRemove
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:30:22 ERROR : dir/: Dir.Remove not empty
+--- PASS: TestDirRemove (0.02s)
+=== RUN   TestDirRemoveAll
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirRemoveAll (0.02s)
+=== RUN   TestDirRemoveName
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirRemoveName (0.12s)
+=== RUN   TestDirRename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:30:22 ERROR : dir/not found: Dir.Rename error: file does not exist
+--- PASS: TestDirRename (0.14s)
+=== RUN   TestDirStructSize
+    dir_test.go:611: Dir struct has size 200 bytes
+--- PASS: TestDirStructSize (0.00s)
+=== RUN   TestDirFileOpen
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirFileOpen (0.05s)
+=== RUN   TestDirEntryModTimeInvalidation
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirEntryModTimeInvalidation (0.13s)
+=== RUN   TestDirMetadataExtension
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestDirMetadataExtension (0.03s)
+=== RUN   TestErrorError
+--- PASS: TestErrorError (0.00s)
+=== RUN   TestExternalReconcileDeletionWaitsForOpenReader
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalReconcileDeletionWaitsForOpenReader (0.05s)
+=== RUN   TestExternalReconcileConflictKeepsVisibleFile
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalReconcileConflictKeepsVisibleFile (0.05s)
+=== RUN   TestExternalUpdateRejectsOpenReader
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalUpdateRejectsOpenReader (0.03s)
+=== RUN   TestReadsDuringReservedUpdateKeepTheirVersion
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReadsDuringReservedUpdateKeepTheirVersion (0.43s)
+=== RUN   TestExternalUpdateFailureReleasesReservation
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalUpdateFailureReleasesReservation (0.05s)
+=== RUN   TestNativeModeUnchanged
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestNativeModeUnchanged (0.01s)
+=== RUN   TestManagedHandleLifetimeAndFailedOpen
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedHandleLifetimeAndFailedOpen (0.06s)
+=== RUN   TestManagedPausePermitsPublicationDrain
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedPausePermitsPublicationDrain (0.06s)
+=== RUN   TestExternalCommitCompletesAfterCancellation
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalCommitCompletesAfterCancellation (0.06s)
+=== RUN   TestManagedEnableRejectsSharedNativeInstance
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedEnableRejectsSharedNativeInstance (0.02s)
+=== RUN   TestManagedReadOnlyFlushRetainsAdmission
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedReadOnlyFlushRetainsAdmission (0.03s)
+=== RUN   TestExternalPublicationPreservesDirtyWrites
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestExternalPublicationPreservesDirtyWrites (0.34s)
+=== RUN   TestFileMethods
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileMethods (0.02s)
+=== RUN   TestFileSetModTime
+=== RUN   TestFileSetModTime/cache=off,open=false,write=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileSetModTime/cache=off,open=true,write=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileSetModTime/cache=off,open=true,write=true
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileSetModTime/cache=full,open=false,write=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileSetModTime/cache=full,open=true,write=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileSetModTime/cache=full,open=true,write=true
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileSetModTime (0.48s)
+    --- PASS: TestFileSetModTime/cache=off,open=false,write=false (0.03s)
+    --- PASS: TestFileSetModTime/cache=off,open=true,write=false (0.01s)
+    --- PASS: TestFileSetModTime/cache=off,open=true,write=true (0.04s)
+    --- PASS: TestFileSetModTime/cache=full,open=false,write=false (0.04s)
+    --- PASS: TestFileSetModTime/cache=full,open=true,write=false (0.05s)
+    --- PASS: TestFileSetModTime/cache=full,open=true,write=true (0.31s)
+=== RUN   TestFileOpenRead
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileOpenRead (0.02s)
+=== RUN   TestFileOpenReadUnknownSize
+2026/11/28 05:30:24 NOTICE: Mock file system at root: --vfs-cache-mode writes or full is recommended for this remote as it can't stream
+    file_test.go:223: gotContents = "file contents"
+--- PASS: TestFileOpenReadUnknownSize (0.00s)
+=== RUN   TestFileOpenWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileOpenWrite (0.05s)
+=== RUN   TestFileRemove
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileRemove (0.02s)
+=== RUN   TestFileRemoveAll
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileRemoveAll (0.03s)
+=== RUN   TestFileOpen
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileOpen (0.02s)
+=== RUN   TestFileRename
+=== RUN   TestFileRename/off,forceCache=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileRename/minimal,forceCache=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileRename/minimal,forceCache=true
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileRename/writes,forceCache=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileRename/writes,forceCache=true
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestFileRename/full,forceCache=false
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileRename (2.27s)
+    --- PASS: TestFileRename/off,forceCache=false (0.05s)
+    --- PASS: TestFileRename/minimal,forceCache=false (0.07s)
+    --- PASS: TestFileRename/minimal,forceCache=true (0.58s)
+    --- PASS: TestFileRename/writes,forceCache=false (0.52s)
+    --- PASS: TestFileRename/writes,forceCache=true (0.62s)
+    --- PASS: TestFileRename/full,forceCache=false (0.42s)
+=== RUN   TestFileStructSize
+    file_test.go:419: File struct has size 216 bytes
+--- PASS: TestFileStructSize (0.00s)
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/open
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/unlink
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rmdir
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/remove-all
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/delete-check
+--- PASS: TestProtectedManagedAdmissionPrecedesPathReservations (1.96s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.24s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.22s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.23s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.27s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/open (0.21s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/unlink (0.20s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/rmdir (0.19s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/remove-all (0.20s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/delete-check (0.20s)
+=== RUN   TestProtectedManagedOpenReleasesAccountAdmissionBeforeHandleClose
+--- PASS: TestProtectedManagedOpenReleasesAccountAdmissionBeforeHandleClose (0.22s)
+=== RUN   TestManagedCacheBytesCountsReadBody
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedCacheBytesCountsReadBody (0.15s)
+=== RUN   TestManagedCreateWithOpenParentDirectory
+=== RUN   TestManagedCreateWithOpenParentDirectory/#00
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestManagedCreateWithOpenParentDirectory/folder
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedCreateWithOpenParentDirectory (0.68s)
+    --- PASS: TestManagedCreateWithOpenParentDirectory/#00 (0.32s)
+    --- PASS: TestManagedCreateWithOpenParentDirectory/folder (0.36s)
+=== RUN   TestManagedCreateStillRejectsExactFileHandleAndExternalReservation
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedCreateStillRejectsExactFileHandleAndExternalReservation (0.05s)
+=== RUN   TestManagedParentDirectoryReaderAllowsChildPublicationRenameAndRemove
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedParentDirectoryReaderAllowsChildPublicationRenameAndRemove (0.31s)
+=== RUN   TestDirectoryReadersDoNotBlockManagedStop
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+    managed_directory_activity_test.go:17: real root-directory reader: readers=1 writers=0 reservations=0 cache_pending=false
+--- PASS: TestDirectoryReadersDoNotBlockManagedStop (0.03s)
+=== RUN   TestManagedDirectoryNotificationExpiresLocalCacheAndReentersSafely
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedDirectoryNotificationExpiresLocalCacheAndReentersSafely (0.06s)
+=== RUN   TestManagedNestedDirectoryNotificationExposesNewCloudFolder
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedNestedDirectoryNotificationExposesNewCloudFolder (0.04s)
+=== RUN   TestManagedOpenValidatorIgnoredForNativeVFS
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedOpenValidatorIgnoredForNativeVFS (0.02s)
+=== RUN   TestReaddirDoesNotMaterializeAllDocs
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReaddirDoesNotMaterializeAllDocs (0.03s)
+=== RUN   TestFirstStatAndOpenHaveExactProjectionSize
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFirstStatAndOpenHaveExactProjectionSize (0.18s)
+=== RUN   TestUnknownProjectionDoesNotReadAsEmpty
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestUnknownProjectionDoesNotReadAsEmpty (0.07s)
+=== RUN   TestManagedRenameNeverRemovesDestination
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRenameNeverRemovesDestination (0.18s)
+=== RUN   TestRenameMigratesHandleAdmission
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRenameMigratesHandleAdmission (0.16s)
+=== RUN   TestManagedRenameFailureBeforeCommitAborts
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRenameFailureBeforeCommitAborts (0.02s)
+=== RUN   TestManagedRenameCommittedErrorNeverAborts
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRenameCommittedErrorNeverAborts (0.02s)
+=== RUN   TestRenameFlushCannotStartSourceUpload
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRenameFlushCannotStartSourceUpload (0.47s)
+=== RUN   TestManagedRenameRejectsWriterAndPostCommitFinishFailure
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRenameRejectsWriterAndPostCommitFinishFailure (0.16s)
+=== RUN   TestManagedDirectoryRenameRetainsDescendantReader
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedDirectoryRenameRetainsDescendantReader (0.35s)
+=== RUN   TestManagedRemoveAllReservesSubtree
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRemoveAllReservesSubtree (0.09s)
+=== RUN   TestManagedStatMetadataDoesNotMaterializeBodies
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedStatMetadataDoesNotMaterializeBodies (0.20s)
+=== RUN   TestManagedMetadataLookupDoesNotRequireReadableBody
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedMetadataLookupDoesNotRequireReadableBody (0.04s)
+=== RUN   TestManagedRenameDoesNotWaitForUnrelatedArchive
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestManagedRenameDoesNotWaitForUnrelatedArchive (0.37s)
+=== RUN   TestRcGetVFS
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRcGetVFS (0.00s)
+=== RUN   TestRcForget
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRcForget (0.00s)
+=== RUN   TestRcRefresh
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRcRefresh (0.00s)
+=== RUN   TestRcPollInterval
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+    rc_test.go:96: ChangeNotify not supported
+--- SKIP: TestRcPollInterval (0.00s)
+=== RUN   TestRcList
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRcList (0.00s)
+=== RUN   TestRcStats
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRcStats (0.00s)
+=== RUN   TestReadFileHandleMethods
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReadFileHandleMethods (0.03s)
+=== RUN   TestReadFileHandleSeek
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReadFileHandleSeek (0.06s)
+=== RUN   TestReadFileHandleReadAt
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:30:33 ERROR : dir/file1: ReadFileHandle.Read error: Bad file descriptor
+--- PASS: TestReadFileHandleReadAt (0.12s)
+=== RUN   TestReadFileHandleFlush
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReadFileHandleFlush (0.02s)
+=== RUN   TestReadFileHandleRelease
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestReadFileHandleRelease (0.03s)
+=== RUN   TestRWFileHandleMethodsRead
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleMethodsRead (0.09s)
+=== RUN   TestRWFileHandleSeek
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleSeek (0.09s)
+=== RUN   TestRWFileHandleReadAt
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleReadAt (0.10s)
+=== RUN   TestRWFileHandleFlushRead
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleFlushRead (0.08s)
+=== RUN   TestRWFileHandleReleaseRead
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleReleaseRead (0.10s)
+=== RUN   TestRWFileHandleMethodsWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleMethodsWrite (0.29s)
+=== RUN   TestRWFileHandleWriteAt
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleWriteAt (0.43s)
+=== RUN   TestRWFileHandleWriteNoWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleWriteNoWrite (0.32s)
+=== RUN   TestRWFileHandleFlushWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleFlushWrite (0.26s)
+=== RUN   TestRWFileHandleReleaseWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleReleaseWrite (0.28s)
+=== RUN   TestRWFileHandleSizeTruncateExisting
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleSizeTruncateExisting (0.49s)
+=== RUN   TestRWFileHandleSizeCreateExisting
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleSizeCreateExisting (0.31s)
+=== RUN   TestRWFileHandleSizeCreateNew
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileHandleSizeCreateNew (0.26s)
+=== RUN   TestRWFileHandleOpenTests
+=== RUN   TestRWFileHandleOpenTests/writes
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE
+2026/11/28 05:30:37 ERROR : open-test-file(0xc000bad380): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC
+2026/11/28 05:30:38 ERROR : open-test-file(0xc000d8c120): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL
+2026/11/28 05:30:38 ERROR : open-test-file(0xc000d92f00): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 05:30:38 ERROR : open-test-file(0xc000d93800): Couldn't read size of file
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+2026/11/28 05:30:38 ERROR : dir/file1: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/dir/file1: no such file or directory
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE
+2026/11/28 05:30:40 ERROR : open-test-file(0xc000f05320): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+2026/11/28 05:30:40 ERROR : open-test-file(0xc00097ed80): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+2026/11/28 05:30:40 ERROR : open-test-file(0xc000d8cc60): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 05:30:41 ERROR : open-test-file(0xc000d8d860): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE
+2026/11/28 05:30:53 ERROR : open-test-file(0xc000aeb1a0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC
+2026/11/28 05:30:54 ERROR : open-test-file(0xc000da2840): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL
+2026/11/28 05:30:54 ERROR : open-test-file(0xc000da32c0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 05:30:54 ERROR : open-test-file(0xc000da3b60): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE
+2026/11/28 05:30:56 ERROR : open-test-file(0xc000bac2a0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+2026/11/28 05:30:56 ERROR : open-test-file(0xc000bad080): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+2026/11/28 05:30:56 ERROR : open-test-file(0xc000badd40): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 05:30:56 ERROR : open-test-file(0xc000ae7aa0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+--- PASS: TestRWFileHandleOpenTests (32.81s)
+    --- PASS: TestRWFileHandleOpenTests/writes (16.24s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL (0.29s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.10s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_TRUNC (0.24s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC|os.O_TRUNC (0.26s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_TRUNC (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE (0.26s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.27s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.29s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_TRUNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND (0.10s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.28s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.18s)
+    --- PASS: TestRWFileHandleOpenTests/full (16.57s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_TRUNC (0.09s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.09s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL (0.09s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.10s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.11s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.10s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC (0.13s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_TRUNC (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_TRUNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.28s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.30s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_TRUNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC|os.O_TRUNC (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_TRUNC (0.25s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE (0.23s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_TRUNC (0.24s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC (0.20s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.24s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.15s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_TRUNC (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC (0.27s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL (0.22s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.19s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.21s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.14s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.17s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.18s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.12s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.16s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.11s)
+=== RUN   TestRWFileModTimeWithOpenWriters
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWFileModTimeWithOpenWriters (0.25s)
+=== RUN   TestRWCacheRename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWCacheRename (0.28s)
+=== RUN   TestRWCacheUpdate
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestRWCacheUpdate (2.98s)
+=== RUN   TestCaseSensitivity
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+    vfs_case_test.go:20: Can't test case sensitivity - this remote is officially not case-sensitive
+--- SKIP: TestCaseSensitivity (0.00s)
+=== RUN   TestUnicodeNormalization
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestUnicodeNormalization (0.04s)
+=== RUN   TestVFSbaseHandle
+--- PASS: TestVFSbaseHandle (0.00s)
+=== RUN   TestVFSNew
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSNew (0.00s)
+=== RUN   TestVFSNewWithOpts
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSNewWithOpts (0.00s)
+=== RUN   TestVFSRoot
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSRoot (0.00s)
+=== RUN   TestVFSStat
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSStat (0.05s)
+=== RUN   TestVFSStatParent
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSStatParent (0.06s)
+=== RUN   TestVFSOpenFile
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSOpenFile (0.10s)
+=== RUN   TestVFSRename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSRename (0.04s)
+=== RUN   TestVFSStatfs
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSStatfs (0.00s)
+=== RUN   TestVFSMkdir
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSMkdir (0.04s)
+=== RUN   TestVFSMkdirAll
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSMkdirAll (0.04s)
+=== RUN   TestFillInMissingSizes
+=== RUN   TestFillInMissingSizes/total=20,free=5,used=15
+=== RUN   TestFillInMissingSizes/total=20,free=5,used=-1
+=== RUN   TestFillInMissingSizes/total=20,free=-1,used=15
+=== RUN   TestFillInMissingSizes/total=20,free=-1,used=-1
+=== RUN   TestFillInMissingSizes/total=-1,free=5,used=15
+=== RUN   TestFillInMissingSizes/total=-1,free=15,used=-1
+=== RUN   TestFillInMissingSizes/total=-1,free=-1,used=15
+=== RUN   TestFillInMissingSizes/total=-1,free=-1,used=-1
+--- PASS: TestFillInMissingSizes (0.00s)
+    --- PASS: TestFillInMissingSizes/total=20,free=5,used=15 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=20,free=5,used=-1 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=20,free=-1,used=15 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=20,free=-1,used=-1 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=-1,free=5,used=15 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=-1,free=15,used=-1 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=-1,free=-1,used=15 (0.00s)
+    --- PASS: TestFillInMissingSizes/total=-1,free=-1,used=-1 (0.00s)
+=== RUN   TestVFSIsMetadataFile
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestVFSIsMetadataFile (0.00s)
+=== RUN   TestWriteFileHandleReadonly
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:31:13 ERROR : file2: WriteFileHandle.New Rcat failed: open /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843/file2: permission denied
+--- PASS: TestWriteFileHandleReadonly (0.04s)
+=== RUN   TestWriteFileHandleMethods
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:31:13 ERROR : file1: WriteFileHandle: Read: Can't read and write to file without --vfs-cache-mode >= minimal
+2026/11/28 05:31:13 ERROR : file1: WriteFileHandle: ReadAt: Can't read and write to file without --vfs-cache-mode >= minimal
+2026/11/28 05:31:13 ERROR : file1: WriteFileHandle: Truncate: Can't change size without --vfs-cache-mode >= writes
+2026/11/28 05:31:13 ERROR : file1: WriteFileHandle: Can't open for write without O_TRUNC on existing file without --vfs-cache-mode >= writes
+--- PASS: TestWriteFileHandleMethods (0.11s)
+=== RUN   TestWriteFileHandleWriteAt
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+2026/11/28 05:31:14 ERROR : file1: WriteFileHandle.Write: can't seek in file without --vfs-cache-mode >= writes
+2026/11/28 05:31:14 ERROR : file1: WriteFileHandle.Write: error: Bad file descriptor
+--- PASS: TestWriteFileHandleWriteAt (1.02s)
+=== RUN   TestWriteFileHandleFlush
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestWriteFileHandleFlush (0.03s)
+=== RUN   TestWriteFileHandleRelease
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestWriteFileHandleRelease (0.02s)
+=== RUN   TestWriteFileModTimeWithOpenWriters
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestWriteFileModTimeWithOpenWriters (0.04s)
+=== RUN   TestFileReadAtZeroLength
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileReadAtZeroLength (0.02s)
+=== RUN   TestFileReadAtNonZeroLength
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestFileReadAtNonZeroLength (0.04s)
+=== RUN   TestZipManyFiles
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestZipManyFiles (0.17s)
+=== RUN   TestZipManySubDirs
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestZipManySubDirs (0.11s)
+=== RUN   TestZipLargeFiles
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestZipLargeFiles (8.26s)
+=== RUN   TestZipDirsInRoot
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone484348843", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2299318353", Modify Window "1ns"
+--- PASS: TestZipDirsInRoot (0.79s)
+=== RUN   TestFunctional
+2026/11/28 05:31:24 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:24 NOTICE: Starting test run with CacheMode=off
+=== RUN   TestFunctional/CacheMode=off
+=== RUN   TestFunctional/CacheMode=off/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=off/TestRenameOpenHandle
+=== RUN   TestFunctional/CacheMode=off/TestDirLs
+=== RUN   TestFunctional/CacheMode=off/TestDirCreateAndRemoveDir
+2026/11/28 05:31:24 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=off/TestDirCreateAndRemoveFile
+2026/11/28 05:31:24 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=off/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=off/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=off/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=off/TestDirModTime
+=== RUN   TestFunctional/CacheMode=off/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=off/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=off/TestFileModTime
+=== RUN   TestFunctional/CacheMode=off/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=off/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestReadByByte
+=== RUN   TestFunctional/CacheMode=off/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=off/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestReadSeek
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off/TestWriteFileAppend
+    write.go:144: not supported on vfs-cache-mode < writes
+=== RUN   TestFunctional/CacheMode=off/TestSymlinks
+    file.go:81: No symlinks configured
+=== RUN   TestFunctional/CacheMode=off/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:25 NOTICE: Finished test run with CacheMode=off (ok=true)
+2026/11/28 05:31:25 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:25 NOTICE: Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3709655164: Symlinks support enabled
+2026/11/28 05:31:25 NOTICE: Starting test run with CacheMode=off,Links=true
+=== RUN   TestFunctional/CacheMode=off,Links=true
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestRenameOpenHandle
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirLs
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirCreateAndRemoveDir
+2026/11/28 05:31:25 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirCreateAndRemoveFile
+2026/11/28 05:31:25 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirModTime
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestFileModTime
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestReadByByte
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestReadSeek
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestWriteFileAppend
+    write.go:144: not supported on vfs-cache-mode < writes
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks
+2026/11/28 05:31:26 NOTICE: Links: true, useVFS: true, suffix: .rclonelink
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/FileLink
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/DirLink
+2026/11/28 05:31:27 ERROR : dir1/: Can only open directories read only
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteSymlinkWithRegular
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteRegularWithSymlink
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteSymlinkWithDirectory
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteDirectoryWithSymlink
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToFile
+    file.go:237: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveFileToSymlink
+    file.go:254: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToDirectory
+    file.go:271: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveDirectoryToSymlink
+    file.go:288: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=off,Links=true/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:27 NOTICE: Finished test run with CacheMode=off,Links=true (ok=true)
+2026/11/28 05:31:27 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:27 NOTICE: Starting test run with CacheMode=minimal
+=== RUN   TestFunctional/CacheMode=minimal
+=== RUN   TestFunctional/CacheMode=minimal/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=minimal/TestRenameOpenHandle
+=== RUN   TestFunctional/CacheMode=minimal/TestDirLs
+=== RUN   TestFunctional/CacheMode=minimal/TestDirCreateAndRemoveDir
+2026/11/28 05:31:27 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=minimal/TestDirCreateAndRemoveFile
+2026/11/28 05:31:27 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=minimal/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=minimal/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=minimal/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=minimal/TestDirModTime
+=== RUN   TestFunctional/CacheMode=minimal/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=minimal/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=minimal/TestFileModTime
+=== RUN   TestFunctional/CacheMode=minimal/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=minimal/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestReadByByte
+=== RUN   TestFunctional/CacheMode=minimal/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=minimal/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestReadSeek
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=minimal/TestWriteFileAppend
+    write.go:144: not supported on vfs-cache-mode < writes
+=== RUN   TestFunctional/CacheMode=minimal/TestSymlinks
+    file.go:81: No symlinks configured
+=== RUN   TestFunctional/CacheMode=minimal/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:28 NOTICE: Finished test run with CacheMode=minimal (ok=true)
+2026/11/28 05:31:28 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:28 NOTICE: Starting test run with CacheMode=writes
+=== RUN   TestFunctional/CacheMode=writes
+=== RUN   TestFunctional/CacheMode=writes/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=writes/TestRenameOpenHandle
+=== RUN   TestFunctional/CacheMode=writes/TestDirLs
+=== RUN   TestFunctional/CacheMode=writes/TestDirCreateAndRemoveDir
+2026/11/28 05:31:29 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=writes/TestDirCreateAndRemoveFile
+2026/11/28 05:31:30 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=writes/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=writes/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=writes/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=writes/TestDirModTime
+=== RUN   TestFunctional/CacheMode=writes/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=writes/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=writes/TestFileModTime
+=== RUN   TestFunctional/CacheMode=writes/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=writes/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestReadByByte
+=== RUN   TestFunctional/CacheMode=writes/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=writes/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestReadSeek
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=writes/TestWriteFileAppend
+=== RUN   TestFunctional/CacheMode=writes/TestSymlinks
+    file.go:81: No symlinks configured
+=== RUN   TestFunctional/CacheMode=writes/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:34 NOTICE: Finished test run with CacheMode=writes (ok=true)
+2026/11/28 05:31:34 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:34 NOTICE: Starting test run with CacheMode=full
+=== RUN   TestFunctional/CacheMode=full
+=== RUN   TestFunctional/CacheMode=full/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=full/TestRenameOpenHandle
+2026/11/28 05:31:35 ERROR : dir/file3: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1778848060/dir/file3: no such file or directory
+2026/11/28 05:31:35 ERROR : dir/file3: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1778848060/dir/file3: no such file or directory
+=== RUN   TestFunctional/CacheMode=full/TestDirLs
+=== RUN   TestFunctional/CacheMode=full/TestDirCreateAndRemoveDir
+2026/11/28 05:31:35 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full/TestDirCreateAndRemoveFile
+2026/11/28 05:31:36 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=full/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=full/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=full/TestDirModTime
+=== RUN   TestFunctional/CacheMode=full/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=full/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=full/TestFileModTime
+=== RUN   TestFunctional/CacheMode=full/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=full/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestReadByByte
+=== RUN   TestFunctional/CacheMode=full/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=full/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestReadSeek
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full/TestWriteFileAppend
+=== RUN   TestFunctional/CacheMode=full/TestSymlinks
+    file.go:81: No symlinks configured
+=== RUN   TestFunctional/CacheMode=full/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:41 NOTICE: Finished test run with CacheMode=full (ok=true)
+2026/11/28 05:31:41 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:41 NOTICE: Starting test run with CacheMode=full,WriteBack=100ms
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestRenameOpenHandle
+2026/11/28 05:31:41 ERROR : dir/file3: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2536015326/dir/file3: no such file or directory
+2026/11/28 05:31:41 ERROR : dir/file3: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2536015326/dir/file3: no such file or directory
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirLs
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCreateAndRemoveDir
+2026/11/28 05:31:42 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCreateAndRemoveFile
+2026/11/28 05:31:42 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirModTime
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestFileModTime
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestReadByByte
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestReadSeek
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileWrite
+2026/11/28 05:31:48 ERROR : dir/file3: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1456915270/dir/file3: no such file or directory
+2026/11/28 05:31:48 ERROR : dir/file3: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1456915270/dir/file3: no such file or directory
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileOverwrite
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileAppend
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestSymlinks
+    file.go:81: No symlinks configured
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:31:49 NOTICE: Finished test run with CacheMode=full,WriteBack=100ms (ok=true)
+2026/11/28 05:31:49 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+2026/11/28 05:31:49 NOTICE: Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1988869967: Symlinks support enabled
+2026/11/28 05:31:49 NOTICE: Starting test run with CacheMode=full,WriteBack=100ms,Links=true
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestTouchAndDelete
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestRenameOpenHandle
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirLs
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCreateAndRemoveDir
+2026/11/28 05:31:50 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCreateAndRemoveFile
+2026/11/28 05:31:51 ERROR : dir/: Dir.Remove not empty
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameFile
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameEmptyDir
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameFullDir
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirModTime
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRewind
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCacheFlush
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCacheFlushOnDirRename
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestFileModTime
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestFileModTimeWithOpenWriters
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMount
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestRoot
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadByByte
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadChecksum
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadSeek
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileNoWrite
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileWrite
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileOverwrite
+2026/11/28 05:31:56 ERROR : dir/file3: vfs cache: item close failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1988869967/dir/file3: no such file or directory
+2026/11/28 05:31:56 ERROR : dir/file3: vfs cache: close after grace period failed: vfs cache item: failed to write metadata: open /Users/rrong/Library/Caches/rclone/vfsMeta/local/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1988869967/dir/file3: no such file or directory
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDoubleClose
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileFsync
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDup
+    fs.go:178: Not running under VFS
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileAppend
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks
+2026/11/28 05:31:59 NOTICE: Links: true, useVFS: true, suffix: .rclonelink
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/FileLink
+    fs.go:309: Sleeping for 400ms for list eventual consistency: 1/3
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/DirLink
+    fs.go:309: Sleeping for 400ms for list eventual consistency: 1/3
+2026/11/28 05:32:01 ERROR : dir1/: Can only open directories read only
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteSymlinkWithRegular
+    fs.go:309: Sleeping for 400ms for list eventual consistency: 1/3
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteRegularWithSymlink
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteSymlinkWithDirectory
+    fs.go:309: Sleeping for 400ms for list eventual consistency: 1/3
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteDirectoryWithSymlink
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToFile
+    file.go:237: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveFileToSymlink
+    file.go:254: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToDirectory
+    file.go:271: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveDirectoryToSymlink
+    file.go:288: FIXME not implemented
+=== RUN   TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMknod
+    fs.go:178: Not running under VFS
+2026/11/28 05:32:02 NOTICE: Finished test run with CacheMode=full,WriteBack=100ms,Links=true (ok=true)
+--- PASS: TestFunctional (38.59s)
+    --- PASS: TestFunctional/CacheMode=off (1.33s)
+        --- PASS: TestFunctional/CacheMode=off/TestTouchAndDelete (0.07s)
+        --- PASS: TestFunctional/CacheMode=off/TestRenameOpenHandle (0.04s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirLs (0.05s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirCreateAndRemoveDir (0.04s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirCreateAndRemoveFile (0.06s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirRenameFile (0.10s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirRenameEmptyDir (0.06s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirRenameFullDir (0.10s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirModTime (0.02s)
+        --- SKIP: TestFunctional/CacheMode=off/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirCacheFlush (0.14s)
+        --- PASS: TestFunctional/CacheMode=off/TestDirCacheFlushOnDirRename (0.06s)
+        --- PASS: TestFunctional/CacheMode=off/TestFileModTime (0.07s)
+        --- PASS: TestFunctional/CacheMode=off/TestFileModTimeWithOpenWriters (0.04s)
+        --- SKIP: TestFunctional/CacheMode=off/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=off/TestReadByByte (0.03s)
+        --- PASS: TestFunctional/CacheMode=off/TestReadChecksum (0.16s)
+        --- SKIP: TestFunctional/CacheMode=off/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=off/TestReadSeek (0.06s)
+        --- PASS: TestFunctional/CacheMode=off/TestWriteFileNoWrite (0.01s)
+        --- PASS: TestFunctional/CacheMode=off/TestWriteFileWrite (0.03s)
+        --- PASS: TestFunctional/CacheMode=off/TestWriteFileOverwrite (0.15s)
+        --- SKIP: TestFunctional/CacheMode=off/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=off/TestWriteFileFsync (0.04s)
+        --- SKIP: TestFunctional/CacheMode=off/TestWriteFileDup (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off/TestWriteFileAppend (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off/TestSymlinks (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=off,Links=true (1.79s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestTouchAndDelete (0.03s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestRenameOpenHandle (0.08s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirLs (0.05s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirCreateAndRemoveDir (0.07s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirCreateAndRemoveFile (0.06s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirRenameFile (0.06s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirRenameEmptyDir (0.06s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirRenameFullDir (0.16s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirModTime (0.02s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirCacheFlush (0.13s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestDirCacheFlushOnDirRename (0.08s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestFileModTime (0.06s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestFileModTimeWithOpenWriters (0.07s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestReadByByte (0.04s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestReadChecksum (0.20s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestReadSeek (0.07s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestWriteFileNoWrite (0.03s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestWriteFileWrite (0.03s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestWriteFileOverwrite (0.13s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestWriteFileFsync (0.04s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestWriteFileDup (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestWriteFileAppend (0.00s)
+        --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks (0.32s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/FileLink (0.07s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/DirLink (0.02s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteSymlinkWithRegular (0.04s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteRegularWithSymlink (0.02s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteSymlinkWithDirectory (0.05s)
+            --- PASS: TestFunctional/CacheMode=off,Links=true/TestSymlinks/OverwriteDirectoryWithSymlink (0.02s)
+            --- SKIP: TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToFile (0.00s)
+            --- SKIP: TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveFileToSymlink (0.00s)
+            --- SKIP: TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToDirectory (0.00s)
+            --- SKIP: TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveDirectoryToSymlink (0.00s)
+        --- SKIP: TestFunctional/CacheMode=off,Links=true/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=minimal (1.34s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestTouchAndDelete (0.06s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestRenameOpenHandle (0.08s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirLs (0.08s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirCreateAndRemoveDir (0.03s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirCreateAndRemoveFile (0.05s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirRenameFile (0.09s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirRenameEmptyDir (0.07s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirRenameFullDir (0.13s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirModTime (0.01s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirCacheFlush (0.11s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestDirCacheFlushOnDirRename (0.06s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestFileModTime (0.08s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestFileModTimeWithOpenWriters (0.07s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestReadByByte (0.03s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestReadChecksum (0.15s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestReadSeek (0.05s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestWriteFileNoWrite (0.04s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestWriteFileWrite (0.05s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestWriteFileOverwrite (0.07s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=minimal/TestWriteFileFsync (0.05s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestWriteFileDup (0.00s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestWriteFileAppend (0.00s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestSymlinks (0.00s)
+        --- SKIP: TestFunctional/CacheMode=minimal/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=writes (6.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestTouchAndDelete (0.28s)
+        --- PASS: TestFunctional/CacheMode=writes/TestRenameOpenHandle (0.40s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirLs (0.25s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirCreateAndRemoveDir (0.04s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirCreateAndRemoveFile (0.28s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirRenameFile (0.29s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirRenameEmptyDir (0.04s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirRenameFullDir (0.50s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirModTime (0.02s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirCacheFlush (0.50s)
+        --- PASS: TestFunctional/CacheMode=writes/TestDirCacheFlushOnDirRename (0.43s)
+        --- PASS: TestFunctional/CacheMode=writes/TestFileModTime (0.33s)
+        --- PASS: TestFunctional/CacheMode=writes/TestFileModTimeWithOpenWriters (0.24s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestReadByByte (0.28s)
+        --- PASS: TestFunctional/CacheMode=writes/TestReadChecksum (0.41s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestReadSeek (0.23s)
+        --- PASS: TestFunctional/CacheMode=writes/TestWriteFileNoWrite (0.21s)
+        --- PASS: TestFunctional/CacheMode=writes/TestWriteFileWrite (0.19s)
+        --- PASS: TestFunctional/CacheMode=writes/TestWriteFileOverwrite (0.39s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestWriteFileFsync (0.21s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestWriteFileDup (0.00s)
+        --- PASS: TestFunctional/CacheMode=writes/TestWriteFileAppend (0.47s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestSymlinks (0.00s)
+        --- SKIP: TestFunctional/CacheMode=writes/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=full (6.10s)
+        --- PASS: TestFunctional/CacheMode=full/TestTouchAndDelete (0.23s)
+        --- PASS: TestFunctional/CacheMode=full/TestRenameOpenHandle (0.30s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirLs (0.29s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirCreateAndRemoveDir (0.02s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirCreateAndRemoveFile (0.31s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirRenameFile (0.37s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirRenameEmptyDir (0.09s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirRenameFullDir (0.43s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirModTime (0.01s)
+        --- SKIP: TestFunctional/CacheMode=full/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirCacheFlush (0.53s)
+        --- PASS: TestFunctional/CacheMode=full/TestDirCacheFlushOnDirRename (0.36s)
+        --- PASS: TestFunctional/CacheMode=full/TestFileModTime (0.28s)
+        --- PASS: TestFunctional/CacheMode=full/TestFileModTimeWithOpenWriters (0.32s)
+        --- SKIP: TestFunctional/CacheMode=full/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=full/TestReadByByte (0.32s)
+        --- PASS: TestFunctional/CacheMode=full/TestReadChecksum (0.40s)
+        --- SKIP: TestFunctional/CacheMode=full/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full/TestReadSeek (0.21s)
+        --- PASS: TestFunctional/CacheMode=full/TestWriteFileNoWrite (0.26s)
+        --- PASS: TestFunctional/CacheMode=full/TestWriteFileWrite (0.24s)
+        --- PASS: TestFunctional/CacheMode=full/TestWriteFileOverwrite (0.53s)
+        --- SKIP: TestFunctional/CacheMode=full/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full/TestWriteFileFsync (0.21s)
+        --- SKIP: TestFunctional/CacheMode=full/TestWriteFileDup (0.00s)
+        --- PASS: TestFunctional/CacheMode=full/TestWriteFileAppend (0.37s)
+        --- SKIP: TestFunctional/CacheMode=full/TestSymlinks (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms (8.48s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestTouchAndDelete (0.30s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestRenameOpenHandle (0.56s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirLs (0.37s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCreateAndRemoveDir (0.02s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCreateAndRemoveFile (0.40s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameFile (0.45s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameEmptyDir (0.07s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRenameFullDir (0.60s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirModTime (0.01s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCacheFlush (0.92s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestDirCacheFlushOnDirRename (0.42s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestFileModTime (0.39s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestFileModTimeWithOpenWriters (0.48s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestReadByByte (0.39s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestReadChecksum (0.80s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestReadSeek (0.32s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileNoWrite (0.34s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileWrite (0.34s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileOverwrite (0.61s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileFsync (0.31s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDup (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileAppend (0.40s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestSymlinks (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms/TestMknod (0.00s)
+    --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true (12.88s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestTouchAndDelete (0.41s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestRenameOpenHandle (0.36s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirLs (0.30s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCreateAndRemoveDir (0.03s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCreateAndRemoveFile (0.29s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameFile (0.39s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameEmptyDir (0.05s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRenameFullDir (0.40s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirModTime (0.01s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRewind (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCacheFlush (0.55s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirCacheFlushOnDirRename (0.33s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestFileModTime (0.33s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestFileModTimeWithOpenWriters (0.32s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMount (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestRoot (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadByByte (0.27s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadChecksum (0.45s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadSeek (0.36s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileNoWrite (0.79s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileWrite (0.76s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileOverwrite (1.84s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDoubleClose (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileFsync (0.86s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDup (0.00s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileAppend (0.34s)
+        --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks (3.43s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/FileLink (0.83s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/DirLink (0.57s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteSymlinkWithRegular (0.57s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteRegularWithSymlink (0.28s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteSymlinkWithDirectory (0.56s)
+            --- PASS: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/OverwriteDirectoryWithSymlink (0.02s)
+            --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToFile (0.00s)
+            --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveFileToSymlink (0.00s)
+            --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToDirectory (0.00s)
+            --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveDirectoryToSymlink (0.00s)
+        --- SKIP: TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMknod (0.00s)
+PASS
+ok  	github.com/rclone/rclone/vfs	103.039s
+2026/11/28 05:30:21 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestCacheNew
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheNew (0.07s)
+=== RUN   TestCacheOpens
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheOpens (0.13s)
+=== RUN   TestCacheOpenMkdir
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheOpenMkdir (0.03s)
+=== RUN   TestCachePurgeOld
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCachePurgeOld (0.06s)
+=== RUN   TestCachePurgeOverQuota
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCachePurgeOverQuota (0.16s)
+=== RUN   TestCachePurgeMinFreeSpace
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCachePurgeMinFreeSpace (0.01s)
+=== RUN   TestCachePurgeClean
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCachePurgeClean (0.11s)
+=== RUN   TestCacheInUse
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheInUse (0.03s)
+=== RUN   TestCacheDirtyItem
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheDirtyItem (0.07s)
+=== RUN   TestCacheExistsAndRemove
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheExistsAndRemove (0.04s)
+=== RUN   TestCacheRename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheRename (0.05s)
+=== RUN   TestCacheCleaner
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheCleaner (0.14s)
+=== RUN   TestCacheSetModTime
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheSetModTime (0.06s)
+=== RUN   TestCacheTotaInUse
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheTotaInUse (0.08s)
+=== RUN   TestCacheDump
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheDump (0.01s)
+=== RUN   TestCacheStats
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheStats (0.01s)
+=== RUN   TestCacheQueue
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheQueue (0.01s)
+=== RUN   TestCacheQueueSetExpiry
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCacheQueueSetExpiry (0.01s)
+=== RUN   TestItemExists
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemExists (0.05s)
+=== RUN   TestItemGetSize
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemGetSize (0.08s)
+=== RUN   TestItemDirty
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemDirty (0.06s)
+=== RUN   TestItemSync
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemSync (0.03s)
+=== RUN   TestItemTruncateNew
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemTruncateNew (0.04s)
+=== RUN   TestItemTruncateExisting
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemTruncateExisting (0.08s)
+=== RUN   TestItemReadAt
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+2026/11/28 05:30:22 ERROR : existing: vfs cache: failed to _ensure cache vfs cache item ReadAt: internal error: didn't Open file
+--- PASS: TestItemReadAt (0.04s)
+=== RUN   TestItemWriteAtNew
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemWriteAtNew (0.04s)
+=== RUN   TestItemWriteAtExisting
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemWriteAtExisting (0.12s)
+=== RUN   TestItemLoadMeta
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemLoadMeta (0.08s)
+=== RUN   TestItemReload
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemReload (0.08s)
+=== RUN   TestItemReloadRemoteGone
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemReloadRemoteGone (0.07s)
+=== RUN   TestItemReloadCacheStale
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemReloadCacheStale (0.13s)
+=== RUN   TestItemReadWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+=== RUN   TestItemReadWrite/Sequential
+=== RUN   TestItemReadWrite/Random
+=== RUN   TestItemReadWrite/RandomConcurrent
+=== RUN   TestItemReadWrite/Reverse
+--- PASS: TestItemReadWrite (31.38s)
+    --- PASS: TestItemReadWrite/Sequential (3.85s)
+    --- PASS: TestItemReadWrite/Random (7.02s)
+    --- PASS: TestItemReadWrite/RandomConcurrent (3.52s)
+    --- PASS: TestItemReadWrite/Reverse (5.16s)
+=== RUN   TestItemHandleCaching
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemHandleCaching (1.61s)
+=== RUN   TestItemHandleCachingDisabled
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemHandleCachingDisabled (0.11s)
+=== RUN   TestItemHandleCachingReset
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReset (1.58s)
+=== RUN   TestItemHandleCachingReopenDuringGraceClose
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReopenDuringGraceClose (2.14s)
+=== RUN   TestManagedBytesRefreshesCurrentDataUsage
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedBytesRefreshesCurrentDataUsage (0.39s)
+=== RUN   TestNamespaceCheckpointDoesNotWaitForArchive
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestNamespaceCheckpointDoesNotWaitForArchive (0.19s)
+=== RUN   TestNamespaceDetachRetainsUnarchivedCheckpoint
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestNamespaceDetachRetainsUnarchivedCheckpoint (0.41s)
+=== RUN   TestCommittedNamespaceRecoversPendingJournalBinding
+=== RUN   TestCommittedNamespaceRecoversPendingJournalBinding/rename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+=== RUN   TestCommittedNamespaceRecoversPendingJournalBinding/unlink
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestCommittedNamespaceRecoversPendingJournalBinding (0.69s)
+    --- PASS: TestCommittedNamespaceRecoversPendingJournalBinding/rename (0.35s)
+    --- PASS: TestCommittedNamespaceRecoversPendingJournalBinding/unlink (0.34s)
+=== RUN   TestNamespacePinsPreventCheckpointRetirementUntilFinish
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestNamespacePinsPreventCheckpointRetirementUntilFinish (0.41s)
+=== RUN   TestReplayRepairsAlreadyMovedDetachedMetadataAndSyncsData
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestReplayRepairsAlreadyMovedDetachedMetadataAndSyncsData (0.33s)
+=== RUN   TestManagedDirectoryDurabilityDoesNotResyncUnchangedAncestors
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedDirectoryDurabilityDoesNotResyncUnchangedAncestors (0.14s)
+=== RUN   TestManagedDirectoryHandlesAreReusedAndClosed
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedDirectoryHandlesAreReusedAndClosed (0.13s)
+=== RUN   TestLocalCheckpointDoesNotStageAndRetainsEverySave
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointDoesNotStageAndRetainsEverySave (0.32s)
+=== RUN   TestLocalCheckpointPartialWriteUsesImmutableBaseWithoutDownload
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointPartialWriteUsesImmutableBaseWithoutDownload (0.36s)
+=== RUN   TestLocalCheckpointTruncateExtendDoesNotExposeOldTail
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointTruncateExtendDoesNotExposeOldTail (0.33s)
+=== RUN   TestLocalCheckpointCanSaveWhileArchiveIsBlocked
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointCanSaveWhileArchiveIsBlocked (0.38s)
+=== RUN   TestLocalCheckpointSurvivesRestartAndIgnoresUncommittedTail
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointSurvivesRestartAndIgnoresUncommittedTail (0.43s)
+=== RUN   TestLocalCheckpointSyncFailureKeepsPending
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointSyncFailureKeepsPending (0.32s)
+=== RUN   TestLocalCheckpointCommittedCorruptionFailsClosed
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointCommittedCorruptionFailsClosed (0.23s)
+=== RUN   TestLocalCheckpointAckSurvivesRestartWithoutReplayingOldSaves
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointAckSurvivesRestartWithoutReplayingOldSaves (0.38s)
+=== RUN   TestLocalCheckpointWorkerProcessesAndRebasesAfterClose
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+2026/11/28 05:31:05 ERROR : note.md: vfs cache: failed to reload item: reload: failed to add virtual dir entry: no AddVirtual function registered
+--- PASS: TestLocalCheckpointWorkerProcessesAndRebasesAfterClose (0.46s)
+=== RUN   TestAcknowledgedWALSaveNeedsNoMetadataReplacement
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestAcknowledgedWALSaveNeedsNoMetadataReplacement (0.21s)
+=== RUN   TestTruncatedCheckpointFailsClosedWithDerivedMetadata
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestTruncatedCheckpointFailsClosedWithDerivedMetadata (0.23s)
+=== RUN   TestLazyReadGenerationPreventsJournalRetirement
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLazyReadGenerationPreventsJournalRetirement (0.25s)
+=== RUN   TestArchivedJournalIsNotInvalidatedByStaleObject
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestArchivedJournalIsNotInvalidatedByStaleObject (0.29s)
+=== RUN   TestLocalCheckpointRetryWakesOnlyAfterConfirmation
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointRetryWakesOnlyAfterConfirmation (0.30s)
+=== RUN   TestLocalCheckpointClosedFailureIsVisibleAndRetriesWithoutRewrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointClosedFailureIsVisibleAndRetriesWithoutRewrite (0.49s)
+=== RUN   TestLocalCheckpointRetryDoesNotAcceptActiveOrNeverSavedWrites
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointRetryDoesNotAcceptActiveOrNeverSavedWrites (0.23s)
+=== RUN   TestLocalCheckpointArchiveSyncFailureDoesNotBecomeSaveFailure
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointArchiveSyncFailureDoesNotBecomeSaveFailure (0.27s)
+=== RUN   TestLocalCheckpointWorkerRetriesClosedFailure
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+2026/11/28 05:31:08 ERROR : note.md: local save is not confirmed durable; WAL checkpoint will retry: input/output error
+--- PASS: TestLocalCheckpointWorkerRetriesClosedFailure (0.25s)
+=== RUN   TestLocalCheckpointClosedRetryDoesNotWaitForArchive
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLocalCheckpointClosedRetryDoesNotWaitForArchive (0.34s)
+=== RUN   TestReadPublicationSeparatesCleanGenerations
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestReadPublicationSeparatesCleanGenerations (0.33s)
+=== RUN   TestReadPublicationRejectsDirtyAndUploading
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestReadPublicationRejectsDirtyAndUploading (0.29s)
+=== RUN   TestLazyReadPinProtectsGenerationFromReset
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestLazyReadPinProtectsGenerationFromReset (0.14s)
+=== RUN   TestReadPublicationDropsUnreferencedBody
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestReadPublicationDropsUnreferencedBody (0.14s)
+=== RUN   TestManagedFlushSyncFailurePropagates
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedFlushSyncFailurePropagates (0.30s)
+=== RUN   TestRepeatedFlushDoesNotDuplicateGeneration
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestRepeatedFlushDoesNotDuplicateGeneration (0.31s)
+=== RUN   TestManagedMetadataFailureKeepsDirtyCheckpoint
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedMetadataFailureKeepsDirtyCheckpoint (0.36s)
+=== RUN   TestExternalUpdateRejectsDirtyOrUploading
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestExternalUpdateRejectsDirtyOrUploading (0.37s)
+=== RUN   TestManagedSnapshotExcludesConcurrentWrite
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedSnapshotExcludesConcurrentWrite (0.44s)
+=== RUN   TestManagedOfflinePendingFailsClosed
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedOfflinePendingFailsClosed (0.33s)
+=== RUN   TestManagedOfflineOrphanIsPending
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedOfflineOrphanIsPending (0.44s)
+=== RUN   TestManagedCommittedReplayPrecedesDirtyCacheReload
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedCommittedReplayPrecedesDirtyCacheReload (0.45s)
+=== RUN   TestManagedReplayFailurePreservesRecoverableCache
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone292110887", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone85791291", Modify Window "1ns"
+--- PASS: TestManagedReplayFailurePreservesRecoverableCache (0.22s)
+=== RUN   TestManagedRecoveryRejectsTraversal
+--- PASS: TestManagedRecoveryRejectsTraversal (0.05s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	53.466s
+=== RUN   TestAccountGroupsCanonicalRootsAndOfficialRootFiles
+--- PASS: TestAccountGroupsCanonicalRootsAndOfficialRootFiles (0.36s)
+=== RUN   TestAccountMaterializesAllRootsBeforeNestedTraversalAndRescan
+--- PASS: TestAccountMaterializesAllRootsBeforeNestedTraversalAndRescan (0.66s)
+=== RUN   TestAccountProtectsEntrancesAndSyntheticParentsButAllowsChildren
+--- PASS: TestAccountProtectsEntrancesAndSyntheticParentsButAllowsChildren (0.74s)
+=== RUN   TestAccountManualPlacementDoesNotCreateThirdCategoryOrNestedAlias
+--- PASS: TestAccountManualPlacementDoesNotCreateThirdCategoryOrNestedAlias (0.34s)
+=== RUN   TestAccountLegacyManualCanonicalPathsAndPendingEditsArePreserved
+--- PASS: TestAccountLegacyManualCanonicalPathsAndPendingEditsArePreserved (0.48s)
+=== RUN   TestAccountEmptyLegacyManualCategoryIsHiddenWithoutDeletingStoreRows
+--- PASS: TestAccountEmptyLegacyManualCategoryIsHiddenWithoutDeletingStoreRows (0.23s)
+=== RUN   TestPersonalRootAnchoredSupplementIsNotProtectedAsAnEntrance
+--- PASS: TestPersonalRootAnchoredSupplementIsNotProtectedAsAnEntrance (0.34s)
+=== RUN   TestTextEditAppleDoubleCleanupRemainsDurableAndLocalOnly
+--- PASS: TestTextEditAppleDoubleCleanupRemainsDurableAndLocalOnly (0.52s)
+=== RUN   TestExactSafeSaveDirectoryAndSubtreeDoNotFilterUserDocuments
+--- PASS: TestExactSafeSaveDirectoryAndSubtreeDoNotFilterUserDocuments (1.08s)
+=== RUN   TestRecognizedOSArtifactDoesNotEraseHistoricalConflict
+--- PASS: TestRecognizedOSArtifactDoesNotEraseHistoricalConflict (0.27s)
+=== RUN   TestManagedBodyCacheRealLifecycleAndAccessCAS
+--- PASS: TestManagedBodyCacheRealLifecycleAndAccessCAS (3.52s)
+=== RUN   TestManagedDirtyCacheRejectsEvictionAfterFailedDurableAcceptance
+--- PASS: TestManagedDirtyCacheRejectsEvictionAfterFailedDurableAcceptance (0.92s)
+=== RUN   TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline
+=== RUN   TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline/placeholder
+=== RUN   TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline/empty_directory
+--- PASS: TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline (0.61s)
+    --- PASS: TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline/placeholder (0.34s)
+    --- PASS: TestDurableDirectoryMetadataIsLocalAcrossRepeatRestartAndOffline/empty_directory (0.28s)
+=== RUN   TestWarmDirectoryReadsAndColdChildDoNotWaitForPersonalRefresh
+--- PASS: TestWarmDirectoryReadsAndColdChildDoNotWaitForPersonalRefresh (0.53s)
+=== RUN   TestWarmMetadataBFSContinuesAcrossBatchesWithoutDownloadingBodies
+--- PASS: TestWarmMetadataBFSContinuesAcrossBatchesWithoutDownloadingBodies (0.33s)
+=== RUN   TestAccountWarmMetadataContinuesAfterRootFailureAndKeepsPriorRows
+--- PASS: TestAccountWarmMetadataContinuesAfterRootFailureAndKeepsPriorRows (1.12s)
+=== RUN   TestMetadataWarmCancellationReleasesRefreshAndResumesWork
+--- PASS: TestMetadataWarmCancellationReleasesRefreshAndResumesWork (0.23s)
+=== RUN   TestRefreshCatalogPublishesNewRootsWithoutAnyNetwork
+--- PASS: TestRefreshCatalogPublishesNewRootsWithoutAnyNetwork (0.38s)
+=== RUN   TestKnownPersonalPlaceholdersAreVisibleDuringFirstRootRefresh
+--- PASS: TestKnownPersonalPlaceholdersAreVisibleDuringFirstRootRefresh (0.38s)
+=== RUN   TestDirectoryFailurePreservesRowsAndPreciseDiagnostic
+--- PASS: TestDirectoryFailurePreservesRowsAndPreciseDiagnostic (0.27s)
+=== RUN   TestDirectoryRegressionColdBackoff
+--- PASS: TestDirectoryRegressionColdBackoff (0.16s)
+=== RUN   TestDirectoryRegressionLocalPartialList
+--- PASS: TestDirectoryRegressionLocalPartialList (0.17s)
+=== RUN   TestDirectoryRegressionOrdinaryInFlightAutoDedup
+--- PASS: TestDirectoryRegressionOrdinaryInFlightAutoDedup (0.22s)
+=== RUN   TestDirectoryRegressionAdoptedListingNotifiesDespiteCatalogError
+--- PASS: TestDirectoryRegressionAdoptedListingNotifiesDespiteCatalogError (0.29s)
+=== RUN   TestDirectoryRegressionReplacedParentDuringRead
+--- PASS: TestDirectoryRegressionReplacedParentDuringRead (0.36s)
+=== RUN   TestDirectoryRegressionRequestWakesWhenDelayedTurnDue
+--- PASS: TestDirectoryRegressionRequestWakesWhenDelayedTurnDue (0.18s)
+=== RUN   TestDirectoryRegressionScopedWakeReadsUnrelated
+--- PASS: TestDirectoryRegressionScopedWakeReadsUnrelated (0.31s)
+=== RUN   TestDirectoryRegressionLocalCoverageIsNotCloudRefresh
+--- PASS: TestDirectoryRegressionLocalCoverageIsNotCloudRefresh (0.29s)
+=== RUN   TestDirectoryRegressionScheduledDispatchRechecksPersistentWait
+--- PASS: TestDirectoryRegressionScheduledDispatchRechecksPersistentWait (0.21s)
+=== RUN   TestStaleOpenedDirectoryDiscoversTwelfthChildBeforeBulkScan
+--- PASS: TestStaleOpenedDirectoryDiscoversTwelfthChildBeforeBulkScan (0.35s)
+=== RUN   TestManualDirectoryRefreshMergesRequestsAndNotifiesParent
+--- PASS: TestManualDirectoryRefreshMergesRequestsAndNotifiesParent (0.31s)
+=== RUN   TestDirectoryRefreshDeadlineDoesNotBlockFollowingDirectory
+--- PASS: TestDirectoryRefreshDeadlineDoesNotBlockFollowingDirectory (0.29s)
+=== RUN   TestDirectoryRefreshShutdownCancelsReadAndRefusesNewWork
+--- PASS: TestDirectoryRefreshShutdownCancelsReadAndRefusesNewWork (0.20s)
+=== RUN   TestDirectoryRequestInterruptsAnExistingBatchAndCoalescesInflight
+--- PASS: TestDirectoryRequestInterruptsAnExistingBatchAndCoalescesInflight (0.50s)
+=== RUN   TestDirectoryPriorityBoundFairnessAndIdentity
+--- PASS: TestDirectoryPriorityBoundFairnessAndIdentity (0.48s)
+=== RUN   TestDirectoryFailureRetainsCacheAndPersistsBackoff
+--- PASS: TestDirectoryFailureRetainsCacheAndPersistsBackoff (0.36s)
+=== RUN   TestDirectoryStatusSeparatesCoverageAgeAndPending
+--- PASS: TestDirectoryStatusSeparatesCoverageAgeAndPending (0.22s)
+=== RUN   TestPriorityCompletedRowsDoNotConsumeNormalFairnessTurn
+--- PASS: TestPriorityCompletedRowsDoNotConsumeNormalFairnessTurn (0.40s)
+=== RUN   TestDirectoryRefreshScopeRejectsFilesAndUnsafePaths
+--- PASS: TestDirectoryRefreshScopeRejectsFilesAndUnsafePaths (0.22s)
+=== RUN   TestCatalogRefreshQueuesVisitedParentsWithoutNetwork
+--- PASS: TestCatalogRefreshQueuesVisitedParentsWithoutNetwork (0.22s)
+=== RUN   TestDocAssetsManagedVFSCacheLifecycle
+--- PASS: TestDocAssetsManagedVFSCacheLifecycle (0.97s)
+=== RUN   TestDocAssetsManagedVFSRejectsWriteAdmission
+=== RUN   TestDocAssetsManagedVFSRejectsWriteAdmission/truncate
+=== RUN   TestDocAssetsManagedVFSRejectsWriteAdmission/read_write
+=== RUN   TestDocAssetsManagedVFSRejectsWriteAdmission/create_child
+--- PASS: TestDocAssetsManagedVFSRejectsWriteAdmission (1.31s)
+    --- PASS: TestDocAssetsManagedVFSRejectsWriteAdmission/truncate (0.43s)
+    --- PASS: TestDocAssetsManagedVFSRejectsWriteAdmission/read_write (0.44s)
+    --- PASS: TestDocAssetsManagedVFSRejectsWriteAdmission/create_child (0.43s)
+=== RUN   TestDocAssetsManagedVFSRejectsDirectNodeWrites
+--- PASS: TestDocAssetsManagedVFSRejectsDirectNodeWrites (0.37s)
+=== RUN   TestDocAssetsDurableLazyAndRanges
+--- PASS: TestDocAssetsDurableLazyAndRanges (0.47s)
+=== RUN   TestDocAssetsReadonlyAndScoped
+--- PASS: TestDocAssetsReadonlyAndScoped (0.59s)
+=== RUN   TestDocAssetsRejectForgedSidecarAndFailure
+--- PASS: TestDocAssetsRejectForgedSidecarAndFailure (0.61s)
+=== RUN   TestDocAssetCachedAccessRevalidatesAcceptedReference
+--- PASS: TestDocAssetCachedAccessRevalidatesAcceptedReference (0.69s)
+=== RUN   TestDocAssetsMaterializationPersistsAcrossStoreReopen
+--- PASS: TestDocAssetsMaterializationPersistsAcrossStoreReopen (0.58s)
+=== RUN   TestDocMediaStreamSizingAndCleanup
+--- PASS: TestDocMediaStreamSizingAndCleanup (0.03s)
+=== RUN   TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML
+=== RUN   TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/forged_canonical_token
+=== RUN   TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/old_projection
+=== RUN   TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/future_projection
+--- PASS: TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML (0.60s)
+    --- PASS: TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/forged_canonical_token (0.08s)
+    --- PASS: TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/old_projection (0.08s)
+    --- PASS: TestDocAssetsSidecarCannotGrantTokensAbsentFromOriginalXML/future_projection (0.07s)
+=== RUN   TestDocumentReadCachesImagesBeforePublishing
+--- PASS: TestDocumentReadCachesImagesBeforePublishing (0.45s)
+=== RUN   TestDocumentImageFailureDoesNotPublishIncompleteCache
+--- PASS: TestDocumentImageFailureDoesNotPublishIncompleteCache (0.29s)
+=== RUN   TestLegacyImageBackfillPreservesPendingDraft
+--- PASS: TestLegacyImageBackfillPreservesPendingDraft (0.41s)
+=== RUN   TestDocumentImagesFollowSnapshotGCAndCleanEviction
+--- PASS: TestDocumentImagesFollowSnapshotGCAndCleanEviction (3.53s)
+=== RUN   TestBackfilledImagesSurviveGCOfUnreferencedSnapshotHistory
+--- PASS: TestBackfilledImagesSurviveGCOfUnreferencedSnapshotHistory (0.67s)
+=== RUN   TestDocumentImageBackfillThroughAbsoluteNativeOpen
+--- PASS: TestDocumentImageBackfillThroughAbsoluteNativeOpen (0.49s)
+=== RUN   TestLegacyImagesRemainWhenAnotherEntryStillReferencesDocument
+--- PASS: TestLegacyImagesRemainWhenAnotherEntryStillReferencesDocument (0.66s)
+=== RUN   TestCachedDocumentReadSurvivesMissingImagesOffline
+--- PASS: TestCachedDocumentReadSurvivesMissingImagesOffline (0.35s)
+=== RUN   TestCachedDocumentReadsDoNotWaitForImageCloud
+--- PASS: TestCachedDocumentReadsDoNotWaitForImageCloud (0.63s)
+=== RUN   TestDocumentAssetManifestReusesVerifiedImmutableSnapshot
+--- PASS: TestDocumentAssetManifestReusesVerifiedImmutableSnapshot (0.37s)
+=== RUN   TestCompleteImageCacheEnsureDoesNotReparseXML
+--- PASS: TestCompleteImageCacheEnsureDoesNotReparseXML (0.48s)
+=== RUN   TestLegacyImageBackfillRetriesAfterFailureWithoutBlockingText
+2026/11/28 05:30:56 ERROR : DriveBridge managed mount d2fd6a96-da60-4653-9cc2-21be553fd1ee: Cache images for "manual.md": document image cache incomplete
+cache document image .drivebridge-assets/6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d.png: offline
+--- PASS: TestLegacyImageBackfillRetriesAfterFailureWithoutBlockingText (0.36s)
+=== RUN   TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves
+=== RUN   TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves/manual~.md
+=== RUN   TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves/manual.md~
+--- PASS: TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves (1.66s)
+    --- PASS: TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves/manual~.md (0.81s)
+    --- PASS: TestEditorTildeSaveRetainsIdentityAcrossRepeatedPendingSaves/manual.md~ (0.85s)
+=== RUN   TestEditorTildeSaveDoesNotWaitForDirectoryNetworkRefresh
+--- PASS: TestEditorTildeSaveDoesNotWaitForDirectoryNetworkRefresh (0.40s)
+=== RUN   TestReadWriteSaveDoesNotFetchDocumentImages
+--- PASS: TestReadWriteSaveDoesNotFetchDocumentImages (0.59s)
+=== RUN   TestManagedEditorSaveNeverRestoresOldCloudBody
+--- PASS: TestManagedEditorSaveNeverRestoresOldCloudBody (1.82s)
+=== RUN   TestWarmNewFileLookupDoesNotDependOnUnrelatedImageMetadata
+--- PASS: TestWarmNewFileLookupDoesNotDependOnUnrelatedImageMetadata (0.38s)
+=== RUN   TestFinderCreateFlushUnlinkRecreateWrite
+--- PASS: TestFinderCreateFlushUnlinkRecreateWrite (1.35s)
+=== RUN   TestFuseSoftRemoveDirectoryRefreshKeepsCanonicalIdentityReserved
+--- PASS: TestFuseSoftRemoveDirectoryRefreshKeepsCanonicalIdentityReserved (0.69s)
+=== RUN   TestHiddenSharedSwitchHidesCachedRootAndRetainsAcceptedData
+--- PASS: TestHiddenSharedSwitchHidesCachedRootAndRetainsAcceptedData (1.79s)
+=== RUN   TestHiddenSharedSwitchRejectsColdRemoteBodyOnly
+--- PASS: TestHiddenSharedSwitchRejectsColdRemoteBodyOnly (0.63s)
+=== RUN   TestHiddenSharedPolicyPathBoundariesAndFailure
+--- PASS: TestHiddenSharedPolicyPathBoundariesAndFailure (0.62s)
+=== RUN   TestHiddenSharedPendingRenameCannotBypassPausedSource
+--- PASS: TestHiddenSharedPendingRenameCannotBypassPausedSource (0.79s)
+=== RUN   TestHiddenSharedManualCoveredChildKeepsCanonicalAnchor
+--- PASS: TestHiddenSharedManualCoveredChildKeepsCanonicalAnchor (0.33s)
+=== RUN   TestHistoryRestoresOldDocumentImagesWithoutCloudDownload
+--- PASS: TestHistoryRestoresOldDocumentImagesWithoutCloudDownload (5.72s)
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/update
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/rename
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/media
+--- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks (8.59s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/update (0.93s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime (0.89s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/rename (0.94s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh (1.01s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog (1.00s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize (1.08s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch (1.07s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/media (1.67s)
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh
+--- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance (3.63s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update (2.17s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename (0.71s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh (0.75s)
+=== RUN   TestProtectedOverlayExposesReferenceAdmissionForVFS
+--- PASS: TestProtectedOverlayExposesReferenceAdmissionForVFS (0.53s)
+=== RUN   TestProtectedOverlayVFSCompositionKeepsPublicationPathAvailable
+--- PASS: TestProtectedOverlayVFSCompositionKeepsPublicationPathAvailable (0.87s)
+=== RUN   TestOpeningMountReconcilesLegacySystemMetadata
+=== RUN   TestOpeningMountReconcilesLegacySystemMetadata/.DS_Store
+=== RUN   TestOpeningMountReconcilesLegacySystemMetadata/._cloud-origin.txt
+=== RUN   TestOpeningMountReconcilesLegacySystemMetadata/Thumbs.db
+--- PASS: TestOpeningMountReconcilesLegacySystemMetadata (1.60s)
+    --- PASS: TestOpeningMountReconcilesLegacySystemMetadata/.DS_Store (0.60s)
+    --- PASS: TestOpeningMountReconcilesLegacySystemMetadata/._cloud-origin.txt (0.51s)
+    --- PASS: TestOpeningMountReconcilesLegacySystemMetadata/Thumbs.db (0.49s)
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata/ordinary
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata/conflict
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata/unknown
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata/create
+=== RUN   TestOpeningMountDoesNotHideUnsafeLegacyMetadata/bound
+--- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata (2.37s)
+    --- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata/ordinary (0.43s)
+    --- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata/conflict (0.53s)
+    --- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata/unknown (0.52s)
+    --- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata/create (0.47s)
+    --- PASS: TestOpeningMountDoesNotHideUnsafeLegacyMetadata/bound (0.42s)
+=== RUN   TestPersistentDSStoreHasDurableReceiptWithoutCloudPending
+--- PASS: TestPersistentDSStoreHasDurableReceiptWithoutCloudPending (0.45s)
+=== RUN   TestSafeSaveSubtreeRenamePromotesReceiptAtomically
+--- PASS: TestSafeSaveSubtreeRenamePromotesReceiptAtomically (0.72s)
+=== RUN   TestWholeSafeSaveFolderPromotionPersistsOrderedMkdirIntents
+--- PASS: TestWholeSafeSaveFolderPromotionPersistsOrderedMkdirIntents (1.13s)
+=== RUN   TestUpdateOnlyDurablyQueues
+--- PASS: TestUpdateOnlyDurablyQueues (0.40s)
+=== RUN   TestNewMDKindAndExistingRawMD
+--- PASS: TestNewMDKindAndExistingRawMD (0.49s)
+=== RUN   TestNamesOnlyAndMaterializeImmutableFile
+--- PASS: TestNamesOnlyAndMaterializeImmutableFile (0.63s)
+=== RUN   TestAtomicSaveKeepsDocumentToken
+--- PASS: TestAtomicSaveKeepsDocumentToken (0.96s)
+=== RUN   TestRenameMovesPendingGeneration
+--- PASS: TestRenameMovesPendingGeneration (0.52s)
+=== RUN   TestCaseFoldAndReservedNameMapping
+--- PASS: TestCaseFoldAndReservedNameMapping (0.54s)
+=== RUN   TestLocalDeleteSupersedesQueuedEdit
+--- PASS: TestLocalDeleteSupersedesQueuedEdit (0.60s)
+=== RUN   TestRootRemoveDenied
+--- PASS: TestRootRemoveDenied (0.22s)
+=== RUN   TestDeleteTombstoneNotResurrectedByList
+--- PASS: TestDeleteTombstoneNotResurrectedByList (0.51s)
+=== RUN   TestTempFilterAndLiteralPercentCreation
+--- PASS: TestTempFilterAndLiteralPercentCreation (1.32s)
+=== RUN   TestListFailureKeepsAcceptedViewAndNoBodies
+--- PASS: TestListFailureKeepsAcceptedViewAndNoBodies (0.32s)
+=== RUN   TestBeginBeforeFlushWithoutSourceObject
+--- PASS: TestBeginBeforeFlushWithoutSourceObject (0.51s)
+=== RUN   TestCommittedReplayReconcilesBeforeFinish
+--- PASS: TestCommittedReplayReconcilesBeforeFinish (0.47s)
+=== RUN   TestNewVerifiesBoundScope
+--- PASS: TestNewVerifiesBoundScope (0.23s)
+=== RUN   TestMaterializationFailureNeverPublishesEmptyOrFetchesEveryName
+--- PASS: TestMaterializationFailureNeverPublishesEmptyOrFetchesEveryName (0.43s)
+=== RUN   TestPublishIsLocalAndOldObjectKeepsSnapshot
+--- PASS: TestPublishIsLocalAndOldObjectKeepsSnapshot (0.63s)
+=== RUN   TestMkdirRmdirAndBoundKindRules
+--- PASS: TestMkdirRmdirAndBoundKindRules (0.81s)
+=== RUN   TestUnsafePathsAndRangeOptions
+--- PASS: TestUnsafePathsAndRangeOptions (0.45s)
+=== RUN   TestPreparedReplayAbortsAndRetainsFlush
+--- PASS: TestPreparedReplayAbortsAndRetainsFlush (0.63s)
+=== RUN   TestActivityAndDirectoryRefreshRemainLazy
+--- PASS: TestActivityAndDirectoryRefreshRemainLazy (0.61s)
+=== RUN   TestEditDuringDeleteMaterializationBecomesConflict
+--- PASS: TestEditDuringDeleteMaterializationBecomesConflict (0.61s)
+=== RUN   TestSlowStaleUpdateCannotOverwriteNewAcceptedGeneration
+--- PASS: TestSlowStaleUpdateCannotOverwriteNewAcceptedGeneration (0.56s)
+=== RUN   TestDeleteUnknownPreservesReconciliationJournal
+--- PASS: TestDeleteUnknownPreservesReconciliationJournal (0.47s)
+=== RUN   TestCompleteDirectoryRefreshRemovesCleanMissingFile
+--- PASS: TestCompleteDirectoryRefreshRemovesCleanMissingFile (0.42s)
+=== RUN   TestCompleteDirectoryRefreshProtectsPendingFileAndDoesNotReadBodies
+--- PASS: TestCompleteDirectoryRefreshProtectsPendingFileAndDoesNotReadBodies (0.53s)
+=== RUN   TestRemoteCleanDeletionDoesNotPermanentlyHideReappearedFile
+--- PASS: TestRemoteCleanDeletionDoesNotPermanentlyHideReappearedFile (0.53s)
+=== RUN   TestTextEditBackupSavePreservesCloudIdentity
+=== RUN   TestTextEditBackupSavePreservesCloudIdentity/recreate
+=== RUN   TestTextEditBackupSavePreservesCloudIdentity/rename-replacement
+--- PASS: TestTextEditBackupSavePreservesCloudIdentity (1.42s)
+    --- PASS: TestTextEditBackupSavePreservesCloudIdentity/recreate (0.64s)
+    --- PASS: TestTextEditBackupSavePreservesCloudIdentity/rename-replacement (0.78s)
+=== RUN   TestSafeSavePendingSurvivesRestartAndAcceptsIdenticalReplacement
+--- PASS: TestSafeSavePendingSurvivesRestartAndAcceptsIdenticalReplacement (0.75s)
+=== RUN   TestSafeSaveBackupRejectsPendingAndUnknownOriginal
+--- PASS: TestSafeSaveBackupRejectsPendingAndUnknownOriginal (1.08s)
+=== RUN   TestSameShapeRegularRenameWithoutCausalBasenameRemainsOrdinary
+--- PASS: TestSameShapeRegularRenameWithoutCausalBasenameRemainsOrdinary (0.50s)
+=== RUN   TestSafeSaveBackupWithManagedVFSKeepsBothByteSnapshots
+--- PASS: TestSafeSaveBackupWithManagedVFSKeepsBothByteSnapshots (1.37s)
+=== RUN   TestSafeSavePreparationCannotRacePendingJobClaim
+--- PASS: TestSafeSavePreparationCannotRacePendingJobClaim (6.83s)
+=== RUN   TestSafeSaveShadowExplicitRenameDoesNotRemainFiltered
+--- PASS: TestSafeSaveShadowExplicitRenameDoesNotRemainFiltered (0.61s)
+=== RUN   TestTyporaReplacementDirectoryStaysLocalUntilPublication
+--- PASS: TestTyporaReplacementDirectoryStaysLocalUntilPublication (1.08s)
+=== RUN   TestVirtualMixedListKeepsEveryResourceWithoutBodies
+--- PASS: TestVirtualMixedListKeepsEveryResourceWithoutBodies (0.50s)
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/update
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/put
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/remove
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/unseen_cache_source
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/mtime
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/rename_source
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/rename_target
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/mkdir
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/publication
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/move_source
+=== RUN   TestVirtualAllMutationsDeniedIncludingAtomicTarget/move_target
+--- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget (0.45s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/update (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/put (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/remove (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/unseen_cache_source (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/mtime (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/rename_source (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/rename_target (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/mkdir (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/publication (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/move_source (0.00s)
+    --- PASS: TestVirtualAllMutationsDeniedIncludingAtomicTarget/move_target (0.00s)
+=== RUN   TestVirtualURLValidationAndCapturedBytes
+=== RUN   TestVirtualURLValidationAndCapturedBytes/#00
+=== RUN   TestVirtualURLValidationAndCapturedBytes/http://provider.example/a
+=== RUN   TestVirtualURLValidationAndCapturedBytes/https://user:pass@provider.example/a
+=== RUN   TestVirtualURLValidationAndCapturedBytes/https://provider.example/a_IconFile=evil
+=== RUN   TestVirtualURLValidationAndCapturedBytes/https://provider.example/a%0d%0aIconFile=evil
+=== RUN   TestVirtualURLValidationAndCapturedBytes/https://provider.example/a\bad
+--- PASS: TestVirtualURLValidationAndCapturedBytes (2.18s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/#00 (0.27s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/http://provider.example/a (0.26s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/https://user:pass@provider.example/a (0.30s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/https://provider.example/a_IconFile=evil (0.29s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/https://provider.example/a%0d%0aIconFile=evil (0.32s)
+    --- PASS: TestVirtualURLValidationAndCapturedBytes/https://provider.example/a\bad (0.31s)
+=== RUN   TestVirtualFolderIsNotEmpty
+--- PASS: TestVirtualFolderIsNotEmpty (0.27s)
+=== RUN   TestVirtualMappingSurvivesReopenAndRawURLCollision
+--- PASS: TestVirtualMappingSurvivesReopenAndRawURLCollision (0.39s)
+=== RUN   TestVirtualClassificationCannotRebindAcceptedEntry
+--- PASS: TestVirtualClassificationCannotRebindAcceptedEntry (0.50s)
+=== RUN   TestVirtualRenameManagedRechecksPreparedTarget
+--- PASS: TestVirtualRenameManagedRechecksPreparedTarget (0.41s)
+=== RUN   TestLocalNamespaceDoesNotWaitForRemoteClassification
+--- PASS: TestLocalNamespaceDoesNotWaitForRemoteClassification (0.46s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	107.024s
+=== RUN   TestAIAutonomousEndToEnd
+--- PASS: TestAIAutonomousEndToEnd (13.49s)
+=== RUN   TestAIDirectoryRecoveryLearnsWithoutDocumentGeneration
+--- PASS: TestAIDirectoryRecoveryLearnsWithoutDocumentGeneration (1.30s)
+=== RUN   TestEvaluationExecutionRequiresActualReadbackAndDistinctReuse
+--- PASS: TestEvaluationExecutionRequiresActualReadbackAndDistinctReuse (4.91s)
+=== RUN   TestAIModelEvaluation
+    ai_evaluation_test.go:20: UNVERIFIED: DRIVEBRIDGE_AI_EVALUATE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestAIModelEvaluation (0.00s)
+=== RUN   TestLiveAIAutonomy
+    ai_live_test.go:26: UNVERIFIED: DRIVEBRIDGE_LIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestLiveAIAutonomy (0.00s)
+=== RUN   TestNativeAIAutonomy
+    ai_native_test.go:21: UNVERIFIED: DRIVEBRIDGE_NATIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestNativeAIAutonomy (0.00s)
+=== RUN   TestDeletionActualVFSLocalUnlinkSupersedesUpload
+--- PASS: TestDeletionActualVFSLocalUnlinkSupersedesUpload (1.23s)
+=== RUN   TestDeletionActualVFSRemoteCleanWaitsForReader
+--- PASS: TestDeletionActualVFSRemoteCleanWaitsForReader (1.00s)
+=== RUN   TestDeletionActualVFSBinaryRestoreUploadsLocalBytes
+--- PASS: TestDeletionActualVFSBinaryRestoreUploadsLocalBytes (1.83s)
+=== RUN   TestNativeDirectoryFreshness
+    directory_native_test.go:21: UNVERIFIED: DRIVEBRIDGE_NATIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestNativeDirectoryFreshness (0.00s)
+=== RUN   TestHiddenSharedVFSRetainsAndResumesAcceptedUploads
+--- PASS: TestHiddenSharedVFSRetainsAndResumesAcceptedUploads (2.72s)
+=== RUN   TestLiveFeishuFileObservations
+    live_test.go:34: UNVERIFIED: DRIVEBRIDGE_LIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestLiveFeishuFileObservations (0.00s)
+=== RUN   TestLiveFeishuFullAcceptanceGate
+    live_test.go:233: UNVERIFIED: full LV-01..05 live acceptance is separate; this skip is never release evidence
+--- SKIP: TestLiveFeishuFullAcceptanceGate (0.00s)
+=== RUN   TestNativeMount
+    native_test.go:80: UNVERIFIED: DRIVEBRIDGE_NATIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestNativeMount (0.00s)
+=== RUN   TestRepeatedSafeSaveWhileArchivePausedPreservesLatestAndIdentity
+    nonblocking_save_test.go:91: 100 safe saves+open+readdir with archive paused: p50=512.804041ms p95=796.486166ms p99=1.200354084s max=1.999067583s
+    nonblocking_save_test.go:94: atomic_replace p50=272.421542ms p95=430.093ms p99=722.919375ms
+    nonblocking_save_test.go:94: read_and_list p50=21.752792ms p95=40.607417ms p99=54.96125ms
+    nonblocking_save_test.go:94: local_save p50=224.043083ms p95=351.676917ms p99=370.187958ms
+--- PASS: TestRepeatedSafeSaveWhileArchivePausedPreservesLatestAndIdentity (78.37s)
+=== RUN   TestUnlinkDoesNotWaitForArchiveAndKeepsDeletedSaveHistory
+--- PASS: TestUnlinkDoesNotWaitForArchiveAndKeepsDeletedSaveHistory (1.22s)
+=== RUN   TestRenamedPendingJournalSurvivesRestart
+--- PASS: TestRenamedPendingJournalSurvivesRestart (1.25s)
+=== RUN   TestAtomicReplaceKeepsExistingReadHandlesUsable
+=== RUN   TestAtomicReplaceKeepsExistingReadHandlesUsable/reader_started_false
+=== RUN   TestAtomicReplaceKeepsExistingReadHandlesUsable/reader_started_true
+--- PASS: TestAtomicReplaceKeepsExistingReadHandlesUsable (3.35s)
+    --- PASS: TestAtomicReplaceKeepsExistingReadHandlesUsable/reader_started_false (1.74s)
+    --- PASS: TestAtomicReplaceKeepsExistingReadHandlesUsable/reader_started_true (1.61s)
+=== RUN   TestOrdinaryMarkdownVFSAndHTTPMerge
+--- PASS: TestOrdinaryMarkdownVFSAndHTTPMerge (3.48s)
+=== RUN   TestManagedMarkdownPublicationUpdatesSizeAndContent
+    projection_size_test.go:33: raw=120 canonical=124 stat=124
+--- PASS: TestManagedMarkdownPublicationUpdatesSizeAndContent (1.91s)
+=== RUN   TestConflictDraftCopiesAndManualResolveComposeAcrossModules
+--- PASS: TestConflictDraftCopiesAndManualResolveComposeAcrossModules (3.96s)
+=== RUN   TestUpgradeBackupPreservesPendingUnknownAndRegeneratesConflictCopies
+--- PASS: TestUpgradeBackupPreservesPendingUnknownAndRegeneratesConflictCopies (3.83s)
+=== RUN   TestDifferentAccountCannotRebindOldAcceptedQueue
+--- PASS: TestDifferentAccountCannotRebindOldAcceptedQueue (1.25s)
+=== RUN   TestLocalWholeReplacementUploadsWithoutManualConflict
+--- PASS: TestLocalWholeReplacementUploadsWithoutManualConflict (3.07s)
+=== RUN   TestConflictingWholeReplacementKeepsConflictCopiesWithoutCloudOverwrite
+--- PASS: TestConflictingWholeReplacementKeepsConflictCopiesWithoutCloudOverwrite (4.49s)
+=== RUN   TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload
+=== RUN   TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload/prepared
+=== RUN   TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload/committed
+--- PASS: TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload (4.30s)
+    --- PASS: TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload/prepared (2.12s)
+    --- PASS: TestNamespaceRestartReconcilesCommittedReplacementBeforeCacheReload/committed (2.18s)
+=== RUN   TestInitialMetadataIsLazyAndTargetSizeMatchesImmutableBytes
+--- PASS: TestInitialMetadataIsLazyAndTargetSizeMatchesImmutableBytes (0.89s)
+=== RUN   TestSavePartialMergeReadbackAndIdlePublication
+--- PASS: TestSavePartialMergeReadbackAndIdlePublication (3.02s)
+=== RUN   TestOpenReaderDefersRemotePublicationUntilIdle
+--- PASS: TestOpenReaderDefersRemotePublicationUntilIdle (1.01s)
+=== RUN   TestAtomicTemporarySaveKeepsDocumentIdentityAndNeverCreatesTemp
+--- PASS: TestAtomicTemporarySaveKeepsDocumentIdentityAndNeverCreatesTemp (6.17s)
+=== RUN   TestCapturedG1ConfirmationNeverClearsG2
+--- PASS: TestCapturedG1ConfirmationNeverClearsG2 (5.57s)
+=== RUN   TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes
+=== RUN   TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes/EIO
+=== RUN   TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes/ENOSPC
+--- PASS: TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes (4.30s)
+    --- PASS: TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes/EIO (2.95s)
+    --- PASS: TestStoreFsyncFailureDoesNotRejectLocalSaveAndRetainsPendingBytes/ENOSPC (1.35s)
+=== RUN   TestOfflineAndPermissionRecoveryPreserveAcceptedNamespace
+--- PASS: TestOfflineAndPermissionRecoveryPreserveAcceptedNamespace (1.76s)
+=== RUN   TestLostUploadResponseReopensUnknownAndVerifiesWithoutReupload
+--- PASS: TestLostUploadResponseReopensUnknownAndVerifiesWithoutReupload (1.82s)
+=== RUN   TestUnverifiedEmptyUploadRemainsDurableAndBlocked
+--- PASS: TestUnverifiedEmptyUploadRemainsDurableAndBlocked (1.16s)
+=== RUN   TestOversizeTemporaryReplacementSavesLocallyAndBlocksUpload
+--- PASS: TestOversizeTemporaryReplacementSavesLocallyAndBlocksUpload (4.49s)
+=== RUN   TestNewMarkdownCreationPersistsInputAndUniqueNameBeforeCloudCall
+--- PASS: TestNewMarkdownCreationPersistsInputAndUniqueNameBeforeCloudCall (1.54s)
+=== RUN   TestUnknownOrdinaryCreationReconcilesUniqueTemporaryResourceAfterRestart
+--- PASS: TestUnknownOrdinaryCreationReconcilesUniqueTemporaryResourceAfterRestart (1.70s)
+=== RUN   TestConflictHTTP409RetainsDurableDraftAndResolvedBytesReachVFS
+--- PASS: TestConflictHTTP409RetainsDurableDraftAndResolvedBytesReachVFS (3.41s)
+=== RUN   TestNewManagedFileSaveDoesNotWaitForStoreSnapshot
+--- PASS: TestNewManagedFileSaveDoesNotWaitForStoreSnapshot (1.06s)
+=== RUN   TestNewManagedFileReopensFromLocalSaveBeforeArchiveAfterRestart
+--- PASS: TestNewManagedFileReopensFromLocalSaveBeforeArchiveAfterRestart (1.26s)
+=== RUN   TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes
+=== RUN   TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes/sync-check.md
+=== RUN   TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes/sync-check.txt
+--- PASS: TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes (1.75s)
+    --- PASS: TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes/sync-check.md (0.84s)
+    --- PASS: TestManagedCopyFlushReleaseDoesNotDeleteAcceptedOverlayBytes/sync-check.txt (0.91s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/integration	181.630s

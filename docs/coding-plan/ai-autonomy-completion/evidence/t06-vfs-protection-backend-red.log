@@ -1,0 +1,6 @@
+=== RUN   TestProtectedOverlayExposesReferenceAdmissionForVFS
+    history_protection_test.go:288: managed backend does not expose account reference admission
+--- FAIL: TestProtectedOverlayExposesReferenceAdmissionForVFS (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/overlay	0.584s
+FAIL
