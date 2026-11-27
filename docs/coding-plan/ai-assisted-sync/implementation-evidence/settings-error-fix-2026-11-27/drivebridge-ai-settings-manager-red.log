@@ -1,0 +1,5 @@
+--- FAIL: TestAISettingsValidateBeforeStartingSecretRunner (0.02s)
+    ai_settings_test.go:35: wrong validation error: operation_failed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.606s
+FAIL

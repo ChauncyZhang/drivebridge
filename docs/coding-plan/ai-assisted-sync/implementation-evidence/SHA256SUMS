@@ -189,3 +189,11 @@ e142e78f8d15663abbd278433b16514852fca4b0304941628b8b1c81f3c04746  logs/review-wi
 fa8316c4782af40ea1e02e77dd32161768a762de6879e08fb186ec40705ddc15  logs/verified-final-full.log
 1cd64942c3072182b93004cb8240ca60d1fac706a0efbe9a84bd6e29081a7b32  logs/verified-final-race.log
 5bd1a86f2a594934ec7c5e1d19950d026c863fb1bfd9e259f959bfc259a519a7  review-original.md
+3ea32f39cbe12b201f99d14a463c1a75f6057fb103acf707da0b25eb832f78b5  settings-error-fix-2026-11-27/SHA256SUMS
+6866d4073da3e38a617ea3b8912be2d8965abcc4cc1ee2030125e9c067dd444b  settings-error-fix-2026-11-27/drivebridge-ai-settings-build.log
+8c9ff7e348e17c47f4f9a2fd315d5c1ebc2f3ae98f287e727ceab7ea104c70d5  settings-error-fix-2026-11-27/drivebridge-ai-settings-green.log
+d7dec66c42e2bffb3eb8b8c4ad46cf0e441efd8b3ae55d1d37b3a9d314bafe70  settings-error-fix-2026-11-27/drivebridge-ai-settings-manager-red.log
+6a02f2ab42a369ff093a3f4a9ccda7565d7b718514f3c1e78780dfd852b8a0fe  settings-error-fix-2026-11-27/drivebridge-ai-settings-race.log
+896f09b9ddb06b14dc1290d87083c40f7a2b414d0b5f06fdcfd5a363bda6d5bf  settings-error-fix-2026-11-27/drivebridge-ai-settings-red.log
+23654b235bf1ec7ce1e578989c150f7758e352380b27eda93a6c6ece9f6d03a6  settings-error-fix-2026-11-27/result.json
+9de8afb3e0df02195ddabf3e8d02d0ff46195948af5db90b00486ccbfe6c8a70  settings-error-fix-2026-11-27.md

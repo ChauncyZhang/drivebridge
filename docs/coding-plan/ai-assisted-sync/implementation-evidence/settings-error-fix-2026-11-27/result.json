@@ -1,0 +1,16 @@
+{
+  "version": "0.2.34",
+  "code_commit": "1540fcb84",
+  "no_mount_auto_status": 400,
+  "no_mount_auto_response": {
+    "code": "invalid_request",
+    "message": "启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。",
+    "retryable": false
+  },
+  "no_mount_wrote_settings": false,
+  "no_mount_started_runner": false,
+  "off_settings_save_status": 200,
+  "cloud_or_model_calls": 0,
+  "keychain_operations": 0,
+  "current_user_form_restarted": false
+}
