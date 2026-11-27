@@ -1,0 +1,27 @@
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /等待每日预算恢复/. Input:
+
+'异常扫描尚未完成 waiting_condition budget_exhausted 状态：budget_exhausted 触发预算：每日调用 100 / 100 停止此任务'
+
+    at /Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/ui/testdata/ai-waiting.test.cjs:21:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '异常扫描尚未完成 waiting_condition budget_exhausted 状态：budget_exhausted 触发预算：每日调用 100 / 100 停止此任务',
+  expected: /等待每日预算恢复/,
+  operator: 'match',
+  diff: 'simple'
+}
+✖ internal/bridge/ui/testdata/ai-waiting.test.cjs (47.580833ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57.064667
+
+✖ failing tests:
+
+test at internal/bridge/ui/testdata/ai-waiting.test.cjs:1:1
+✖ internal/bridge/ui/testdata/ai-waiting.test.cjs (47.580833ms)
+  'test failed'

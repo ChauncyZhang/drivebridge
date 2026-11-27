@@ -1,0 +1,8 @@
+=== RUN   TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback
+=== RUN   TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback/one_hop
+=== RUN   TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback/two_hops
+--- PASS: TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback (1.27s)
+    --- PASS: TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback/one_hop (0.50s)
+    --- PASS: TestAIFollowupResolutionRequiresOriginalInputLinkAndFinalReadback/two_hops (0.77s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	2.258s

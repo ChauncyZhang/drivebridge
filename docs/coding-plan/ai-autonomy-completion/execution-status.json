@@ -1,16 +1,16 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44",
   "status": "active",
-  "source_commit": "dd192a45954446c8c1b60e63b204f940aee1b819",
+  "source_commit": "9adc0ce657005bcc236f53632476d1ff483fa534",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
     "T02": "complete: evidence/t02-discovery-health.md",
     "T03": "complete: evidence/t03-diagnostic-contract.md",
-    "T04": "partial: durable wait core and authenticated budget wake verified; evidence/t04-partial-waits.md; remaining events/proofs/UI and migration pending"
+    "T04": "partial: waits/budget wake, exact original-source and AI followup proofs, waiting UI verified; external wake producers, notifications and T06 migrations pending"
   },
   "next": [
-    "T04: connect network/credential/worker/observation wake producers, exact resolution proof and waiting UI; retain original task/cycle and cancel/stop safeguards.",
+    "T04: wire real network/credential/permission/worker/cooldown/observation wake events with bounded evidence recheck and coalesced actionable notifications. Proof/UI component is verified in evidence/t04-followup-proof.md.",
     "T04/T06: waiting lifecycle, canonical/legacy budget ownership and persistence protocol migrations.",
     "Continue all T04–T12 and all real V01–V22/S01–S44 gates; current7 failures remain pending native candidate."
   ],
