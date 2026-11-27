@@ -1097,6 +1097,11 @@ func (d *Dir) Create(name string, flags int) (*File, error) {
 
 // Mkdir creates a new directory
 func (d *Dir) Mkdir(name string) (*Dir, error) {
+	ctx, admission, err := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	if m := d.vfs.managed.Load(); m != nil {
 		r, e := m.reserve([]string{path.Join(d.Path(), name)}, true)
 		if e != nil {
@@ -1124,7 +1129,7 @@ func (d *Dir) Mkdir(name string) (*Dir, error) {
 		return nil, err
 	}
 	// fs.Debugf(path, "Dir.Mkdir")
-	err = d.f.Mkdir(d.vfs.ctx, path)
+	err = d.f.Mkdir(ctx, path)
 	if err != nil {
 		fs.Errorf(d, "Dir.Mkdir failed to create directory: %v", err)
 		return nil, err
@@ -1142,6 +1147,11 @@ func (d *Dir) Mkdir(name string) (*Dir, error) {
 
 // Remove the directory
 func (d *Dir) Remove() (err error) {
+	ctx, admission, admissionErr := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if admissionErr != nil {
+		return admissionErr
+	}
+	defer admission()
 	if m := d.vfs.managed.Load(); m != nil {
 		if d.parent == nil {
 			return EPERM
@@ -1172,7 +1182,7 @@ func (d *Dir) Remove() (err error) {
 		return ENOTEMPTY
 	}
 	// remove directory
-	err = d.f.Rmdir(d.vfs.ctx, d.path)
+	err = d.f.Rmdir(ctx, d.path)
 	if err != nil {
 		fs.Errorf(d, "Dir.Remove failed to remove directory: %v", err)
 		return err
@@ -1196,12 +1206,17 @@ func (d *Dir) RemoveAll() error {
 		if d.parent == nil {
 			return EPERM
 		}
+		ctx, admission, e := d.vfs.admitManagedReferences(d.vfs.ctx)
+		if e != nil {
+			return e
+		}
+		defer admission()
 		r, e := d.vfs.managed.Load().reserve([]string{d.Path()}, true)
 		if e != nil {
 			return e
 		}
 		defer r.release()
-		return d.removeAllManagedReserved()
+		return d.removeAllManagedReserved(ctx)
 	}
 	if d.vfs.Opt.ReadOnly {
 		return EROFS

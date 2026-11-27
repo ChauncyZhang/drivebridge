@@ -12,11 +12,15 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/fs"
+	fsconfig "github.com/rclone/rclone/fs/config"
 	"github.com/rclone/rclone/fs/object"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"github.com/rclone/rclone/lib/larkcli"
+	"github.com/rclone/rclone/vfs"
+	"github.com/rclone/rclone/vfs/vfscommon"
 )
 
 type protectionCatalogSource struct{ *fakeSource }
@@ -276,5 +280,121 @@ func TestProtectedOverlayPublicationWaitResumesLocalAcceptance(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestProtectedOverlayExposesReferenceAdmissionForVFS(t *testing.T) {
+	f, _, _, _, domain := protectedOverlay(t)
+	backend, ok := any(f).(interface {
+		AdmitHistoryReferences(context.Context) (context.Context, func(), error)
+	})
+	if !ok {
+		t.Fatal("managed backend does not expose account reference admission")
+	}
+	release, err := platform.AcquireHistoryProtectionAt(ctx, domain, f.scope.IdentityHash, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	wait, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	_, finish, err := backend.AdmitHistoryReferences(wait)
+	if finish != nil {
+		finish()
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal("managed admission bypassed protected Store scope", err)
+	}
+}
+
+type observedProtectedOverlay struct {
+	*Fs
+	entered chan struct{}
+}
+
+func (f observedProtectedOverlay) AdmitHistoryReferences(ctx context.Context) (context.Context, func(), error) {
+	f.entered <- struct{}{}
+	return f.Fs.AdmitHistoryReferences(ctx)
+}
+func (f observedProtectedOverlay) BeginManagedRename(ctx context.Context, src, dst string) (string, error) {
+	f.entered <- struct{}{}
+	return f.Fs.BeginManagedRename(ctx, src, dst)
+}
+
+func TestProtectedOverlayVFSCompositionKeepsPublicationPathAvailable(t *testing.T) {
+	f, s, _, _, domain := protectedOverlay(t)
+	put(t, f, "note.txt", "accepted before rename")
+	previous := fsconfig.GetCacheDir()
+	if err := fsconfig.SetCacheDir(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = fsconfig.SetCacheDir(previous) })
+	observed := observedProtectedOverlay{Fs: f, entered: make(chan struct{}, 16)}
+	options := vfscommon.Opt
+	options.CachePollInterval = 0
+	managed, err := vfs.NewManaged(ctx, observed, &options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { managed.Shutdown() })
+	if _, err = managed.StatMetadata("note.txt"); err != nil {
+		t.Fatal(err)
+	}
+	for len(observed.entered) > 0 {
+		<-observed.entered
+	}
+	wait, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	owner, release, err := platform.AdmitHistoryProtection(wait, domain, f.scope.IdentityHash, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	done := make(chan error, 1)
+	go func() { done <- managed.Rename("note.txt", "renamed.txt") }()
+	finished := false
+	defer func() {
+		release()
+		if !finished {
+			select {
+			case <-done:
+			case <-time.After(2 * time.Second):
+				t.Error("composed rename did not drain")
+			}
+		}
+	}()
+	select {
+	case <-observed.entered:
+	case err := <-done:
+		finished = true
+		t.Fatal("rename bypassed admission", err)
+	case <-wait.Done():
+		t.Fatal(wait.Err())
+	}
+	// The actual protected overlay and cache are used here. The coordinator's
+	// existing exclusive context permits a local publication on the same path.
+	if err = managed.TryExternalUpdate(owner, "note.txt", func() (fs.Object, error) { return f.NewObject(owner, "note.txt") }); err != nil {
+		t.Fatal("blocked rename retained path needed by publication", err)
+	}
+	release()
+	select {
+	case err = <-done:
+		finished = true
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-wait.Done():
+		t.Fatal("rename did not resume", wait.Err())
+	}
+	entry, err := s.EntryByRemote(ctx, "renamed.txt")
+	if err != nil || entry.Visible == "" {
+		t.Fatal(entry, err)
+	}
+	o, err := f.NewObject(ctx, "renamed.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := body(t, o); got != "accepted before rename" {
+		t.Fatal(got)
 	}
 }

@@ -10,6 +10,12 @@ import (
 	"github.com/rclone/rclone/internal/bridge/store"
 )
 
+// AdmitHistoryReferences lets the managed VFS enter the same account ownership
+// before its own path/cache locks. The returned context stays operation-local.
+func (f *Fs) AdmitHistoryReferences(ctx context.Context) (context.Context, func(), error) {
+	return f.store.AdmitHistoryReferences(ctx)
+}
+
 // These methods deliberately expose only already durable local content. The
 // managed VFS can retain an immutable base while a new save is still archiving.
 func (f *Fs) ManagedSnapshotBase(ctx context.Context, remote string) (string, error) {

@@ -295,6 +295,11 @@ func (v *VFS) tryExternalUpdate(ctx context.Context, remote string, commit func(
 	if m == nil {
 		return ErrManagedSyncDisabled
 	}
+	ctx, admission, err := v.admitManagedReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -376,6 +381,11 @@ func (f *File) MaterializeManaged(ctx context.Context) error {
 	if m == nil {
 		return nil
 	}
+	ctx, admission, err := v.admitManagedReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	a, e := m.admit(f.Path(), false, false)
 	if e != nil {
 		return e

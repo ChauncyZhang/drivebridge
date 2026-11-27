@@ -79,6 +79,11 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if d.vfs.Opt.ReadOnly {
 		return EROFS
 	}
+	ctx, admission, e := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if e != nil {
+		return e
+	}
+	defer admission()
 	src, dst := path.Join(d.Path(), oldName), path.Join(dest.Path(), newName)
 	if src == dst {
 		return nil
@@ -109,13 +114,13 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if n.IsDir() && strings.HasPrefix(dst, src+"/") {
 		return EINVAL
 	}
-	tx, e := renamer.BeginManagedRename(d.vfs.ctx, src, dst)
+	tx, e := renamer.BeginManagedRename(ctx, src, dst)
 	if e != nil {
 		return e
 	}
 	defer func() {
 		if err != nil && !committedState {
-			err = errors.Join(err, renamer.AbortManagedRename(d.vfs.ctx, tx))
+			err = errors.Join(err, renamer.AbortManagedRename(ctx, tx))
 		}
 	}()
 	cache := d.vfs.cache
@@ -131,7 +136,7 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	}
 	if fastNamespace {
 		for _, p := range []string{src, dst} {
-			refs, release, err := cache.PinManagedNamespaceTree(d.vfs.ctx, p)
+			refs, release, err := cache.PinManagedNamespaceTree(ctx, p)
 			if err != nil {
 				return err
 			}
@@ -143,13 +148,13 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 			inputs = append(inputs, refs...)
 		}
 		if !atomicCommit {
-			if e = binder.BindManagedNamespace(d.vfs.ctx, tx, inputs); e != nil {
+			if e = binder.BindManagedNamespace(ctx, tx, inputs); e != nil {
 				return e
 			}
 		}
 	} else if cache != nil {
 		for _, p := range []string{src, dst} {
-			e = cache.FlushManagedTree(d.vfs.ctx, p, func(name string, o fs.Object) {
+			e = cache.FlushManagedTree(ctx, p, func(name string, o fs.Object) {
 				if f, ok := d.vfs.root.cachedNode(name).(*File); ok {
 					f.setObject(o)
 					f.setSize(o.Size())
@@ -162,9 +167,9 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	}
 	var o fs.Object
 	if fastNamespace && atomicCommit {
-		o, e = committer.CommitManagedRename(d.vfs.ctx, tx, inputs)
+		o, e = committer.CommitManagedRename(ctx, tx, inputs)
 	} else {
-		o, e = renamer.RenameManaged(d.vfs.ctx, tx)
+		o, e = renamer.RenameManaged(ctx, tx)
 	}
 	if e != nil {
 		committedState = committed(e)
@@ -179,7 +184,7 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 			if n.IsFile() {
 				return o, nil
 			}
-			return d.vfs.f.NewObject(d.vfs.ctx, name)
+			return d.vfs.f.NewObject(ctx, name)
 		}
 		if e = cache.RenameManagedTree(src, dst, resolve); e != nil {
 			return &managedCommittedError{e}
@@ -208,7 +213,7 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if e = d.SetModTime(time.Now()); e != nil {
 		return &managedCommittedError{e}
 	}
-	if e = renamer.FinishManagedRename(d.vfs.ctx, tx); e != nil {
+	if e = renamer.FinishManagedRename(ctx, tx); e != nil {
 		return &managedCommittedError{e}
 	}
 	return nil

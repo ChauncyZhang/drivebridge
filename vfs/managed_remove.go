@@ -34,15 +34,20 @@ func (v *VFS) CheckManagedDelete(remote string) error {
 	if name == "" {
 		return EPERM
 	}
+	ctx, admission, err := v.admitManagedReferences(v.ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	r, err := m.reserveRemove(name, true)
 	if err != nil {
 		return err
 	}
 	defer r.release()
 	if validator, ok := v.f.(managedRemoveValidator); ok {
-		return validator.ValidateManagedRemove(v.ctx, name)
+		return validator.ValidateManagedRemove(ctx, name)
 	}
-	return v.validateManagedOpen(v.ctx, name, true)
+	return v.validateManagedOpen(ctx, name, true)
 }
 
 // A checkpoint-backed unlink detaches the old cache generation. Existing
@@ -70,6 +75,11 @@ func (f *File) removeManaged() (err error) {
 	f.mu.RLock()
 	v := f.d.vfs
 	f.mu.RUnlock()
+	ctx, admission, e := v.admitManagedReferences(f.ctx)
+	if e != nil {
+		return e
+	}
+	defer admission()
 	r, e := v.managed.Load().reserveRemove(f.Path(), v.canDetachManagedRemoval())
 	if e != nil {
 		return e
@@ -81,28 +91,28 @@ func (f *File) removeManaged() (err error) {
 			r.failNamespaceWaiters()
 		}
 	}()
-	return f.removeManagedReserved()
+	return f.removeManagedReserved(ctx)
 }
-func (f *File) removeManagedReserved() error {
+func (f *File) removeManagedReserved(ctx context.Context) error {
 	f.mu.RLock()
 	v, d := f.d.vfs, f.d
 	f.mu.RUnlock()
 	name := f.CachePath()
 	if remover, ok := v.f.(managedRemover); ok && v.cache != nil && v.cache.UsesManagedCheckpointArchive() {
-		return f.removeCheckpointManaged(remover, name)
+		return f.removeCheckpointManaged(ctx, remover, name)
 	}
 	if v.cache != nil {
 		release := v.cache.BlockManagedArchives()
 		defer release()
 	}
 	if v.cache != nil {
-		if _, e := v.cache.FlushManagedPath(f.ctx, name, func(o fs.Object) { f.setObject(o); f.setSize(o.Size()) }); e != nil {
+		if _, e := v.cache.FlushManagedPath(ctx, name, func(o fs.Object) { f.setObject(o); f.setSize(o.Size()) }); e != nil {
 			return e
 		}
 	}
 	o := f.getObject()
 	if o != nil {
-		if e := o.Remove(f.ctx); e != nil {
+		if e := o.Remove(ctx); e != nil {
 			return e
 		}
 	}
@@ -115,21 +125,21 @@ func (f *File) removeManagedReserved() error {
 	return nil
 }
 
-func (f *File) removeCheckpointManaged(remover managedRemover, name string) (err error) {
+func (f *File) removeCheckpointManaged(ctx context.Context, remover managedRemover, name string) (err error) {
 	f.mu.RLock()
 	v, d := f.d.vfs, f.d
 	f.mu.RUnlock()
-	id, err := remover.BeginManagedRemove(f.ctx, name)
+	id, err := remover.BeginManagedRemove(ctx, name)
 	if err != nil {
 		return err
 	}
 	committedState := false
 	defer func() {
 		if err != nil && !committedState {
-			err = errors.Join(err, remover.AbortManagedRename(f.ctx, id))
+			err = errors.Join(err, remover.AbortManagedRename(ctx, id))
 		}
 	}()
-	refs, release, err := v.cache.PinManagedNamespaceTree(f.ctx, name)
+	refs, release, err := v.cache.PinManagedNamespaceTree(ctx, name)
 	if err != nil {
 		return err
 	}
@@ -138,10 +148,10 @@ func (f *File) removeCheckpointManaged(remover managedRemover, name string) (err
 			release()
 		}
 	}()
-	if err = remover.BindManagedNamespace(f.ctx, id, refs); err != nil {
+	if err = remover.BindManagedNamespace(ctx, id, refs); err != nil {
 		return err
 	}
-	if err = remover.CommitManagedRemove(f.ctx, id); err != nil {
+	if err = remover.CommitManagedRemove(ctx, id); err != nil {
 		return err
 	}
 	committedState = true
@@ -150,13 +160,13 @@ func (f *File) removeCheckpointManaged(remover managedRemover, name string) (err
 	}
 	v.managed.Load().retireRemovedReaders(name)
 	d.delObject(f.Name())
-	if err = remover.FinishManagedRename(f.ctx, id); err != nil {
+	if err = remover.FinishManagedRename(ctx, id); err != nil {
 		return &managedCommittedError{err}
 	}
 	return nil
 }
 
-func (d *Dir) removeAllManagedReserved() error {
+func (d *Dir) removeAllManagedReserved(ctx context.Context) error {
 	nodes, e := d.ReadDirAll()
 	if e != nil {
 		return e
@@ -164,9 +174,9 @@ func (d *Dir) removeAllManagedReserved() error {
 	for _, n := range nodes {
 		switch x := n.(type) {
 		case *File:
-			e = x.removeManagedReserved()
+			e = x.removeManagedReserved(ctx)
 		case *Dir:
-			e = x.removeAllManagedReserved()
+			e = x.removeAllManagedReserved(ctx)
 		default:
 			e = EINVAL
 		}
@@ -174,7 +184,7 @@ func (d *Dir) removeAllManagedReserved() error {
 			return e
 		}
 	}
-	if e = d.f.Rmdir(d.vfs.ctx, d.Path()); e != nil {
+	if e = d.f.Rmdir(ctx, d.Path()); e != nil {
 		return e
 	}
 	d.parent.delObject(d.Name())
