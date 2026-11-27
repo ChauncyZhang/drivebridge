@@ -1,0 +1,4 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/history_protection_protocol.go:12:2: "strings" imported and not used
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

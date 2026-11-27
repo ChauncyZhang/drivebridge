@@ -1,0 +1,58 @@
+=== RUN   TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor
+    history_protection_protocol_test.go:76: protected Store open not implemented
+--- FAIL: TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor (0.04s)
+=== RUN   TestProtectedStoreNewRootAndScopePreflight
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/new-root-absence
+    history_protection_protocol_test.go:130: protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wait-before-creating-root
+    history_protection_protocol_test.go:153: open did not wait protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-identity
+    history_protection_protocol_test.go:181: foreign scope: protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-profile
+    history_protection_protocol_test.go:181: foreign scope: protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-mount
+    history_protection_protocol_test.go:181: foreign scope: protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-remote
+    history_protection_protocol_test.go:181: foreign scope: protected Store open not implemented
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-folder
+    history_protection_protocol_test.go:181: foreign scope: protected Store open not implemented
+--- FAIL: TestProtectedStoreNewRootAndScopePreflight (0.10s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/new-root-absence (0.00s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wait-before-creating-root (0.00s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wrong-identity (0.02s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wrong-profile (0.01s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wrong-mount (0.02s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wrong-remote (0.02s)
+    --- FAIL: TestProtectedStoreNewRootAndScopePreflight/wrong-folder (0.02s)
+=== RUN   TestProtectedStoreSnapshotIsReadOnlyBoundAndMonotonic
+    history_protection_protocol_test.go:193: protected Store open not implemented
+--- FAIL: TestProtectedStoreSnapshotIsReadOnlyBoundAndMonotonic (0.00s)
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests
+    history_protection_protocol_test.go:255: protected Store open not implemented
+--- FAIL: TestProtectedStoreRejectsForeignSnapshotRequests (0.00s)
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/stage
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/gc
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/evict
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/failure-index
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/bind
+    history_protection_protocol_test.go:287: protected Store open not implemented
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/ai-backup
+    history_protection_protocol_test.go:287: protected Store open not implemented
+--- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock (0.01s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/stage (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/gc (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/evict (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/failure-index (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/bind (0.00s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/ai-backup (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.743s
+FAIL

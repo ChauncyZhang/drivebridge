@@ -1,0 +1,8 @@
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare
+    history_protection_protocol_test.go:352: waiting mutation held Store lock or committed {0       0  { 0 []}} context deadline exceeded
+--- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock (0.56s)
+    --- FAIL: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare (0.56s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.139s
+FAIL

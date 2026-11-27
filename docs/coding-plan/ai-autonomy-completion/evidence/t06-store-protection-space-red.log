@@ -1,0 +1,6 @@
+=== RUN   TestProtectedStoreBackupHonorsSpaceAdmissionBeforeFloor
+    history_protection_protocol_test.go:468: backup ignored storage admission: <nil>
+--- FAIL: TestProtectedStoreBackupHonorsSpaceAdmissionBeforeFloor (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.647s
+FAIL

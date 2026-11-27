@@ -1,0 +1,111 @@
+=== RUN   TestProtectedStoreCrashAfterBackupBeforeFloor
+--- PASS: TestProtectedStoreCrashAfterBackupBeforeFloor (0.15s)
+=== RUN   TestProtectedStoreCrashHelper
+    history_protection_crash_test.go:101: controlled crash helper
+--- SKIP: TestProtectedStoreCrashHelper (0.00s)
+=== RUN   TestProtectedStoreActualOldWriterOwnershipAndRestart
+=== RUN   TestProtectedStoreActualOldWriterOwnershipAndRestart/2
+=== RUN   TestProtectedStoreActualOldWriterOwnershipAndRestart/3
+=== RUN   TestProtectedStoreActualOldWriterOwnershipAndRestart/4
+=== RUN   TestProtectedStoreActualOldWriterOwnershipAndRestart/5
+    history_protection_legacy_test.go:99: upgrade backup started without ownership <nil>
+--- FAIL: TestProtectedStoreActualOldWriterOwnershipAndRestart (1.08s)
+    --- PASS: TestProtectedStoreActualOldWriterOwnershipAndRestart/2 (0.66s)
+    --- PASS: TestProtectedStoreActualOldWriterOwnershipAndRestart/3 (0.17s)
+    --- PASS: TestProtectedStoreActualOldWriterOwnershipAndRestart/4 (0.15s)
+    --- FAIL: TestProtectedStoreActualOldWriterOwnershipAndRestart/5 (0.10s)
+=== RUN   TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor
+--- PASS: TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor (0.09s)
+=== RUN   TestProtectedStoreNewRootAndScopePreflight
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/new-root-absence
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wait-before-creating-root
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-identity
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-profile
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-mount
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-remote
+=== RUN   TestProtectedStoreNewRootAndScopePreflight/wrong-folder
+--- PASS: TestProtectedStoreNewRootAndScopePreflight (0.26s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/new-root-absence (0.02s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wait-before-creating-root (0.11s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wrong-identity (0.03s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wrong-profile (0.03s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wrong-mount (0.03s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wrong-remote (0.02s)
+    --- PASS: TestProtectedStoreNewRootAndScopePreflight/wrong-folder (0.03s)
+=== RUN   TestProtectedStoreSnapshotIsReadOnlyBoundAndMonotonic
+--- PASS: TestProtectedStoreSnapshotIsReadOnlyBoundAndMonotonic (0.09s)
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/profile
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/mount
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/identity
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/root
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/scope
+=== RUN   TestProtectedStoreRejectsForeignSnapshotRequests/fence
+--- PASS: TestProtectedStoreRejectsForeignSnapshotRequests (0.04s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/profile (0.00s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/mount (0.00s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/identity (0.00s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/root (0.00s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/scope (0.00s)
+    --- PASS: TestProtectedStoreRejectsForeignSnapshotRequests/fence (0.00s)
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/stage
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/gc
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/evict
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/failure-index
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/bind
+=== RUN   TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/ai-backup
+--- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock (3.91s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/stage (0.59s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/prepare (0.55s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/gc (0.55s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/evict (0.55s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/failure-index (0.56s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/bind (0.56s)
+    --- PASS: TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock/ai-backup (0.55s)
+=== RUN   TestProtectedStoreBackupFailureDoesNotCommitFloor
+--- PASS: TestProtectedStoreBackupFailureDoesNotCommitFloor (0.07s)
+=== RUN   TestProtectedStoreUnknownSchemaNeverCreatesBackupOrMutatesDB
+--- PASS: TestProtectedStoreUnknownSchemaNeverCreatesBackupOrMutatesDB (0.03s)
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-manifest
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-manifest
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-body
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-body
+--- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup (0.26s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-manifest (0.06s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-manifest (0.06s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-body (0.07s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-body (0.07s)
+=== RUN   TestProtectedStoreAIBaselineBackupRemainsSelfContained
+--- PASS: TestProtectedStoreAIBaselineBackupRemainsSelfContained (0.15s)
+=== RUN   TestProtectedStoreBackupHonorsSpaceAdmissionBeforeFloor
+--- PASS: TestProtectedStoreBackupHonorsSpaceAdmissionBeforeFloor (0.05s)
+=== RUN   TestProtectedStoreEarlySnapshotCannotHideLaterAcceptedReference
+--- PASS: TestProtectedStoreEarlySnapshotCannotHideLaterAcceptedReference (0.22s)
+=== RUN   TestProtectedStoreRejectsRewoundFloorWithCommittedSeal
+--- PASS: TestProtectedStoreRejectsRewoundFloorWithCommittedSeal (0.06s)
+=== RUN   TestProtectedStoreMigrationPreservesAcceptedAIReceiptCancelAndUnknownJob
+--- PASS: TestProtectedStoreMigrationPreservesAcceptedAIReceiptCancelAndUnknownJob (0.13s)
+=== RUN   TestProtectedStoreSnapshotRejectsMissingProtocolMetadataWithoutPanic
+--- PASS: TestProtectedStoreSnapshotRejectsMissingProtocolMetadataWithoutPanic (0.02s)
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/stage
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/prepare
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/gc
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/evict
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/failure-index
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/bind
+=== RUN   TestProtectedStoreMutationsRefuseMissingProtocolSeal/ai-backup
+--- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal (0.42s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/stage (0.06s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/prepare (0.05s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/gc (0.06s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/evict (0.06s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/failure-index (0.06s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/bind (0.07s)
+    --- PASS: TestProtectedStoreMutationsRefuseMissingProtocolSeal/ai-backup (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	7.614s
+FAIL
