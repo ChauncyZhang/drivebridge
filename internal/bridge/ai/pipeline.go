@@ -35,11 +35,12 @@ type DecisionModel interface {
 	Decide(context.Context, DecisionRequest) (model.AIResponse, Usage, error)
 }
 type Pipeline struct {
-	Repository *Repository
-	Worker     WorkerPort
-	Model      DecisionModel
-	Settings   func(context.Context) (config.AISettings, error)
-	Ready      func(context.Context, config.AISettings, string) error
+	CredentialEpoch string
+	Repository      *Repository
+	Worker          WorkerPort
+	Model           DecisionModel
+	Settings        func(context.Context) (config.AISettings, error)
+	Ready           func(context.Context, config.AISettings, string) error
 }
 
 // Each invocation advances one persisted phase. In particular Apply and action
@@ -219,6 +220,22 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.Response = &response
 		t.ValidationFeedback = nil
 		t.LastError = ""
+		if (kind != "diagnose" || s.Mode != "diagnose") && needsConditionRecheck(kind, response, actions) {
+			t.LastError = "external_condition"
+			if t.OwnerKey == "" {
+				t.State = "stopped"
+				return t, nil
+			}
+			t = waitForObservation(t, externalWaitReason(t.Capture.Failure.Cause), time.Now())
+			if t.Wait.Reason == WaitCredentials || t.Wait.Reason == WaitPermission {
+				t.Wait.Condition.CredentialEpoch = p.CredentialEpoch
+			}
+			return t, nil
+		}
+		if response.Assessment == "unsupported" && kind != "diagnose" {
+			t.State, t.LastError = "stopped", "external_condition"
+			return t, nil
+		}
 		if kind == "diagnose" {
 			if s.Mode == "diagnose" {
 				t.State = "completed"
@@ -227,10 +244,6 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if response.StopReason != nil || response.Assessment == "wait_external" || response.Assessment == "unsupported" {
 				t.State = "stopped"
 				t.LastError = "external_condition"
-				if t.OwnerKey != "" && response.Assessment == "wait_external" {
-					t.State = "diagnosing"
-					return waitForObservation(t, externalWaitReason(t.Capture.Failure.Cause), time.Now()), nil
-				}
 				return t, nil
 			}
 			if t.Capture.Failure.Outcome == "dispatched_unconfirmed" || !t.Capture.RemoteFresh && !t.Capture.PreCreate || t.Failure != "conflict" && t.Failure != "unsupported_content" && t.Failure != "ai_rule_quarantined" {
@@ -430,6 +443,24 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	}
 	return t, nil
 }
+
+func needsConditionRecheck(kind string, response model.AIResponse, actions []ActionDescriptor) bool {
+	if response.Assessment == "wait_external" {
+		return true
+	}
+	if response.Assessment != "needs_observation" {
+		return false
+	}
+	if kind == "recover" && len(response.Actions) == 1 && response.StopReason == nil {
+		requested := response.Actions[0]
+		for _, implemented := range actions {
+			if implemented.ID == requested.DescriptorID && implemented.Version == requested.DescriptorVersion && implemented.ReadOnly {
+				return false
+			}
+		}
+	}
+	return true
+}
 func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	var detailed interface {
 		AIValidationFeedback() *model.AIValidationFeedback
@@ -522,27 +553,11 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 		return t, nil
 	}
 	if errors.Is(err, ErrBudget) {
-		phase := t.State
-		t.State = "stopped"
-		t.LastError = "budget_exhausted"
 		var limit *BudgetError
 		if errors.As(err, &limit) {
-			copy := limit.BudgetLimit
-			t.BudgetStop = &copy
-			// Legacy tasks need canonical ownership adoption before they may
-			// participate in automatic wake. Do not buy another task or cycle.
-			if t.ID != "" && t.OwnerKey != "" && t.CycleID != "" {
-				now := time.Now().UTC()
-				condition := ResumeCondition{Event: "budget_changed"}
-				reason := WaitCycleBudget
-				if limit.Dimension == "daily_calls" {
-					reason = WaitDailyBudget
-					condition = ResumeCondition{Event: "day_boundary", NotBefore: time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)}
-				}
-				t.State = phase
-				t = waitTask(t, reason, condition, now)
-			}
+			return waitForBudget(t, limit.BudgetLimit, time.Now()), nil
 		}
+		t.State, t.LastError = "stopped", "budget_exhausted"
 		return t, nil
 	}
 	t.Failures++
@@ -555,6 +570,11 @@ func (p *Pipeline) modelError(t Task, err error) (Task, error) {
 			t.NextAt = time.Now().Add(api.RetryAfter)
 		}
 		retryable := api.Code == "transport_error" || api.Code == "request_timeout" || api.HTTPStatus == 429 || api.HTTPStatus >= 500
+		if retryable && t.ID != "" && t.OwnerKey != "" && t.CycleID != "" {
+			delay := min(30*time.Minute, 30*time.Second*time.Duration(1<<min(t.Failures-1, 6)))
+			delay = max(delay, api.RetryAfter)
+			return waitTask(t, WaitService, ResumeCondition{Event: "model_retry_after", NotBefore: time.Now().Add(delay)}, time.Now()), nil
+		}
 		if !retryable || t.Failures >= 2 {
 			t.State = "stopped"
 		}

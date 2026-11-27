@@ -210,7 +210,7 @@ func TestPipelineTypedBudgetStopBecomesBoundCondition(t *testing.T) {
 			r, task, _ := waitingFixture(t)
 			p := Pipeline{Repository: r}
 			next, err := p.modelError(task, budgetLimit(dimension, 8, 8))
-			if err != nil || next.State != "waiting_condition" || next.Wait == nil || next.Wait.TaskID != task.ID || next.CycleID != task.CycleID || next.BudgetStop == nil || next.LastError != "budget_exhausted" {
+			if err != nil || next.State != "waiting_condition" || next.Wait == nil || next.Wait.TaskID != task.ID || next.Wait.ResumeState != task.State || next.CycleID != task.CycleID || next.BudgetStop == nil || next.LastError != "budget_exhausted" {
 				t.Fatalf("typed budget stop still requires manual task restart: %+v %v", next, err)
 			}
 			if dimension == "daily_calls" {

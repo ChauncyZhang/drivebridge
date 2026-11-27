@@ -173,7 +173,18 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			return t, nil
 		}
 		var client *ai.Client
+		credentialEpoch := ai.CredentialEpochUnobserved
 		if !passive {
+			if t.Target.MountID != "" {
+				spec, er := m.spec(ctx, t.Target.MountID)
+				if er != nil {
+					return t, er
+				}
+				credentialEpoch, er = m.aiCredentialEpoch(ctx, spec.Profile)
+				if er != nil {
+					return t, er
+				}
+			}
 			corePolicy, readErr := os.ReadFile(m.options.ConfigFile)
 			if readErr != nil {
 				return t, readErr
@@ -196,7 +207,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				return t, err
 			}
 		}
-		pipeline := ai.Pipeline{Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
+		pipeline := ai.Pipeline{CredentialEpoch: credentialEpoch, Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
 			current, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 			if !passive && err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
 				err = config.ErrAISettingsChanged

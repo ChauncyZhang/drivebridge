@@ -360,7 +360,7 @@ func (p profileStore) Profile(ctx context.Context, id model.ProfileID) (model.Pr
 	return p.m.ResolveProfile(ctx, string(id))
 }
 func (p profileStore) Bind(ctx context.Context, id model.ProfileID, ref, hash string) error {
-	return p.m.updateConfig(ctx, func(c *config.Config) error {
+	err := p.m.updateConfig(ctx, func(c *config.Config) error {
 		for i := range c.Profiles {
 			if c.Profiles[i].ID == id {
 				c.Profiles[i].AuthRef = ref
@@ -370,6 +370,10 @@ func (p profileStore) Bind(ctx context.Context, id model.ProfileID, ref, hash st
 		}
 		return ErrConfig
 	})
+	if err != nil || ref == "" || hash == "" {
+		return err
+	}
+	return p.m.recordAICredentialEpoch(ctx, id, hash)
 }
 
 var RequiredScopes = []string{"drive:drive.metadata:readonly", "drive:file:download", "drive:file:upload", "space:folder:create", "space:document:move", "space:document:delete", "docx:document:readonly", "docx:document:create", "docx:document:write_only", "search:docs:read"}

@@ -21,7 +21,7 @@ func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, sc
 		return nil
 	}
 	event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
-	for _, kind := range []string{"day_boundary", "budget_changed"} {
+	for _, kind := range []string{"day_boundary", "budget_changed", "model_retry_after"} {
 		event.Kind = kind
 		if _, err := repo.WakeEligible(ctx, event, time.Now().UTC()); err != nil {
 			return err
@@ -79,6 +79,15 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 			continue
 		}
 		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
+		if !passive && (t.Wait.Reason == ai.WaitCredentials || t.Wait.Reason == ai.WaitPermission) && t.Wait.Condition.CredentialEpoch != "" {
+			current, err := m.aiCredentialEpoch(ctx, spec.Profile)
+			if err != nil {
+				continue
+			}
+			if current != ai.CredentialEpochUnobserved && current != t.Wait.Condition.CredentialEpoch {
+				event.Kind, event.CredentialEpoch = "credentials_changed", current
+			}
+		}
 		if _, err := repo.WakeEligible(ctx, event, now); err != nil {
 			return err
 		}

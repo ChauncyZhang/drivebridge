@@ -10,7 +10,13 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
-type externalWaitModel struct{ calls int }
+type externalWaitModel struct {
+	calls      int
+	assessment string
+	stopReason *string
+	err        error
+	actions    []model.AIRecoveryAction
+}
 
 func TestPipelineUnknownWorkerOutcomeKeepsOriginalIntentAfterPolicyChange(t *testing.T) {
 	for _, phase := range []string{"executing", "executing_recovery"} {
@@ -68,7 +74,171 @@ func TestPipelineLegacyWaitingWorkerIntentOnlyObservesAfterDisable(t *testing.T)
 
 func (m *externalWaitModel) Decide(_ context.Context, request DecisionRequest) (model.AIResponse, Usage, error) {
 	m.calls++
-	return model.AIResponse{Kind: request.Kind, Assessment: "wait_external", Summary: "captured condition requires recheck"}, Usage{}, nil
+	assessment := m.assessment
+	if assessment == "" {
+		assessment = "wait_external"
+	}
+	return model.AIResponse{Kind: request.Kind, Assessment: assessment, StopReason: m.stopReason, Actions: m.actions, Summary: "captured condition requires recheck"}, Usage{}, m.err
+}
+
+func TestNeedsObservationDoesNotAdmitMutation(t *testing.T) {
+	for _, descriptor := range []string{"retry_not_dispatched", "refresh_metadata"} {
+		t.Run(descriptor, func(t *testing.T) {
+			r, task, _ := waitingFixture(t)
+			task.State, task.Capture.Kind, task.Capture.RemoteFresh = "recovering", model.KindDocx, true
+			task.Capture.Failure = model.OnlineFailure{Cause: "connection_error", Outcome: "not_dispatched"}
+			m := &externalWaitModel{assessment: "needs_observation", actions: []model.AIRecoveryAction{{DescriptorID: descriptor, DescriptorVersion: 1}}}
+			w := &diagnosticWorker{capture: *task.Capture}
+			s := config.DefaultAISettings()
+			s.Mode, s.PolicyRevision, s.AllowedMounts = "auto", 1, []model.MountID{"mount"}
+			p := Pipeline{Repository: r, Worker: w, Model: m, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+			got, err := p.Process(context.Background(), task)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if descriptor == "retry_not_dispatched" {
+				if got.Recovery != nil || got.State != "waiting_condition" {
+					t.Fatal("needs_observation admitted a mutation", got.State)
+				}
+			} else if got.Recovery == nil || got.State != "executing_recovery" {
+				t.Fatal("implemented readonly observation was blocked", got.State)
+			}
+		})
+	}
+}
+
+func TestLegacyNeedsObservationDoesNotAdmitMutation(t *testing.T) {
+	r, task, _ := waitingFixture(t)
+	task.OwnerKey, task.State, task.Capture.Kind, task.Capture.RemoteFresh = "", "recovering", model.KindDocx, true
+	task.Capture.Failure = model.OnlineFailure{Cause: "connection_error", Outcome: "not_dispatched"}
+	m := &externalWaitModel{assessment: "needs_observation", actions: []model.AIRecoveryAction{{DescriptorID: "retry_not_dispatched", DescriptorVersion: 1}}}
+	w := &diagnosticWorker{capture: *task.Capture}
+	s := config.DefaultAISettings()
+	s.Mode, s.PolicyRevision, s.AllowedMounts = "auto", 1, []model.MountID{"mount"}
+	p := Pipeline{Repository: r, Worker: w, Model: m, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	got, err := p.Process(context.Background(), task)
+	if err != nil || got.Recovery != nil || got.State != "stopped" {
+		t.Fatal("legacy task bypassed observation-only assessment", got.State, err)
+	}
+}
+
+func TestPipelineObservationAssessmentsParkWithoutManualRetry(t *testing.T) {
+	for _, assessment := range []string{"needs_observation", "wait_external", "unsupported"} {
+		for _, phase := range []string{"diagnosing", "planning", "recovering"} {
+			t.Run(assessment+"/"+phase, func(t *testing.T) {
+				r, task, _ := waitingFixture(t)
+				task.State, task.Capture.Kind, task.Capture.RemoteFresh = phase, model.KindDocx, true
+				task.Capture.Failure.Cause = "auth_required"
+				stop := "untrusted model explanation is not an event"
+				m := &externalWaitModel{assessment: assessment, stopReason: &stop}
+				w := &diagnosticWorker{capture: *task.Capture}
+				s := config.DefaultAISettings()
+				s.Mode, s.PolicyRevision, s.AllowedMounts = "auto", 1, []model.MountID{"mount"}
+				p := Pipeline{Repository: r, Worker: w, Model: m, CredentialEpoch: "verified-before", Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+				got, err := p.Process(context.Background(), task)
+				if err != nil || w.applies != 0 || w.recoveries != 0 || m.calls != 1 {
+					t.Fatal("unexpected external disposition", err)
+				}
+				if assessment == "unsupported" {
+					if got.State != "stopped" || got.Wait != nil {
+						t.Fatal("unsupported format disguised as automatic recovery", got.State)
+					}
+				} else if got.State != "waiting_condition" || got.Wait == nil || got.Wait.Reason != WaitCredentials || got.Wait.Condition.CredentialEpoch != "verified-before" {
+					t.Fatalf("external condition required manual retry or lost login baseline: %+v", got)
+				}
+			})
+		}
+	}
+}
+
+func TestVerifiedCredentialWakeRequiresNewBoundSignal(t *testing.T) {
+	for _, reason := range []WaitReason{WaitCredentials, WaitPermission, WaitObservation} {
+		t.Run(string(reason), func(t *testing.T) {
+			r, task, scope := waitingFixture(t)
+			now := time.Now().UTC()
+			task = saveWaitingFixture(t, r, task, reason, ResumeCondition{Event: "capture_changed", Epoch: CaptureEpoch(*task.Capture), CredentialEpoch: "verified-old"}, now)
+			event := WakeEvent{Scope: scope, OwnerKey: task.OwnerKey, TaskID: task.ID, TaskRevision: task.Revision, Kind: "credentials_changed", CredentialEpoch: "verified-old", Mode: "auto", MountRunning: true, Budgets: config.DefaultAISettings().Budgets}
+			if ids, err := r.WakeEligible(context.Background(), event, now); err != nil || len(ids) != 0 {
+				t.Fatal("same verified login woke a task", err)
+			}
+			event.CredentialEpoch = "unobserved"
+			if ids, err := r.WakeEligible(context.Background(), event, now); err != nil || len(ids) != 0 {
+				t.Fatal("missing credential marker was treated as a successful login", ids, err)
+			}
+			event.CredentialEpoch = "verified-new"
+			ids, err := r.WakeEligible(context.Background(), event, now)
+			want := 1
+			if reason == WaitObservation {
+				want = 0
+			}
+			if err != nil || len(ids) != want {
+				t.Fatal("verified credentials did not respect the original reason", ids, err)
+			}
+		})
+	}
+}
+
+func TestMidPhaseWorkerRecoveryCanResumeWithIdenticalCapture(t *testing.T) {
+	r, task, scope := waitingFixture(t)
+	p := Pipeline{}
+	waiting, err := p.workerError(task, errors.New("controlled IPC outage"))
+	if err != nil || waiting.Wait == nil || waiting.Wait.Condition.Event != "worker_available" {
+		t.Fatal("worker recovery still depends on changed document facts", waiting.State, err)
+	}
+	waiting, err = r.SaveTask(context.Background(), waiting)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := r.WakeEligible(context.Background(), WakeEvent{Scope: scope, OwnerKey: waiting.OwnerKey, TaskID: waiting.ID, TaskRevision: waiting.Revision, Kind: "worker_available", Epoch: CaptureEpoch(*task.Capture), Mode: "auto", MountRunning: true, Budgets: config.DefaultAISettings().Budgets}, time.Now())
+	if err != nil || len(ids) != 1 {
+		t.Fatal("authenticated worker recovery did not resume the original cycle", ids, err)
+	}
+}
+
+func TestModelServiceRecoveryWaitRetainsCycleAndCallBudget(t *testing.T) {
+	r, task, scope := waitingFixture(t)
+	task.Capture.Kind, task.Capture.RemoteFresh = model.KindDocx, true
+	m := &externalWaitModel{err: &Error{Code: "transport_error", HTTPStatus: 503}}
+	w := &diagnosticWorker{capture: *task.Capture}
+	s := config.DefaultAISettings()
+	s.Mode, s.PolicyRevision, s.AllowedMounts, s.Budgets.CycleCalls = "auto", 1, []model.MountID{"mount"}, 2
+	p := Pipeline{Repository: r, Worker: w, Model: m, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	for attempt := 0; attempt < 2; attempt++ {
+		got, err := p.Process(context.Background(), task)
+		if err != nil || got.Wait == nil || got.State != "waiting_condition" || got.Wait.Condition.Event != "model_retry_after" || !got.Wait.Condition.NotBefore.After(time.Now()) {
+			t.Fatal("transient model outage became a manual stop or immediate retry", got.State, err)
+		}
+		got, err = r.SaveTask(context.Background(), got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		event := WakeEvent{Scope: scope, Kind: "model_retry_after", Mode: "auto", MountRunning: true, Budgets: s.Budgets}
+		if ids, err := r.WakeEligible(context.Background(), event, got.Wait.Condition.NotBefore.Add(-time.Second)); err != nil || len(ids) != 0 {
+			t.Fatal("service retry bypassed backoff", ids, err)
+		}
+		ids, err := r.WakeEligible(context.Background(), event, got.Wait.Condition.NotBefore)
+		if err != nil {
+			t.Fatal(err)
+		}
+		task, err = r.Task(context.Background(), task.ID)
+		if err != nil || task.CycleID != got.CycleID {
+			t.Fatal("service retry changed budget owner", err)
+		}
+		if attempt == 0 {
+			if len(ids) != 1 || task.State != "queued" {
+				t.Fatal("service recovery did not resume autonomously", ids, task.State)
+			}
+			task, err = p.Process(context.Background(), task)
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else if len(ids) != 0 || task.Wait == nil || task.Wait.Reason != WaitCycleBudget || task.BudgetStop == nil || task.BudgetStop.Used != 2 {
+			t.Fatal("exhausted service retry budget was reset or mislabeled", ids, task.State)
+		}
+	}
+	if m.calls != 2 || w.applies != 0 || w.recoveries != 0 {
+		t.Fatal("model service recovery replayed or exceeded its budget", m.calls)
+	}
 }
 
 func TestCaptureEpochIgnoresRetryClockButTracksActualEvidence(t *testing.T) {

@@ -13,6 +13,8 @@ import (
 
 type WaitReason string
 
+const CredentialEpochUnobserved = "unobserved"
+
 const (
 	WaitDailyBudget WaitReason = "daily_budget"
 	WaitCycleBudget WaitReason = "cycle_budget"
@@ -24,9 +26,10 @@ const (
 )
 
 type ResumeCondition struct {
-	Event     string    `json:"event"`
-	Epoch     string    `json:"epoch,omitempty"`
-	NotBefore time.Time `json:"not_before,omitempty"`
+	CredentialEpoch string    `json:"credential_epoch,omitempty"`
+	Event           string    `json:"event"`
+	Epoch           string    `json:"epoch,omitempty"`
+	NotBefore       time.Time `json:"not_before,omitempty"`
 }
 
 // WaitState is compact diagnostic history. It retains the original budget and
@@ -50,16 +53,17 @@ type WaitState struct {
 // settings and runtime observation. A model response cannot supply this event.
 // A changed epoch is evidence to recapture, not permission to dispatch a write.
 type WakeEvent struct {
-	Scope          FailureScope
-	OwnerKey       string
-	TaskID         string
-	TaskRevision   uint64
-	Kind           string
-	Epoch          string
-	Mode           string
-	MountRunning   bool
-	PolicyRevision uint64
-	Budgets        config.AIBudgets
+	CredentialEpoch string
+	Scope           FailureScope
+	OwnerKey        string
+	TaskID          string
+	TaskRevision    uint64
+	Kind            string
+	Epoch           string
+	Mode            string
+	MountRunning    bool
+	PolicyRevision  uint64
+	Budgets         config.AIBudgets
 }
 
 func waitTask(t Task, reason WaitReason, condition ResumeCondition, now time.Time) Task {
@@ -107,7 +111,8 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 	if !event.MountRunning || (event.Mode != "auto" && event.Mode != "diagnose" && !passiveReceipt(t)) {
 		return false
 	}
-	if event.Kind != w.Condition.Event && !(w.Reason == WaitDailyBudget && event.Kind == "budget_changed") {
+	credentialsChanged := event.Kind == "credentials_changed" && (w.Reason == WaitCredentials || w.Reason == WaitPermission) && w.Condition.CredentialEpoch != "" && event.CredentialEpoch != "" && event.CredentialEpoch != CredentialEpochUnobserved && event.CredentialEpoch != w.Condition.CredentialEpoch
+	if event.Kind != w.Condition.Event && !(w.Reason == WaitDailyBudget && event.Kind == "budget_changed") && !credentialsChanged {
 		return false
 	}
 	if event.Kind == "budget_changed" && (w.Reason == WaitDailyBudget || w.Reason == WaitCycleBudget) {
@@ -131,7 +136,7 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 	} else if now.Before(w.Condition.NotBefore) {
 		return false
 	}
-	if w.Condition.Epoch != "" && (event.Epoch == "" || event.Epoch == w.Condition.Epoch) {
+	if !credentialsChanged && w.Condition.Epoch != "" && (event.Epoch == "" || event.Epoch == w.Condition.Epoch) {
 		return false
 	}
 	return true
@@ -149,7 +154,7 @@ func (r *Repository) ObservationCandidates(ctx context.Context, scope FailureSco
 		if !boundWait(t, scope) || now.Before(t.Wait.Condition.NotBefore) {
 			return false
 		}
-		return t.Wait.Condition.Event == "capture_changed" || t.Wait.Condition.Event == "cooldown_elapsed" || t.Wait.Condition.Event == "receipt_observation" && passiveReceipt(t)
+		return t.Wait.Condition.Event == "capture_changed" || t.Wait.Condition.Event == "cooldown_elapsed" || t.Wait.Condition.Event == "worker_available" || t.Wait.Condition.Event == "receipt_observation" && passiveReceipt(t)
 	})
 }
 
@@ -180,11 +185,33 @@ func waitForObservation(t Task, reason WaitReason, now time.Time) Task {
 	if t.Apply != nil || t.Recovery != nil {
 		return waitTask(t, reason, ResumeCondition{Event: "receipt_observation"}, now)
 	}
+	if reason == WaitWorker {
+		return waitTask(t, reason, ResumeCondition{Event: "worker_available"}, now)
+	}
 	epoch := ""
 	if t.Capture != nil {
 		epoch = CaptureEpoch(*t.Capture)
 	}
 	return waitTask(t, reason, ResumeCondition{Event: "capture_changed", Epoch: epoch}, now)
+}
+
+func waitForBudget(t Task, limit BudgetLimit, now time.Time) Task {
+	t.LastError = "budget_exhausted"
+	t.BudgetStop = &limit
+	if t.ID == "" || t.OwnerKey == "" || t.CycleID == "" {
+		t.State = "stopped"
+		return t
+	}
+	if t.State == "waiting_condition" && t.Wait != nil {
+		t.State = t.Wait.ResumeState
+		t.WaitHistory = append(t.WaitHistory, *t.Wait)
+	}
+	condition, reason := ResumeCondition{Event: "budget_changed"}, WaitCycleBudget
+	if limit.Dimension == "daily_calls" {
+		now = now.UTC()
+		condition, reason = ResumeCondition{Event: "day_boundary", NotBefore: time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)}, WaitDailyBudget
+	}
+	return waitTask(t, reason, condition, now)
 }
 
 // RetryAfterDeadline saturates duration conversion. Capture may legitimately
@@ -262,6 +289,14 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 				}
 				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now); err != nil {
 					if errors.Is(err, ErrBudget) {
+						var exhausted *BudgetError
+						if errors.As(err, &exhausted) && t.Wait.Reason != WaitDailyBudget && t.Wait.Reason != WaitCycleBudget {
+							old := t
+							t = waitForBudget(t, exhausted.BudgetLimit, now)
+							t.Revision++
+							t.UpdatedAt = now.UTC()
+							changes = append(changes, change{old, t})
+						}
 						return nil
 					}
 					return err
@@ -292,7 +327,9 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 			if err := aiPut(tx, "tasks", c.after.ID, c.after); err != nil {
 				return err
 			}
-			ids = append(ids, c.after.ID)
+			if c.after.State != "waiting_condition" {
+				ids = append(ids, c.after.ID)
+			}
 		}
 		return nil
 	})
