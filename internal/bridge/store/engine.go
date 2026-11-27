@@ -130,39 +130,41 @@ func (s *Store) PauseJobWithDiagnostic(ctx context.Context, id model.JobID, stat
 }
 
 func (s *Store) ResumeJob(ctx context.Context, id model.JobID) error {
-	return s.update(ctx, func(tx *bolt.Tx) error {
-		r, err := jobTx(tx, id)
-		if err != nil {
+	return s.update(ctx, func(tx *bolt.Tx) error { return resumeJobTx(tx, id) })
+}
+
+func resumeJobTx(tx *bolt.Tx, id model.JobID) error {
+	r, err := jobTx(tx, id)
+	if err != nil {
+		return err
+	}
+	if r.Job.State == model.StatusAwaitingVerification {
+		return model.ErrUnknownResult
+	}
+	if r.Superseded || (r.Job.State != model.StatusPaused && r.Job.State != model.StatusBlocked) {
+		return ErrInvalidState
+	}
+	if r.ResumeState == model.StatusMerging {
+		r.Job.State = model.StatusQueued
+	} else if r.ResumeState == model.StatusUploading {
+		r.Job.State = model.StatusUploading
+	} else {
+		return ErrInvalidState
+	}
+	r.ErrorCode = ""
+	r.Diagnostic = nil
+	r.ResumeState = ""
+	e, err := entryTx(tx, r.Job.EntryID)
+	if err != nil {
+		return err
+	}
+	if e.Generation == r.Job.Generation {
+		e.Status = r.Job.State
+		if err = saveEntry(tx, e); err != nil {
 			return err
 		}
-		if r.Job.State == model.StatusAwaitingVerification {
-			return model.ErrUnknownResult
-		}
-		if r.Superseded || (r.Job.State != model.StatusPaused && r.Job.State != model.StatusBlocked) {
-			return ErrInvalidState
-		}
-		if r.ResumeState == model.StatusMerging {
-			r.Job.State = model.StatusQueued
-		} else if r.ResumeState == model.StatusUploading {
-			r.Job.State = model.StatusUploading
-		} else {
-			return ErrInvalidState
-		}
-		r.ErrorCode = ""
-		r.Diagnostic = nil
-		r.ResumeState = ""
-		e, err := entryTx(tx, r.Job.EntryID)
-		if err != nil {
-			return err
-		}
-		if e.Generation == r.Job.Generation {
-			e.Status = r.Job.State
-			if err = saveEntry(tx, e); err != nil {
-				return err
-			}
-		}
-		return saveJob(tx, r)
-	})
+	}
+	return saveJob(tx, r)
 }
 
 // ResetUndispatched may only be called with a trusted transport guard's proof

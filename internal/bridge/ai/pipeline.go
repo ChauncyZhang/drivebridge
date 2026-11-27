@@ -371,6 +371,17 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if mismatched {
 			er = model.ErrUnknownResult
 		}
+		if errors.Is(er, model.ErrAIReceiptAbsent) {
+			if t.CancellationRequested {
+				t.State = "canceled"
+				return t, nil
+			}
+			if s.Mode == "auto" && allowed && t.Recovery.Expected.PolicyRevision == s.PolicyRevision && absentOriginalJobAdmission(t) {
+				t.State = "executing_recovery"
+				t.LastError = "original_recovery_not_admitted"
+				return t, nil
+			}
+		}
 		if er != nil {
 			if !t.VerifyUntil.IsZero() && time.Now().Before(t.VerifyUntil) {
 				t.NextAt = time.Now().Add(10 * time.Second)

@@ -1,6 +1,25 @@
 package ai
 
-import "github.com/rclone/rclone/internal/bridge/model"
+import (
+	"encoding/hex"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+// Explicit worker absence can re-enter only the same original-job admission.
+// An unknown receipt cannot take this path; the worker still owns all fresh
+// identity, current policy, cooldown and unresolved-operation checks.
+func absentOriginalJobAdmission(t Task) bool {
+	r := t.Recovery
+	if r == nil || t.Capture == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.ActionID) != nil || r.ActionHash != RecoveryHash(*r) || r.Action.DescriptorVersion != 1 || r.Expected.Target.JobID == "" || r.Expected.Target.NamespaceID != "" || r.Expected.Target.MountID != t.Target.MountID || r.Expected.Target.EntryID != t.Target.EntryID || r.Expected.Target.JobID != t.Target.JobID || r.Expected.IdentityDigest == "" || len(r.Expected.InputHash) != 64 || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" || r.Action.Arguments.DiagnosticCycle != "" && r.Action.Arguments.DiagnosticCycle != r.Expected.Target.DiagnosticCycle {
+		return false
+	}
+	if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
+		return false
+	}
+	return r.Action.DescriptorID == "retry_not_dispatched" || r.Action.DescriptorID == "replan_latest" || r.Action.DescriptorID == "resume_dependency"
+}
 
 func RecoveryHash(r model.AIRecoveryRequest) string {
 	return r.Digest()

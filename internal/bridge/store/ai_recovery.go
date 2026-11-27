@@ -15,6 +15,7 @@ type aiRecoveryRecord struct {
 	StartedAt                 time.Time
 	BeforeDirectoryVerifiedAt time.Time
 	ReadBinding               string
+	JobBinding                string
 	ObservationSnapshot       model.SnapshotID
 	Request                   model.AIRecoveryRequest
 	Result                    model.AIActionResult
@@ -90,6 +91,12 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 		record := aiRecoveryRecord{Request: req, Result: result, StartedAt: time.Now().UTC(), BeforeDirectoryVerifiedAt: before.DirectoryVerifiedAt}
 		if aiReadDescriptor(req.Action.DescriptorID) {
 			record.ReadBinding, _, err = aiReadBindingTx(tx, req)
+			if err != nil {
+				return err
+			}
+		}
+		if aiJobAdmissionDescriptor(req.Action.DescriptorID) {
+			record.JobBinding, err = aiJobAdmissionBindingTx(tx, req)
 			if err != nil {
 				return err
 			}

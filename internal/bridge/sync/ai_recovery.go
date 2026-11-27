@@ -16,6 +16,9 @@ func (e *Engine) AIRecoveryDescriptors() []ai.ActionDescriptor {
 }
 func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AICompletedRecovery, error) {
 	proof, err := e.store.AIRecoveryReceipt(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return proof, model.ErrAIReceiptAbsent
+	}
 	if !errors.Is(err, model.ErrUnknownResult) {
 		return proof, err
 	}
@@ -59,6 +62,26 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 	}
 	snapshot, err := e.store.VerifiedAIJobSnapshot(ctx, intent.Expected)
 	if err != nil {
+		if errors.Is(err, model.ErrUnknownResult) && intent.Action.DescriptorID != "observe_pending_operation" {
+			pending, er := e.store.AIJobRecoveryPending(ctx, id, e.now())
+			if er != nil {
+				return proof, er
+			}
+			if pending {
+				settings, er := e.aiSettings(ctx, intent.Expected.Target.MountID)
+				if er != nil || settings.Mode != "auto" || settings.PolicyRevision != intent.Expected.PolicyRevision {
+					return proof, model.ErrUnknownResult
+				}
+				if e.deps.AIRequestAllowed != nil {
+					if er = e.deps.AIRequestAllowed(ctx, id); er != nil {
+						return proof, er
+					}
+				}
+				if _, er = e.ExecuteAIRecovery(ctx, intent); er != nil {
+					return proof, er
+				}
+			}
+		}
 		return proof, err
 	}
 	proof = model.AICompletedRecovery{ActionID: id, DescriptorID: intent.Action.DescriptorID, DescriptorVersion: intent.Action.DescriptorVersion, Expected: intent.Expected, BeforeEvidenceHash: intent.Expected.InputHash, AfterEvidenceHash: hashAIValue(snapshot), Outcome: "completed", CompletedAt: e.now()}
@@ -172,6 +195,9 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	if err == nil && !started && (req.Action.DescriptorID == "refresh_document" || req.Action.DescriptorID == "refresh_metadata") {
 		started, err = e.store.AIReadRecoveryPending(ctx, req.ActionID, e.now())
 	}
+	if err == nil && !started && (req.Action.DescriptorID == "retry_not_dispatched" || req.Action.DescriptorID == "replan_latest" || req.Action.DescriptorID == "resume_dependency") {
+		started, err = e.store.AIJobRecoveryPending(ctx, req.ActionID, e.now())
+	}
 	if err != nil || !started {
 		return result, err
 	}
@@ -263,6 +289,11 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			break
 		}
 		err = e.withAIAdmission(ctx, func() error {
+			if e.deps.AIRequestAllowed != nil {
+				if er := e.deps.AIRequestAllowed(ctx, req.ActionID); er != nil {
+					return er
+				}
+			}
 			s, er := e.aiSettings(ctx, req.Expected.Target.MountID)
 			if er != nil {
 				return er
@@ -289,16 +320,7 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 			if learned && !s.UseLearnedRules {
 				return model.ErrUnsupportedContent
 			}
-			if er = e.store.ReauthorizeAIJob(ctx, req.Expected, req.ActionID); er != nil {
-				return er
-			}
-			if j.Job.State == model.StatusPaused || j.Job.State == model.StatusBlocked {
-				return e.store.ResumeJob(ctx, j.Job.ID)
-			}
-			if j.Job.State == model.StatusQueued || j.Job.State == model.StatusMerging || j.Job.State == model.StatusUploading || (knownCreate || knownPartial) && j.Job.State == model.StatusAwaitingVerification {
-				return nil
-			}
-			return model.ErrUnknownResult
+			return e.store.AdmitAIRecoveryJob(ctx, req, knownCreate || knownPartial, e.now())
 		})
 		if err == nil {
 			effect = struct {
