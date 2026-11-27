@@ -1,0 +1,7 @@
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1706015535/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue
+    ai_failure_discovery_test.go:171: seeded 10000 healthy +100 failed source objects in 3m14.093659375s
+--- PASS: TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue (198.94s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	201.340s

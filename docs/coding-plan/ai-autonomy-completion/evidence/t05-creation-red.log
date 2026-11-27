@@ -1,0 +1,24 @@
+--- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership (3.12s)
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/after_read (0.24s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/ai_off (0.23s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/canceled (0.25s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/new_save (0.25s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt version changed
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/file/content_changed_after_read (0.21s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/after_read (0.25s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/ai_off (0.26s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/canceled (0.28s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/new_save (0.26s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt version changed
+    --- FAIL: TestAICreationObservationCommitsOriginalReceiptBeforeCrashWithoutOwnership/docx/content_changed_after_read (0.27s)
+        ai_creation_crash_test.go:172: verified creation observation lost original receipt unknown result
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	3.715s
+FAIL
