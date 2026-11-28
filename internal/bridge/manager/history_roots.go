@@ -4,10 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"time"
 
@@ -33,6 +33,8 @@ type historyRootOrigin struct {
 	Schema       int    `json:"schema"`
 	IdentityHash string `json:"identity_hash"`
 	Instance     string `json:"instance"`
+	Revision     uint64 `json:"revision,omitempty"`
+	Checkpoint   string `json:"checkpoint,omitempty"`
 }
 
 func (m *Manager) historyRootCataloguePath(identity string) string {
@@ -42,7 +44,7 @@ func (m *Manager) historyRootCataloguePath(identity string) string {
 func historyRootKey(o ownership) string { return o.ConfigFile + "\x00" + o.Root }
 
 func validateHistoryRoots(c historyRootCatalogue, identity string) error {
-	if c.Schema != 1 || c.IdentityHash != identity || !validID(c.Instance) || c.Revision == 0 || len(c.Roots) == 0 {
+	if (c.Schema != 1 && c.Schema != 2) || c.IdentityHash != identity || !validID(c.Instance) || c.Revision == 0 || len(c.Roots) == 0 {
 		return ErrConfig
 	}
 	keys := map[string]bool{}
@@ -100,46 +102,75 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 	if !ok {
 		return out, ErrPending
 	}
-	read := func(path string, v any) error {
-		if err := platform.CheckNoSymlinks(path); err != nil {
-			return err
-		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return err
-		}
-		if !info.Mode().IsRegular() || info.Size() > 32<<20 {
-			return ErrConfig
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if json.Unmarshal(raw, v) != nil {
-			return ErrConfig
-		}
-		return nil
+	journal, err := loadHistoryRootJournal(ctx, name, identity)
+	if err != nil {
+		return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
 	var origin historyRootOrigin
-	originErr := read(name+".origin", &origin)
-	loadErr := read(name, &out)
-	fresh := os.IsNotExist(originErr) && os.IsNotExist(loadErr)
+	originRaw, originErr := readHistoryRootJSON(name+".origin", &origin)
+	catalogueRaw, loadErr := readHistoryRootJSON(name, &out)
+	bothAbsent := os.IsNotExist(originErr) && os.IsNotExist(loadErr)
+	fresh := bothAbsent && journal.Tip == "" && historyRootMetadataAbsent(name)
 	if fresh {
 		if !initialize {
 			return out, ErrHistoryProtectionSnapshot
 		}
-		out = historyRootCatalogue{Schema: 1, IdentityHash: identity, Instance: uuid.NewString()}
+		out = historyRootCatalogue{Schema: 2, IdentityHash: identity, Instance: uuid.NewString()}
+	} else if bothAbsent && journal.Tip != "" {
+		out = journal.Records[journal.Tip].Catalogue
+		if err = publishHistoryRootPair(name, out, journal.Tip); err != nil {
+			return historyRootCatalogue{}, err
+		}
 	} else {
 		if originErr != nil || loadErr != nil {
 			return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, originErr, loadErr)
 		}
-		if origin.Schema != 1 || origin.IdentityHash != identity || origin.Instance != out.Instance {
+		if origin.IdentityHash != identity || origin.Instance != out.Instance || validateHistoryRoots(out, identity) != nil {
 			return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, ErrConfig)
 		}
-		if err = validateHistoryRoots(out, identity); err != nil {
-			return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, err)
+		if journal.Tip == "" {
+			// Upgrade only a complete original v1 pair. Preserve its exact bytes
+			// in the genesis record before publishing the new reader floor.
+			if out.Schema != 1 || origin.Schema != 1 || origin.Revision != 0 || origin.Checkpoint != "" {
+				return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
+			}
+			out.Schema = 2
+			journal.Tip, err = publishHistoryRootCheckpoint(ctx, name, out, "", catalogueRaw, originRaw)
+			if err != nil {
+				return historyRootCatalogue{}, err
+			}
+			if err = publishHistoryRootPair(name, out, journal.Tip); err != nil {
+				return historyRootCatalogue{}, err
+			}
+		} else {
+			catalogueKnown, originKnown := false, false
+			for hash, record := range journal.Records {
+				if out.Schema == 2 && reflect.DeepEqual(record.Catalogue, out) || out.Schema == 1 && string(record.LegacyCatalogue) == string(catalogueRaw) {
+					catalogueKnown = true
+				}
+				if origin.Schema == 2 && origin.Revision == record.Catalogue.Revision && origin.Checkpoint == hash || origin.Schema == 1 && string(record.LegacyOrigin) == string(originRaw) {
+					originKnown = true
+				}
+			}
+			if !catalogueKnown || !originKnown {
+				return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
+			}
+			latest := journal.Records[journal.Tip].Catalogue
+			needsPublication := !reflect.DeepEqual(out, latest) || origin.Schema != 2 || origin.Checkpoint != journal.Tip || journal.Head != journal.Tip
+			out = latest
+			// Each half must independently match original durable evidence.
+			// This also resumes a crash between the two mutable replacements.
+			if needsPublication {
+				if err = publishHistoryRootPair(name, out, journal.Tip); err != nil {
+					return historyRootCatalogue{}, err
+				}
+			}
 		}
 	}
+	// Keep the committed predecessor independent of the callback's mutable
+	// slice; otherwise an in-place change also rewrites the validation input.
+	previous := out
+	previous.Roots = append([]historyRoot(nil), out.Roots...)
 	changed := false
 	if change != nil {
 		changed, err = change(&out)
@@ -155,25 +186,20 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 	}
 	out.Revision++
 	sort.Slice(out.Roots, func(i, j int) bool { return historyRootKey(out.Roots[i].Owner) < historyRootKey(out.Roots[j].Owner) })
-	if err = validateHistoryRoots(out, identity); err != nil {
-		return historyRootCatalogue{}, err
-	}
-	raw, err := json.Marshal(out)
-	if err != nil || len(raw) >= 32<<20 {
-		return historyRootCatalogue{}, errors.Join(ErrConfig, err)
-	}
-	if err = ctx.Err(); err != nil {
-		return historyRootCatalogue{}, err
-	}
-	if fresh {
-		// Persist an immutable identity before the first catalogue. A missing or
-		// replaced known catalogue cannot be reinitialized as an empty inventory.
-		origin = historyRootOrigin{Schema: 1, IdentityHash: identity, Instance: out.Instance}
-		if err = atomicJSON(name+".origin", origin); err != nil {
-			return historyRootCatalogue{}, err
+	if err = validateHistoryRoots(out, identity); err != nil || out.Schema != 2 {
+		if err == nil {
+			err = ErrConfig
 		}
+		return historyRootCatalogue{}, err
 	}
-	if err = atomicJSON(name, out); err != nil {
+	if !fresh && !validHistoryRootSuccessor(previous, out) {
+		return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
+	}
+	checkpoint, err := publishHistoryRootCheckpoint(ctx, name, out, journal.Tip, nil, nil)
+	if err != nil {
+		return historyRootCatalogue{}, err
+	}
+	if err = publishHistoryRootPair(name, out, checkpoint); err != nil {
 		return historyRootCatalogue{}, err
 	}
 	return out, nil

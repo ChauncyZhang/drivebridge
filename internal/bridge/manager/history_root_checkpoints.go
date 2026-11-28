@@ -1,0 +1,254 @@
+package manager
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+
+	"github.com/rclone/rclone/internal/bridge/platform"
+)
+
+// Checkpoints precede mutable publication and are never retired here. The
+// separate genesis/head witnesses detect missing chains and lost committed
+// suffixes even when both mutable files have disappeared.
+type historyRootCheckpoint struct {
+	Schema          int                  `json:"schema"`
+	Previous        string               `json:"previous,omitempty"`
+	Catalogue       historyRootCatalogue `json:"catalogue"`
+	LegacyCatalogue []byte               `json:"legacy_catalogue,omitempty"`
+	LegacyOrigin    []byte               `json:"legacy_origin,omitempty"`
+}
+
+type historyRootWitness struct {
+	Schema       int    `json:"schema"`
+	IdentityHash string `json:"identity_hash"`
+	Instance     string `json:"instance"`
+	Revision     uint64 `json:"revision"`
+	Checkpoint   string `json:"checkpoint"`
+}
+
+type historyRootJournal struct {
+	Records map[string]historyRootCheckpoint
+	Tip     string
+	Head    string
+}
+
+func historyRootDigest(raw []byte) string {
+	h := sha256.Sum256(raw)
+	return hex.EncodeToString(h[:])
+}
+
+func readHistoryRootJSON(path string, out any) ([]byte, error) {
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > 32<<20 {
+		return nil, ErrConfig
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(raw, out); err != nil {
+		return nil, ErrConfig
+	}
+	return raw, nil
+}
+
+func historyRootMetadataAbsent(name string) bool {
+	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+		if _, err := os.Lstat(name + suffix); !os.IsNotExist(err) {
+			return false
+		}
+	}
+	return true
+}
+
+func validRootWitness(w historyRootWitness, c historyRootCatalogue, hash string) bool {
+	return w.Schema == 1 && w.IdentityHash == c.IdentityHash && w.Instance == c.Instance && w.Revision == c.Revision && w.Checkpoint == hash
+}
+
+func validHistoryRootSuccessor(before, after historyRootCatalogue) bool {
+	if before.Revision == ^uint64(0) || after.Revision != before.Revision+1 || after.Instance != before.Instance || after.IdentityHash != before.IdentityHash {
+		return false
+	}
+	next := make(map[string]historyRoot, len(after.Roots))
+	for _, r := range after.Roots {
+		next[historyRootKey(r.Owner)] = r
+	}
+	for _, old := range before.Roots {
+		r, ok := next[historyRootKey(old.Owner)]
+		if !ok || r.Owner != old.Owner || r.InitialAbsent != old.InitialAbsent {
+			return false
+		}
+		if old.State == "ready" && r != old || old.State == "pending" && r.State == "pending" && r != old {
+			return false
+		}
+	}
+	return true
+}
+
+// Called only under the original account admission and fixed catalogue lock.
+// Never choose an arbitrary highest revision: validate one complete unbranched
+// hash chain from the immutable genesis, retaining every preceding member.
+func loadHistoryRootJournal(ctx context.Context, name, identity string) (historyRootJournal, error) {
+	j := historyRootJournal{Records: map[string]historyRootCheckpoint{}}
+	if historyRootMetadataAbsent(name) {
+		return j, nil
+	}
+	var anchor, head historyRootWitness
+	_, anchorErr := readHistoryRootJSON(name+".anchor", &anchor)
+	_, headErr := readHistoryRootJSON(name+".head", &head)
+	if os.IsNotExist(anchorErr) && os.IsNotExist(headErr) {
+		if _, err := os.Lstat(name + ".checkpoints"); os.IsNotExist(err) {
+			return j, nil
+		}
+	}
+	if anchorErr != nil || headErr != nil {
+		return j, errors.Join(ErrHistoryProtectionSnapshot, anchorErr, headErr)
+	}
+	dir := name + ".checkpoints"
+	if err := platform.CheckNoSymlinks(dir); err != nil {
+		return j, err
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return j, err
+	}
+	if len(files) == 0 || len(files) > 100000 {
+		return j, ErrHistoryProtectionSnapshot
+	}
+	children := map[string]string{}
+	var total int
+	for _, file := range files {
+		if err := ctx.Err(); err != nil {
+			return j, err
+		}
+		// atomicJSON's unpublished temporary files are not committed records.
+		if strings.HasPrefix(file.Name(), ".state-") && file.Type().IsRegular() {
+			continue
+		}
+		hash := strings.TrimSuffix(file.Name(), ".json")
+		decoded, err := hex.DecodeString(hash)
+		if err != nil || len(decoded) != sha256.Size || file.Name() != hash+".json" {
+			return j, ErrConfig
+		}
+		var record historyRootCheckpoint
+		raw, err := readHistoryRootJSON(filepath.Join(dir, file.Name()), &record)
+		if err != nil {
+			return j, err
+		}
+		total += len(raw)
+		if total > 128<<20 || historyRootDigest(raw) != hash || record.Schema != 1 || record.Catalogue.Schema != 2 || validateHistoryRoots(record.Catalogue, identity) != nil {
+			return j, ErrHistoryProtectionSnapshot
+		}
+		if _, duplicate := children[record.Previous]; duplicate {
+			return j, ErrHistoryProtectionSnapshot
+		}
+		if len(record.LegacyCatalogue) != 0 || len(record.LegacyOrigin) != 0 {
+			var legacy historyRootCatalogue
+			var origin historyRootOrigin
+			if record.Previous != "" || json.Unmarshal(record.LegacyCatalogue, &legacy) != nil || json.Unmarshal(record.LegacyOrigin, &origin) != nil || legacy.Schema != 1 || validateHistoryRoots(legacy, identity) != nil || origin.Schema != 1 || origin.IdentityHash != identity || origin.Instance != legacy.Instance {
+				return j, ErrConfig
+			}
+			legacy.Schema = 2
+			if !reflect.DeepEqual(legacy, record.Catalogue) {
+				return j, ErrConfig
+			}
+		}
+		children[record.Previous], j.Records[hash] = hash, record
+	}
+	j.Head = head.Checkpoint
+	genesis := children[""]
+	if genesis == "" || !validRootWitness(anchor, j.Records[genesis].Catalogue, genesis) {
+		return j, ErrHistoryProtectionSnapshot
+	}
+	seen, foundHead := 0, false
+	for hash := genesis; hash != ""; hash = children[hash] {
+		record, ok := j.Records[hash]
+		if !ok || seen >= len(j.Records) {
+			return j, ErrHistoryProtectionSnapshot
+		}
+		if hash == head.Checkpoint {
+			foundHead = validRootWitness(head, record.Catalogue, hash)
+		}
+		if j.Tip != "" && !validHistoryRootSuccessor(j.Records[j.Tip].Catalogue, record.Catalogue) {
+			return j, ErrHistoryProtectionSnapshot
+		}
+		j.Tip = hash
+		seen++
+	}
+	if seen != len(j.Records) || !foundHead {
+		return j, ErrHistoryProtectionSnapshot
+	}
+	return j, nil
+}
+
+func immutableHistoryRootJSON(path string, v any) (string, error) {
+	raw, err := json.Marshal(v)
+	if err != nil || len(raw) >= 32<<20 {
+		return "", errors.Join(ErrConfig, err)
+	}
+	raw = append(raw, '\n')
+	var oldValue any
+	if old, err := readHistoryRootJSON(path, &oldValue); err == nil {
+		if !bytes.Equal(old, raw) {
+			return "", ErrHistoryProtectionSnapshot
+		}
+		return historyRootDigest(raw), nil
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+	if err = atomicJSON(path, v); err != nil {
+		return "", err
+	}
+	return historyRootDigest(raw), nil
+}
+
+func publishHistoryRootCheckpoint(ctx context.Context, name string, c historyRootCatalogue, previous string, legacy, origin []byte) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	record := historyRootCheckpoint{Schema: 1, Previous: previous, Catalogue: c, LegacyCatalogue: legacy, LegacyOrigin: origin}
+	raw, err := json.Marshal(record)
+	if err != nil {
+		return "", err
+	}
+	hash := historyRootDigest(append(raw, '\n'))
+	if _, err = immutableHistoryRootJSON(filepath.Join(name+".checkpoints", hash+".json"), record); err != nil {
+		return "", err
+	}
+	witness := historyRootWitness{Schema: 1, IdentityHash: c.IdentityHash, Instance: c.Instance, Revision: c.Revision, Checkpoint: hash}
+	if previous == "" {
+		if _, err = immutableHistoryRootJSON(name+".anchor", witness); err != nil {
+			return "", err
+		}
+	}
+	if err = atomicJSON(name+".head", witness); err != nil {
+		return "", err
+	}
+	return hash, nil
+}
+
+func publishHistoryRootPair(name string, c historyRootCatalogue, hash string) error {
+	witness := historyRootWitness{Schema: 1, IdentityHash: c.IdentityHash, Instance: c.Instance, Revision: c.Revision, Checkpoint: hash}
+	if err := atomicJSON(name+".head", witness); err != nil {
+		return err
+	}
+	o := historyRootOrigin{Schema: 2, IdentityHash: c.IdentityHash, Instance: c.Instance, Revision: c.Revision, Checkpoint: hash}
+	if err := atomicJSON(name+".origin", o); err != nil {
+		return err
+	}
+	return atomicJSON(name, c)
+}

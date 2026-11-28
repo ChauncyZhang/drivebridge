@@ -66,9 +66,7 @@ func (m *Manager) prepareHistoryStore(ctx context.Context, o ownership, allowCre
 	c, err := m.historyRootSnapshot(ctx, o.Scope.IdentityHash)
 	if err != nil {
 		name := m.historyRootCataloguePath(o.Scope.IdentityHash)
-		_, a := os.Lstat(name)
-		_, b := os.Lstat(name + ".origin")
-		if !os.IsNotExist(a) || !os.IsNotExist(b) {
+		if !historyRootMetadataAbsent(name) {
 			return "", err
 		}
 		c = historyRootCatalogue{}

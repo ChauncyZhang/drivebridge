@@ -16,7 +16,8 @@ import (
 )
 
 func TestSaveDraftFindsLiveTargetAfterLockedOfflineMount(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx := context.Background()
+	workerCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m, offlineID, _, _ := fixture(t, nil)
 	_, offline := offlineInstallationStore(t, m, offlineID)
@@ -39,7 +40,7 @@ func TestSaveDraftFindsLiveTargetAfterLockedOfflineMount(t *testing.T) {
 	}
 	m.spawn = func(_ context.Context, args []string, _ string) (int, error) {
 		id := model.MountID(args[len(args)-1])
-		go func() { _ = m.RunWorker(ctx, id) }()
+		go func() { _ = m.RunWorker(workerCtx, id) }()
 		return os.Getpid(), nil
 	}
 	if _, err = m.Start(ctx, live.ID, true); err != nil {
@@ -97,10 +98,10 @@ func TestSaveDraftFindsLiveTargetAfterLockedOfflineMount(t *testing.T) {
 	if err = lock.Unlock(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = m.findConflict(ctx, unknown); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("complete search did not report not-found: %v", err)
-	}
-	// End the live fixture through its owned context; no native mount is involved.
+	// A newly scheduled history-maintenance pass may legitimately reacquire
+	// the offline runtime lock. Drain that producer before asserting a complete
+	// negative search; the live-target and incomplete-search checks above still
+	// run with the real authenticated worker and actual held offline lock.
 	cancel()
 	deadline := time.After(time.Second)
 	for m.localWorker(live.ID) != nil {
@@ -109,5 +110,8 @@ func TestSaveDraftFindsLiveTargetAfterLockedOfflineMount(t *testing.T) {
 			t.Fatal("fixture worker did not exit")
 		case <-time.After(time.Millisecond):
 		}
+	}
+	if _, err = m.findConflict(ctx, unknown); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("complete search did not report not-found: %v", err)
 	}
 }
