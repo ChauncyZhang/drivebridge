@@ -1,0 +1,32 @@
+[
+  {
+    "os": "windows",
+    "package": "auth",
+    "exit": 0
+  },
+  {
+    "os": "windows",
+    "package": "config",
+    "exit": 0
+  },
+  {
+    "os": "windows",
+    "package": "manager",
+    "exit": 0
+  },
+  {
+    "os": "linux",
+    "package": "auth",
+    "exit": 0
+  },
+  {
+    "os": "linux",
+    "package": "config",
+    "exit": 0
+  },
+  {
+    "os": "linux",
+    "package": "manager",
+    "exit": 0
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "owner",
+    "path": "internal/bridge/manager/ai_root_discovery.go",
+    "original_sha256": "dd7d7878bac994d6826cac35f11f27e70844026c67521e63a75b84d9bb44a7d9",
+    "exit_code": 1,
+    "restored_sha256": "dd7d7878bac994d6826cac35f11f27e70844026c67521e63a75b84d9bb44a7d9"
+  },
+  {
+    "name": "disabled",
+    "path": "internal/bridge/auth/reference_inventory.go",
+    "original_sha256": "b0735bb9d9fedc7a892da0a77897d9aa3942b81625a02c3dcd6fb564fae1c5a5",
+    "exit_code": 1,
+    "restored_sha256": "b0735bb9d9fedc7a892da0a77897d9aa3942b81625a02c3dcd6fb564fae1c5a5"
+  },
+  {
+    "name": "snapshot",
+    "path": "internal/bridge/config/config.go",
+    "original_sha256": "0f9bbe18316dce36a4dab008a91c5490a2788876104ada6a3e882af976f31d25",
+    "exit_code": 1,
+    "restored_sha256": "0f9bbe18316dce36a4dab008a91c5490a2788876104ada6a3e882af976f31d25"
+  }
+]
