@@ -1,0 +1,17 @@
+{
+  "base_commit": "6f6e5d79e4475f99dc56c2af3f17cec7a91e6f32",
+  "files": {
+    "internal/bridge/ai/repository_backup.go": "9e504015f05dc5d79e239ba252009a6272693722df80dca58dfbc4ec33450031",
+    "internal/bridge/ai/repository_bootstrap.go": "84d137b19524877c867596e09bcf1d124c975a459289a4ad713f2149fa4f13e3",
+    "internal/bridge/ai/repository_protection.go": "a4bb3ed892e8c6742a51c61eccc7bc1e915955e72a3259f9284027d2ef0d380c",
+    "internal/bridge/ai/repository_membership.go": "515bfd5f4f32a1012be1c7aeea5f4ddb8b9197a64257c1994c961180e2c8064f",
+    "internal/bridge/ai/repository_membership_test.go": "e1bdef127d3014dce7c485a8ee19e1d02bd3144ebe95c1280413d361fa774017",
+    "internal/bridge/ai/repository_membership_integrity_test.go": "aed0075d7dfd380ce9c7c709409b51582862189b47341d6a438dbb0d940195cb",
+    "internal/bridge/ai/repository_membership_process_test.go": "3fce48d0260898bb6d87c016fcf726479aaa93e03beba9a058f1cbbf9420adbf",
+    "internal/bridge/manager/ai_repository_bootstrap_test.go": "fe392676560f8b88331a404a1303d9fd5c5900cb36e17a84e2b86be6d0b273d4",
+    "internal/bridge/platform/history_protection.go": "403679cbeafb08a76a0ed4d2cb84c63eb3fd5e6d18cac8b5b2d641f2c0fa0191",
+    "internal/bridge/platform/history_protection_admission.go": "1c0f3e8d3b7c697c7f9f19a6615b11f4716cd39d2824dd6b9283afd90a8d1fe5",
+    "internal/bridge/platform/ai_repository_protection_test.go": "7bbe50e48732a02e5e4bfa92cf8205d13bea95813f652b7769288c6d04b98c4a"
+  },
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b"
+}

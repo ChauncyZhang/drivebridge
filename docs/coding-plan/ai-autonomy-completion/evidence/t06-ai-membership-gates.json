@@ -1,0 +1,104 @@
+[
+  {
+    "gate": "full",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "./internal/bridge/...",
+      "./cmd/feishu",
+      "./vfs/...",
+      "-count=1",
+      "-timeout=15m"
+    ]
+  },
+  {
+    "gate": "race",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "./internal/bridge/platform",
+      "./internal/bridge/ai",
+      "./internal/bridge/manager",
+      "./internal/bridge/sync",
+      "-count=1",
+      "-timeout=15m"
+    ]
+  },
+  {
+    "gate": "compile-windows-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-ai.test.exe",
+      "./internal/bridge/ai"
+    ]
+  },
+  {
+    "gate": "compile-windows-platform",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-platform.test.exe",
+      "./internal/bridge/platform"
+    ]
+  },
+  {
+    "gate": "compile-windows-manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-manager.test.exe",
+      "./internal/bridge/manager"
+    ]
+  },
+  {
+    "gate": "compile-linux-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-ai.test",
+      "./internal/bridge/ai"
+    ]
+  },
+  {
+    "gate": "compile-linux-platform",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-platform.test",
+      "./internal/bridge/platform"
+    ]
+  },
+  {
+    "gate": "compile-linux-manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-manager.test",
+      "./internal/bridge/manager"
+    ]
+  }
+]
