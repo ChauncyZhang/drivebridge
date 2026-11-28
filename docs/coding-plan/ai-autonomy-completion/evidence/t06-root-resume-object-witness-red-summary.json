@@ -1,0 +1,17 @@
+{
+  "log": "t06-root-resume-object-witness-red.jsonl",
+  "main_pass": 0,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootRecoveryRetainsExistingWitnessBytes",
+    "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal/missing",
+    "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal/invalid_json",
+    "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal/wrong_hash",
+    "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

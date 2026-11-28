@@ -1,0 +1,50 @@
+[
+  {
+    "mutation": "publication_plan",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootFirstPublicationActualProcessResume/first_anchor",
+      "TestHistoryRootFirstPublicationActualProcessResume/first_head",
+      "TestHistoryRootFirstPublicationActualProcessResume"
+    ],
+    "restored_sha256": "5fdf041e8e76971e14448180b0c9210b0730e6a817ae3927fa001d03203b7929"
+  },
+  {
+    "mutation": "copy_plan",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootCopyActualProcessResumePreservesOriginalProducers/copy_head",
+      "TestHistoryRootCopyActualProcessResumePreservesOriginalProducers"
+    ],
+    "restored_sha256": "0b36fbdc88ffea65e916c2a2668633d3f3c1da18fe008fced4c2f0064a1f340a"
+  },
+  {
+    "mutation": "compatible_source",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions/other_complete",
+      "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions"
+    ],
+    "restored_sha256": "a55a894328c4d2866a89774bd4a07d5a09c3ca51a596e83ed74200ff62485010"
+  },
+  {
+    "mutation": "quarantine",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal/invalid_json",
+      "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal/wrong_hash",
+      "TestHistoryRootRecoveryMissingOrDamagedObjectUsesVerifiedOriginal",
+      "TestHistoryRootRecoveryQuarantineFailureRetainsDamagedBytes"
+    ],
+    "restored_sha256": "a55a894328c4d2866a89774bd4a07d5a09c3ca51a596e83ed74200ff62485010"
+  },
+  {
+    "mutation": "existing_records",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions/both_heads_missing",
+      "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions"
+    ],
+    "restored_sha256": "a55a894328c4d2866a89774bd4a07d5a09c3ca51a596e83ed74200ff62485010"
+  }
+]
