@@ -41,6 +41,8 @@ func (s *Store) TouchBodyAccess(ctx context.Context, id model.EntryID, at time.T
 }
 
 type cacheGraph struct {
+	ai               aiReferences
+	jobSnapshots     map[model.JobID][]model.SnapshotID
 	historySnapshots []model.SnapshotID
 	entries          []model.Entry
 	jobs             []jobRecord
@@ -53,6 +55,11 @@ type cacheGraph struct {
 }
 
 func readCacheGraph(tx *bolt.Tx) (g cacheGraph, err error) {
+	g.ai, err = aiReferencesTx(tx)
+	if err != nil {
+		return g, err
+	}
+	g.jobSnapshots = map[model.JobID][]model.SnapshotID{}
 	for _, f := range []func() error{
 		func() error {
 			return each[model.Entry](tx, "entries", func(v model.Entry) error {
@@ -68,7 +75,15 @@ func readCacheGraph(tx *bolt.Tx) (g cacheGraph, err error) {
 			})
 		},
 		func() error {
-			return each[jobRecord](tx, "jobs", func(v jobRecord) error { g.jobs = append(g.jobs, v); return nil })
+			return each[jobRecord](tx, "jobs", func(v jobRecord) error {
+				ids, err := jobSnapshotReferences(v)
+				if err != nil {
+					return err
+				}
+				g.jobSnapshots[v.Job.ID] = ids
+				g.jobs = append(g.jobs, v)
+				return nil
+			})
 		},
 		func() error {
 			return each[snapshotRecord](tx, "snapshots", func(v snapshotRecord) error { g.snapshots = append(g.snapshots, v); return nil })
@@ -137,6 +152,12 @@ func namespaceOnlyEntry(r namespaceRecord, id model.EntryID) bool {
 func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots bool) (map[model.BlobID]bool, map[model.SnapshotID]bool) {
 	bs := map[model.BlobID]bool{}
 	ss := map[model.SnapshotID]bool{}
+	for b := range g.ai.blobs {
+		bs[b] = true
+	}
+	for id := range g.ai.snapshots {
+		ss[id] = true
+	}
 	b := func(v model.BlobID) {
 		if v != "" {
 			bs[v] = true
@@ -168,7 +189,9 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 			b(j.Job.BaseLocal)
 			b(j.Job.Plan)
 			b(j.Desired)
-			sn(j.Job.BaseRemote)
+			for _, id := range g.jobSnapshots[j.Job.ID] {
+				sn(id)
+			}
 		}
 	}
 	for _, r := range g.namespaces {
@@ -223,6 +246,15 @@ func (g cacheGraph) evictionPlan(e model.Entry, m Metadata, leases map[model.Blo
 	protectedJobs := map[model.JobID]bool{}
 	protectedNS := map[string]bool{}
 	protectedSN := map[model.SnapshotID]bool{}
+	for id := range g.ai.jobs {
+		protectedJobs[id] = true
+	}
+	for id := range g.ai.namespaces {
+		protectedNS[id] = true
+	}
+	for id := range g.ai.snapshots {
+		protectedSN[id] = true
+	}
 	for _, r := range g.recoveries {
 		protectedJobs[r.JobID] = true
 		protectedNS[r.NamespaceID] = true

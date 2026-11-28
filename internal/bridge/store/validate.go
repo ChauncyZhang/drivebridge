@@ -166,8 +166,14 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 			mark(j.BaseLocal)
 			mark(j.Plan)
 			mark(r.Desired)
-			if j.BaseRemote != "" {
-				snapRefs[j.BaseRemote] = true
+			ids, er := jobSnapshotReferences(r)
+			if er != nil {
+				return er
+			}
+			for _, id := range ids {
+				if id != "" {
+					snapRefs[id] = true
+				}
 			}
 			if len(r.Operations) != len(j.OperationIDs) || (len(r.Operations) > 0 && j.Plan == "") {
 				return errors.New("plan operation journal mismatch")

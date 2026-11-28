@@ -80,6 +80,13 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		if er := pruneAIValidationsTx(tx, o.Now); er != nil {
 			return er
 		}
+		ai, er := aiReferencesTx(tx)
+		if er != nil {
+			return er
+		}
+		for id := range ai.snapshots {
+			snrefs[id] = true
+		}
 		if er := historyProtectedTx(tx, mark); er != nil {
 			return er
 		}
@@ -120,22 +127,25 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		for _, jobs := range jobgroups {
 			sort.Slice(jobs, func(i, j int) bool { return jobs[i].Job.Generation > jobs[j].Job.Generation })
 			for i, j := range jobs {
-				if !j.CompletedAt.IsZero() && i >= MinimumSnapshots && o.Now.Sub(j.CompletedAt) > SnapshotRetention {
+				if !ai.jobs[j.Job.ID] && !j.CompletedAt.IsZero() && i >= MinimumSnapshots && o.Now.Sub(j.CompletedAt) > SnapshotRetention {
 					if er := tx.Bucket([]byte("jobs")).Delete([]byte(j.Job.ID)); er != nil {
 						return er
 					}
 					continue
 				}
-				if j.ConfirmedSnapshot != "" {
-					snrefs[j.ConfirmedSnapshot] = true
+				ids, er := jobSnapshotReferences(j)
+				if er != nil {
+					return er
+				}
+				for _, id := range ids {
+					if id != "" {
+						snrefs[id] = true
+					}
 				}
 				mark(j.Job.Local)
 				mark(j.Job.BaseLocal)
 				mark(j.Job.Plan)
 				mark(j.Desired)
-				if j.Job.BaseRemote != "" {
-					snrefs[j.Job.BaseRemote] = true
-				}
 			}
 		}
 		if er := each[model.Conflict](tx, "conflicts", func(c model.Conflict) error { mark(c.Base); mark(c.Local); mark(c.Remote); mark(c.Draft); return nil }); er != nil {

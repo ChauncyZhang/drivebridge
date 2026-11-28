@@ -439,7 +439,11 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 		if b := meta.Get([]byte("history_ack")); len(b) == 8 {
 			out.Acknowledged = binary.BigEndian.Uint64(b)
 		}
-		needed := map[model.EntryID]map[model.BlobID]bool{}
+		ai, err := aiReferencesTx(tx)
+		if err != nil {
+			return err
+		}
+		needed := ai.needed
 		bases, err := managedBasesTx(tx)
 		if err != nil {
 			return err
@@ -458,16 +462,39 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 				}
 			}
 		}
-		entry := func(e model.Entry) { mark(e.ID, e.Local, e.Visible, e.LocalCheckpoint, e.Desired) }
+		snapshots := map[model.SnapshotID]bool{}
+		for id := range ai.snapshots {
+			snapshots[id] = true
+		}
+		snapshot := func(id model.EntryID, snid model.SnapshotID) error {
+			if snid == "" {
+				return nil
+			}
+			var r snapshotRecord
+			if err := get(tx, "snapshots", string(snid), &r); err != nil {
+				return err
+			}
+			snapshots[snid] = true
+			sn := r.Snapshot
+			sn.Bundle = model.AIBundleRef{}
+			mark(id, sn.Blobs()...)
+			return nil
+		}
+		entry := func(e model.Entry) error {
+			mark(e.ID, e.Local, e.Visible, e.LocalCheckpoint, e.Desired)
+			return snapshot(e.ID, e.RemoteCheckpoint)
+		}
 		if err := each[jobRecord](tx, "jobs", func(r jobRecord) error {
 			if !r.Superseded && !r.LocalReceipt && r.Job.State != model.StatusSynced {
 				mark(r.Job.EntryID, r.Job.Local, r.Job.BaseLocal, r.Desired)
-				if r.Job.BaseRemote != "" {
-					var sn snapshotRecord
-					if err := get(tx, "snapshots", string(r.Job.BaseRemote), &sn); err != nil {
+				ids, err := jobSnapshotReferences(r)
+				if err != nil {
+					return err
+				}
+				for _, id := range ids {
+					if err := snapshot(r.Job.EntryID, id); err != nil {
 						return err
 					}
-					mark(r.Job.EntryID, sn.Snapshot.ContentBlob())
 				}
 			}
 			return nil
@@ -485,7 +512,9 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 		if err := each[namespaceRecord](tx, "namespace", func(r namespaceRecord) error {
 			if r.ActionPending || r.Dispatched || r.Op.State != "finished" || r.SafeSaveBackup && !r.SafeSaveCompleted {
 				for _, e := range r.Before {
-					entry(e)
+					if err := entry(e); err != nil {
+						return err
+					}
 				}
 			}
 			return nil
@@ -494,7 +523,15 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 		}
 		if err := each[recoveryRecord](tx, "recovery", func(r recoveryRecord) error {
 			for _, e := range r.Entries {
-				entry(e)
+				if err := entry(e); err != nil {
+					return err
+				}
+				if err := snapshot(e.ID, r.SnapshotID); err != nil {
+					return err
+				}
+			}
+			if r.SnapshotID != "" {
+				snapshots[r.SnapshotID] = true
 			}
 			return nil
 		}); err != nil {
@@ -508,7 +545,17 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 			if err := json.Unmarshal(raw, &e); err != nil {
 				return err
 			}
-			for _, b := range e.Bodies {
+			keep := e.AI != nil && ai.requests[e.AI.RequestID]
+			for _, sn := range []*model.Snapshot{e.LocalSnapshot, e.RemoteSnapshot, e.ConflictRemoteSnapshot} {
+				if sn != nil && snapshots[sn.ID] {
+					keep = true
+				}
+			}
+			if keep {
+				out.Versions = append(out.Versions, e.ID)
+				return nil
+			}
+			for _, b := range e.Blobs() {
 				if needed[e.Entry.ID][b] || pinned[b] {
 					out.Versions = append(out.Versions, e.ID)
 					break
