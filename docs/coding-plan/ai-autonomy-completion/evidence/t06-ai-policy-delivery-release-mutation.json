@@ -1,0 +1,6 @@
+{
+  "mutation": "omit explicit admission release before worker delivery, retain deferred release",
+  "mutant_exit": 1,
+  "original_sha256": "e7bb3117daf6c79a156e5dd0f07e55133a3f128a3c3ccab853fbf4be1766ccae",
+  "restored_sha256": "e7bb3117daf6c79a156e5dd0f07e55133a3f128a3c3ccab853fbf4be1766ccae"
+}
