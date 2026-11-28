@@ -1,0 +1,85 @@
+{
+  "base_commit": "9b16cff28492a184d6bbc16fa9a651785fb4fcca",
+  "source_files": {
+    "internal/bridge/manager/history_roots.go": "2cabb72d5ff20e8c4aadfd9aacc5b07c40728d1de8682444d4d352152d7248ad",
+    "internal/bridge/manager/history_store.go": "2328d0d0b6902ff47645b7b0ec8d62fb7780272306c6a767031ade2398cbe79f",
+    "internal/bridge/manager/history_root_checkpoints.go": "4ea79075d0baab661c9bcc21d3cb7ea80aa1f6568f64744818deadb2a4db4f73",
+    "internal/bridge/manager/history_root_checkpoints_test.go": "679f97edc48c9b42175063c03d2352c2c7a9910a55fe0f5f5c1137ff1eea6597",
+    "internal/bridge/manager/history_root_process_test.go": "7c05087b085cea7147275a9eda0bcd0173286eb89fc743de0a0de05bcaafae97",
+    "internal/bridge/manager/history_roots_recovery_test.go": "c4b1f590d0cb504baf1ba497569a37400a6ae4efc716809c6891c56ac3552c81",
+    "internal/bridge/manager/history_root_lineage.go": "eacad5ccf29787906423596e5d107332100950f78c7a1fe047b8e2169e0e2c61",
+    "internal/bridge/manager/history_root_lineage_test.go": "4ef3b5cc4e575509418633026be068326a0952471f7b51958908498968346095"
+  },
+  "unchanged_controls": {
+    "internal/bridge/manager/conflicts.go": "c63d60c2dce70416805ce6bd51372d52b68cc88553e18cecd728c54f4448c088",
+    "internal/bridge/manager/status.go": "6909c3ca9cba26df9fd27a3f23dafeae169b583068cadb528304c0b2d5eb440b",
+    "internal/bridge/manager/worker.go": "14ce6b31293e7010fc081632219f32e4a219b5dfa8f86fad45d41cfe1d376b5f",
+    "internal/bridge/manager/conflict_search_test.go": "0a82f9fa478a02e2a8fb18f2fc555d92b7ccd37e8b5595857a74beee69b35fff"
+  },
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "gates": {
+    "full": {
+      "log": "t06-root-lineage-full.jsonl",
+      "main_pass": 1917,
+      "main_skip": 25,
+      "failures": [],
+      "packages": {
+        "github.com/rclone/rclone/internal/bridge/config": 1.371,
+        "github.com/rclone/rclone/internal/bridge/desktopstartup": 1.254,
+        "github.com/rclone/rclone/internal/bridge/desktop": 1.3559999999999999,
+        "github.com/rclone/rclone/internal/bridge/discovery": 1.726,
+        "github.com/rclone/rclone/internal/bridge/model": 2.816,
+        "github.com/rclone/rclone/internal/bridge/online": 3.789,
+        "github.com/rclone/rclone/internal/bridge/markdown": 4.583,
+        "github.com/rclone/rclone/internal/bridge/onlinecooldown": 3.154,
+        "github.com/rclone/rclone/internal/bridge/ownedlogin": 1.425,
+        "github.com/rclone/rclone/internal/bridge/cloud": 14.014,
+        "github.com/rclone/rclone/internal/bridge/migrate": 9.114,
+        "github.com/rclone/rclone/internal/bridge/platform": 4.234,
+        "github.com/rclone/rclone/internal/bridge/tray": 1.391,
+        "github.com/rclone/rclone/internal/bridge/auth": 32.546,
+        "github.com/rclone/rclone/internal/bridge/ui": 7.656,
+        "github.com/rclone/rclone/cmd/feishu": 6.117,
+        "github.com/rclone/rclone/internal/bridge/ai": 74.392,
+        "github.com/rclone/rclone/vfs/vfscache/writeback": 2.531,
+        "github.com/rclone/rclone/vfs/vfscommon": 0.72,
+        "github.com/rclone/rclone/vfs/vfscache/downloaders": 20.939,
+        "github.com/rclone/rclone/internal/bridge/overlay": 85.922,
+        "github.com/rclone/rclone/vfs/vfscache": 52.264,
+        "github.com/rclone/rclone/internal/bridge/integration": 130.119,
+        "github.com/rclone/rclone/internal/bridge/history": 133.264,
+        "github.com/rclone/rclone/vfs": 65.542,
+        "github.com/rclone/rclone/internal/bridge/store": 188.544,
+        "github.com/rclone/rclone/internal/bridge/sync": 344.372,
+        "github.com/rclone/rclone/internal/bridge/manager": 403.346
+      },
+      "race_warnings": 0,
+      "exit": 0
+    },
+    "race": {
+      "log": "t06-root-lineage-race.jsonl",
+      "main_pass": 313,
+      "main_skip": 1,
+      "failures": [],
+      "packages": {
+        "github.com/rclone/rclone/internal/bridge/manager": 449.68
+      },
+      "race_warnings": 0,
+      "exit": 0
+    }
+  },
+  "cross_compilation": [
+    {
+      "target": "windows",
+      "exit": 0
+    },
+    {
+      "target": "linux",
+      "exit": 0
+    }
+  ],
+  "original_main": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "goal_status": "active; T04/T06 open and T07-T12 pending",
+  "real_model_cloud_native": "unverified; no actual request or installation",
+  "product_commit": "20c55dd4dea607078d8a2530d8452ff16b04e975"
+}
