@@ -48,6 +48,30 @@ func copyHistoryRootJournal(ctx context.Context, source, target string, j histor
 	if !ok || !validRootWitness(head, committed.Catalogue, head.Checkpoint) {
 		return ErrHistoryProtectionSnapshot
 	}
+	proofRaw, err := readRootRecoveryRecords(ctx, source, j.Records[j.Tip].Catalogue.IdentityHash)
+	if err != nil {
+		return err
+	}
+	if len(proofRaw) != len(j.Records) {
+		return ErrHistoryProtectionSnapshot
+	}
+	for hash := range j.Records {
+		if _, ok := proofRaw[hash]; !ok {
+			return ErrHistoryProtectionSnapshot
+		}
+	}
+	if err = persistRootRecoveryPlan(ctx, target, j.Records[j.Tip].Catalogue.IdentityHash, proofRaw); err != nil {
+		return err
+	}
+	targetRaw, err := readRootRecoveryRecords(ctx, target, j.Records[j.Tip].Catalogue.IdentityHash)
+	if err != nil {
+		return err
+	}
+	for hash := range targetRaw {
+		if _, ok := proofRaw[hash]; !ok {
+			return ErrHistoryProtectionSnapshot
+		}
+	}
 	for hash := range j.Records {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -71,6 +95,12 @@ func copyHistoryRootJournal(ctx context.Context, source, target string, j histor
 
 func (m *Manager) loadHistoryRootLineage(ctx context.Context, identity string) (historyRootJournal, error) {
 	name, mirror := m.historyRootCataloguePath(identity), m.historyRootLineagePath(identity)
+	if err := m.recoverHistoryRootJournal(ctx, name, mirror, identity); err != nil {
+		return historyRootJournal{}, err
+	}
+	if err := m.recoverHistoryRootJournal(ctx, mirror, name, identity); err != nil {
+		return historyRootJournal{}, err
+	}
 	primary, err := loadHistoryRootJournal(ctx, name, identity)
 	if err != nil {
 		return primary, err

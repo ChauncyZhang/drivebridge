@@ -66,7 +66,7 @@ func TestHistoryRootsRecoverCompleteOriginalProducers(t *testing.T) {
 				t.Fatal(want, err)
 			}
 			if damage == "entire_catalogue_missing" {
-				for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+				for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints", ".recovery"} {
 					if err = os.RemoveAll(name + suffix); err != nil {
 						t.Fatal(err)
 					}

@@ -99,6 +99,37 @@ func validHistoryRootSuccessor(before, after historyRootCatalogue) bool {
 	return true
 }
 
+func decodeHistoryRootCheckpoint(raw []byte, hash, identity string) (historyRootCheckpoint, error) {
+	var record historyRootCheckpoint
+	if len(raw) >= 32<<20 || historyRootDigest(raw) != hash || json.Unmarshal(raw, &record) != nil || record.Schema != 1 || record.Catalogue.Schema < 2 || record.Catalogue.Schema > 3 || validateHistoryRoots(record.Catalogue, identity) != nil {
+		return record, ErrHistoryProtectionSnapshot
+	}
+	if len(record.LegacyCatalogue) != 0 || len(record.LegacyOrigin) != 0 {
+		var legacy historyRootCatalogue
+		var origin historyRootOrigin
+		if json.Unmarshal(record.LegacyCatalogue, &legacy) != nil || json.Unmarshal(record.LegacyOrigin, &origin) != nil || validateHistoryRoots(legacy, identity) != nil || origin.Schema != legacy.Schema || origin.IdentityHash != identity || origin.Instance != legacy.Instance {
+			return record, ErrConfig
+		}
+		if legacy.Schema == 1 {
+			if record.Previous != "" {
+				return record, ErrConfig
+			}
+		} else if legacy.Schema == 2 && record.Catalogue.Schema == 3 {
+			if legacy.Revision == ^uint64(0) || origin.Revision != legacy.Revision || origin.Checkpoint != record.Previous {
+				return record, ErrConfig
+			}
+			legacy.Revision++
+		} else {
+			return record, ErrConfig
+		}
+		legacy.Schema = record.Catalogue.Schema
+		if !reflect.DeepEqual(legacy, record.Catalogue) {
+			return record, ErrConfig
+		}
+	}
+	return record, nil
+}
+
 // Called only under the original account admission and fixed catalogue lock.
 // Never choose an arbitrary highest revision: validate one complete unbranched
 // hash chain from the immutable genesis, retaining every preceding member.
@@ -150,34 +181,15 @@ func loadHistoryRootJournal(ctx context.Context, name, identity string) (history
 			return j, err
 		}
 		total += len(raw)
-		if total > 128<<20 || historyRootDigest(raw) != hash || record.Schema != 1 || record.Catalogue.Schema < 2 || record.Catalogue.Schema > 3 || validateHistoryRoots(record.Catalogue, identity) != nil {
+		if total > 128<<20 {
 			return j, ErrHistoryProtectionSnapshot
+		}
+		record, err = decodeHistoryRootCheckpoint(raw, hash, identity)
+		if err != nil {
+			return j, err
 		}
 		if _, duplicate := children[record.Previous]; duplicate {
 			return j, ErrHistoryProtectionSnapshot
-		}
-		if len(record.LegacyCatalogue) != 0 || len(record.LegacyOrigin) != 0 {
-			var legacy historyRootCatalogue
-			var origin historyRootOrigin
-			if json.Unmarshal(record.LegacyCatalogue, &legacy) != nil || json.Unmarshal(record.LegacyOrigin, &origin) != nil || validateHistoryRoots(legacy, identity) != nil || origin.Schema != legacy.Schema || origin.IdentityHash != identity || origin.Instance != legacy.Instance {
-				return j, ErrConfig
-			}
-			if legacy.Schema == 1 {
-				if record.Previous != "" {
-					return j, ErrConfig
-				}
-			} else if legacy.Schema == 2 && record.Catalogue.Schema == 3 {
-				if legacy.Revision == ^uint64(0) || origin.Revision != legacy.Revision || origin.Checkpoint != record.Previous {
-					return j, ErrConfig
-				}
-				legacy.Revision++
-			} else {
-				return j, ErrConfig
-			}
-			legacy.Schema = record.Catalogue.Schema
-			if !reflect.DeepEqual(legacy, record.Catalogue) {
-				return j, ErrConfig
-			}
 		}
 		children[record.Previous], j.Records[hash] = hash, record
 	}
@@ -231,15 +243,25 @@ func immutableHistoryRootBytes(path string, raw []byte) (string, error) {
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
-	if err := platform.EnsurePrivateDir(filepath.Dir(path)); err != nil {
+	if err := atomicHistoryRootBytes(path, raw); err != nil {
 		return "", err
 	}
+	return historyRootDigest(raw), nil
+}
+
+func atomicHistoryRootBytes(path string, raw []byte) error {
+	if len(raw) >= 32<<20 || !json.Valid(raw) {
+		return ErrConfig
+	}
+	if err := platform.EnsurePrivateDir(filepath.Dir(path)); err != nil {
+		return err
+	}
 	if err := platform.CheckNoSymlinks(path); err != nil {
-		return "", err
+		return err
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), ".state-*")
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer os.Remove(f.Name())
 	if err = platform.SecurePrivate(f.Name(), false); err == nil {
@@ -250,18 +272,18 @@ func immutableHistoryRootBytes(path string, raw []byte) (string, error) {
 	}
 	closeErr := f.Close()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if closeErr != nil {
-		return "", closeErr
+		return closeErr
 	}
 	if err = platform.ReplaceFile(f.Name(), path); err != nil {
-		return "", err
+		return err
 	}
 	if err = platform.SyncDir(filepath.Dir(path)); err != nil {
-		return "", err
+		return err
 	}
-	return historyRootDigest(raw), nil
+	return nil
 }
 
 func publishHistoryRootCheckpoint(ctx context.Context, name string, c historyRootCatalogue, previous string, legacy, origin []byte) (string, error) {
@@ -269,6 +291,9 @@ func publishHistoryRootCheckpoint(ctx context.Context, name string, c historyRoo
 		return "", err
 	}
 	record := historyRootCheckpoint{Schema: 1, Previous: previous, Catalogue: c, LegacyCatalogue: legacy, LegacyOrigin: origin}
+	if err := prepareRootCheckpointRecovery(ctx, name, record); err != nil {
+		return "", err
+	}
 	raw, err := json.Marshal(record)
 	if err != nil {
 		return "", err

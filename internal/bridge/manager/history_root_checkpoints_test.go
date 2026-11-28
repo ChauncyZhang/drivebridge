@@ -119,7 +119,7 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 				c = journal.Records[genesis].Catalogue
 				c.Revision++
 				c.Roots[0].Source, c.Roots[0].State = uuid.NewString(), "ready"
-				_, err = m.publishHistoryRootCheckpoint(ctx, name, c, genesis, nil, nil)
+				err = writeUncheckedRootCheckpoint(t, name, c, genesis)
 			case "member_removed", "source_rebound":
 				c.Revision++
 				if damage == "member_removed" {
@@ -127,7 +127,7 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 				} else {
 					c.Roots[0].Source = uuid.NewString()
 				}
-				_, err = m.publishHistoryRootCheckpoint(ctx, name, c, journal.Tip, nil, nil)
+				err = writeUncheckedRootCheckpoint(t, name, c, journal.Tip)
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -136,8 +136,14 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = m.historyRootSnapshot(ctx, o.Scope.IdentityHash); !errors.Is(err, ErrHistoryProtectionSnapshot) {
-				t.Fatalf("unproven chain accepted: %v", err)
+			got, snapshotErr := m.historyRootSnapshot(ctx, o.Scope.IdentityHash)
+			recoverable := damage == "head_missing" || damage == "anchor_missing" || damage == "genesis_missing" || damage == "tail_missing"
+			if recoverable {
+				if snapshotErr != nil || !reflect.DeepEqual(got, c) {
+					t.Fatalf("verified absent evidence did not recover original chain: %+v %v", got, snapshotErr)
+				}
+			} else if !errors.Is(snapshotErr, ErrHistoryProtectionSnapshot) {
+				t.Fatalf("unproven chain accepted: %v", snapshotErr)
 			}
 			after, err := os.ReadFile(name)
 			if err != nil || !bytes.Equal(before, after) {
@@ -150,12 +156,12 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 func TestHistoryRootCheckpointsPreserveOriginalSchemaOneBytes(t *testing.T) {
 	m, o, want, _, _ := checkpointFixture(t)
 	name := m.historyRootCataloguePath(o.Scope.IdentityHash)
-	for _, suffix := range []string{".anchor", ".head", ".checkpoints"} {
+	for _, suffix := range []string{".anchor", ".head", ".checkpoints", ".recovery"} {
 		if err := os.RemoveAll(name + suffix); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints", ".recovery"} {
 		if err := os.RemoveAll(m.historyRootLineagePath(o.Scope.IdentityHash) + suffix); err != nil {
 			t.Fatal(err)
 		}
@@ -213,4 +219,19 @@ func TestHistoryRootCheckpointsRejectInPlaceProducerRewrite(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Deliberately bypass the real publisher, which now refuses invalid plans.
+func writeUncheckedRootCheckpoint(t *testing.T, name string, c historyRootCatalogue, previous string) error {
+	t.Helper()
+	r := historyRootCheckpoint{Schema: 1, Previous: previous, Catalogue: c}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		return err
+	}
+	hash := historyRootDigest(append(raw, '\n'))
+	if _, err = immutableHistoryRootJSON(filepath.Join(name+".checkpoints", hash+".json"), r); err != nil {
+		return err
+	}
+	return atomicJSON(name+".head", historyRootWitness{Schema: 1, IdentityHash: c.IdentityHash, Instance: c.Instance, Revision: c.Revision, Checkpoint: hash})
 }

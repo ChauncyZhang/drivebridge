@@ -18,7 +18,7 @@ import (
 
 func removeRootJournal(t *testing.T, name string) {
 	t.Helper()
-	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints", ".recovery"} {
 		if err := os.RemoveAll(name + suffix); err != nil {
 			t.Fatal(err)
 		}
