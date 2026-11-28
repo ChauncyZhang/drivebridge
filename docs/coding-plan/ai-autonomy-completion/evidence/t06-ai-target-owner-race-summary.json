@@ -1,0 +1,32 @@
+{
+  "main_pass": 554,
+  "nested_pass": 520,
+  "main_skips": [
+    {
+      "Time": "2026-11-28T09:52:31.388836+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/store",
+      "Test": "TestProtectedStoreCrashHelper",
+      "Elapsed": 0
+    }
+  ],
+  "fail": [],
+  "packages": [
+    {
+      "Time": "2026-11-28T09:53:43.01573+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/store",
+      "Elapsed": 229.006
+    },
+    {
+      "Time": "2026-11-28T09:56:52.217369+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/manager",
+      "Elapsed": 413.78
+    }
+  ],
+  "race_warning": false,
+  "raw_sha256": "ce03c172583c33bad5160b0652ae5654460e236295f95bf150a1448f5b039d2c",
+  "new_main_pass": 12,
+  "new_nested_pass": 59
+}
