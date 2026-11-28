@@ -45,8 +45,14 @@ func (m *Manager) allowedAIRules(ctx context.Context, ids []string) error {
 	return nil
 }
 func (m *Manager) quarantineAI(ctx context.Context, repo *ai.Repository, id string) error {
+	requestCtx := ctx
+	ctx, release, err := repo.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	var mount model.MountID
-	err := m.withAIConfigAdmission(ctx, func() error {
+	err = m.withAIConfigAdmission(ctx, func() error {
 		if err := repo.Quarantine(ctx, id, "disabled"); err != nil {
 			return err
 		}
@@ -69,11 +75,12 @@ func (m *Manager) quarantineAI(ctx context.Context, repo *ai.Repository, id stri
 		}
 		return atomicJSON(filepath.Join(root, "quarantine.json"), denied)
 	})
+	release()
 	if err != nil {
 		return err
 	}
 	// Manifest is already durable; an offline worker will reject the rule before
 	// its next write even if it cannot accept this immediate cache invalidation.
-	_ = m.QuarantineAIRule(ctx, mount, id)
+	_ = m.QuarantineAIRule(requestCtx, mount, id)
 	return nil
 }
