@@ -42,30 +42,44 @@ type RepositoryBootstrap struct {
 	MembershipRevision uint64           `json:"membership_revision,omitempty"`
 }
 
-func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (RepositoryBootstrap, error) {
-	if err := ctx.Err(); err != nil {
-		return RepositoryBootstrap{}, err
-	}
-	if !validBootstrapRequest(req) {
-		return RepositoryBootstrap{}, model.ErrIdentityChanged
-	}
-	path := filepath.Join(req.Root, "ai.db")
-	if err := platform.CheckNoSymlinks(path); err != nil {
-		return RepositoryBootstrap{}, err
-	}
-	before, err := os.Lstat(path)
+func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (out RepositoryBootstrap, err error) {
+	err = readOriginalRepository(ctx, req, func(r *Repository) error {
+		var e error
+		out, e = r.RepositoryBootstrap(ctx, req)
+		return e
+	})
 	if err != nil {
 		return RepositoryBootstrap{}, err
 	}
+	return out, nil
+}
+
+// Offline observations share O_RDONLY ownership and the actual opened inode
+// pin. They never initialize or migrate the original repository.
+func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest, observe func(*Repository) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !validBootstrapRequest(req) {
+		return model.ErrIdentityChanged
+	}
+	path := filepath.Join(req.Root, "ai.db")
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return err
+	}
+	before, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
 	if !before.Mode().IsRegular() || before.Size() == 0 {
-		return RepositoryBootstrap{}, ErrEvidenceIntegrity
+		return ErrEvidenceIntegrity
 	}
 	timeout := 100 * time.Millisecond
 	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < timeout {
 		timeout = time.Until(deadline)
 	}
 	if timeout <= 0 {
-		return RepositoryBootstrap{}, ctx.Err()
+		return ctx.Err()
 	}
 	// ReadOnly uses O_RDONLY without O_CREATE and excludes the original writer.
 	// Do not use OpenRepository: even a legacy open migrates/indexes original data.
@@ -85,25 +99,24 @@ func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest
 		return f, nil
 	}})
 	if err != nil {
-		return RepositoryBootstrap{}, errors.Join(err, ctx.Err())
+		return errors.Join(err, ctx.Err())
 	}
 	defer db.Close()
 	r := &Repository{dir: req.Root, db: db}
-	out, err := r.RepositoryBootstrap(ctx, req)
-	if err != nil {
-		return RepositoryBootstrap{}, err
+	if err := observe(r); err != nil {
+		return err
 	}
 	after, err := os.Lstat(path)
 	if err != nil {
-		return RepositoryBootstrap{}, err
+		return err
 	}
 	if err = errors.Join(platform.CheckNoSymlinks(path), ctx.Err()); err != nil {
-		return RepositoryBootstrap{}, err
+		return err
 	}
 	if !os.SameFile(before, after) || !os.SameFile(opened, after) || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
-		return RepositoryBootstrap{}, model.ErrVersionChanged
+		return model.ErrVersionChanged
 	}
-	return out, nil
+	return nil
 }
 func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (RepositoryBootstrap, error) {
 	if err := ctx.Err(); err != nil {
