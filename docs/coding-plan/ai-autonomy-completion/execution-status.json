@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "9d7c1ca5276a5f2124412142ecedaee2e32c4f70",
+  "source_commit": "975404d5874f8085b676aac1f5571d979c8ef3ab",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -9,7 +9,7 @@
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: controlled waits/wake/accepted read and original mutable policy handoff verified; original legacy owner/cycle/budget adoption, native lifecycle and all passive-to-active admission remain pending",
     "T05": "complete: evidence/t05-recovery-matrix.md and t05-accepted-policy.md; original creation/read/unknown-dispatch/absent-apply/accepted-mutable policy handoff controlled closure verified; native full-goal acceptance remains T11/T12",
-    "T06": "in progress: protocol floors/backups/evidence/bindings/Store references/root lineage/recovery/catalogue/readonly bootstrap/additive membership and config-owned protected probes verified; native/global root roster/malformed-original/logical owner/quota/reference coordinator integration remains pending",
+    "T06": "in progress: protection/backups/evidence/bindings/Store refs/root lineage/catalogue/readonly bootstrap/additive membership/config-owned probes and pre-upgrade raw keyspace inventory verified; durable global roster/highwater/malformed-original migration/owner/quota/reference/native integration remains pending",
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
@@ -22,7 +22,7 @@
     "T06: compose protected3 native Run/Ensure/startup with original old-owner drain and manager policy/cancel/credential/endpoint restoration before readiness; original Task/intake/episode/wait owner and global quota adoption before dispatch, full typed/raw references and fresh short all-root publication coordinator. Readonly bootstrap is not this integration.",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI and atomic every-passive-to-active configured QueueSize. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "Exact next preflight: evidence/t06-ai-connection-probe-next-preflight.md; original full-scope plans/evidence remain authoritative."
+    "Exact next preflight: evidence/t06-ai-raw-inventory-next-preflight.md; full original plans and previous evidence remain authoritative."
   ],
   "remaining_tasks": [
     "T04",
@@ -43,6 +43,6 @@
     "V08": "controlled credential/worker/Responses waits and original read/mutable policy handoff verified; legacy/global owner adoption and native recovery pending",
     "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending",
     "V06/V07": "T05 controlled original executor and unknown-dispatch/policy closure complete: evidence/t05-recovery-matrix.md; whole-goal model/cloud/native acceptance remains pending",
-    "V20": "protocol/backups/reference/root recovery, original AI bootstrap and additive historical membership components verified; complete global/native composition/coordinator pending"
+    "V20": "protection/backups/root recovery/bootstrap/additive membership and original pre-upgrade raw readonly inventory components verified; complete durable global/native composition/coordinator and actual malformed migration pending"
   }
 }
