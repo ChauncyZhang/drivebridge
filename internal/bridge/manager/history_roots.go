@@ -44,7 +44,7 @@ func (m *Manager) historyRootCataloguePath(identity string) string {
 func historyRootKey(o ownership) string { return o.ConfigFile + "\x00" + o.Root }
 
 func validateHistoryRoots(c historyRootCatalogue, identity string) error {
-	if (c.Schema != 1 && c.Schema != 2) || c.IdentityHash != identity || !validID(c.Instance) || c.Revision == 0 || len(c.Roots) == 0 {
+	if (c.Schema < 1 || c.Schema > 3) || c.IdentityHash != identity || !validID(c.Instance) || c.Revision == 0 || len(c.Roots) == 0 {
 		return ErrConfig
 	}
 	keys := map[string]bool{}
@@ -102,7 +102,7 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 	if !ok {
 		return out, ErrPending
 	}
-	journal, err := loadHistoryRootJournal(ctx, name, identity)
+	journal, err := m.loadHistoryRootLineage(ctx, identity)
 	if err != nil {
 		return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
@@ -115,7 +115,10 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 		if !initialize {
 			return out, ErrHistoryProtectionSnapshot
 		}
-		out = historyRootCatalogue{Schema: 2, IdentityHash: identity, Instance: uuid.NewString()}
+		if err = m.historyRootFirstUse(ctx, identity); err != nil {
+			return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+		out = historyRootCatalogue{Schema: 3, IdentityHash: identity, Instance: uuid.NewString()}
 	} else if bothAbsent && journal.Tip != "" {
 		out = journal.Records[journal.Tip].Catalogue
 		if err = publishHistoryRootPair(name, out, journal.Tip); err != nil {
@@ -134,8 +137,8 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 			if out.Schema != 1 || origin.Schema != 1 || origin.Revision != 0 || origin.Checkpoint != "" {
 				return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
 			}
-			out.Schema = 2
-			journal.Tip, err = publishHistoryRootCheckpoint(ctx, name, out, "", catalogueRaw, originRaw)
+			out.Schema = 3
+			journal.Tip, err = m.publishHistoryRootCheckpoint(ctx, name, out, "", catalogueRaw, originRaw)
 			if err != nil {
 				return historyRootCatalogue{}, err
 			}
@@ -145,10 +148,10 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 		} else {
 			catalogueKnown, originKnown := false, false
 			for hash, record := range journal.Records {
-				if out.Schema == 2 && reflect.DeepEqual(record.Catalogue, out) || out.Schema == 1 && string(record.LegacyCatalogue) == string(catalogueRaw) {
+				if out.Schema >= 2 && reflect.DeepEqual(record.Catalogue, out) || out.Schema == 1 && string(record.LegacyCatalogue) == string(catalogueRaw) {
 					catalogueKnown = true
 				}
-				if origin.Schema == 2 && origin.Revision == record.Catalogue.Revision && origin.Checkpoint == hash || origin.Schema == 1 && string(record.LegacyOrigin) == string(originRaw) {
+				if origin.Schema >= 2 && origin.Schema == record.Catalogue.Schema && origin.Revision == record.Catalogue.Revision && origin.Checkpoint == hash || origin.Schema == 1 && string(record.LegacyOrigin) == string(originRaw) {
 					originKnown = true
 				}
 			}
@@ -156,7 +159,7 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 				return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
 			}
 			latest := journal.Records[journal.Tip].Catalogue
-			needsPublication := !reflect.DeepEqual(out, latest) || origin.Schema != 2 || origin.Checkpoint != journal.Tip || journal.Head != journal.Tip
+			needsPublication := !reflect.DeepEqual(out, latest) || origin.Schema != latest.Schema || origin.Checkpoint != journal.Tip || journal.Head != journal.Tip
 			out = latest
 			// Each half must independently match original durable evidence.
 			// This also resumes a crash between the two mutable replacements.
@@ -167,13 +170,46 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 			}
 		}
 	}
+	if out.Schema == 2 {
+		// Earlier recovery may have restored a newer original v2 head than
+		// the initially read mutable pair. Archive that exact restored pair.
+		catalogueRaw, err = readHistoryRootJSON(name, new(historyRootCatalogue))
+		if err != nil {
+			return historyRootCatalogue{}, err
+		}
+		originRaw, err = readHistoryRootJSON(name+".origin", new(historyRootOrigin))
+		if err != nil {
+			return historyRootCatalogue{}, err
+		}
+		// The complete original chain is already mirrored. Preserve the exact
+		// old pair before raising the writer floor for mirror-first publication.
+		if out.Revision == ^uint64(0) {
+			return historyRootCatalogue{}, ErrConfig
+		}
+		out.Schema = 3
+		out.Revision++
+		journal.Tip, err = m.publishHistoryRootCheckpoint(ctx, name, out, journal.Tip, catalogueRaw, originRaw)
+		if err != nil {
+			return historyRootCatalogue{}, err
+		}
+		if err = publishHistoryRootPair(name, out, journal.Tip); err != nil {
+			return historyRootCatalogue{}, err
+		}
+	}
 	// Keep the committed predecessor independent of the callback's mutable
 	// slice; otherwise an in-place change also rewrites the validation input.
 	previous := out
 	previous.Roots = append([]historyRoot(nil), out.Roots...)
-	changed := false
+	pendingOwners, err := m.pendingHistoryRootOwners(ctx, out, journal)
+	if err != nil {
+		return historyRootCatalogue{}, errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	out.Roots = append(out.Roots, pendingOwners...)
+	changed := len(pendingOwners) > 0
 	if change != nil {
-		changed, err = change(&out)
+		var callbackChanged bool
+		callbackChanged, err = change(&out)
+		changed = changed || callbackChanged
 		if err != nil {
 			return historyRootCatalogue{}, err
 		}
@@ -186,7 +222,7 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 	}
 	out.Revision++
 	sort.Slice(out.Roots, func(i, j int) bool { return historyRootKey(out.Roots[i].Owner) < historyRootKey(out.Roots[j].Owner) })
-	if err = validateHistoryRoots(out, identity); err != nil || out.Schema != 2 {
+	if err = validateHistoryRoots(out, identity); err != nil || out.Schema != 3 {
 		if err == nil {
 			err = ErrConfig
 		}
@@ -195,7 +231,7 @@ func (m *Manager) withHistoryRoots(ctx context.Context, identity string, initial
 	if !fresh && !validHistoryRootSuccessor(previous, out) {
 		return historyRootCatalogue{}, ErrHistoryProtectionSnapshot
 	}
-	checkpoint, err := publishHistoryRootCheckpoint(ctx, name, out, journal.Tip, nil, nil)
+	checkpoint, err := m.publishHistoryRootCheckpoint(ctx, name, out, journal.Tip, nil, nil)
 	if err != nil {
 		return historyRootCatalogue{}, err
 	}
@@ -212,6 +248,20 @@ func (m *Manager) registerHistoryRoot(ctx context.Context, owner ownership) (his
 		return historyRootCatalogue{}, err
 	}
 	return m.withHistoryRoots(ctx, owner.Scope.IdentityHash, true, func(c *historyRootCatalogue) (bool, error) {
+		if err := validateHistoryRootSourceReceipt(*c, owner); err != nil {
+			return false, errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+		if _, present, err := readHistoryRootSourceReceipt(owner); err != nil {
+			return false, err
+		} else if present {
+			j, err := loadHistoryRootJournal(ctx, m.historyRootLineagePath(owner.Scope.IdentityHash), owner.Scope.IdentityHash)
+			if err != nil {
+				return false, err
+			}
+			if err = validateHistoryRootReceiptGenesis(owner, j); err != nil {
+				return false, err
+			}
+		}
 		for _, root := range c.Roots {
 			if root.Owner.Root == owner.Root && root.Owner.Scope != owner.Scope {
 				return false, model.ErrIdentityChanged

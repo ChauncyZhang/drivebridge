@@ -119,7 +119,7 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 				c = journal.Records[genesis].Catalogue
 				c.Revision++
 				c.Roots[0].Source, c.Roots[0].State = uuid.NewString(), "ready"
-				_, err = publishHistoryRootCheckpoint(ctx, name, c, genesis, nil, nil)
+				_, err = m.publishHistoryRootCheckpoint(ctx, name, c, genesis, nil, nil)
 			case "member_removed", "source_rebound":
 				c.Revision++
 				if damage == "member_removed" {
@@ -127,7 +127,7 @@ func TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses(t *testing
 				} else {
 					c.Roots[0].Source = uuid.NewString()
 				}
-				_, err = publishHistoryRootCheckpoint(ctx, name, c, journal.Tip, nil, nil)
+				_, err = m.publishHistoryRootCheckpoint(ctx, name, c, journal.Tip, nil, nil)
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -155,6 +155,11 @@ func TestHistoryRootCheckpointsPreserveOriginalSchemaOneBytes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+		if err := os.RemoveAll(m.historyRootLineagePath(o.Scope.IdentityHash) + suffix); err != nil {
+			t.Fatal(err)
+		}
+	}
 	want.Schema = 1
 	raw, err := json.MarshalIndent(want, "", "   ")
 	if err != nil {
@@ -169,7 +174,7 @@ func TestHistoryRootCheckpointsPreserveOriginalSchemaOneBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := m.historyRootSnapshot(context.Background(), o.Scope.IdentityHash)
-	want.Schema = 2
+	want.Schema = 3
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatal("schema1 source/members/revision changed", got, err)
 	}

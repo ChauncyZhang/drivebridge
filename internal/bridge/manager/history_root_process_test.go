@@ -18,6 +18,7 @@ import (
 )
 
 type rootCrashRequest struct {
+	Domain    string
 	Name      string
 	Mode      string
 	Catalogue historyRootCatalogue
@@ -44,12 +45,19 @@ func TestHistoryRootCheckpointCrashHelper(t *testing.T) {
 	if !validHistoryRootSuccessor(j.Records[j.Tip].Catalogue, request.Catalogue) {
 		t.Fatal("invalid original successor")
 	}
-	hash, err := publishHistoryRootCheckpoint(ctx, request.Name, request.Catalogue, j.Tip, nil, nil)
+	m := &Manager{domain: request.Domain}
+	if request.Mode == "mirror_only" {
+		if _, err = publishHistoryRootCheckpoint(ctx, m.historyRootLineagePath(request.Catalogue.IdentityHash), request.Catalogue, j.Tip, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		os.Exit(77)
+	}
+	hash, err := m.publishHistoryRootCheckpoint(ctx, request.Name, request.Catalogue, j.Tip, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if request.Mode == "origin_only" {
-		err = atomicJSON(request.Name+".origin", historyRootOrigin{Schema: 2, IdentityHash: request.Catalogue.IdentityHash, Instance: request.Catalogue.Instance, Revision: request.Catalogue.Revision, Checkpoint: hash})
+		err = atomicJSON(request.Name+".origin", historyRootOrigin{Schema: request.Catalogue.Schema, IdentityHash: request.Catalogue.IdentityHash, Instance: request.Catalogue.Instance, Revision: request.Catalogue.Revision, Checkpoint: hash})
 	} else if request.Mode == "pair" {
 		err = publishHistoryRootPair(request.Name, request.Catalogue, hash)
 	}
@@ -60,7 +68,7 @@ func TestHistoryRootCheckpointCrashHelper(t *testing.T) {
 }
 
 func TestHistoryRootCheckpointActualProcessRestart(t *testing.T) {
-	for _, mode := range []string{"checkpoint", "origin_only", "pair"} {
+	for _, mode := range []string{"mirror_only", "checkpoint", "origin_only", "pair"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			m, o := historyStoreOwner(t)
@@ -76,7 +84,7 @@ func TestHistoryRootCheckpointActualProcessRestart(t *testing.T) {
 				t.Fatal(err)
 			}
 			request := filepath.Join(requestDir, "request.json")
-			if err = atomicJSON(request, rootCrashRequest{Name: name, Mode: mode, Catalogue: want}); err != nil {
+			if err = atomicJSON(request, rootCrashRequest{Domain: m.domain, Name: name, Mode: mode, Catalogue: want}); err != nil {
 				t.Fatal(err)
 			}
 			binary, err := os.Executable()
@@ -87,7 +95,11 @@ func TestHistoryRootCheckpointActualProcessRestart(t *testing.T) {
 			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TMPDIR=" + t.TempDir(), "DRIVEBRIDGE_ROOT_CRASH_REQUEST=" + request}
 			output, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 76 {
+			expectedExit := 76
+			if mode == "mirror_only" {
+				expectedExit = 77
+			}
+			if !errors.As(err, &exit) || exit.ExitCode() != expectedExit {
 				t.Fatalf("child did not reach durable seam: %v %s", err, output)
 			}
 			got, err := m.historyRootSnapshot(ctx, o.Scope.IdentityHash)
@@ -158,6 +170,18 @@ func TestHistoryRootCheckpointsExactOldProducerAndReaderFloor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	oldJournal, err := loadHistoryRootJournal(ctx, name, o.Scope.IdentityHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldRecords := map[string][]byte{}
+	for hash := range oldJournal.Records {
+		raw, err := os.ReadFile(filepath.Join(name+".checkpoints", hash+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		oldRecords[hash] = raw
+	}
 	s, err := m.openHistoryStore(ctx, o, store.Options{}, false)
 	if err != nil {
 		t.Fatal(err)
@@ -186,8 +210,16 @@ func TestHistoryRootCheckpointsExactOldProducerAndReaderFloor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(j.Records) != 1 || !bytes.Equal(j.Records[j.Tip].LegacyCatalogue, before) || !bytes.Equal(j.Records[j.Tip].LegacyOrigin, origin) {
+	if len(j.Records) != len(oldRecords)+1 || !bytes.Equal(j.Records[j.Tip].LegacyCatalogue, before) || !bytes.Equal(j.Records[j.Tip].LegacyOrigin, origin) {
 		t.Fatal("old raw pair not preserved")
+	}
+	for hash, raw := range oldRecords {
+		for _, root := range []string{name, m.historyRootLineagePath(o.Scope.IdentityHash)} {
+			after, err := os.ReadFile(filepath.Join(root+".checkpoints", hash+".json"))
+			if err != nil || !bytes.Equal(raw, after) {
+				t.Fatal("old immutable checkpoint bytes changed", err)
+			}
+		}
 	}
 	upgraded, err := os.ReadFile(name)
 	if err != nil {

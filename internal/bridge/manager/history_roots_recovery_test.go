@@ -16,7 +16,7 @@ import (
 // These are two original protected producers, including accepted bodies/jobs,
 // rather than invented source IDs in catalogue-only fixtures.
 func TestHistoryRootsRecoverCompleteOriginalProducers(t *testing.T) {
-	for _, damage := range []string{"both_missing", "rewound_pair"} {
+	for _, damage := range []string{"both_missing", "rewound_pair", "entire_catalogue_missing"} {
 		t.Run(damage, func(t *testing.T) {
 			ctx := context.Background()
 			m, first := historyStoreOwner(t)
@@ -65,7 +65,13 @@ func TestHistoryRootsRecoverCompleteOriginalProducers(t *testing.T) {
 			if err != nil || len(want.Roots) != 2 {
 				t.Fatal(want, err)
 			}
-			if damage == "both_missing" {
+			if damage == "entire_catalogue_missing" {
+				for _, suffix := range []string{"", ".origin", ".anchor", ".head", ".checkpoints"} {
+					if err = os.RemoveAll(name + suffix); err != nil {
+						t.Fatal(err)
+					}
+				}
+			} else if damage == "both_missing" {
 				if err = os.Remove(name); err != nil {
 					t.Fatal(err)
 				}

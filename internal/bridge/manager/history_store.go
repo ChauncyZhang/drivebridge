@@ -50,6 +50,9 @@ func (m *Manager) openHistoryStore(ctx context.Context, o ownership, opt store.O
 	if _, err = m.bindHistoryRoot(ctx, o, p.Source); err != nil {
 		return nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
+	if err = m.ensureHistoryRootSourceReceipt(ctx, o, p.Source); err != nil {
+		return nil, errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
 	if err = m.recordOwnership(o); err != nil {
 		return nil, err
 	}
