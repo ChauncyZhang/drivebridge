@@ -59,6 +59,9 @@ func TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission(t *testing.T
 	m, id, runtime, _ := fixture(t, nil)
 	ctx := context.Background()
 	m.factory = protectedRuntimeFactory(m, runtime)
+	// This checks startup ownership, independently of a legitimate background
+	// history.Open holding shared admission during cold Git initialization.
+	m.options.GitExecutable = filepath.Join(t.TempDir(), "unavailable-git")
 	if _, err := m.Start(ctx, id, true); err != nil {
 		t.Fatal(err)
 	}

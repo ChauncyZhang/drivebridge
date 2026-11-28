@@ -22,6 +22,7 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	EvidenceArchive       string                      `json:"evidence_archive,omitempty"`
 	OriginalFailure       *model.AIFailure            `json:"original_failure,omitempty"`
 	Resolution            *ResolutionProof            `json:"resolution,omitempty"`
 	ResolvedFrom          string                      `json:"resolved_from,omitempty"`

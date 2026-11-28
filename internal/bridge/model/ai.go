@@ -65,7 +65,7 @@ type AICapture struct {
 	RecoveryDomain string             `json:"recovery_domain"`
 	Kind           Kind               `json:"kind"`
 	Recipes        []AIRecoveryAction `json:"recipes"`
-	RemoteSnapshot SnapshotID         `json:"-"`
+	RemoteSnapshot SnapshotID         `json:"remote_snapshot,omitempty"`
 	Status         Status             `json:"status"`
 	RemoteFresh    bool               `json:"remote_fresh"`
 	DraftEdited    bool               `json:"draft_edited"`

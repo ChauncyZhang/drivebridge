@@ -1,0 +1,148 @@
+package ai
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+)
+
+var ErrEvidenceIntegrity = errors.New("AI evidence integrity check failed")
+
+// TaskEvidence keeps the live disposition separate from immutable earlier
+// inputs. Archived records are evidence, never permission to replay an action.
+type TaskEvidence struct {
+	Current   Task
+	Archived  []Task
+	Artifacts []string
+}
+
+type taskEvidenceArchive struct {
+	SchemaVersion int             `json:"schema_version"`
+	TaskID        string          `json:"task_id"`
+	TaskRevision  uint64          `json:"task_revision"`
+	Task          json.RawMessage `json:"task"`
+}
+
+// Evidence verifies original artifact hashes, schema and task/target bindings,
+// then rechecks the live record. It does not infer completion from archival.
+func (r *Repository) Evidence(ctx context.Context, id string) (out TaskEvidence, err error) {
+	out.Current, err = r.Task(ctx, id)
+	if err != nil {
+		return out, err
+	}
+	if out.Current.ID != id {
+		return TaskEvidence{}, ErrEvidenceIntegrity
+	}
+	out, err = r.readTaskEvidence(ctx, out.Current)
+	if err != nil {
+		return TaskEvidence{}, err
+	}
+	latest, err := r.Task(ctx, id)
+	if err != nil {
+		return TaskEvidence{}, err
+	}
+	if hashJSON(latest) != hashJSON(out.Current) {
+		return TaskEvidence{}, ErrTaskChanged
+	}
+	return out, nil
+}
+
+func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out TaskEvidence, err error) {
+	out.Current = current
+	seen := map[string]bool{}
+	previousRevision := current.Revision
+	for id := current.EvidenceArchive; id != ""; {
+		if seen[id] {
+			return TaskEvidence{}, ErrEvidenceIntegrity
+		}
+		seen[id] = true
+		raw, err := r.Artifact(ctx, id)
+		if err != nil {
+			return TaskEvidence{}, errors.Join(ErrEvidenceIntegrity, err)
+		}
+		var record taskEvidenceArchive
+		if err := json.Unmarshal(raw, &record); err != nil {
+			return TaskEvidence{}, errors.Join(ErrEvidenceIntegrity, err)
+		}
+		var original Task
+		if err := json.Unmarshal(record.Task, &original); err != nil {
+			return TaskEvidence{}, errors.Join(ErrEvidenceIntegrity, err)
+		}
+		if record.SchemaVersion != 1 || record.TaskID != current.ID || original.ID != current.ID || record.TaskRevision != original.Revision || original.Revision > previousRevision || original.Target != current.Target {
+			return TaskEvidence{}, ErrEvidenceIntegrity
+		}
+		out.Archived = append(out.Archived, original)
+		out.Artifacts = append(out.Artifacts, id)
+		previousRevision = original.Revision
+		id = original.EvidenceArchive
+	}
+	return out, nil
+}
+
+func durableTaskEvidence(t Task) bool {
+	return t.EvidenceArchive != "" || t.OriginalFailure != nil || t.Resolution != nil || t.RuleResolution != nil || t.Apply != nil || t.Receipt != nil || t.Recovery != nil || t.Completed != nil || t.CompletedRecovery != nil || t.Capture != nil || t.Response != nil || len(t.Previous) > 0 || len(t.RecoveryHistory) > 0 || len(t.Rules) > 0
+}
+
+func needsTaskEvidenceArchive(t Task) bool {
+	return t.EvidenceArchive == "" || t.Capture != nil || t.Apply != nil && t.Receipt != nil || t.Recovery != nil && t.CompletedRecovery != nil || t.Response != nil && (len(t.Response.Patches) > 0 || len(t.Response.Evidence) > 0)
+}
+
+// Preserve unknown metadata in both the immutable original and the compact
+// task. Only these known heavy fields have a verified archive handoff.
+func compactTaskEvidence(raw []byte, t Task, archive string) ([]byte, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	delete(fields, "capture")
+	if t.Receipt != nil {
+		delete(fields, "apply")
+	}
+	if t.CompletedRecovery != nil {
+		delete(fields, "recovery")
+	}
+	if t.Response != nil {
+		var response map[string]json.RawMessage
+		if err := json.Unmarshal(fields["response"], &response); err != nil {
+			return nil, err
+		}
+		response["patches"], response["evidence_refs"] = json.RawMessage("null"), json.RawMessage("null")
+		encoded, err := json.Marshal(response)
+		if err != nil {
+			return nil, err
+		}
+		fields["response"] = encoded
+	}
+	encoded, err := json.Marshal(archive)
+	if err != nil {
+		return nil, err
+	}
+	fields["evidence_archive"] = encoded
+	return json.Marshal(fields)
+}
+
+func (r *Repository) prepareTaskEvidence(ctx context.Context, raw []byte, task Task) ([]byte, error) {
+	// Never replace a broken parent with a fresh seemingly valid archive.
+	if _, err := r.readTaskEvidence(ctx, task); err != nil {
+		return nil, err
+	}
+	record, err := json.Marshal(taskEvidenceArchive{SchemaVersion: 1, TaskID: task.ID, TaskRevision: task.Revision, Task: append(json.RawMessage(nil), raw...)})
+	if err != nil {
+		return nil, err
+	}
+	id, err := r.PutArtifact(ctx, record)
+	if err != nil {
+		return nil, err
+	}
+	// PutArtifact may reuse an earlier interrupted publication. Re-read the
+	// actual immutable bytes before accepting the handoff into the task row.
+	written, err := r.Artifact(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(record, written) {
+		return nil, ErrEvidenceIntegrity
+	}
+	return compactTaskEvidence(raw, task, id)
+}
