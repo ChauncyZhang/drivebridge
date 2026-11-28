@@ -1,0 +1,10 @@
+{
+  "main_pass": 21,
+  "nested_pass": 10,
+  "main_skip": 0,
+  "skips": [],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 2.111
+  },
+  "exit_code": 0
+}

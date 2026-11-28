@@ -1,0 +1,11 @@
+{
+  "base": "066045901255736bfe9767c3bd4d9abed8314947",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/manager/ai_runner.go": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3",
+    "internal/bridge/manager/ai_settings.go": "7ba6ca45c589e202f88668274e0c12e9a14a2f307ee672d32cdc70cb2b605f58",
+    "internal/bridge/manager/ai_startup_admission_test.go": "75167b949d49a27cfa75d0350b3ed165dbd397f9eaefe81b77ff7856ba820506",
+    "internal/bridge/manager/historical_config_inventory_test.go": "960eec4344b1e257eab26dd3364ce380150f129af0d533dbde3e0f3fec7d6afc",
+    "internal/bridge/manager/install_lease.go": "b43f9c4a6d57beaa89dc45aacf00e9d41d6bddd5fd7758fa4354a63ead7e1dd9"
+  }
+}
