@@ -1,0 +1,10 @@
+[
+  {
+    "target": "windows",
+    "exit": 0
+  },
+  {
+    "target": "linux",
+    "exit": 0
+  }
+]

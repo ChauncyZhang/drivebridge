@@ -1,0 +1,9 @@
+{
+  "base_commit": "852b87e6c850f475f7cafe76851f96fab4c83593",
+  "files": {
+    "internal/bridge/manager/ai_root_discovery.go": "dcdf10a944aa68cfc994863305e2467a60f458304965298a6e93ec1fa845e933",
+    "internal/bridge/manager/history_root_observation.go": "ab44584c9bcd11f53549a690abdbb8e1e8d7856d16bad5e5936a61d22e9a92c8",
+    "internal/bridge/manager/ai_catalogue_discovery_test.go": "fe563e197cf1085ec6411da11963e06094c4379e3a0b2c2e9373c3b51006216e"
+  },
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b"
+}
