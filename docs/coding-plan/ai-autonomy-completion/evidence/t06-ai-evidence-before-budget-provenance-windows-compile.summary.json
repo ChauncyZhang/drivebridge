@@ -1,0 +1,17 @@
+{
+  "command": [
+    "go",
+    "test",
+    "-c",
+    "-o",
+    "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/ai-evidence-ai-windows.test",
+    "./internal/bridge/ai"
+  ],
+  "exit": 0,
+  "seconds": 2.776,
+  "frozen": true,
+  "counts": {},
+  "failed": [],
+  "skipped": [],
+  "packages": []
+}

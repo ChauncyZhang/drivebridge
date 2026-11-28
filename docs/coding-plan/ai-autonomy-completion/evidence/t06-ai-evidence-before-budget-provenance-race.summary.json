@@ -1,0 +1,47 @@
+{
+  "command": [
+    "go",
+    "test",
+    "-race",
+    "-count=1",
+    "-json",
+    "./internal/bridge/ai",
+    "./internal/bridge/manager",
+    "./internal/bridge/sync"
+  ],
+  "exit": 0,
+  "seconds": 459.185,
+  "frozen": true,
+  "counts": {
+    "pass": 636,
+    "skip": 8
+  },
+  "failed": [],
+  "skipped": [
+    "github.com/rclone/rclone/internal/bridge/ai:TestAIEvidencePruneCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/ai:TestFailureIntakeCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAICreationObservationCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIJobAdmissionCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIObserveRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIReadRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIDirectoryRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate"
+  ],
+  "packages": [
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Action": "pass",
+      "Elapsed": 32.889
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Action": "pass",
+      "Elapsed": 414.839
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/manager",
+      "Action": "pass",
+      "Elapsed": 440.697
+    }
+  ]
+}
