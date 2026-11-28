@@ -19,14 +19,24 @@ import (
 // legacy floor. The coordinator must also exclude worker startup via its runtime
 // lock and keep its account publication fence through validation/publication.
 func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest) (out model.HistoryProtectionSnapshot, err error) {
+	err = withReadOnlyProtectedStore(ctx, dir, scope, req, func(s *Store) error {
+		out, err = s.HistoryProtectionSnapshot(ctx, req)
+		return err
+	})
+	return
+}
+
+// Both offline readers require the same original lock and strict protocol
+// validation. This helper creates no files and never invokes Store.Open.
+func withReadOnlyProtectedStore(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest, read func(*Store) error) (err error) {
 	if err = ctx.Err(); err != nil {
-		return out, err
+		return err
 	}
 	if !validScope(scope) || !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || req.ProfileID != scope.ProfileID || req.MountID != scope.MountID || req.IdentityHash != scope.IdentityHash || req.Root != dir || req.ScopeHash != protectionScopeHash(scope) {
-		return out, model.ErrIdentityChanged
+		return model.ErrIdentityChanged
 	}
 	if !canonicalUUID(req.Fence) || !canonicalUUID(req.ExpectedSource) {
-		return out, ErrInvalidState
+		return ErrInvalidState
 	}
 	// Require both existing files before opening even the ownership lock. Its
 	// flags deliberately omit O_CREATE, so vanished known state stays missing.
@@ -34,14 +44,14 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 	for _, name := range []string{"store.db", "worker.lock"} {
 		path := filepath.Join(dir, name)
 		if err = platform.CheckNoSymlinks(path); err != nil {
-			return out, err
+			return err
 		}
 		info, e := os.Lstat(path)
 		if e != nil {
-			return out, e
+			return e
 		}
 		if !info.Mode().IsRegular() || name == "store.db" && info.Size() == 0 {
-			return out, ErrIntegrity
+			return ErrIntegrity
 		}
 		if name == "worker.lock" {
 			before = info
@@ -51,18 +61,18 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 	defer lock.Close()
 	ok, err := lock.TryLock()
 	if err != nil {
-		return out, err
+		return err
 	}
 	if !ok {
-		return out, ErrLocked
+		return ErrLocked
 	}
 	held, e := lock.Stat()
 	named, statErr := os.Lstat(filepath.Join(dir, "worker.lock"))
 	if err = errors.Join(e, statErr, platform.CheckNoSymlinks(filepath.Join(dir, "worker.lock")), ctx.Err()); err != nil {
-		return out, err
+		return err
 	}
 	if !os.SameFile(before, held) || !os.SameFile(held, named) {
-		return out, ErrIntegrity
+		return ErrIntegrity
 	}
 	// No legitimate writer can own the database after the original lock was
 	// acquired. Bound a nonparticipating database owner rather than hanging.
@@ -71,11 +81,11 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 		timeout = time.Until(deadline)
 	}
 	if timeout <= 0 {
-		return out, ctx.Err()
+		return ctx.Err()
 	}
 	db, err := bolt.Open(filepath.Join(dir, "store.db"), 0600, &bolt.Options{ReadOnly: true, Timeout: timeout})
 	if err != nil {
-		return out, err
+		return err
 	}
 	defer db.Close()
 	p := &storeProtection{scope: scope, source: req.ExpectedSource}
@@ -97,8 +107,8 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 		return ctx.Err()
 	})
 	if err != nil {
-		return out, err
+		return err
 	}
 	s := &Store{db: db, dir: dir, scope: scope, bound: true, protection: p}
-	return s.HistoryProtectionSnapshot(ctx, req)
+	return read(s)
 }

@@ -272,7 +272,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -281,6 +281,15 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/ai/target-owner":
+		var in model.AITargetOwnershipRequest
+		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Owner.MountID != w.spec.Mount.ID || in.Owner.ProfileID != w.spec.Profile.ID || in.Owner.IdentityHash != w.spec.Profile.IdentityHash || in.Owner.Root != w.spec.Paths.Root || !validID(in.Owner.Fence) || !validID(in.Owner.ExpectedSource) {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		return s.store.AITargetOwnership(ctx, in)
 	case "/history/protection-snapshot":
 		var in model.HistoryProtectionRequest
 		if decodeInput(r, &in) != nil || in.MountID != w.spec.Mount.ID || in.ProfileID != w.spec.Profile.ID || in.IdentityHash != w.spec.Profile.IdentityHash || in.Root != w.spec.Paths.Root || !validID(in.Fence) || !validID(in.ExpectedSource) {

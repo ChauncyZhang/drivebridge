@@ -118,6 +118,19 @@ func TestProtectedStoreActualOldWriterOwnershipAndRestart(t *testing.T) {
 			if err != nil || len(pending) != 1 || pending[0].ID != seeded.Job.ID || read(t, s, seeded.Entry.Local) != "legacy store original" {
 				t.Fatal("upgrade changed original accepted job/body", pending, err)
 			}
+			// The ownership fact must come from the exact old producer's actual
+			// entry/job, without filling fields in any old task or request.
+			owner := protectionRequest(dir, sc)
+			snapshot, err := s.HistoryProtectionSnapshot(ctx, owner)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner.ExpectedSource = snapshot.Protection.Source
+			originalTarget := model.AITarget{MountID: sc.MountID, EntryID: seeded.Entry.ID, JobID: seeded.Job.ID}
+			fact, err := s.AITargetOwnership(ctx, model.AITargetOwnershipRequest{Owner: owner, Target: originalTarget})
+			if err != nil || fact.OriginalTarget != originalTarget || fact.Target.Type != "file_entry" || fact.Target.ProfileID != sc.ProfileID || fact.IdentityHash != sc.IdentityHash || fact.Revision != snapshot.Revision {
+				t.Fatal("actual old entry/job ownership was not preserved as read-only evidence", fact, err)
+			}
 
 			if oldFloor == 3 || oldFloor == 4 {
 				if err := s.view(ctx, func(tx *bolt.Tx) error {
