@@ -1,0 +1,375 @@
+{
+  "product_commit": "8ea518a82d96e1a643606bef2300c4ee077e0e49",
+  "source_files": 10,
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "scope": "original observation/file/revision handoff to protected upgrade and sealed backup; durable global roster/highwater/quota/owner/malformed-original/native/fullrefs integration still pending",
+  "gates": [
+    {
+      "gate": "full",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/...",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "race",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/platform",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager",
+        "./internal/bridge/sync",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-observed-handoff-windows-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-observed-handoff-windows-manager.test",
+        "./internal/bridge/manager"
+      ]
+    },
+    {
+      "gate": "linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-observed-handoff-linux-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-observed-handoff-linux-manager.test",
+        "./internal/bridge/manager"
+      ]
+    }
+  ],
+  "results": {
+    "full": {
+      "pass": 1997,
+      "skip": 29,
+      "exit": 0,
+      "data_races": 0
+    },
+    "race": {
+      "pass": 824,
+      "skip": 17,
+      "exit": 0,
+      "data_races": 0
+    }
+  },
+  "artifacts": [
+    {
+      "file": "t06-ai-observed-handoff-expanded.jsonl.gz",
+      "original_sha256": "52cfd69a273932347764e2ac2474e2bbf3ec0bd872ac22ea1be1fb06b90a3afa",
+      "stored_sha256": "1aba84998ae1703352e6e8ce3fb9760db8ed3d1fd32bce157ba2900e283344c3",
+      "original_bytes": 17893,
+      "stored_bytes": 1461
+    },
+    {
+      "file": "t06-ai-observed-handoff-final-components.jsonl.gz",
+      "original_sha256": "9aafe1162323114787d63c4bd33e47af6de9ae2059cb5445a7b0ae6c71f06e52",
+      "stored_sha256": "721f5f59a243577888368af161651ee184813074432ccd05ed0add9bcf6f0708",
+      "original_bytes": 28668,
+      "stored_bytes": 2039
+    },
+    {
+      "file": "t06-ai-observed-handoff-final-expanded.jsonl.gz",
+      "original_sha256": "01bcf3541ac0ce2e15430f1ce4d88bb26f60edb2c6e1e9a46ae932d673a56cd1",
+      "stored_sha256": "516570bccc715cd8a49e24d2b4e3325c58904c3105530b2097314454b4284a28",
+      "original_bytes": 29736,
+      "stored_bytes": 2102
+    },
+    {
+      "file": "t06-ai-observed-handoff-final-results.json.gz",
+      "original_sha256": "7aa2e172efc82268cc68d7bc95a1d49ef3979f276f4e13c46444f922ee2c16ff",
+      "stored_sha256": "1686c4486f1e707baa745f2b2d5e64ca1154e48b293118eec29b260874180bd1",
+      "original_bytes": 281,
+      "stored_bytes": 163
+    },
+    {
+      "file": "t06-ai-observed-handoff-first-green.jsonl.gz",
+      "original_sha256": "d6399fae33da682850d943f3118ead268bfdf37714124acb0db4d589dadfcacb",
+      "stored_sha256": "7513d87d7d65f355d2891995926de376b02e239eff99d667daea929ce02b3874",
+      "original_bytes": 44692,
+      "stored_bytes": 2949
+    },
+    {
+      "file": "t06-ai-observed-handoff-first-mixed-setup.jsonl.gz",
+      "original_sha256": "addc9d54ca4c7fd0704f341908c9688ebdc0fc740b0d967872850c140e5e02f1",
+      "stored_sha256": "af86e9f87063a46d99ed090bc800277434938846c93206e98eef6445e17b29e6",
+      "original_bytes": 10400,
+      "stored_bytes": 1142
+    },
+    {
+      "file": "t06-ai-observed-handoff-floor-fixed.jsonl.gz",
+      "original_sha256": "f1ed7ea5ac04d4b82eca773501d3266f80e8549a850e852bedd7ff11e203db38",
+      "stored_sha256": "f7abb6a2783eaa74833cda59c0b06caf478db3d787f8a75cc8cae4fafd56a03e",
+      "original_bytes": 16488,
+      "stored_bytes": 1284
+    },
+    {
+      "file": "t06-ai-observed-handoff-floor-green.jsonl.gz",
+      "original_sha256": "d7ed61ddf9eb92bd741499fa06b9e43d93d85b3896cd1a31b934d2711798b09b",
+      "stored_sha256": "a2ceae91ac3383ede37d0839c8426d1054de028156cc95002b8d2fcd947c0175",
+      "original_bytes": 17935,
+      "stored_bytes": 1483
+    },
+    {
+      "file": "t06-ai-observed-handoff-frozen-source.json.gz",
+      "original_sha256": "f395448677fcf150830874c1d3d03d6b5a64ea94ab6536ca2d809cdc4d46d5ff",
+      "stored_sha256": "d741c6eac1ec352e5e1f2b0d5deda7675dc57a2a12b745692ba11082e499df25",
+      "original_bytes": 1350,
+      "stored_bytes": 649
+    },
+    {
+      "file": "t06-ai-observed-handoff-full.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-full.jsonl.gz",
+      "original_sha256": "b2d77ee5abcef7e9bda66ea9da621044788d061f6e3a9477486b34999422a726",
+      "stored_sha256": "ae9e48111dfade37b78030cf1f0eb3687a982602b6c1d0b4e5a8342db92f451b",
+      "original_bytes": 4064495,
+      "stored_bytes": 283502
+    },
+    {
+      "file": "t06-ai-observed-handoff-gates.json.gz",
+      "original_sha256": "3324e8b325e5926911c58fd97f5cdab41dc071b0a078719576a66244853f9e0c",
+      "stored_sha256": "d12e653b78d13d9b7ee074f7c7b591c451de06440aee9ac636371ce6f5acb955",
+      "original_bytes": 1739,
+      "stored_bytes": 335
+    },
+    {
+      "file": "t06-ai-observed-handoff-linux-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-linux-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-observed-handoff-linux-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-linux-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-actual_file_identity.jsonl.gz",
+      "original_sha256": "dd189ebc32ddbdf67bb6b36e8184bd5239f358d729320f5dc75276cab8112d0b",
+      "stored_sha256": "1d3cf7d5158fd93808c7568fb507a85f8995c3772aedc0d52cdba7ddeed62689",
+      "original_bytes": 2883,
+      "stored_bytes": 535
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-caller_snapshot_freeze.jsonl.gz",
+      "original_sha256": "36047c47d83b73a45cfb48b0e3350ac192dc792dc1e37fa559665d95afe68f9d",
+      "stored_sha256": "976083e408d418584ed284f467ee4753a0a350d4457cca2668cf5fad990a067f",
+      "original_bytes": 2954,
+      "stored_bytes": 496
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-missing_original.jsonl.gz",
+      "original_sha256": "70259c28ced9240417378c08cdb0ffa6835f8a4dee4657ece2fbc16bae8ee000",
+      "stored_sha256": "ddf0dd646e6d79cd9742a5581e0af515f7b710052f18713cae744ef1c4d91179",
+      "original_bytes": 2674,
+      "stored_bytes": 458
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-named_file_publication.jsonl.gz",
+      "original_sha256": "65946396f219e0e4e22a70dfe6468667a8142e500691c56e6520d0866799cd17",
+      "stored_sha256": "d671d498fd0988c095d6fdff12f910e8e6155a40bced793e0bbac7f87214effc",
+      "original_bytes": 2628,
+      "stored_bytes": 475
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-old_writer_floor.jsonl.gz",
+      "original_sha256": "10882dbdf22b19dad172e75c03023e28acfcf28bd43ec97e08a01c20778e6045",
+      "stored_sha256": "2637e61740adbdf9b77bb293b7e4ace8a8d71ee705ab48424c0676474abd720c",
+      "original_bytes": 3236,
+      "stored_bytes": 487
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-original_backup_header.jsonl.gz",
+      "original_sha256": "32df9d48571e03094152d3abafcda2bf1f8262e7306af27fd0a23090595beb30",
+      "stored_sha256": "56be4a85f49052d4ce1d8cd0830137203b722f729fa7283f53f6972063f9ee1b",
+      "original_bytes": 4052,
+      "stored_bytes": 609
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-original_snapshot.jsonl.gz",
+      "original_sha256": "d2a1085a144a2a72a5b90b5051af09726377a7a330658ef21c7545814f2d1ef0",
+      "stored_sha256": "68ccab53f025a5b3f947989a8a8332ef96b88bd2152884027fa70c2fbe8cf1ea",
+      "original_bytes": 2966,
+      "stored_bytes": 533
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutant-sealed_observation.jsonl.gz",
+      "original_sha256": "d4fec6c25578ebb3f0794320e40f7e150957f01d1892d653a5c0c6d68ebda089",
+      "stored_sha256": "b1e50748977f88a1756e2a0ea23f26f426dacbcb576876f67333622817ac5a62",
+      "original_bytes": 4198,
+      "stored_bytes": 613
+    },
+    {
+      "file": "t06-ai-observed-handoff-mutations.json.gz",
+      "original_sha256": "ae996fc48c6d1a7f8339439cc7a924f3d810abd6e9a859934ea957f8e8694d23",
+      "stored_sha256": "272cfb4591b6e46f68db7283b624e9667afbfe111de3d9fd86daeda3fe4896ba",
+      "original_bytes": 2255,
+      "stored_bytes": 600
+    },
+    {
+      "file": "t06-ai-observed-handoff-old3-refusal-red.jsonl.gz",
+      "original_sha256": "f77e7647870d0370aae1b525ce6ba7306c62b1444a29ddf52dfbf5465b7e1d0e",
+      "stored_sha256": "3bb863bc04388193bf9f5e8297534726c64da21fa04c3d198c293dfa8752dd83",
+      "original_bytes": 3237,
+      "stored_bytes": 488
+    },
+    {
+      "file": "t06-ai-observed-handoff-old4-binary.json.gz",
+      "original_sha256": "55c32baafff718220fa9346fee9c770bf5cb65c09a9becd22047258aa499af23",
+      "stored_sha256": "2d9a8540527073a3129c62034a81ba2ed94034fa8debb536da2586a51ca31e84",
+      "original_bytes": 506,
+      "stored_bytes": 362
+    },
+    {
+      "file": "t06-ai-observed-handoff-old4-build.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-observed-handoff-old4-helper.txt.gz",
+      "original_sha256": "07dd6db3eee7396a2d7c6da079365abe368907494ac8b44358b14bee85b0fa01",
+      "stored_sha256": "691feb4ae810719bba1bbf6cf4c57069efed6bd1a8e32095e4fb1b58de0a7368",
+      "original_bytes": 3714,
+      "stored_bytes": 1326
+    },
+    {
+      "file": "t06-ai-observed-handoff-old4-source.json.gz",
+      "original_sha256": "35b73fc5227d8a9ffe24d46ed487e2ccee214b922e7ff62e0d3e829a775dbd1d",
+      "stored_sha256": "91da5ecdb348d1ebf28b6f6506316eaf7db216198f35f20b78ef1d4f07a32c61",
+      "original_bytes": 618780,
+      "stored_bytes": 159920
+    },
+    {
+      "file": "t06-ai-observed-handoff-race.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-race.jsonl.gz",
+      "original_sha256": "0ecd6421e2d514b4cda929366e0a447a48c93127ff45c47dd7c827e8faab486d",
+      "stored_sha256": "927d4aabf85bfc20d72add9c7552fbf40a53208feb776183746702ea6462e587",
+      "original_bytes": 1765818,
+      "stored_bytes": 115975
+    },
+    {
+      "file": "t06-ai-observed-handoff-red.jsonl.gz",
+      "original_sha256": "072156aac4f573c7a509d60273f890a73a556d133550bcb5eb5f5b9405f6a840",
+      "stored_sha256": "40f13af287ec74cb22106047ba9da79631c91dcb777cd1cff96019b70ddeb642",
+      "original_bytes": 9988,
+      "stored_bytes": 1052
+    },
+    {
+      "file": "t06-ai-observed-handoff-retry-fence-setup.jsonl.gz",
+      "original_sha256": "f90efb2ebec44d701873f6ab2a96a3c64573b5e576ceab2a743195ff914651d0",
+      "stored_sha256": "052ba0fc3f0c3544b0c8fb752e9d666cab4f67bab171ef565eb4a5e3cda81af4",
+      "original_bytes": 32280,
+      "stored_bytes": 2383
+    },
+    {
+      "file": "t06-ai-observed-handoff-test-helper-build-setup.jsonl.gz",
+      "original_sha256": "1d09ab0de7354ad554bbd23cacd78c2cd8b58001ff842a3e62d5ee8bf8cc2e2a",
+      "stored_sha256": "ac6802a91b673989d2cf12242c90202223278d03867b68ae6a50a0a12aed4f86",
+      "original_bytes": 1170,
+      "stored_bytes": 305
+    },
+    {
+      "file": "t06-ai-observed-handoff-windows-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-windows-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-observed-handoff-windows-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-observed-handoff-windows-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    }
+  ]
+}
