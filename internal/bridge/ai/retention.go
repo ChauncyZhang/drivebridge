@@ -86,6 +86,11 @@ func retentionReferencesTx(ctx context.Context, tx *bolt.Tx) (retentionReference
 // Slow archive I/O is outside the final write transaction; publication rechecks
 // both the original row and fresh intake ownership in that transaction.
 func (r *Repository) Prune(ctx context.Context, now time.Time) error {
+	ctx, admission, err := r.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -95,7 +100,7 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 		keep              bool
 	}
 	var candidates []candidate
-	err := r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		referenced, err := retentionReferencesTx(ctx, tx)
 		if err != nil {
 			return err
@@ -144,7 +149,7 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 	if len(candidates) == 0 {
 		return ctx.Err()
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		referenced, err := retentionReferencesTx(ctx, tx)
 		if err != nil {
 			return err

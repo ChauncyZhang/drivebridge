@@ -47,7 +47,7 @@ func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits
 	if cycle == "" || !validKind(kind) {
 		return "", ErrBudget
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		dayKey := "day:" + now.UTC().Format("2006-01-02")
 		cycleKey := "cycle:" + cycle
 		day, c, active, err := callBudgetTx(tx, cycle, kind, limits, now)
@@ -109,7 +109,7 @@ func (r *Repository) FinishCall(ctx context.Context, id string, usage Usage, now
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		var a attempt
 		if err := aiGet(tx, "attempts", id, &a); err != nil {
 			return err
@@ -140,7 +140,7 @@ func (r *Repository) FinishCall(ctx context.Context, id string, usage Usage, now
 
 func (r *Repository) CallContext(ctx context.Context, id string) (context.Context, context.CancelFunc, error) {
 	var a attempt
-	err := r.db.View(func(tx *bolt.Tx) error { return aiGet(tx, "attempts", id, &a) })
+	err := r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "attempts", id, &a) })
 	if err != nil {
 		return ctx, func() {}, err
 	}
@@ -155,7 +155,7 @@ func (r *Repository) ReservePlan(ctx context.Context, cycle, plan string) error 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		var c budgetCount
 		key := "cycle:" + cycle
 		if er := aiGet(tx, "budgets", key, &c); er != nil && !errors.Is(er, ErrNotFound) {
@@ -177,7 +177,7 @@ func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string,
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		key := "entry-cycles:" + entry
 		cycles := map[string]time.Time{}
 		if er := aiGet(tx, "budgets", key, &cycles); er != nil && !errors.Is(er, ErrNotFound) {

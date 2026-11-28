@@ -41,10 +41,13 @@ func (r *Repository) ObserveHistoryFailure(ctx context.Context, scope FailureSco
 	if err = ctx.Err(); err != nil {
 		return
 	}
+	if err = r.checkFailureScope(scope); err != nil {
+		return
+	}
 	if scope.ConfigID == "" || scope.ProfileID == "" || scope.IdentityHash == "" || scope.MountID != "" || scope.RepositoryID == "" {
 		return page, ErrFailurePage
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		var source historyFailureSource
 		e := aiGet(tx, "failure_history_sources", scope.key(), &source)
 		if e != nil && !errors.Is(e, ErrNotFound) {

@@ -10,6 +10,7 @@ import (
 
 var ErrHistoryProtectionUpgrade = errors.New("history protection shared admission cannot be upgraded")
 var ErrHistoryProtectionExpired = errors.New("history protection admission expired")
+var ErrHistoryProtectionOrder = errors.New("history protection accounts must be acquired in ascending order")
 
 type historyProtectionContextKey struct{}
 type historyProtectionAdmission struct {
@@ -44,6 +45,8 @@ func WithoutHistoryProtection(ctx context.Context) context.Context {
 // publication must start outside the shared operation. An ended owner cannot
 // admit further work. Already admitted children retain the OS lock until drained,
 // including when the parent releases early; each release is concurrency-safe.
+// New accounts in the same domain must be acquired in ascending identity order.
+// Reusing an already owned ancestor does not acquire another OS lock.
 func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared bool) (context.Context, func(), error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
@@ -73,6 +76,17 @@ func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared
 		p.refs++
 		p.mu.Unlock()
 		return ctx, p.releaseReference(false), nil
+	}
+	for p := parent; p != nil; p = p.parent {
+		if p.domain != domain || p.identity <= identity {
+			continue
+		}
+		p.mu.Lock()
+		held := p.refs > 0
+		p.mu.Unlock()
+		if held {
+			return nil, nil, ErrHistoryProtectionOrder
+		}
 	}
 	release, err := AcquireHistoryProtectionAt(ctx, domain, identity, shared)
 	if err != nil {

@@ -34,7 +34,7 @@ func (m budgetedModel) Decide(ctx context.Context, r DecisionRequest) (response 
 
 func (r *Repository) EnsureProbe(ctx context.Context, c *Client, s config.AISettings, cycle string) (ProbeResult, error) {
 	var cached ProbeResult
-	err := r.db.View(func(tx *bolt.Tx) error { return aiGet(tx, "meta", "probe", &cached) })
+	err := r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "meta", "probe", &cached) })
 	if err == nil && cached.MatchesLevel(c.Endpoint(), s.Model, s.Revision, s.Revision, s.Mode != "diagnose") {
 		return cached, nil
 	}
@@ -42,6 +42,6 @@ func (r *Repository) EnsureProbe(ctx context.Context, c *Client, s config.AISett
 	if err != nil {
 		return result, err
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error { return aiPut(tx, "meta", "probe", result) })
+	err = r.update(ctx, func(tx *bolt.Tx) error { return aiPut(tx, "meta", "probe", result) })
 	return result, err
 }

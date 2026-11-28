@@ -24,6 +24,9 @@ func (r *Repository) NoteFailureScan(ctx context.Context, scope FailureScope, st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if err := r.checkFailureScope(scope); err != nil {
+		return err
+	}
 	if scope.ConfigID == "" || scope.ProfileID == "" || scope.IdentityHash == "" || scope.MountID == "" && scope.RepositoryID == "" {
 		return ErrFailurePage
 	}
@@ -32,7 +35,7 @@ func (r *Repository) NoteFailureScan(ctx context.Context, scope FailureScope, st
 	default:
 		return ErrFailurePage
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		var cursor FailureCursor
 		if raw := tx.Bucket([]byte("failure_cursors")).Get([]byte(scope.key())); raw != nil {
 			if err := json.Unmarshal(raw, &cursor); err != nil {
@@ -55,7 +58,7 @@ func (r *Repository) FailureHealth(ctx context.Context) (health FailureHealth, e
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		complete := true
 		if err := tx.Bucket([]byte("failure_cursors")).ForEach(func(_, raw []byte) error {
 			var cursor FailureCursor

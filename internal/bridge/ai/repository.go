@@ -66,77 +66,53 @@ type Task struct {
 	NextAt                time.Time                   `json:"next_at"`
 }
 type Repository struct {
-	db  *bolt.DB
-	dir string
+	db         *bolt.DB
+	dir        string
+	protection *repositoryProtection
 }
 
 var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
 
 func OpenRepository(dir string) (*Repository, error) {
-	if !filepath.IsAbs(dir) {
-		return nil, errors.New("absolute AI state directory required")
-	}
-	if err := platform.EnsurePrivateDir(dir); err != nil {
-		return nil, err
-	}
-	path := filepath.Join(dir, "ai.db")
-	if err := platform.CheckNoSymlinks(path); err != nil {
-		return nil, err
-	}
-	db, err := bolt.Open(path, 0600, &bolt.Options{Timeout: 100 * time.Millisecond})
-	if err != nil {
-		return nil, err
-	}
-	err = db.Update(func(tx *bolt.Tx) error {
-		for _, name := range aiBuckets {
-			if _, err := tx.CreateBucketIfNotExists([]byte(name)); err != nil {
-				return err
-			}
+	return openRepository(context.Background(), dir, nil, RepositoryOptions{})
+}
+func initializeRepositoryTx(tx *bolt.Tx, floor string) error {
+	for _, name := range aiBuckets {
+		if _, err := tx.CreateBucketIfNotExists([]byte(name)); err != nil {
+			return err
 		}
-		meta := tx.Bucket([]byte("meta"))
-		version := meta.Get([]byte("schema_version"))
-		if len(version) > 0 && string(version) != "1" && string(version) != "2" {
-			return errors.New("unsupported AI repository schema")
-		}
-		if meta.Get([]byte("task_index_v2")) == nil {
-			for _, name := range []string{"due_tasks", "task_order"} {
-				if er := tx.DeleteBucket([]byte(name)); er != nil {
-					return er
-				}
-				if _, er := tx.CreateBucket([]byte(name)); er != nil {
-					return er
-				}
-			}
-			if er := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
-				var t Task
-				if er := json.Unmarshal(raw, &t); er != nil {
-					return er
-				}
-				return indexTaskTx(tx, t, nil)
-			}); er != nil {
+	}
+	meta := tx.Bucket([]byte("meta"))
+	if meta.Get([]byte("task_index_v2")) == nil {
+		for _, name := range []string{"due_tasks", "task_order"} {
+			if er := tx.DeleteBucket([]byte(name)); er != nil {
 				return er
 			}
-			if er := meta.Put([]byte("task_index_v2"), []byte("1")); er != nil {
+			if _, er := tx.CreateBucket([]byte(name)); er != nil {
 				return er
 			}
 		}
-		return meta.Put([]byte("schema_version"), []byte("2"))
-	})
-	if err == nil {
-		err = platform.SecurePrivate(path, false)
+		if er := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
+			var t Task
+			if er := json.Unmarshal(raw, &t); er != nil {
+				return er
+			}
+			return indexTaskTx(tx, t, nil)
+		}); er != nil {
+			return er
+		}
+		if er := meta.Put([]byte("task_index_v2"), []byte("1")); er != nil {
+			return er
+		}
 	}
-	if err != nil {
-		db.Close()
-		return nil, err
-	}
-	return &Repository{db: db, dir: dir}, nil
+	return meta.Put([]byte("schema_version"), []byte(floor))
 }
 func (r *Repository) Close() error { return r.db.Close() }
 func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		if er := aiGet(tx, "tasks", id, &t); er != nil {
 			return er
 		}
@@ -182,6 +158,9 @@ func (r *Repository) Enqueue(ctx context.Context, target model.AITarget, failure
 	return r.EnqueueWithLimit(ctx, target, failure, inputHash, 20)
 }
 func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget, failure, inputHash string, limit int) (task Task, err error) {
+	if r.protection != nil && !r.protection.boundTarget(target) {
+		return task, model.ErrIdentityChanged
+	}
 	if limit < 1 || limit > 1000 {
 		return task, ErrQueueFull
 	}
@@ -189,7 +168,7 @@ func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget
 		return
 	}
 	key := hashJSON([]any{target, failure, inputHash})
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		index := tx.Bucket([]byte("task_keys"))
 		if id := index.Get([]byte(key)); id != nil {
 			return aiGet(tx, "tasks", string(id), &task)
@@ -238,7 +217,7 @@ func (r *Repository) Task(ctx context.Context, id string) (t Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error { return aiGet(tx, "tasks", id, &t) })
+	err = r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "tasks", id, &t) })
 	return
 }
 func (r *Repository) Tasks(ctx context.Context) (tasks []Task, err error) {
@@ -246,7 +225,7 @@ func (r *Repository) Tasks(ctx context.Context) (tasks []Task, err error) {
 		return
 	}
 	tasks = []Task{}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
 			var t Task
 			if err := json.Unmarshal(raw, &t); err != nil {
@@ -263,7 +242,7 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 	if err := ctx.Err(); err != nil {
 		return t, err
 	}
-	err := r.db.Update(func(tx *bolt.Tx) error {
+	err := r.update(ctx, func(tx *bolt.Tx) error {
 		var old Task
 		if err := aiGet(tx, "tasks", t.ID, &old); err != nil {
 			return err
@@ -281,6 +260,14 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 	return t, err
 }
 func (r *Repository) PutArtifact(ctx context.Context, raw []byte) (string, error) {
+	ctx, admission, err := r.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer admission()
+	if err := r.view(ctx, func(*bolt.Tx) error { return nil }); err != nil {
+		return "", err
+	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -328,6 +315,9 @@ func (r *Repository) PutArtifact(ctx context.Context, raw []byte) (string, error
 	return id, err
 }
 func (r *Repository) Artifact(ctx context.Context, id string) ([]byte, error) {
+	if err := r.view(ctx, func(*bolt.Tx) error { return nil }); err != nil {
+		return nil, err
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -397,7 +387,7 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		cursor := tx.Bucket([]byte("due_tasks")).Cursor()
 		ceiling := fmt.Sprintf("%020d:", now.UnixNano())
 		for k, id := cursor.First(); k != nil && len(out) < limit; k, id = cursor.Next() {
@@ -411,7 +401,7 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
 				return er
 			}
-			if !terminal(t.State) {
+			if !terminal(t.State) && (r.protection == nil || r.protection.boundTarget(t.Target)) {
 				out = append(out, t)
 			}
 		}
@@ -424,7 +414,7 @@ func (r *Repository) RecentTasks(ctx context.Context, limit int) (out []Task, er
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		cursor := tx.Bucket([]byte("task_order")).Cursor()
 		for k, id := cursor.Last(); k != nil && len(out) < limit; k, id = cursor.Prev() {
 			var t Task

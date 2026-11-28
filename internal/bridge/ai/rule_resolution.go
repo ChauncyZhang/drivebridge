@@ -30,7 +30,7 @@ func (r *Repository) ResolveByConfirmedRules(ctx context.Context, proofs []model
 	if len(confirmed) == 0 {
 		return
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		type change struct{ before, after Task }
 		updates := []change{}
 		scanErr := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {

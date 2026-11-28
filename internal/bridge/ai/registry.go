@@ -11,7 +11,7 @@ func (r *Repository) PublishRules(ctx context.Context, records []model.AIRuleRec
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		for _, record := range records {
 			if record.Rule.ID == "" || record.Evidence.Kind == "" {
 				return ErrNotFound
@@ -39,7 +39,7 @@ func (r *Repository) Rules(ctx context.Context) (out []model.AIRuleRecord, err e
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte("registry")).ForEach(func(k, _ []byte) error {
 			var record model.AIRuleRecord
 			if er := aiGet(tx, "registry", string(k), &record); er != nil {
@@ -75,7 +75,7 @@ func (r *Repository) Quarantine(ctx context.Context, id, reason string) error {
 			}
 		}
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		var root model.AIRuleRecord
 		if err := aiGet(tx, "registry", id, &root); err != nil {
 			return err

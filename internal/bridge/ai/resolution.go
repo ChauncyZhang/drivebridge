@@ -52,7 +52,7 @@ func (r *Repository) claimReadOnlyChecks(ctx context.Context, now time.Time, lim
 	if limit < 1 || limit > 100 {
 		return out, ErrFailurePage
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		type candidate struct {
 			task Task
 			due  time.Time
@@ -132,7 +132,7 @@ func (r *Repository) ResolveByProofs(ctx context.Context, proofs []ResolutionPro
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		for _, p := range proofs {
 			if err := ctx.Err(); err != nil {
 				return err

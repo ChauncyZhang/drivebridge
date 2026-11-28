@@ -177,3 +177,28 @@ func TestHistoryProtectionCanceledContextCannotReuseAdmission(t *testing.T) {
 	release()
 	acquireProtection(t, domain, "account-a", false)()
 }
+
+func TestHistoryProtectionRejectsDescendingAccountAcquisition(t *testing.T) {
+	domain := protectionTestDomain(t)
+	b, releaseB := admitProtection(t, context.Background(), domain, "account-b", false)
+	child, releaseA, err := AdmitHistoryProtection(b, domain, "account-a", true)
+	if releaseA != nil {
+		releaseA()
+	}
+	if err == nil || child != nil || releaseA != nil {
+		t.Fatalf("descending acquisition can deadlock with an ascending coordinator: context=%v release=%v error=%v", child != nil, releaseA != nil, err)
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		t.Fatalf("lock order must refuse before waiting: %v", err)
+	}
+	requireProtectionBlocked(t, domain, "account-b", true)
+	releaseB()
+	a, finishA := admitProtection(t, context.Background(), domain, "account-a", false)
+	b, finishB := admitProtection(t, a, domain, "account-b", false)
+	_, finishNestedA := admitProtection(t, b, domain, "account-a", true)
+	finishNestedA()
+	finishB()
+	finishA()
+	acquireProtection(t, domain, "account-a", false)()
+	acquireProtection(t, domain, "account-b", false)()
+}

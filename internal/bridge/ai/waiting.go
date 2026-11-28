@@ -280,7 +280,7 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		active, err := countActiveFailureTasks(tx)
 		if err != nil {
 			return err

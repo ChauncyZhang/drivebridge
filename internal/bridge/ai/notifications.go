@@ -10,7 +10,7 @@ func (r *Repository) ClaimNotification(ctx context.Context, cycle, reason string
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		key := hashJSON([]string{cycle, reason})
 		if tx.Bucket([]byte("notifications")).Get([]byte(key)) != nil {
 			return nil

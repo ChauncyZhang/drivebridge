@@ -106,7 +106,7 @@ func (r *Repository) FailureCursor(ctx context.Context, scope FailureScope) (cur
 		return
 	}
 	cursor.SchemaVersion = 1
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		err := aiGet(tx, "failure_cursors", scope.key(), &cursor)
 		if errors.Is(err, ErrNotFound) {
 			return nil
@@ -123,7 +123,7 @@ func (r *Repository) FailureInventory(ctx context.Context, scope FailureScope) (
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.db.View(func(tx *bolt.Tx) error {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
 		prefix := scope.key() + ":"
 		c := tx.Bucket([]byte("failure_intake")).Cursor()
 		for k, _ := c.Seek([]byte(prefix)); k != nil && strings.HasPrefix(string(k), prefix); k, _ = c.Next() {
@@ -162,6 +162,9 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 	if err = ctx.Err(); err != nil {
 		return
 	}
+	if err = r.checkFailureScope(scope); err != nil {
+		return
+	}
 	if scope.ConfigID == "" || scope.ProfileID == "" || scope.IdentityHash == "" || scope.MountID == "" && scope.RepositoryID == "" || scope.MountID != "" && scope.RepositoryID != "" || limit < 1 || limit > 1000 || page.SchemaVersion != 1 || page.MountID != scope.MountID || page.ProfileID != scope.ProfileID || page.IdentityHash != scope.IdentityHash || len(page.Items)+len(page.Removed) > 500 {
 		return result, ErrFailurePage
 	}
@@ -187,7 +190,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 		return result, ErrFailurePage
 	}
 	sort.Slice(events, func(i, j int) bool { return events[i].fact.Seq < events[j].fact.Seq })
-	err = r.db.Update(func(tx *bolt.Tx) error {
+	err = r.update(ctx, func(tx *bolt.Tx) error {
 		var cursor FailureCursor
 		e := aiGet(tx, "failure_cursors", scope.key(), &cursor)
 		if e != nil && !errors.Is(e, ErrNotFound) {
@@ -366,7 +369,7 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int) error
 	if limit < 1 || limit > 1000 {
 		return ErrQueueFull
 	}
-	return r.db.Update(func(tx *bolt.Tx) error {
+	return r.update(ctx, func(tx *bolt.Tx) error {
 		active, err := countActiveFailureTasks(tx)
 		if err != nil {
 			return err
