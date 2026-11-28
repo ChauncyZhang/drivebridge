@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -285,7 +286,21 @@ func installationConfigReference(dir string) (string, error) {
 // Discover historical owners and explicitly retired config domains. A lock-only
 // directory without either kind of identity evidence is still refused.
 func (m *Manager) installationConfigs(ctx context.Context) ([]string, error) {
+	references, err := auth.ReadReferenceInventory(ctx, m.domain)
+	if err != nil {
+		return nil, err
+	}
+	return m.installationConfigsFromReferences(ctx, references)
+}
+
+func (m *Manager) installationConfigsFromReferences(ctx context.Context, references auth.ReferenceInventory) ([]string, error) {
 	files := map[string]bool{m.options.ConfigFile: true}
+	for _, ref := range references.References {
+		if err := installationRegular(ref.ConfigFile); err != nil {
+			return nil, err
+		}
+		files[filepath.Clean(ref.ConfigFile)] = true
+	}
 	root := filepath.Join(m.domain, "worker-state")
 	if err := platform.CheckNoSymlinks(root); err != nil {
 		return nil, err
@@ -336,6 +351,15 @@ func (m *Manager) installationConfigs(ctx context.Context) ([]string, error) {
 				return nil, fmt.Errorf("%w: owner directory has no valid root reference: %v", ErrConfig, err)
 			}
 			files[file] = true
+		}
+	}
+	known := map[string]bool{}
+	for file := range files {
+		known[hashPath(file)] = true
+	}
+	for _, pending := range references.Pending {
+		if !known[pending.ConfigID] {
+			return nil, fmt.Errorf("%w: historical enrollment config has no original path reference", ErrConfig)
 		}
 	}
 	out := make([]string, 0, len(files))

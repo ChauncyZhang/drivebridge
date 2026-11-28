@@ -109,6 +109,16 @@ func LoadWithPaths(p Paths) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	return DecodeWithPaths(p, data)
+}
+
+// DecodeWithPaths interprets the supplied snapshot with the same strict schema
+// and path validation as LoadWithPaths. It never rereads or creates the config
+// file, so metadata observers can hash exactly the bytes they interpreted.
+func DecodeWithPaths(p Paths, data []byte) (Config, error) {
+	if err := p.validate(); err != nil {
+		return Config{}, err
+	}
 	var c Config
 	var header struct {
 		SchemaVersion int `json:"schema_version"`
