@@ -25,6 +25,7 @@ type repositoryBackupFile struct {
 	Size   int64  `json:"size"`
 }
 type repositoryBackupManifest struct {
+	Observation    *RepositoryBootstrap            `json:"observation,omitempty"`
 	SchemaVersion  int                             `json:"schema_version"`
 	Source         string                          `json:"source"`
 	ScopeHash      string                          `json:"scope_hash"`
@@ -141,6 +142,7 @@ func (r *Repository) backupProtection(ctx context.Context, policy func(context.C
 		}
 	}()
 	manifest := repositoryBackupManifest{SchemaVersion: 1, Source: r.protection.source, ScopeHash: hashJSON(r.protection.scope), BeforeSchema: r.protection.upgrade.BeforeSchema, BeforeRevision: r.protection.upgrade.BeforeRevision, CreatedAt: time.Now().UTC(), Files: map[string]repositoryBackupFile{}}
+	manifest.Observation = r.expectedBootstrap
 	var total int64
 	write := func(name string, body func(io.Writer) error) error {
 		path := filepath.Join(destination, filepath.FromSlash(name))
@@ -261,6 +263,13 @@ func verifyRepositorySnapshot(ctx context.Context, dir string, scope RepositoryS
 	if _, ok := m.Files["ai.db"]; !ok {
 		return ErrEvidenceIntegrity
 	}
+	if u.ObservationSHA256 != "" {
+		if !repositoryHash(u.ObservationSHA256) || m.Observation == nil || hashJSON(m.Observation) != u.ObservationSHA256 || !repositoryHash(m.Observation.FileIdentity) || !ValidRepositoryBootstrap(expectedBootstrapRequest(scope.ConfigID, *m.Observation), *m.Observation) || m.Observation.Floor != u.BeforeSchema || m.Observation.Revision != u.BeforeRevision || m.Observation.Source != "" && m.Observation.Source != u.Source {
+			return ErrEvidenceIntegrity
+		}
+	} else if m.Observation != nil {
+		return ErrEvidenceIntegrity
+	}
 	backup := filepath.Dir(manifestPath)
 	for name, want := range m.Files {
 		if err := ctx.Err(); err != nil {
@@ -311,6 +320,16 @@ func verifyRepositorySnapshot(ctx context.Context, dir string, scope RepositoryS
 		meta := tx.Bucket([]byte("meta"))
 		if meta == nil || string(meta.Get([]byte("schema_version"))) != u.BeforeSchema {
 			return ErrEvidenceIntegrity
+		}
+		if m.Observation != nil {
+			actual, _, err := bootstrapHeaderTx(ctx, tx, expectedBootstrapRequest(scope.ConfigID, *m.Observation))
+			if err != nil {
+				return errors.Join(ErrEvidenceIntegrity, err)
+			}
+			actual.FileIdentity = m.Observation.FileIdentity
+			if hashJSON(actual) != hashJSON(m.Observation) {
+				return ErrEvidenceIntegrity
+			}
 		}
 		return nil
 	})

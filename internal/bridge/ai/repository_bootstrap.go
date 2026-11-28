@@ -23,6 +23,7 @@ type RepositoryBootstrapRequest struct {
 // Bootstrap observes original ownership headers and presence, never complete
 // references, historical account adoption, quota migration or dispatch authority.
 type RepositoryBootstrap struct {
+	FileIdentity       string           `json:"file_identity,omitempty"`
 	SchemaVersion      int              `json:"schema_version"`
 	Root               string           `json:"root"`
 	Fence              string           `json:"fence"`
@@ -84,6 +85,7 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 	// ReadOnly uses O_RDONLY without O_CREATE and excludes the original writer.
 	// Do not use OpenRepository: even a legacy open migrates/indexes original data.
 	var opened os.FileInfo
+	var identity string
 	db, err := bolt.Open(path, 0600, &bolt.Options{ReadOnly: true, Timeout: timeout, OpenFile: func(name string, flag int, mode os.FileMode) (*os.File, error) {
 		f, err := os.OpenFile(name, flag, mode)
 		if err != nil {
@@ -92,6 +94,9 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 		opened, err = f.Stat()
 		if err == nil && (!os.SameFile(before, opened) || !opened.Mode().IsRegular()) {
 			err = model.ErrVersionChanged
+		}
+		if err == nil {
+			identity, err = repositoryFileIdentity(f)
 		}
 		if err != nil {
 			return nil, errors.Join(err, f.Close())
@@ -102,7 +107,7 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 		return errors.Join(err, ctx.Err())
 	}
 	defer db.Close()
-	r := &Repository{dir: req.Root, db: db}
+	r := &Repository{dir: req.Root, db: db, fileIdentity: identity, fileInfo: opened}
 	if err := observe(r); err != nil {
 		return err
 	}
@@ -136,6 +141,7 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 		}
 		var err error
 		out, upgrade, err = bootstrapHeaderTx(ctx, tx, req)
+		out.FileIdentity = r.fileIdentity
 		if err == nil && out.Floor == "4" {
 			_, memberChain, err = readRepositoryMembershipTx(ctx, tx, *out.Scope, out.Source, out.Floor, upgrade)
 		}
@@ -246,6 +252,9 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 }
 
 func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBootstrap) bool {
+	if out.FileIdentity != "" && !repositoryHash(out.FileIdentity) {
+		return false
+	}
 	if !validBootstrapRequest(req) || out.SchemaVersion != 1 || out.Root != req.Root || out.Fence != req.Fence || out.Revision == 0 || !repositoryHash(out.HeaderSHA256) {
 		return false
 	}

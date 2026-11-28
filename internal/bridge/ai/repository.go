@@ -70,9 +70,12 @@ type Task struct {
 	NextAt                time.Time                   `json:"next_at"`
 }
 type Repository struct {
-	db         *bolt.DB
-	dir        string
-	protection *repositoryProtection
+	db                *bolt.DB
+	dir               string
+	protection        *repositoryProtection
+	fileIdentity      string
+	fileInfo          os.FileInfo
+	expectedBootstrap *RepositoryBootstrap
 }
 
 var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}

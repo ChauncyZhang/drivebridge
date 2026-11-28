@@ -27,8 +27,9 @@ type RepositoryScope struct {
 	Accounts []RepositoryAccount `json:"accounts"`
 }
 type RepositoryOptions struct {
-	ExpectedSource string
-	SpacePolicy    func(context.Context, string, int64) error
+	ExpectedSource    string
+	ExpectedBootstrap *RepositoryBootstrap
+	SpacePolicy       func(context.Context, string, int64) error
 }
 type RepositoryIdentity struct {
 	Root               string           `json:"root"`
@@ -42,15 +43,16 @@ type RepositoryIdentity struct {
 	MembershipRevision uint64           `json:"membership_revision,omitempty"`
 }
 type repositoryUpgrade struct {
-	SchemaVersion  int       `json:"schema_version"`
-	Source         string    `json:"source"`
-	BeforeSchema   string    `json:"before_schema"`
-	BeforeRevision uint64    `json:"before_revision"`
-	ScopeHash      string    `json:"scope_hash"`
-	OriginalAbsent bool      `json:"original_absent"`
-	Manifest       string    `json:"manifest,omitempty"`
-	ManifestSHA256 string    `json:"manifest_sha256,omitempty"`
-	At             time.Time `json:"at"`
+	SchemaVersion     int       `json:"schema_version"`
+	Source            string    `json:"source"`
+	BeforeSchema      string    `json:"before_schema"`
+	BeforeRevision    uint64    `json:"before_revision"`
+	ScopeHash         string    `json:"scope_hash"`
+	OriginalAbsent    bool      `json:"original_absent"`
+	Manifest          string    `json:"manifest,omitempty"`
+	ManifestSHA256    string    `json:"manifest_sha256,omitempty"`
+	At                time.Time `json:"at"`
+	ObservationSHA256 string    `json:"observation_sha256,omitempty"`
 }
 type repositoryProtection struct {
 	scope                    RepositoryScope
@@ -144,6 +146,10 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 	}
 	if !filepath.IsAbs(domain) || o.ExpectedSource != "" && !repositoryUUID(o.ExpectedSource) {
 		return nil, model.ErrIdentityChanged
+	}
+	o, err = bindExpectedBootstrap(dir, scope, o)
+	if err != nil {
+		return nil, err
 	}
 	p := &repositoryProtection{scope: scope, members: scope, currentMembers: scope, floor: "3", domain: filepath.Clean(domain), source: o.ExpectedSource, instance: uuid.NewString()}
 	if scopeNeedsMembership(scope) {
@@ -345,14 +351,32 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 	if err = platform.CheckNoSymlinks(dir); err != nil {
 		return nil, err
 	}
-	existed, err := refuseOrphanedRepository(dir, o.ExpectedSource != "")
+	existed, err := refuseOrphanedRepository(dir, o.ExpectedSource != "" || o.ExpectedBootstrap != nil)
 	if err != nil {
 		return nil, err
 	}
 	if err = platform.EnsurePrivateDir(dir); err != nil {
 		return nil, err
 	}
-	db, err := bolt.Open(filepath.Join(dir, "ai.db"), 0600, &bolt.Options{Timeout: 100 * time.Millisecond})
+	var openedInfo os.FileInfo
+	var openedIdentity string
+	db, err := bolt.Open(filepath.Join(dir, "ai.db"), 0600, &bolt.Options{Timeout: 100 * time.Millisecond, OpenFile: func(name string, flags int, mode os.FileMode) (*os.File, error) {
+		f, e := os.OpenFile(name, flags, mode)
+		if e != nil {
+			return nil, e
+		}
+		openedInfo, e = f.Stat()
+		if e == nil {
+			openedIdentity, e = repositoryFileIdentity(f)
+		}
+		if e == nil && o.ExpectedBootstrap != nil && openedIdentity != o.ExpectedBootstrap.FileIdentity {
+			e = model.ErrVersionChanged
+		}
+		if e != nil {
+			return nil, errors.Join(e, f.Close())
+		}
+		return f, nil
+	}})
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +385,12 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			db.Close()
 		}
 	}()
-	r := &Repository{db: db, dir: dir, protection: p}
+	r := &Repository{db: db, dir: dir, protection: p, fileIdentity: openedIdentity, fileInfo: openedInfo, expectedBootstrap: o.ExpectedBootstrap}
+	if p != nil {
+		if err = r.checkObservedOriginal(ctx, p.scope.ConfigID); err != nil {
+			return nil, err
+		}
+	}
 	version := ""
 	err = db.View(func(tx *bolt.Tx) error {
 		m := tx.Bucket([]byte("meta"))
@@ -418,9 +447,14 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 	}
 	if p != nil {
 		if version != "3" && version != "4" {
+			// Original floor3 writers reserialize the genesis upgrade and erase
+			// unknown proof fields. Existing floor4 excludes those writers.
+			if o.ExpectedBootstrap != nil {
+				p.floor = "4"
+			}
 			p.source = uuid.NewString()
 			err = db.View(func(tx *bolt.Tx) error {
-				p.upgrade = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), OriginalAbsent: !existed, At: time.Now().UTC()}
+				p.upgrade = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), OriginalAbsent: !existed, At: time.Now().UTC(), ObservationSHA256: r.observationHash()}
 				return nil
 			})
 			if err == nil && existed {
@@ -442,6 +476,9 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 	}
 	err = db.Update(func(tx *bolt.Tx) error {
 		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := r.checkObservedFile(); err != nil {
 			return err
 		}
 		floor := "2"
@@ -490,6 +527,9 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		return m.Put([]byte("protection_instance"), []byte(p.instance))
 	})
 	if err != nil {
+		return nil, err
+	}
+	if err = r.checkObservedFile(); err != nil {
 		return nil, err
 	}
 	if err = platform.SecurePrivate(filepath.Join(dir, "ai.db"), false); err != nil {

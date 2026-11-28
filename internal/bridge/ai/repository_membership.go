@@ -158,7 +158,7 @@ func (r *Repository) prepareMembership(ctx context.Context, version string, o Re
 	record := repositoryMembership{SchemaVersion: 1, Source: p.source, GenesisScopeHash: hashJSON(p.scope), Revision: uint64(len(p.memberChain) + 1), Previous: p.memberHead, Scope: p.members, Snapshot: p.upgrade}
 	if version == "3" || version == "4" {
 		err := r.db.View(func(tx *bolt.Tx) error {
-			record.Snapshot = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), At: time.Now().UTC()}
+			record.Snapshot = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), At: time.Now().UTC(), ObservationSHA256: r.observationHash()}
 			record.BeforeInstance = string(tx.Bucket([]byte("meta")).Get([]byte("protection_instance")))
 			return ctx.Err()
 		})
@@ -167,7 +167,7 @@ func (r *Repository) prepareMembership(ctx context.Context, version string, o Re
 		}
 		copyProtection := *p
 		copyProtection.upgrade = record.Snapshot
-		copyRepository := &Repository{db: r.db, dir: r.dir, protection: &copyProtection}
+		copyRepository := &Repository{db: r.db, dir: r.dir, protection: &copyProtection, expectedBootstrap: r.expectedBootstrap, fileIdentity: r.fileIdentity, fileInfo: r.fileInfo}
 		var errBackup error
 		record.Snapshot.Manifest, record.Snapshot.ManifestSHA256, errBackup = copyRepository.backupProtection(ctx, o.SpacePolicy)
 		if errBackup != nil {
