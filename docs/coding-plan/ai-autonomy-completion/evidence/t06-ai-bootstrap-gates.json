@@ -1,0 +1,104 @@
+[
+  {
+    "gate": "full-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "./internal/bridge/ai",
+      "-count=1",
+      "-timeout=8m"
+    ]
+  },
+  {
+    "gate": "manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "./internal/bridge/manager",
+      "-run",
+      "^(TestAI|TestManagerAI|TestRuleHistorySupervisor|TestProtectedWorker|TestInstallation|TestHistoricalConfig)",
+      "-count=1",
+      "-timeout=8m"
+    ]
+  },
+  {
+    "gate": "race-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "./internal/bridge/ai",
+      "-count=1",
+      "-timeout=8m"
+    ]
+  },
+  {
+    "gate": "race-manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "./internal/bridge/manager",
+      "-run",
+      "^(TestAI|TestManagerAI|TestRuleHistorySupervisor|TestProtectedWorker|TestInstallation|TestHistoricalConfig)",
+      "-count=1",
+      "-timeout=8m"
+    ]
+  },
+  {
+    "gate": "compile-windows-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-windows-ai.test.exe",
+      "./internal/bridge/ai"
+    ]
+  },
+  {
+    "gate": "compile-windows-manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-windows-manager.test.exe",
+      "./internal/bridge/manager"
+    ]
+  },
+  {
+    "gate": "compile-linux-ai",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-linux-ai.test",
+      "./internal/bridge/ai"
+    ]
+  },
+  {
+    "gate": "compile-linux-manager",
+    "exit": 0,
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-linux-manager.test",
+      "./internal/bridge/manager"
+    ]
+  }
+]
