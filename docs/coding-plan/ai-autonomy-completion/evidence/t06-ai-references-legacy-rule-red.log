@@ -1,6 +1,0 @@
-=== RUN   TestAIProtectionRetainsLegacyRuleProofAfterJobWasPruned
-    ai_references_test.go:239: identity changed
---- FAIL: TestAIProtectionRetainsLegacyRuleProofAfterJobWasPruned (0.10s)
-FAIL
-FAIL	github.com/rclone/rclone/internal/bridge/store	0.584s
-FAIL

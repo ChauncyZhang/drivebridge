@@ -10,7 +10,7 @@
 
 冻结 9 个源/测试文件后，完整 `go test -count=1 -json ./internal/bridge/... ./cmd/feishu/... ./vfs/...` 终态 0：1810 主测试通过，19 主测试跳过；manager359.363s/store186.028s/history124.830s/sync338.467s。完整 Store/history/sync race 终态 0：530 主测试通过、8 主测试跳过，无 data race；store205.852s/history134.148s/sync378.875s。Windows/Linux Store 编译均 0，只声明编译。新旧进程/reader-floor 的精确 f829 Store/history 二进制在 full/race 显式供给，旧 writer 生命周期和旧 Git 损坏反例实际通过，旧 checkout tracked diff0。所有 gate 句柄终态，源码摘要全程一致。JS 未改，本轮未重复 Node，先前 Node47 仍只是先前证据。
 
-所有跳过详见 summary；真实模型/飞书/native 环境用例依然未运行，不能计为通过。既有 timing-only legacy foreground 负例两轮均因“0 次争用锁请求，未复现”跳过，未删除或改松断言。其余原确定性用例和新清理证明保留。大 JSONL 原始记录采用无损 gzip，manifest 同时记录压缩及原字节 SHA，未丢弃失败输出。设计 SHA 保持原值。
+所有跳过详见 summary；真实模型/飞书/native 环境用例依然未运行，不能计为通过。既有 timing-only legacy foreground 负例两轮均因“0 次争用锁请求，未复现”跳过，未删除或改松断言。其余原确定性用例和新清理证明保留。原始日志及大 JSONL 记录采用无损 gzip，manifest 同时记录压缩及原字节 SHA，未丢弃失败输出。设计 SHA 保持原值。
 
 T06、T04 仍未完成：AI repository3、跨配置稳定账号/资源 owner 与原预算迁移、完整 Current/Previous/恢复/补偿/artifact 交接、历史旧根 bootstrap、根退休、最终排他新鲜协调、缓存其余入口和组合重启证明都还要继续。Store 历史兼容/资源 sibling 与 PendingHistoryBytes 及引用退役也须完成盘点；此提交不宣称全部 AI 引用或全局历史清理已验收。T07 大规模可恢复维护、T08 合并/最新三方撤销、T09 格式与规则隔离补偿、T10 调度/UI、T11 独立与真实验收、T12 最终 review/main/安装的完整范围保留，详见同目录 next-preflight。
 

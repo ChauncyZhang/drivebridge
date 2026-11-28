@@ -1,4 +1,0 @@
-=== RUN   TestAIProtectionRetainsOriginalOperationSnapshots
---- PASS: TestAIProtectionRetainsOriginalOperationSnapshots (0.99s)
-PASS
-ok  	github.com/rclone/rclone/internal/bridge/store	1.444s
