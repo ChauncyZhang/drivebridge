@@ -1,0 +1,12 @@
+{
+  "log": "t06-root-checkpoints-partial-red.jsonl",
+  "main_pass": 2,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootCheckpointsRecoverMixedPublication/catalogue",
+    "TestHistoryRootCheckpointsRecoverMixedPublication/origin",
+    "TestHistoryRootCheckpointsRecoverMixedPublication",
+    "TestHistoryRootCheckpointsReadDoesNotRepublishStablePair",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ]
+}

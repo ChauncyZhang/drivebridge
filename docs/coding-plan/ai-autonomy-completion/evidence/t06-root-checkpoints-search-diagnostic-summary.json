@@ -1,0 +1,14 @@
+{
+  "log": "t06-root-checkpoints-search-diagnostic.jsonl",
+  "main_pass": 3,
+  "main_skip": 0,
+  "failures": [
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

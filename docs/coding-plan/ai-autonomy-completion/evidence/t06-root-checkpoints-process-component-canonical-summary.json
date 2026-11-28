@@ -1,0 +1,17 @@
+{
+  "log": "t06-root-checkpoints-process-component-canonical.jsonl",
+  "main_pass": 16,
+  "main_skip": 1,
+  "failures": [],
+  "skipped": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootCheckpointCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 7.878
+  },
+  "race_warnings": 0,
+  "nonjson_lines": []
+}
