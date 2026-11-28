@@ -24,6 +24,12 @@ type aiEnqueueRequest struct {
 func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (any, error) {
 	ctx := r.Context()
 	switch r.URL.Path {
+	case "/bootstrap":
+		var in ai.RepositoryBootstrapRequest
+		if decodeInput(r, &in) != nil || in.ConfigID != hashConfig(m.options.ConfigFile) {
+			return nil, ErrConfig
+		}
+		return repo.RepositoryBootstrap(ctx, in)
 	case "/probe":
 		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		if err != nil {

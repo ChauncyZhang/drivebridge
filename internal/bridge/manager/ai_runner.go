@@ -55,6 +55,14 @@ func (m *Manager) readAIEndpoint(ctx context.Context) (endpoint, string, error) 
 	if err != nil {
 		return endpoint{}, "", err
 	}
+	return readAIEndpointAt(root, m.options.ConfigFile)
+}
+
+// Resolve the recorded original path even when current configuration moved.
+func readAIEndpointAt(root, configFile string) (endpoint, string, error) {
+	if !filepath.IsAbs(root) || filepath.Clean(root) != root || !filepath.IsAbs(configFile) || filepath.Clean(configFile) != configFile {
+		return endpoint{}, "", ErrInstanceChanged
+	}
 	for _, name := range []string{"endpoint.json", "control.key"} {
 		if err := platform.CheckNoSymlinks(filepath.Join(root, name)); err != nil {
 			return endpoint{}, "", err
@@ -65,7 +73,7 @@ func (m *Manager) readAIEndpoint(ctx context.Context) (endpoint, string, error) 
 		return endpoint{}, "", err
 	}
 	var ep endpoint
-	if len(raw) > 64<<10 || json.Unmarshal(raw, &ep) != nil || ep.SchemaVersion != 1 || ep.ConfigFile != m.options.ConfigFile || ep.MountID != "" || !validID(ep.InstanceID) || ep.PID <= 0 || ep.KeyRef != "control.key" {
+	if len(raw) > 64<<10 || json.Unmarshal(raw, &ep) != nil || ep.SchemaVersion != 1 || ep.ConfigFile != configFile || ep.MountID != "" || !validID(ep.InstanceID) || ep.PID <= 0 || ep.KeyRef != "control.key" {
 		return ep, "", ErrInstanceChanged
 	}
 	u, err := url.Parse(ep.Address)

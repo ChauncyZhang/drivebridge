@@ -1,0 +1,226 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
+	bolt "go.etcd.io/bbolt"
+)
+
+type RepositoryBootstrapRequest struct {
+	Root           string `json:"root"`
+	ConfigID       string `json:"config_id"`
+	Fence          string `json:"fence"`
+	ExpectedSource string `json:"expected_source,omitempty"`
+}
+
+// Bootstrap observes original ownership headers and presence, never complete
+// references, historical account adoption, quota migration or dispatch authority.
+type RepositoryBootstrap struct {
+	SchemaVersion int              `json:"schema_version"`
+	Root          string           `json:"root"`
+	Fence         string           `json:"fence"`
+	Floor         string           `json:"floor"`
+	State         string           `json:"state"`
+	Revision      uint64           `json:"revision"`
+	HeaderSHA256  string           `json:"header_sha256"`
+	Source        string           `json:"source,omitempty"`
+	Instance      string           `json:"instance,omitempty"`
+	ScopeHash     string           `json:"scope_hash,omitempty"`
+	Scope         *RepositoryScope `json:"scope,omitempty"`
+	HasTasks      bool             `json:"has_tasks"`
+	HasBudgets    bool             `json:"has_budgets"`
+	HasAttempts   bool             `json:"has_attempts"`
+}
+
+func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (RepositoryBootstrap, error) {
+	if err := ctx.Err(); err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if !validBootstrapRequest(req) {
+		return RepositoryBootstrap{}, model.ErrIdentityChanged
+	}
+	path := filepath.Join(req.Root, "ai.db")
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	before, err := os.Lstat(path)
+	if err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if !before.Mode().IsRegular() || before.Size() == 0 {
+		return RepositoryBootstrap{}, ErrEvidenceIntegrity
+	}
+	timeout := 100 * time.Millisecond
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < timeout {
+		timeout = time.Until(deadline)
+	}
+	if timeout <= 0 {
+		return RepositoryBootstrap{}, ctx.Err()
+	}
+	// ReadOnly uses O_RDONLY without O_CREATE and excludes the original writer.
+	// Do not use OpenRepository: even a legacy open migrates/indexes original data.
+	var opened os.FileInfo
+	db, err := bolt.Open(path, 0600, &bolt.Options{ReadOnly: true, Timeout: timeout, OpenFile: func(name string, flag int, mode os.FileMode) (*os.File, error) {
+		f, err := os.OpenFile(name, flag, mode)
+		if err != nil {
+			return nil, err
+		}
+		opened, err = f.Stat()
+		if err == nil && (!os.SameFile(before, opened) || !opened.Mode().IsRegular()) {
+			err = model.ErrVersionChanged
+		}
+		if err != nil {
+			return nil, errors.Join(err, f.Close())
+		}
+		return f, nil
+	}})
+	if err != nil {
+		return RepositoryBootstrap{}, errors.Join(err, ctx.Err())
+	}
+	defer db.Close()
+	r := &Repository{dir: req.Root, db: db}
+	out, err := r.RepositoryBootstrap(ctx, req)
+	if err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	after, err := os.Lstat(path)
+	if err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if err = errors.Join(platform.CheckNoSymlinks(path), ctx.Err()); err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if !os.SameFile(before, after) || !os.SameFile(opened, after) || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
+		return RepositoryBootstrap{}, model.ErrVersionChanged
+	}
+	return out, nil
+}
+func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (RepositoryBootstrap, error) {
+	if err := ctx.Err(); err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if !validBootstrapRequest(req) || req.Root != r.dir {
+		return RepositoryBootstrap{}, model.ErrIdentityChanged
+	}
+	var out RepositoryBootstrap
+	var upgrade repositoryUpgrade
+	err := r.db.View(func(tx *bolt.Tx) error {
+		if r.protection != nil {
+			if err := r.checkProtectionTx(tx); err != nil {
+				return err
+			}
+		}
+		var err error
+		out, upgrade, err = bootstrapHeaderTx(ctx, tx, req)
+		return err
+	})
+	if err == nil && out.Floor == "3" {
+		err = verifyRepositoryUpgrade(ctx, r.dir, *out.Scope, upgrade)
+	}
+	if err == nil {
+		err = r.db.View(func(tx *bolt.Tx) error {
+			after, _, err := bootstrapHeaderTx(ctx, tx, req)
+			if err != nil {
+				return err
+			}
+			if after.Revision != out.Revision || after.HeaderSHA256 != out.HeaderSHA256 {
+				return model.ErrVersionChanged
+			}
+			return ctx.Err()
+		})
+	}
+	if err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	return out, nil
+}
+
+func validBootstrapRequest(req RepositoryBootstrapRequest) bool {
+	return filepath.IsAbs(req.Root) && filepath.Clean(req.Root) == req.Root && repositoryHash(req.ConfigID) && repositoryUUID(req.Fence) && (req.ExpectedSource == "" || repositoryUUID(req.ExpectedSource))
+}
+
+func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrapRequest) (RepositoryBootstrap, repositoryUpgrade, error) {
+	out := RepositoryBootstrap{SchemaVersion: 1, Root: req.Root, Fence: req.Fence, Revision: uint64(tx.ID())}
+	var upgrade repositoryUpgrade
+	if err := ctx.Err(); err != nil {
+		return out, upgrade, err
+	}
+	meta := tx.Bucket([]byte("meta"))
+	if meta == nil || tx.Bucket([]byte("tasks")) == nil {
+		return out, upgrade, ErrEvidenceIntegrity
+	}
+	fields := map[string][]byte{}
+	for _, key := range []string{"schema_version", "protection_scope", "protection_source", "protection_instance", "protection_upgrade"} {
+		fields[key] = append([]byte(nil), meta.Get([]byte(key))...)
+	}
+	out.Floor = string(fields["schema_version"])
+	out.HeaderSHA256 = hashJSON(fields)
+	present := func(name string) bool {
+		b := tx.Bucket([]byte(name))
+		if b == nil {
+			return false
+		}
+		key, _ := b.Cursor().First()
+		return key != nil
+	}
+	out.HasTasks, out.HasBudgets, out.HasAttempts = present("tasks"), present("budgets"), present("attempts")
+	switch out.Floor {
+	case "1", "2":
+		for _, key := range []string{"protection_scope", "protection_source", "protection_instance", "protection_upgrade"} {
+			if meta.Get([]byte(key)) != nil {
+				return out, upgrade, ErrEvidenceIntegrity
+			}
+		}
+		if req.ExpectedSource != "" {
+			return out, upgrade, model.ErrVersionChanged
+		}
+		out.State = "legacy_unattributed"
+	case "3":
+		var scope RepositoryScope
+		if json.Unmarshal(fields["protection_scope"], &scope) != nil || json.Unmarshal(fields["protection_upgrade"], &upgrade) != nil {
+			return out, upgrade, ErrEvidenceIntegrity
+		}
+		canonical, err := canonicalRepositoryScope(scope)
+		if err != nil || hashJSON(canonical) != hashJSON(scope) {
+			return out, upgrade, ErrEvidenceIntegrity
+		}
+		out.Source, out.Instance, out.Scope, out.ScopeHash = string(fields["protection_source"]), string(fields["protection_instance"]), &scope, hashJSON(scope)
+		out.State = "protected_header"
+		if !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || upgrade.Source != out.Source || upgrade.ScopeHash != out.ScopeHash {
+			return out, upgrade, ErrEvidenceIntegrity
+		}
+		if scope.ConfigID != req.ConfigID {
+			return out, upgrade, model.ErrIdentityChanged
+		}
+		if req.ExpectedSource != "" && req.ExpectedSource != out.Source {
+			return out, upgrade, model.ErrVersionChanged
+		}
+	default:
+		return out, upgrade, ErrEvidenceIntegrity
+	}
+	if !ValidRepositoryBootstrap(req, out) {
+		return out, upgrade, ErrEvidenceIntegrity
+	}
+	return out, upgrade, ctx.Err()
+}
+
+func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBootstrap) bool {
+	if !validBootstrapRequest(req) || out.SchemaVersion != 1 || out.Root != req.Root || out.Fence != req.Fence || out.Revision == 0 || !repositoryHash(out.HeaderSHA256) {
+		return false
+	}
+	if out.Floor == "1" || out.Floor == "2" {
+		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == ""
+	}
+	if out.Floor != "3" || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
+		return false
+	}
+	canonical, err := canonicalRepositoryScope(*out.Scope)
+	return err == nil && hashJSON(canonical) == hashJSON(*out.Scope)
+}
