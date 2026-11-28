@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,6 +23,8 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	TargetBinding         string `json:"target_binding,omitempty"`
+	targetBinding         *taskTargetBinding
 	EvidenceArchive       string                      `json:"evidence_archive,omitempty"`
 	OriginalFailure       *model.AIFailure            `json:"original_failure,omitempty"`
 	Resolution            *ResolutionProof            `json:"resolution,omitempty"`
@@ -145,6 +148,12 @@ func aiPut(tx *bolt.Tx, bucket, key string, value any) error {
 	if err != nil {
 		return err
 	}
+	if bucket == "tasks" {
+		raw, err = preserveTaskMetadata(tx.Bucket([]byte(bucket)).Get([]byte(key)), raw)
+		if err != nil {
+			return err
+		}
+	}
 	return tx.Bucket([]byte(bucket)).Put([]byte(key), raw)
 }
 func aiGet(tx *bolt.Tx, bucket, key string, value any) error {
@@ -217,7 +226,22 @@ func (r *Repository) Task(ctx context.Context, id string) (t Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	err = r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "tasks", id, &t) })
+	var original []byte
+	err = r.view(ctx, func(tx *bolt.Tx) error {
+		original = append([]byte(nil), tx.Bucket([]byte("tasks")).Get([]byte(id))...)
+		return aiGet(tx, "tasks", id, &t)
+	})
+	if err == nil && t.TargetBinding != "" {
+		err = r.loadTargetBinding(ctx, &t)
+		if err == nil {
+			err = r.view(ctx, func(tx *bolt.Tx) error {
+				if !bytes.Equal(original, tx.Bucket([]byte("tasks")).Get([]byte(id))) {
+					return ErrTaskChanged
+				}
+				return nil
+			})
+		}
+	}
 	return
 }
 func (r *Repository) Tasks(ctx context.Context) (tasks []Task, err error) {
@@ -236,6 +260,9 @@ func (r *Repository) Tasks(ctx context.Context) (tasks []Task, err error) {
 		})
 	})
 	sort.Slice(tasks, func(i, j int) bool { return tasks[i].CreatedAt.Before(tasks[j].CreatedAt) })
+	if err == nil {
+		err = r.attachTargetBindings(ctx, tasks)
+	}
 	return
 }
 func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
@@ -247,7 +274,7 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 		if err := aiGet(tx, "tasks", t.ID, &old); err != nil {
 			return err
 		}
-		if old.Revision != t.Revision || old.Target != t.Target || terminal(old.State) {
+		if old.Revision != t.Revision || old.Target != t.Target || terminal(old.State) || old.TargetBinding != t.TargetBinding || old.TargetBinding != "" && (old.CycleID != t.CycleID || old.EvidenceArchive != t.EvidenceArchive) {
 			return ErrTaskChanged
 		}
 		t.Revision++
@@ -407,6 +434,9 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 		}
 		return nil
 	})
+	if err == nil {
+		err = r.attachTargetBindings(ctx, out)
+	}
 	return
 }
 func (r *Repository) RecentTasks(ctx context.Context, limit int) (out []Task, err error) {
@@ -426,5 +456,8 @@ func (r *Repository) RecentTasks(ctx context.Context, limit int) (out []Task, er
 		return nil
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
+	if err == nil {
+		err = r.attachTargetBindings(ctx, out)
+	}
 	return
 }

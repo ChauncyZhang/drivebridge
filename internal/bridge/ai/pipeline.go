@@ -50,6 +50,18 @@ type Pipeline struct {
 // Each invocation advances one persisted phase. In particular Apply and action
 // identifiers are saved by Runner before a mutation can be sent.
 func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
+	if t.TargetBinding != "" && (p.Repository == nil || p.Repository.protection == nil || t.targetBinding == nil || t.targetBinding.taskID != t.ID || t.targetBinding.cycleID != t.CycleID || t.targetBinding.artifact != t.TargetBinding || t.targetBinding.RepositorySource != p.Repository.protection.source) {
+		return t, ErrEvidenceIntegrity
+	}
+	if t.TargetBinding != "" {
+		evidence, err := p.Repository.Evidence(ctx, t.ID)
+		if err != nil {
+			return t, err
+		}
+		if hashJSON(evidence.Current) != hashJSON(t) {
+			return t, ErrTaskChanged
+		}
+	}
 	s, err := p.Settings(ctx)
 	if err != nil {
 		return t, err
@@ -101,7 +113,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.ResumeState = ""
 			return t, nil
 		}
-		if _, er := p.Worker.CaptureAI(ctx, t.Target); er != nil {
+		if _, er := p.Worker.CaptureAI(ctx, t.ActionTarget()); er != nil {
 			t.NextAt = time.Now().Add(30 * time.Second)
 			return t, nil
 		}
@@ -112,19 +124,19 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.ResumeState = ""
 		t.Failures = 0
 	case "queued":
-		capture, er := p.Worker.CaptureAI(ctx, t.Target)
+		capture, er := p.Worker.CaptureAI(ctx, t.ActionTarget())
 		if er != nil {
 			return p.workerError(t, er)
 		}
 		t.Capture = &capture
-		if t.OwnerKey == "" {
+		if t.OwnerKey == "" && t.TargetBinding == "" {
 			t.CycleID = hashJSON([]any{capture.Expected.Target.MountID, capture.Expected.Target.EntryID, capture.Expected.Target.DiagnosticCycle})
 		} else if t.CycleID == "" {
 			return t, ErrFailurePage
 		}
 		t.State = "diagnosing"
 		if t.Target.EntryID != "" {
-			if er = p.Repository.ReserveEntryCycle(ctx, hashJSON([]any{t.Target.MountID, t.Target.EntryID}), t.CycleID, time.Now()); er != nil {
+			if er = p.Repository.reserveTaskEntryCycle(ctx, t, time.Now()); er != nil {
 				return p.modelError(t, er, s)
 			}
 		}
@@ -141,7 +153,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.LastError = ""
 	case "diagnosing", "planning", "recovering":
-		fresh, er := p.Worker.CaptureAI(ctx, t.Target)
+		fresh, er := p.Worker.CaptureAI(ctx, t.ActionTarget())
 		if er != nil {
 			return p.workerError(t, er)
 		}

@@ -2,7 +2,6 @@ package manager
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"time"
 
@@ -16,59 +15,6 @@ type aiTargetOwnerSnapshot struct {
 	Proof          model.AITargetOwnership
 	WorkerInstance string
 	Offline        bool
-}
-
-func validAITargetOwner(req model.AITargetOwnershipRequest, proof model.AITargetOwnership) bool {
-	o := req.Owner
-	if proof.SchemaVersion != 1 || proof.OriginalTarget != req.Target || proof.Root != o.Root || proof.ScopeHash != o.ScopeHash || proof.Source != o.ExpectedSource || proof.Fence != o.Fence || proof.IdentityHash != o.IdentityHash || !validID(proof.Instance) || proof.Revision == 0 || o.ExpectedInstance != "" && proof.Instance != o.ExpectedInstance {
-		return false
-	}
-	want := req.Target
-	if want.ProfileID != "" && want.ProfileID != o.ProfileID || want.MountID != o.MountID || want.EntryID == "" && want.NamespaceID == "" || want.RepositoryID != "" {
-		return false
-	}
-	if want.EntryID == "" && (proof.Kind != "" || proof.Generation != 0 || proof.ResourceHash != "" || proof.Tombstoned) {
-		return false
-	}
-	typ := "file_entry"
-	switch proof.Kind {
-	case model.KindDocx, model.KindFile:
-	case model.KindFolder:
-		typ = "directory_entry"
-	case "":
-		if want.EntryID != "" || want.NamespaceID == "" || proof.ResourceHash != "" || proof.Generation != 0 || proof.Tombstoned {
-			return false
-		}
-	default:
-		return false
-	}
-	if want.NamespaceID != "" {
-		if want.JobID != "" || want.ConflictID != "" {
-			return false
-		}
-		typ = "namespace_op"
-		switch proof.OperationKind {
-		case "rename", "replace", "delete", "mkdir":
-		default:
-			return false
-		}
-	} else if proof.OperationKind != "" {
-		return false
-	}
-	if want.Type != "" && want.Type != typ {
-		return false
-	}
-	want.Type, want.ProfileID = typ, o.ProfileID
-	if proof.Target != want {
-		return false
-	}
-	if proof.ResourceHash != "" {
-		raw, err := hex.DecodeString(proof.ResourceHash)
-		if err != nil || len(raw) != 32 || hex.EncodeToString(raw) != proof.ResourceHash {
-			return false
-		}
-	}
-	return true
 }
 
 // resolveAITargetOwner uses the recorded original root, source and config. A
@@ -98,7 +44,7 @@ func (m *Manager) resolveAITargetOwner(ctx context.Context, o ownership, req mod
 		err = callEndpoint(readCtx, ep, key, "/ai/target-owner", req, &proof)
 		cancel()
 		if err == nil {
-			if !validAITargetOwner(req, proof) {
+			if !model.ValidAITargetOwnership(req, proof) {
 				return waiting(ErrInstanceChanged)
 			}
 			return aiTargetOwnerSnapshot{Proof: proof, WorkerInstance: ep.InstanceID}, nil
@@ -124,7 +70,7 @@ func (m *Manager) resolveAITargetOwner(ctx context.Context, o ownership, req mod
 	if err != nil {
 		return waiting(err)
 	}
-	if !validAITargetOwner(req, proof) {
+	if !model.ValidAITargetOwnership(req, proof) {
 		return waiting(ErrInstanceChanged)
 	}
 	return aiTargetOwnerSnapshot{Proof: proof, Offline: true}, nil

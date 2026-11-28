@@ -24,7 +24,7 @@ func applyReceiptMatches(a model.AIApplyRequest, r model.AIApplyReceipt) bool {
 
 func acceptedApplyExpected(t Task) (expected model.AIExpected, ok bool) {
 	a, r := t.Apply, t.Receipt
-	if a == nil || r == nil || !applyReceiptMatches(*a, *r) || a.Expected.IdentityDigest == "" || a.Expected.Target.NamespaceID != "" || a.Expected.Target.Type == "namespace_op" || a.Expected.Target.MountID != t.Target.MountID || a.Expected.Target.ProfileID != t.Target.ProfileID || a.Expected.Target.EntryID != t.Target.EntryID || a.Expected.Target.Type != t.Target.Type || t.Target.JobID != "" && a.Expected.Target.JobID != t.Target.JobID {
+	if a == nil || r == nil || !applyReceiptMatches(*a, *r) || a.Expected.IdentityDigest == "" || a.Expected.Target.NamespaceID != "" || a.Expected.Target.Type == "namespace_op" || a.Expected.Target.MountID != t.Target.MountID || !taskTargetShapeMatches(t, a.Expected.Target) || a.Expected.Target.EntryID != t.Target.EntryID || t.Target.JobID != "" && a.Expected.Target.JobID != t.Target.JobID {
 		return expected, false
 	}
 	expected = a.Expected

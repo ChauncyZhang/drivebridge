@@ -198,3 +198,43 @@ func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string,
 		return aiPut(tx, "budgets", key, cycles)
 	})
 }
+
+// The oldest supported key used EntryID alone. A verified binding must carry
+// those actual reservations into the later mount+entry key before reuse. This
+// is same-repository lineage; global/cross-config quota adoption is separate.
+func (r *Repository) reserveTaskEntryCycle(ctx context.Context, task Task, now time.Time) error {
+	key := hashJSON([]any{task.Target.MountID, task.Target.EntryID})
+	if task.TargetBinding == "" {
+		return r.ReserveEntryCycle(ctx, key, task.CycleID, now)
+	}
+	if task.targetBinding == nil || task.targetBinding.cycleID != task.CycleID {
+		return ErrEvidenceIntegrity
+	}
+	return r.update(ctx, func(tx *bolt.Tx) error {
+		keys := []string{"entry-cycles:" + string(task.Target.EntryID), "entry-cycles:" + key}
+		merged := map[string]time.Time{}
+		for _, key := range keys {
+			var cycles map[string]time.Time
+			if e := aiGet(tx, "budgets", key, &cycles); e != nil && !errors.Is(e, ErrNotFound) {
+				return e
+			}
+			for id, at := range cycles {
+				if now.Sub(at) < 24*time.Hour && (merged[id].IsZero() || at.After(merged[id])) {
+					merged[id] = at
+				}
+			}
+		}
+		if _, exists := merged[task.CycleID]; !exists {
+			if len(merged) >= 3 {
+				return budgetLimit("entry_cycles_24h", int64(len(merged)), 3)
+			}
+			merged[task.CycleID] = now
+		}
+		for _, key := range keys {
+			if e := aiPut(tx, "budgets", key, merged); e != nil {
+				return e
+			}
+		}
+		return nil
+	})
+}

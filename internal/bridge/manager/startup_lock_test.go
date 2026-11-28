@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -92,6 +93,20 @@ func TestWorkerStartupDoesNotTakeLiveWorkerOwnership(t *testing.T) {
 	}
 }
 
+// Preflight can legitimately take longer than a tiny deadline without ever
+// reaching runtime ownership. Observe the claim's child context before canceling
+// so this test exercises cancellation of the contended claim, not disk timing.
+type startupClaimWaitContext struct {
+	context.Context
+	waiting chan struct{}
+	once    sync.Once
+}
+
+func (c *startupClaimWaitContext) Done() <-chan struct{} {
+	c.once.Do(func() { close(c.waiting) })
+	return c.Context.Done()
+}
+
 func TestWorkerStartupClaimHonorsCancellation(t *testing.T) {
 	m, id, _, _ := fixture(t, nil)
 	lock, err := privateLock(m.runtimeLockPath(id))
@@ -102,10 +117,21 @@ func TestWorkerStartupClaimHonorsCancellation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lock.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	err = m.RunWorker(ctx, id)
-	if !errors.Is(err, ErrPending) || !errors.Is(err, context.DeadlineExceeded) {
+	waiting := &startupClaimWaitContext{Context: ctx, waiting: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() { done <- m.RunWorker(waiting, id) }()
+	select {
+	case <-waiting.waiting:
+	case <-time.After(2 * time.Second):
+		cancel()
+		<-done
+		t.Fatal("startup did not reach its contended runtime claim")
+	}
+	cancel()
+	err = <-done
+	if !errors.Is(err, ErrPending) || !errors.Is(err, context.Canceled) {
 		t.Fatalf("claim did not preserve cancellation: %v", err)
 	}
 	if m.localWorker(id) != nil {

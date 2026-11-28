@@ -13,7 +13,7 @@ import (
 
 func absentApplyIntent(t Task) bool {
 	r := t.Apply
-	if r == nil || t.Receipt != nil || t.Recovery != nil || t.Capture == nil || t.Response == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.RequestID) != nil || uuid.Validate(r.ValidationID) != nil || r.Expected.IdentityDigest == "" || r.Expected.Target.NamespaceID != "" || r.Expected.Target.Type == "namespace_op" || r.Expected.Target.Type != t.Target.Type || r.Expected.Target.ProfileID != t.Target.ProfileID || r.Expected.Target.MountID != t.Target.MountID || r.Expected.Target.EntryID != t.Target.EntryID || t.Target.JobID != "" && r.Expected.Target.JobID != t.Target.JobID || t.Target.ConflictID != "" && r.Expected.Target.ConflictID != t.Target.ConflictID || t.Response.Kind != "merge" && t.Response.Kind != "convert" {
+	if r == nil || t.Receipt != nil || t.Recovery != nil || t.Capture == nil || t.Response == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.RequestID) != nil || uuid.Validate(r.ValidationID) != nil || r.Expected.IdentityDigest == "" || r.Expected.Target.NamespaceID != "" || r.Expected.Target.Type == "namespace_op" || !taskTargetShapeMatches(t, r.Expected.Target) || r.Expected.Target.MountID != t.Target.MountID || r.Expected.Target.EntryID != t.Target.EntryID || t.Target.JobID != "" && r.Expected.Target.JobID != t.Target.JobID || t.Target.ConflictID != "" && r.Expected.Target.ConflictID != t.Target.ConflictID || t.Response.Kind != "merge" && t.Response.Kind != "convert" {
 		return false
 	}
 	for _, hash := range []string{r.Expected.InputHash, r.CandidateHash} {
