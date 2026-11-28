@@ -1,0 +1,34 @@
+=== RUN   TestAIExpiredUnacceptedValidationDoesNotPinCandidate
+--- PASS: TestAIExpiredUnacceptedValidationDoesNotPinCandidate (0.05s)
+=== RUN   TestAIProtectionRetainsOriginalValidationDraft
+--- PASS: TestAIProtectionRetainsOriginalValidationDraft (0.24s)
+=== RUN   TestAIValidationRefusesMissingOriginalDraftBeforeCommit
+--- PASS: TestAIValidationRefusesMissingOriginalDraftBeforeCommit (0.05s)
+=== RUN   TestAIProtectionRetainsJoblessObservationAfterRetentionAndRestart
+--- PASS: TestAIProtectionRetainsJoblessObservationAfterRetentionAndRestart (0.53s)
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/validate
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/snapshot
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/gc
+--- PASS: TestAIProtectionRejectsDanglingObservationBeforeDeletion (0.41s)
+    --- PASS: TestAIProtectionRejectsDanglingObservationBeforeDeletion/validate (0.17s)
+    --- PASS: TestAIProtectionRejectsDanglingObservationBeforeDeletion/snapshot (0.11s)
+    --- PASS: TestAIProtectionRejectsDanglingObservationBeforeDeletion/gc (0.12s)
+=== RUN   TestAIProtectionCleanEvictionRetainsJoblessObservation
+--- PASS: TestAIProtectionCleanEvictionRetainsJoblessObservation (0.09s)
+=== RUN   TestAIProtectionRetainsOriginalOperationSnapshots
+=== RUN   TestAIProtectionRetainsOriginalOperationSnapshots/original_journal
+=== RUN   TestAIProtectionRetainsOriginalOperationSnapshots/ai_intent
+--- PASS: TestAIProtectionRetainsOriginalOperationSnapshots (1.87s)
+    --- PASS: TestAIProtectionRetainsOriginalOperationSnapshots/original_journal (0.92s)
+    --- PASS: TestAIProtectionRetainsOriginalOperationSnapshots/ai_intent (0.95s)
+=== RUN   TestAIProtectionDocumentResourcesDoNotPinUnrelatedSharedCodecVersions
+--- PASS: TestAIProtectionDocumentResourcesDoNotPinUnrelatedSharedCodecVersions (1.09s)
+=== RUN   TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning
+--- PASS: TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning (1.10s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	5.890s
+=== RUN   TestAIValidationDraftSurvivesRealArchiveCompactionCleanAndRestart
+--- PASS: TestAIValidationDraftSurvivesRealArchiveCompactionCleanAndRestart (7.95s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	8.852s

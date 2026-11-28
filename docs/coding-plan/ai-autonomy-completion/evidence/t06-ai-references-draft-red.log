@@ -1,0 +1,10 @@
+=== RUN   TestAIProtectionRetainsOriginalValidationDraft
+    ai_references_test.go:45: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:45
+        	Error:      	[]string{"1f32d342-151e-4f56-adc6-e4c6bc252c13:4"} does not contain "1f32d342-151e-4f56-adc6-e4c6bc252c13:3"
+        	Test:       	TestAIProtectionRetainsOriginalValidationDraft
+        	Messages:   	validation still owns its original draft version
+--- FAIL: TestAIProtectionRetainsOriginalValidationDraft (0.16s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.630s
+FAIL

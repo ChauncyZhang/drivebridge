@@ -1,0 +1,10 @@
+=== RUN   TestAIProtectionGCRejectsIncompleteAIInventory
+=== RUN   TestAIProtectionGCRejectsIncompleteAIInventory/missing_pins
+=== RUN   TestAIProtectionGCRejectsIncompleteAIInventory/zero_pin
+=== RUN   TestAIProtectionGCRejectsIncompleteAIInventory/missing_recovery_bucket
+--- PASS: TestAIProtectionGCRejectsIncompleteAIInventory (0.25s)
+    --- PASS: TestAIProtectionGCRejectsIncompleteAIInventory/missing_pins (0.08s)
+    --- PASS: TestAIProtectionGCRejectsIncompleteAIInventory/zero_pin (0.09s)
+    --- PASS: TestAIProtectionGCRejectsIncompleteAIInventory/missing_recovery_bucket (0.08s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	0.721s

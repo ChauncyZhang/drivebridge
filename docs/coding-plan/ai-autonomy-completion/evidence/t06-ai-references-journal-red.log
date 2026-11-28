@@ -1,0 +1,11 @@
+=== RUN   TestAIProtectionRetainsOriginalOperationSnapshots
+    ai_references_test.go:197: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:197
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestAIProtectionRetainsOriginalOperationSnapshots
+        	Messages:   	original journal before/after snapshots must remain available for independent verification
+--- FAIL: TestAIProtectionRetainsOriginalOperationSnapshots (0.78s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.429s
+FAIL

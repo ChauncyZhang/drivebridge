@@ -1,0 +1,45 @@
+=== RUN   TestAIProtectionRetainsOriginalValidationDraft
+    ai_references_test.go:50: open /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestAIProtectionRetainsOriginalValidationDraft135383558/001/mount/blobs/ed1dea2fdb89d492d149b59c0b04c0ee439097bbdde651753a8c23dff50b6765: no such file or directory
+--- FAIL: TestAIProtectionRetainsOriginalValidationDraft (0.23s)
+=== RUN   TestAIProtectionRetainsJoblessObservationAfterRetentionAndRestart
+    ai_references_test.go:86: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:86
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestAIProtectionRetainsJoblessObservationAfterRetentionAndRestart
+        	Messages:   	completed read receipt still owns actual observation
+--- FAIL: TestAIProtectionRetainsJoblessObservationAfterRetentionAndRestart (0.29s)
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/validate
+    ai_references_test.go:119: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:119
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestAIProtectionRejectsDanglingObservationBeforeDeletion/validate
+        	Messages:   	dangling AI evidence must fail closed
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/snapshot
+    ai_references_test.go:119: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:119
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestAIProtectionRejectsDanglingObservationBeforeDeletion/snapshot
+        	Messages:   	dangling AI evidence must fail closed
+=== RUN   TestAIProtectionRejectsDanglingObservationBeforeDeletion/gc
+    ai_references_test.go:119: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:119
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestAIProtectionRejectsDanglingObservationBeforeDeletion/gc
+        	Messages:   	dangling AI evidence must fail closed
+--- FAIL: TestAIProtectionRejectsDanglingObservationBeforeDeletion (0.44s)
+    --- FAIL: TestAIProtectionRejectsDanglingObservationBeforeDeletion/validate (0.16s)
+    --- FAIL: TestAIProtectionRejectsDanglingObservationBeforeDeletion/snapshot (0.15s)
+    --- FAIL: TestAIProtectionRejectsDanglingObservationBeforeDeletion/gc (0.13s)
+=== RUN   TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning
+    ai_references_test.go:165: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:165
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning
+        	Messages:   	accepted AI receipt must retain original executor journal
+--- FAIL: TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning (1.27s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	2.828s
+FAIL

@@ -1,0 +1,11 @@
+=== RUN   TestAIProtectionRetainsLegacyRuleProofAfterJobWasPruned
+    ai_references_test.go:269: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_references_test.go:269
+        	Error:      	Received unexpected error:
+        	            	store integrity check failed
+        	            	store record not found
+        	Test:       	TestAIProtectionRetainsLegacyRuleProofAfterJobWasPruned
+--- FAIL: TestAIProtectionRetainsLegacyRuleProofAfterJobWasPruned (0.22s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.700s
+FAIL
