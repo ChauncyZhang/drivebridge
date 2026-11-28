@@ -1,0 +1,26 @@
+{
+  "head": "69396229b5c98aaf7bcc5059845eb075615d4c0c",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/ai/budget.go": "caccde8c20cb1133134d9d471621d9b1ecbaf954256c0f4e2150664f7feb1a18",
+    "internal/bridge/ai/failure_health.go": "2e9344ae369d6a44ca5c30a99bb050cac24d522014cb3f5fb1a37e02d535a960",
+    "internal/bridge/ai/history_discovery.go": "2fe4e01d3048b45f779c807abf328f8926ef6276f23b50ac2709e1eb13443a37",
+    "internal/bridge/ai/intake.go": "8c35d38e14a748da8dbcc020f203cc94bbdd6f67808c3e8f0305c7d5abdc5da9",
+    "internal/bridge/ai/notifications.go": "b641cde97c23e5fc4c46d5ac1463e72fde52d3e878841ef52fecfffac080bbd0",
+    "internal/bridge/ai/probe_cache.go": "b88e086306e3d1d756f65044f4855b8ecafcdbaac92e86003737819babf7806f",
+    "internal/bridge/ai/registry.go": "b6656026ae3d77d4cfcba06ae191cdc9ea8a79acea782002a6f24a958de112d5",
+    "internal/bridge/ai/repository.go": "93bcf0cb4c9a5cdab7f80acab3387adfb75e25f436662b7db3c5447475359b82",
+    "internal/bridge/ai/repository_backup.go": "7c057e180915d2e20da25d3609e201cfc98297672938df86335da3a8f4366542",
+    "internal/bridge/ai/repository_protection.go": "7e1d50dfd9e0e42268ab4537e6c51dcda4763d5ab07744d31a92be6fe263a4e6",
+    "internal/bridge/ai/repository_protection_crash_test.go": "fa71420640775f0ed515cc3bd1179aeb169210fa6da8c16492bd7cc39a2e9894",
+    "internal/bridge/ai/repository_protection_integrity_test.go": "05f7e4eabfc5cbeb9d1d3a7a8540917fac4c1327abd1bfd884023acbb1972710",
+    "internal/bridge/ai/repository_protection_legacy_test.go": "8f452aa891597cb533f20e79552a059d75133fc0929dd5961fc1b45889c6a8cf",
+    "internal/bridge/ai/repository_protection_test.go": "9d20caa054353bcfec65740b198b944ca4d082bd90713ea572b9717202eb2c45",
+    "internal/bridge/ai/resolution.go": "7bf3fc50b0b18029c09260b5cbaeb1b31030363174273e6faaf967e6c000fe3d",
+    "internal/bridge/ai/retention.go": "3e14537cfa8a37319b684d01f241d7baa364ee0d070b1055909b2f80603c2ffd",
+    "internal/bridge/ai/rule_resolution.go": "09ded206c1b2310a71edbbfb3666c14c2873c9b5eed8384d7c6b746b1d34a8da",
+    "internal/bridge/ai/waiting.go": "1f4922b21bbac0e670a6b5a238307d3e5298215202191f982be55bb116f42eae",
+    "internal/bridge/platform/history_protection_admission.go": "3ca8042e2819825e1d46947941f8d0eff6c3506f10cfdcb10d23e7abfaa1766c",
+    "internal/bridge/platform/history_protection_admission_test.go": "115be13431c206d886ccc64a901f4ec912b2f75bdd286d92dbcf33d5dce535d2"
+  }
+}

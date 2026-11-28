@@ -1,0 +1,73 @@
+{
+  "reason": "static inventory found NoteFailureScan missing repository roster validation; interrupt before source followup",
+  "signaled": [
+    {
+      "pid": 3311,
+      "command": "go test -count=1 -json ./internal/bridge/... ./cmd/feishu/... ./vfs/..."
+    },
+    {
+      "pid": 3312,
+      "command": "go test -race -count=1 -json ./internal/bridge/platform ./internal/bridge/ai ./internal/bridge/manager ./internal/bridge/sync"
+    },
+    {
+      "pid": 3643,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b512/history.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 3660,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b515/integration.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 3795,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b524/manager.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 4758,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b542/overlay.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 5020,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build3935464481/b250/manager.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 5160,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build3935464481/b489/sync.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 5468,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b551/store.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 6110,
+      "command": "/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b554/sync.test -test.paniconexit0 -test.v=test2json -test.timeout=10m0s -test.count=1"
+    },
+    {
+      "pid": 7532,
+      "command": "/opt/homebrew/Cellar/go/1.25.6/libexec/pkg/tool/darwin_arm64/link -o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1517/downloaders.test -importcfg /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1517/importcfg.link -s -w -X=runtime.godebugDefault=x509negativeserial=1 -buildmode=pie -buildid=rVdTFOeOCp2dbX1YAK-C/upXD73e3_q1XhjbMwgMa/R4_5PzVFMYfAiJeWjW-u/rVdTFOeOCp2dbX1YAK-C -X testing.testBinary=1 -extld=cc /Users/rrong/Library/Caches/go-build/c7/c7b8c153e7770330145387381b6242c4a7bb57f55e701bbdda2a4b2b6e826605-d"
+    },
+    {
+      "pid": 7541,
+      "command": "/opt/homebrew/Cellar/go/1.25.6/libexec/pkg/tool/darwin_arm64/compile -o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1510/_pkg_.a -trimpath /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1510=> -p github.com/rclone/rclone/vfs/vfstest -lang=go1.25 -complete -buildid lbShkx2s-2Vow4koK1Mz/lbShkx2s-2Vow4koK1Mz -goversion go1.25.6 -c=4 -shared -nolocalimports -importcfg /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1510/importcfg -pack /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/dir.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/dir_unix.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/edge_cases.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/file.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/fs.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/mknod_unix.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/os.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/read.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/read_unix.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/submount.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/vfs.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/write.go /Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfstest/write_unix.go"
+    },
+    {
+      "pid": 7597,
+      "command": "/Library/Developer/CommandLineTools/usr/bin/clang -arch arm64 -Wl,-S -Wl,-x -o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1517/downloaders.test -Qunused-arguments /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/go.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000000.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000001.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000002.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000003.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000004.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000005.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000006.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000007.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000008.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000009.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000010.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000011.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000012.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000013.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000014.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000015.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000016.o -lresolv -O2 -g -O2 -g -O2 -g -framework CoreFoundation -framework CoreFoundation -framework Security"
+    },
+    {
+      "pid": 7599,
+      "command": "/Library/Developer/CommandLineTools/usr/bin/ld -demangle -lto_library /Library/Developer/CommandLineTools/usr/lib/libLTO.dylib -dynamic -arch arm64 -platform_version macos 26.0.0 26.5 -syslibroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -O2 -mllvm -enable-linkonceodr-outlining -o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-build554382499/b1517/downloaders.test -L/usr/local/lib -S -x /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/go.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000000.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000001.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000002.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000003.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000004.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000005.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000006.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000007.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000008.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000009.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000010.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000011.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000012.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000013.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000014.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000015.o /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-382170261/000016.o -lresolv -framework CoreFoundation -framework CoreFoundation -framework Security -lSystem /Library/Developer/CommandLineTools/usr/lib/clang/21/lib/darwin/libclang_rt.osx.a"
+    },
+    {
+      "pid": 7677,
+      "command": "(git)"
+    },
+    {
+      "pid": 7725,
+      "command": "(git)"
+    },
+    {
+      "pid": 7726,
+      "command": "(git)"
+    }
+  ]
+}

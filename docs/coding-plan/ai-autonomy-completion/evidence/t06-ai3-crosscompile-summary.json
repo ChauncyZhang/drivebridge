@@ -1,0 +1,22 @@
+[
+  {
+    "target": "windows",
+    "package": "ai",
+    "exit_code": 0
+  },
+  {
+    "target": "windows",
+    "package": "platform",
+    "exit_code": 0
+  },
+  {
+    "target": "linux",
+    "package": "ai",
+    "exit_code": 0
+  },
+  {
+    "target": "linux",
+    "package": "platform",
+    "exit_code": 0
+  }
+]

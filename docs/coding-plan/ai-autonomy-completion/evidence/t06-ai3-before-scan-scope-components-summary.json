@@ -1,0 +1,19 @@
+{
+  "main_pass": 31,
+  "main_skip": 2,
+  "fail": [],
+  "packages": [
+    {
+      "Time": "2026-11-28T09:13:11.958532+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Elapsed": 1.9889999999999999
+    },
+    {
+      "Time": "2026-11-28T09:13:14.157589+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Elapsed": 3.931
+    }
+  ]
+}
