@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/auth"
@@ -99,4 +101,43 @@ func TestHistoricalConfigsKeepUnresolvedEnrollmentAndUseOnlyOriginalPathEvidence
 			require.Equal(t, raw, after)
 		})
 	}
+}
+
+func TestHistoricalConfigsDoNotReacquireOnePhysicalConfigLockThroughCaseAlias(t *testing.T) {
+	m, _, _, _ := fixture(t, nil)
+	alias := filepath.Join(filepath.Dir(m.ConfigFile()), strings.ToUpper(filepath.Base(m.ConfigFile())))
+	original, err := os.Stat(m.ConfigFile())
+	require.NoError(t, err)
+	aliased, err := os.Stat(alias)
+	if os.IsNotExist(err) {
+		t.Skip("actual case-insensitive filesystem required")
+	}
+	require.NoError(t, err)
+	require.True(t, os.SameFile(original, aliased))
+	historicalConfigAuthRegistry(t, m, alias)
+	limited, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	called := false
+	err = m.WithInstallationLease(limited, func() error { called = true; return nil })
+	require.ErrorIs(t, err, ErrPending, "logical historical aliases need original source binding before local locks, rather than waiting twice on one inode")
+	require.False(t, called)
+	_, err = os.Stat(m.ConfigFile() + ".manager.lock")
+	require.True(t, os.IsNotExist(err), "alias ambiguity must be detected before acquiring any config-local lock")
+}
+
+func TestHistoricalConfigsDoNotDropHardlinkAliasSourceProvenance(t *testing.T) {
+	m, _, _, _ := fixture(t, nil)
+	alias := filepath.Join(filepath.Dir(m.ConfigFile()), "original-hardlink-config.json")
+	require.NoError(t, os.Link(m.ConfigFile(), alias))
+	historicalConfigAuthRegistry(t, m, alias)
+	path := filepath.Join(m.domain, "auth", "registry.json")
+	before, err := os.ReadFile(path)
+	require.NoError(t, err)
+	_, err = m.installationConfigs(context.Background())
+	require.ErrorIs(t, err, ErrPending, "one physical config is not permission to forget its other original AI root and quota")
+	after, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	_, err = os.Stat(m.ConfigFile() + ".manager.lock")
+	require.True(t, os.IsNotExist(err))
 }

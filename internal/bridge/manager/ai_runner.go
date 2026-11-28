@@ -93,6 +93,11 @@ func (m *Manager) callAI(ctx context.Context, route string, input, output any) e
 	return callEndpoint(ctx, ep, key, route, input, output)
 }
 func (m *Manager) EnsureAIRunner(ctx context.Context) error {
+	release, err := m.startLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	root, err := m.aiRoot(ctx)
 	if err != nil {
 		return err
@@ -144,6 +149,16 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 	}
 }
 func (m *Manager) RunAIRunner(ctx context.Context) error {
+	serviceCtx := platform.WithoutHistoryProtection(ctx)
+	release, err := m.startLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if release != nil {
+			release()
+		}
+	}()
 	root, err := m.aiRoot(ctx)
 	if err != nil {
 		return err
@@ -158,12 +173,16 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	runner := &ai.Runner{Repository: repo}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
-	closeServer, err := m.serveAI(ctx, root, repo, secrets, runner)
+	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
 	if err != nil {
 		return err
 	}
 	defer closeServer()
-	scanCtx, stopScan := context.WithCancel(ctx)
+	// Only startup/readiness owns this lease. Long service/model/cloud work
+	// must neither retain it nor inherit an ancestor's history admission.
+	release()
+	release = nil
+	scanCtx, stopScan := context.WithCancel(serviceCtx)
 	var scanWG sync.WaitGroup
 	scanWG.Add(1)
 	go func() {
@@ -183,7 +202,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		}
 	}()
 	defer func() { stopScan(); scanWG.Wait() }()
-	return runner.Run(ctx)
+	return runner.Run(serviceCtx)
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {

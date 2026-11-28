@@ -362,6 +362,31 @@ func (m *Manager) installationConfigsFromReferences(ctx context.Context, referen
 			return nil, fmt.Errorf("%w: historical enrollment config has no original path reference", ErrConfig)
 		}
 	}
+	// Keep logical source aliases observable, but do not enter local ownership
+	// twice through a case alias/hardlink of one config. Their original AI roots
+	// and quotas require explicit source binding, not silent path deduplication.
+	var physical []os.FileInfo
+	for file := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := platform.CheckNoSymlinks(file); err != nil {
+			return nil, err
+		}
+		info, err := os.Lstat(file)
+		if os.IsNotExist(err) {
+			continue // an unstarted current intent has no physical alias yet
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, old := range physical {
+			if os.SameFile(old, info) {
+				return nil, fmt.Errorf("%w: historical configuration aliases require original source binding", ErrPending)
+			}
+		}
+		physical = append(physical, info)
+	}
 	out := make([]string, 0, len(files))
 	for file := range files {
 		out = append(out, file)

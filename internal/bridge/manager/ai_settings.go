@@ -55,6 +55,11 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 			err = aiSettingsError(err)
 		}
 	}()
+	release, err := m.startLease(ctx)
+	if err != nil {
+		return view, err
+	}
+	defer release()
 	path := config.AISettingsPath(m.options.ConfigFile)
 	old, err := config.LoadAISettings(path)
 	if err != nil {
