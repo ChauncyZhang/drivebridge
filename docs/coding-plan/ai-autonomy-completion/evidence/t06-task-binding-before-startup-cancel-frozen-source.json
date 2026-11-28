@@ -1,0 +1,24 @@
+{
+  "base": "fbbdf6f14f5e249386839b5b5fc98304bfef2cb3",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/ai/apply_continuation.go": "3140413b873ed4fb7938041efec8a457b20761ebcebf662a7d632753f1a6303f",
+    "internal/bridge/ai/apply_missing.go": "96506832738f1f59f295a744ae8c70672bca7fb3ad0820700f625550bac5f867",
+    "internal/bridge/ai/budget.go": "c7010b0bb1170a29caa334d639612703aaee2ac07979e09410f68ced1825b9f8",
+    "internal/bridge/ai/evidence.go": "aebda8a21b1d4256da466d4a76bd501f79a36bcea20774f8d215ea8049402f9e",
+    "internal/bridge/ai/pipeline.go": "18ff5c015135b02aefc35c3f7060fdc91720267276f8d917659003020e85bb3e",
+    "internal/bridge/ai/read_recheck.go": "f56488a8270f27bd0810cc91b43b06ddb08cb86ee4672959eee3b65b6b6d96e2",
+    "internal/bridge/ai/repository.go": "1c16bb57e9e93436309f17b7eb6594d245451263b4c0289c6f4505a9fe332cd2",
+    "internal/bridge/ai/target_binding.go": "07f021cb13e8cbb12447c29c5727849738f4c114149bd30e1d581875225b336c",
+    "internal/bridge/ai/target_binding_crash_test.go": "b4c26a49858035890e7dbdebae482af2af68646e044af4a0ca1bac64f7bf9cd7",
+    "internal/bridge/ai/target_binding_integrity_test.go": "301707dbb9ece02315125d675e3ed9dc5ea6c48b6f2946245f0d2d102038ab27",
+    "internal/bridge/ai/target_binding_pipeline_test.go": "ebc3685beb193dbe06239805c9cc6f02376bb06332b61ca2c889bffed9c4e291",
+    "internal/bridge/ai/target_binding_test.go": "816ef0af3f44a323ce06149f1ba0de2a9fb844ef2224910411eaf157206ff6ed",
+    "internal/bridge/ai/task_preservation.go": "c9ac765db98c1e608c89df39740ec12c1af38f10fdc795b6ab12f7fcdbbe19bb",
+    "internal/bridge/ai/task_preservation_test.go": "1a7ce74a354e4b51eb8bc9e4e2ab0f046fbf2ec1383a38350a571d94d3782a60",
+    "internal/bridge/manager/ai_target_binding.go": "6fdbef67b2268410bc4276c32ff67f15b124ecbe360b5c687330b671d199b5ea",
+    "internal/bridge/manager/ai_target_binding_test.go": "8d78f2df38a2ffac06b48148ac2d29ee1ba4111439432a0466e22a933dbe5a8f",
+    "internal/bridge/manager/ai_target_ownership.go": "b2803d4f6c50038919f995dd5858d6e80540751d03422b785042399f16324005",
+    "internal/bridge/model/ai_target_ownership.go": "b2de7ea536a95462f84d37a39c04d70fa068e2316f97ead00b3a11765d226d68"
+  }
+}

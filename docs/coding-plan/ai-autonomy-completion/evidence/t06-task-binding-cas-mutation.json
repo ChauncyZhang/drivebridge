@@ -1,0 +1,6 @@
+{
+  "mutation": "omit only final original raw-row CAS",
+  "mutant_exit": 1,
+  "original_sha256": "07f021cb13e8cbb12447c29c5727849738f4c114149bd30e1d581875225b336c",
+  "restored_sha256": "07f021cb13e8cbb12447c29c5727849738f4c114149bd30e1d581875225b336c"
+}
