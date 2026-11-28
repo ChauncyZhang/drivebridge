@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "60a309e95309fd091bbff441d44dc83744a1d7b1",
+  "source_commit": "9d7c1ca5276a5f2124412142ecedaee2e32c4f70",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -9,7 +9,7 @@
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: controlled waits/wake/accepted read and original mutable policy handoff verified; original legacy owner/cycle/budget adoption, native lifecycle and all passive-to-active admission remain pending",
     "T05": "complete: evidence/t05-recovery-matrix.md and t05-accepted-policy.md; original creation/read/unknown-dispatch/absent-apply/accepted-mutable policy handoff controlled closure verified; native full-goal acceptance remains T11/T12",
-    "T06": "in progress: protocol floors/backups/evidence/bindings/Store references/root lineage/recovery/catalogue discovery/readonly bootstrap and immutable-genesis additive account membership verified; native/global root roster/probe/malformed-original/logical owner/quota/reference coordinator integration remains pending",
+    "T06": "in progress: protocol floors/backups/evidence/bindings/Store references/root lineage/recovery/catalogue/readonly bootstrap/additive membership and config-owned protected probes verified; native/global root roster/malformed-original/logical owner/quota/reference coordinator integration remains pending",
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
@@ -22,7 +22,7 @@
     "T06: compose protected3 native Run/Ensure/startup with original old-owner drain and manager policy/cancel/credential/endpoint restoration before readiness; original Task/intake/episode/wait owner and global quota adoption before dispatch, full typed/raw references and fresh short all-root publication coordinator. Readonly bootstrap is not this integration.",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI and atomic every-passive-to-active configured QueueSize. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "Exact next preflight: evidence/t06-ai-membership-next-preflight.md; original full-scope plans/evidence remain authoritative."
+    "Exact next preflight: evidence/t06-ai-connection-probe-next-preflight.md; original full-scope plans/evidence remain authoritative."
   ],
   "remaining_tasks": [
     "T04",
