@@ -15,8 +15,11 @@ type retentionReferences struct {
 	cycles map[string]bool
 }
 
-func retentionReferencesTx(ctx context.Context, tx *bolt.Tx) (retentionReferences, error) {
+func (r *Repository) retentionReferencesTx(ctx context.Context, tx *bolt.Tx) (retentionReferences, error) {
 	referenced := retentionReferences{tasks: map[string]bool{}, cycles: map[string]bool{}}
+	if err := r.historicalTaskReferencesTx(ctx, tx, referenced); err != nil {
+		return referenced, err
+	}
 	b := tx.Bucket([]byte("failure_intake"))
 	if b == nil {
 		return referenced, ErrEvidenceIntegrity
@@ -101,7 +104,7 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 	}
 	var candidates []candidate
 	err = r.view(ctx, func(tx *bolt.Tx) error {
-		referenced, err := retentionReferencesTx(ctx, tx)
+		referenced, err := r.retentionReferencesTx(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -150,7 +153,7 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 		return ctx.Err()
 	}
 	return r.update(ctx, func(tx *bolt.Tx) error {
-		referenced, err := retentionReferencesTx(ctx, tx)
+		referenced, err := r.retentionReferencesTx(ctx, tx)
 		if err != nil {
 			return err
 		}
