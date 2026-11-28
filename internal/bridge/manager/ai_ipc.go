@@ -31,11 +31,20 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		}
 		return repo.RepositoryBootstrap(ctx, in)
 	case "/probe":
+		if decodeInput(r, &struct{}{}) != nil {
+			return nil, ErrConfig
+		}
 		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		if err != nil {
 			return nil, err
 		}
-		if s.Mode == "off" || len(s.AllowedMounts) == 0 {
+		if s.Mode == "off" {
+			return nil, ErrUnavailable
+		}
+		if repo.SupportsConnectionProbes() {
+			return repo.EnqueueConnectionProbe(ctx, hashConfig(m.ConfigFile()), s)
+		}
+		if len(s.AllowedMounts) == 0 {
 			return nil, ErrUnavailable
 		}
 		return repo.EnqueueWithLimit(ctx, model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}, "probe", fmt.Sprint(s.Revision), s.Budgets.QueueSize)
@@ -107,6 +116,9 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if decodeInput(r, &in) != nil {
 			return nil, ErrConfig
 		}
+		if in.Failure == "probe" || in.Target.Type == "connection_probe" {
+			return nil, ErrConfig
+		}
 		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		if err != nil {
 			return nil, err
@@ -169,19 +181,23 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 // aiProcessor composes only authenticated worker ports and the Responses client.
 func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) ai.Processor {
 	return func(ctx context.Context, t ai.Task) (ai.Task, error) {
+		probe, err := repo.IsConnectionProbe(ctx, t)
+		if err != nil {
+			return t, err
+		}
 		settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 		if err != nil {
 			return t, err
 		}
 		passive := ai.PassiveReceipt(t)
-		if (settings.Mode == "off" || !aiMountAllowed(settings, t.Target.MountID)) && !passive {
+		if (settings.Mode == "off" || !probe && !aiMountAllowed(settings, t.Target.MountID)) && !passive {
 			t.State = "canceled"
 			return t, nil
 		}
 		var client *ai.Client
 		credentialEpoch := ai.CredentialEpochUnobserved
 		if !passive {
-			if t.Target.MountID != "" {
+			if !probe && t.Target.MountID != "" {
 				spec, er := m.spec(ctx, t.Target.MountID)
 				if er != nil {
 					return t, er
@@ -204,8 +220,17 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				if er != nil {
 					return er
 				}
-				if current.Revision != settings.Revision || current.PolicyRevision != settings.PolicyRevision || current.Mode == "off" || !aiMountAllowed(current, t.Target.MountID) {
+				if current.Revision != settings.Revision || current.PolicyRevision != settings.PolicyRevision || current.Mode == "off" || !probe && !aiMountAllowed(current, t.Target.MountID) {
 					return config.ErrAISettingsChanged
+				}
+				if probe {
+					fresh, err := repo.Task(ctx, t.ID)
+					if err != nil {
+						return err
+					}
+					if fresh.Revision != t.Revision || fresh.CancellationRequested {
+						return config.ErrAISettingsChanged
+					}
 				}
 				return nil
 			}})
@@ -220,6 +245,10 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			}
 			return current, err
 		}, Ready: func(ctx context.Context, s config.AISettings, cycle string) error {
+			if probe {
+				_, err := repo.EnsureConnectionProbe(ctx, client, s, t)
+				return err
+			}
 			_, err := repo.EnsureProbe(ctx, client, s, cycle)
 			return err
 		}}
@@ -265,6 +294,11 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 	if err != nil {
 		return err
+	}
+	if repo.SupportsConnectionProbes() {
+		if _, err := repo.WakeConnectionProbe(ctx, hashConfig(m.ConfigFile()), settings, time.Now().UTC()); err != nil {
+			return err
+		}
 	}
 	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
 	// Revocation prevents new work, but an already admitted operation still

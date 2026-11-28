@@ -418,6 +418,26 @@ func TestAIFailurePollTimeoutPersistsIncompleteCoverage(t *testing.T) {
 	}
 }
 
+// Arm the same deadline only after the selected authenticated read is entered.
+// Earlier valid RPCs/fsync cannot consume this fault's 200ms timeout budget.
+type failureReadDeadlineContext struct {
+	context.Context
+	deadline atomic.Pointer[time.Time]
+}
+
+func (c *failureReadDeadlineContext) Deadline() (time.Time, bool) {
+	if d := c.deadline.Load(); d != nil {
+		return *d, true
+	}
+	return c.Context.Deadline()
+}
+func (c *failureReadDeadlineContext) Err() error {
+	if c.Context.Err() != nil && errors.Is(context.Cause(c.Context), context.DeadlineExceeded) {
+		return context.DeadlineExceeded
+	}
+	return c.Context.Err()
+}
+
 func checkAIFailureTimeout(t *testing.T, route string) {
 	m, mount, _, stop := fixture(t, nil)
 	defer stop()
@@ -464,15 +484,23 @@ func checkAIFailureTimeout(t *testing.T, route string) {
 		t.Fatal(err)
 	}
 	release := make(chan struct{})
+	entered := make(chan struct{}, 1)
 	var blockedReads atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == route {
 			blockedReads.Add(1)
 			select {
+			case entered <- struct{}{}:
+			default:
+			}
+			select {
 			case <-r.Context().Done():
 			case <-release:
 			}
 			return
+		}
+		if route == "/history/status" && r.URL.Path == "/ai/failures" {
+			time.Sleep(250 * time.Millisecond)
 		}
 		out := envelope{InstanceID: ep.InstanceID, PID: ep.PID, MountID: mount, ConfigFile: ep.ConfigFile, Ready: true, Data: json.RawMessage(`[]`)}
 		if r.URL.Path == "/ai/failures" {
@@ -490,11 +518,33 @@ func checkAIFailureTimeout(t *testing.T, route string) {
 	if err := m.writeEndpoint(mount, hung); err != nil {
 		t.Fatal(err)
 	}
-	call, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
-	defer cancel()
-	_ = m.pollAIFailures(call, repo)
+	base, cancel := context.WithCancelCause(ctx)
+	defer cancel(context.Canceled)
+	call := &failureReadDeadlineContext{Context: base}
+	done := make(chan error, 1)
+	go func() { done <- m.pollAIFailures(call, repo) }()
+	select {
+	case <-entered:
+	case err := <-done:
+		t.Fatalf("poll ended before selected timeout boundary: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("poll never entered selected timeout boundary")
+	}
+	deadline := time.Now().Add(200 * time.Millisecond)
+	call.deadline.Store(&deadline)
+	timer := time.AfterFunc(200*time.Millisecond, func() { cancel(context.DeadlineExceeded) })
+	defer timer.Stop()
+	var pollErr error
+	select {
+	case pollErr = <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("poll ignored selected read deadline")
+	}
+	if !errors.Is(call.Err(), context.DeadlineExceeded) {
+		t.Fatalf("selected read did not exhaust original 200ms deadline: %v", call.Err())
+	}
 	if blockedReads.Load() != 1 {
-		t.Fatal("test did not reach its injected timeout boundary")
+		t.Fatalf("test did not reach its injected timeout boundary: blocked=%d poll=%v", blockedReads.Load(), pollErr)
 	}
 	after, err := repo.FailureCursor(ctx, scope)
 	if err != nil || after.Complete || after.State != "waiting_worker" || !after.UpdatedAt.After(before.UpdatedAt) {

@@ -48,46 +48,78 @@ func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits
 		return "", ErrBudget
 	}
 	err = r.update(ctx, func(tx *bolt.Tx) error {
-		dayKey := "day:" + now.UTC().Format("2006-01-02")
-		cycleKey := "cycle:" + cycle
 		day, c, active, err := callBudgetTx(tx, cycle, kind, limits, now)
 		if err != nil {
 			return err
 		}
-		day.Calls++
-		if kind == "learn_rule" {
-			c.Learning++
-		} else {
-			c.Calls++
-		}
-		if err := aiPut(tx, "budgets", dayKey, day); err != nil {
-			return err
-		}
-		if err := aiPut(tx, "budgets", cycleKey, c); err != nil {
-			return err
-		}
-		id = uuid.NewString()
-		return aiPut(tx, "attempts", id, attempt{ID: id, Cycle: cycle, Kind: kind, Started: now, Budget: min(90*time.Second, 5*time.Minute-active)})
+		id, err = reserveCallTx(tx, cycle, kind, now, day, c, active)
+		return err
 	})
 	return
 }
 
+func reserveCallTx(tx *bolt.Tx, cycle, kind string, now time.Time, day, c budgetCount, active time.Duration) (string, error) {
+	dayKey := "day:" + now.UTC().Format("2006-01-02")
+	cycleKey := "cycle:" + cycle
+	day.Calls++
+	if kind == "learn_rule" {
+		c.Learning++
+	} else {
+		c.Calls++
+	}
+	if err := aiPut(tx, "budgets", dayKey, day); err != nil {
+		return "", err
+	}
+	if err := aiPut(tx, "budgets", cycleKey, c); err != nil {
+		return "", err
+	}
+	id := uuid.NewString()
+	return id, aiPut(tx, "attempts", id, attempt{ID: id, Cycle: cycle, Kind: kind, Started: now, Budget: min(90*time.Second, 5*time.Minute-active)})
+}
+
 // Shared read-only admission check: waking a task cannot charge a model call or
 // use a different interpretation of its original durable budget.
-func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now time.Time) (day, c budgetCount, active time.Duration, err error) {
+func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now time.Time, aliases ...string) (day, c budgetCount, active time.Duration, err error) {
 	for key, dst := range map[string]*budgetCount{"day:" + now.UTC().Format("2006-01-02"): &day, "cycle:" + cycle: &c} {
 		if e := aiGet(tx, "budgets", key, dst); e != nil && !errors.Is(e, ErrNotFound) {
 			return day, c, active, e
 		}
 	}
-	active = c.Active
+	valid := func(v budgetCount) bool { return v.Calls >= 0 && v.Learning >= 0 && v.Active >= 0 }
+	if !valid(day) || !valid(c) {
+		return day, c, active, ErrEvidenceIntegrity
+	}
+	total := c
+	cycles := map[string]bool{cycle: true}
+	for _, alias := range aliases {
+		if cycles[alias] {
+			continue
+		}
+		cycles[alias] = true
+		var prior budgetCount
+		if e := aiGet(tx, "budgets", "cycle:"+alias, &prior); e != nil && !errors.Is(e, ErrNotFound) {
+			return day, c, active, e
+		}
+		maxInt := int(^uint(0) >> 1)
+		if !valid(prior) || prior.Calls > maxInt-total.Calls || prior.Learning > maxInt-total.Learning || prior.Active > time.Duration(1<<63-1)-total.Active {
+			return day, c, active, ErrEvidenceIntegrity
+		}
+		total.Calls += prior.Calls
+		total.Learning += prior.Learning
+		total.Active += prior.Active
+	}
+	active = total.Active
 	if err = tx.Bucket([]byte("attempts")).ForEach(func(_, raw []byte) error {
 		var a attempt
 		if err := json.Unmarshal(raw, &a); err != nil {
 			return err
 		}
-		if a.Cycle == cycle && !a.Finished {
-			active += max(time.Duration(0), min(90*time.Second, now.Sub(a.Started)))
+		if cycles[a.Cycle] && !a.Finished {
+			elapsed := max(time.Duration(0), min(90*time.Second, now.Sub(a.Started)))
+			if elapsed > time.Duration(1<<63-1)-active {
+				return ErrEvidenceIntegrity
+			}
+			active += elapsed
 		}
 		return nil
 	}); err != nil {
@@ -98,10 +130,10 @@ func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now 
 		err = budgetLimit("daily_calls", int64(day.Calls), int64(limits.DailyCalls))
 	case active >= 5*time.Minute:
 		err = budgetLimit("cycle_active_seconds", int64(active/time.Second), 300)
-	case kind != "learn_rule" && c.Calls >= limits.CycleCalls:
-		err = budgetLimit("cycle_calls", int64(c.Calls), int64(limits.CycleCalls))
-	case kind == "learn_rule" && c.Learning >= limits.LearningCalls:
-		err = budgetLimit("learning_calls", int64(c.Learning), int64(limits.LearningCalls))
+	case kind != "learn_rule" && total.Calls >= limits.CycleCalls:
+		err = budgetLimit("cycle_calls", int64(total.Calls), int64(limits.CycleCalls))
+	case kind == "learn_rule" && total.Learning >= limits.LearningCalls:
+		err = budgetLimit("learning_calls", int64(total.Learning), int64(limits.LearningCalls))
 	}
 	return
 }

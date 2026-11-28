@@ -23,6 +23,7 @@ var ErrTaskChanged = errors.New("AI task revision changed")
 var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
+	connectionProbe       bool
 	TargetBinding         string `json:"target_binding,omitempty"`
 	targetBinding         *taskTargetBinding
 	EvidenceArchive       string                      `json:"evidence_archive,omitempty"`
@@ -277,6 +278,9 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 		if old.Revision != t.Revision || old.Target != t.Target || terminal(old.State) || old.TargetBinding != t.TargetBinding || old.TargetBinding != "" && (old.CycleID != t.CycleID || old.EvidenceArchive != t.EvidenceArchive) {
 			return ErrTaskChanged
 		}
+		if r.connectionProbeOwnedTx(tx, old) && (old.CycleID != t.CycleID || old.InputHash != t.InputHash || old.EvidenceArchive != t.EvidenceArchive || !connectionProbeShape(t, r.protection.scope.ConfigID)) {
+			return ErrTaskChanged
+		}
 		t.Revision++
 		t.UpdatedAt = time.Now().UTC()
 		if er := indexTaskTx(tx, t, &old); er != nil {
@@ -428,7 +432,7 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
 				return er
 			}
-			if !terminal(t.State) && (r.protection == nil || r.protection.boundTarget(t.Target)) {
+			if !terminal(t.State) && (r.protection == nil || r.protection.boundTarget(t.Target) || r.connectionProbeOwnedTx(tx, t)) {
 				out = append(out, t)
 			}
 		}
@@ -436,6 +440,15 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 	})
 	if err == nil {
 		err = r.attachTargetBindings(ctx, out)
+	}
+	if err == nil && r.protection != nil {
+		for _, task := range out {
+			if task.Failure == "probe" {
+				if _, _, err = r.connectionProbeInfo(ctx, task); err != nil {
+					break
+				}
+			}
+		}
 	}
 	return
 }

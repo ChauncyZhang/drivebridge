@@ -218,7 +218,7 @@ func waitForObservation(t Task, reason WaitReason, now time.Time) Task {
 func waitForBudget(t Task, limit BudgetLimit, now time.Time) Task {
 	t.LastError = "budget_exhausted"
 	t.BudgetStop = &limit
-	if t.ID == "" || t.OwnerKey == "" || t.CycleID == "" {
+	if t.ID == "" || t.OwnerKey == "" && !t.connectionProbe || t.CycleID == "" {
 		t.State = "stopped"
 		return t
 	}

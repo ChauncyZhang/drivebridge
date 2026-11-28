@@ -50,6 +50,15 @@ type Pipeline struct {
 // Each invocation advances one persisted phase. In particular Apply and action
 // identifiers are saved by Runner before a mutation can be sent.
 func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
+	probe := false
+	if p.Repository != nil {
+		var err error
+		probe, err = p.Repository.IsConnectionProbe(ctx, t)
+		if err != nil {
+			return t, err
+		}
+	}
+	t.connectionProbe = probe
 	if t.TargetBinding != "" && (p.Repository == nil || p.Repository.protection == nil || t.targetBinding == nil || t.targetBinding.taskID != t.ID || t.targetBinding.cycleID != t.CycleID || t.targetBinding.artifact != t.TargetBinding || t.targetBinding.RepositorySource != p.Repository.protection.source) {
 		return t, ErrEvidenceIntegrity
 	}
@@ -66,7 +75,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	if err != nil {
 		return t, err
 	}
-	allowed := false
+	allowed := probe
 	for _, id := range s.AllowedMounts {
 		allowed = allowed || id == t.Target.MountID
 	}
@@ -89,6 +98,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 	}
 	t.NextAt = time.Time{}
 	if t.Failure == "probe" {
+		if t.CancellationRequested || terminal(t.State) {
+			return t, nil
+		}
 		if p.Ready == nil {
 			return p.modelError(t, &Error{Code: "probe_unavailable"}, s)
 		}
@@ -622,7 +634,7 @@ func (p *Pipeline) modelError(t Task, err error, settings ...config.AISettings) 
 			t.NextAt = time.Now().Add(time.Second)
 			return t, nil
 		}
-		if t.ID != "" && t.OwnerKey != "" && len(settings) == 1 {
+		if t.ID != "" && (t.OwnerKey != "" || t.connectionProbe) && len(settings) == 1 {
 			return waitTask(t, WaitAIConfiguration, ResumeCondition{Event: "model_configuration_changed", Epoch: ModelConfigurationEpoch(settings[0])}, time.Now()), nil
 		}
 		t.State = "stopped"
@@ -654,14 +666,14 @@ func (p *Pipeline) modelError(t Task, err error, settings ...config.AISettings) 
 	if errors.As(err, &api) {
 		t.LastError = api.Code
 		setup := api.Code == "credential_unavailable" || api.Code == "invalid_configuration" || api.Code == "unsupported_stream" || api.Code == "probe_echo_mismatch" || api.Code == "probe_patch_mismatch" || api.HTTPStatus == 400 || api.HTTPStatus == 401 || api.HTTPStatus == 403 || api.HTTPStatus == 404
-		if setup && t.ID != "" && t.OwnerKey != "" && len(settings) == 1 {
+		if setup && t.ID != "" && (t.OwnerKey != "" || t.connectionProbe) && len(settings) == 1 {
 			return waitTask(t, WaitAIConfiguration, ResumeCondition{Event: "model_configuration_changed", Epoch: ModelConfigurationEpoch(settings[0])}, time.Now()), nil
 		}
 		if api.RetryAfter > 0 {
 			t.NextAt = time.Now().Add(api.RetryAfter)
 		}
 		retryable := api.Code == "transport_error" || api.Code == "request_timeout" || api.HTTPStatus == 429 || api.HTTPStatus >= 500
-		if retryable && t.ID != "" && t.OwnerKey != "" && t.CycleID != "" {
+		if retryable && t.ID != "" && (t.OwnerKey != "" || t.connectionProbe) && t.CycleID != "" {
 			delay := min(30*time.Minute, 30*time.Second*time.Duration(1<<min(t.Failures-1, 6)))
 			delay = max(delay, api.RetryAfter)
 			return waitTask(t, WaitService, ResumeCondition{Event: "model_retry_after", NotBefore: time.Now().Add(delay)}, time.Now()), nil

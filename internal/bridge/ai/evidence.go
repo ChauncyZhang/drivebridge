@@ -18,11 +18,12 @@ type TaskEvidence struct {
 }
 
 type taskEvidenceArchive struct {
-	SchemaVersion int                `json:"schema_version"`
-	TaskID        string             `json:"task_id"`
-	TaskRevision  uint64             `json:"task_revision"`
-	Task          json.RawMessage    `json:"task"`
-	Binding       *taskTargetBinding `json:"target_binding,omitempty"`
+	SchemaVersion   int                    `json:"schema_version"`
+	TaskID          string                 `json:"task_id"`
+	TaskRevision    uint64                 `json:"task_revision"`
+	Task            json.RawMessage        `json:"task"`
+	Binding         *taskTargetBinding     `json:"target_binding,omitempty"`
+	ConnectionProbe *connectionProbeRecord `json:"connection_probe,omitempty"`
 }
 
 // Evidence verifies original artifact hashes, schema and task/target bindings,
@@ -79,6 +80,11 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 			}
 		}
 		out.Archived = append(out.Archived, original)
+		if record.ConnectionProbe != nil {
+			if _, err := r.validateConnectionProbeRecord(record.ConnectionProbe, original); err != nil {
+				return TaskEvidence{}, err
+			}
+		}
 		out.Artifacts = append(out.Artifacts, id)
 		previousRevision = original.Revision
 		id = original.EvidenceArchive
