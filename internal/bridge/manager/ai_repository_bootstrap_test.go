@@ -166,3 +166,45 @@ func TestAIRepositoryBootstrapRefusesForgedOrChangingEndpoint(t *testing.T) {
 		})
 	}
 }
+
+func TestAIRepositoryBootstrapResolvesEvolvedMembershipWithoutGenesisRewrite(t *testing.T) {
+	for _, mode := range []string{"live", "offline"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx := context.Background()
+			m, mount, _, _ := fixture(t, nil)
+			spec, err := m.spec(ctx, mount)
+			require.NoError(t, err)
+			root, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			scope := ai.RepositoryScope{ConfigID: hashConfig(m.ConfigFile()), Accounts: []ai.RepositoryAccount{{ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}}}
+			r, err := ai.OpenProtectedRepository(ctx, root, scope, m.domain, ai.RepositoryOptions{})
+			require.NoError(t, err)
+			genesis, err := r.ProtectionIdentity(ctx)
+			require.NoError(t, err)
+			require.NoError(t, r.Close())
+			scope.Accounts = append(scope.Accounts, ai.RepositoryAccount{ProfileID: spec.Profile.ID, IdentityHash: "historical-account-epoch"})
+			r, err = ai.OpenProtectedRepository(ctx, root, scope, m.domain, ai.RepositoryOptions{ExpectedSource: genesis.Source})
+			require.NoError(t, err)
+			if mode == "live" {
+				closeServer, err := m.serveAI(ctx, root, r, nil, &ai.Runner{Repository: r})
+				require.NoError(t, err)
+				defer closeServer()
+				defer r.Close()
+			} else {
+				require.NoError(t, r.Close())
+			}
+			owned, release, err := platform.AdmitAIRepositoryProtection(ctx, m.domain, scope.ConfigID, false)
+			require.NoError(t, err)
+			defer release()
+			req := ai.RepositoryBootstrapRequest{Root: root, ConfigID: scope.ConfigID, Fence: uuid.NewString(), ExpectedSource: genesis.Source}
+			before := catalogueDiscoveryTree(t, root)
+			got, err := m.resolveAIRepositoryBootstrap(owned, AIRootCandidate{ConfigFile: m.ConfigFile(), Root: root}, req)
+			require.NoError(t, err, "readonly original bootstrap cannot reacquire config ownership")
+			require.Equal(t, "4", got.Header.Floor)
+			require.Equal(t, genesis.ScopeHash, got.Header.ScopeHash)
+			require.Equal(t, genesis.Scope, *got.Header.Scope)
+			require.Len(t, got.Header.Membership.Accounts, 2)
+			require.Equal(t, before, catalogueDiscoveryTree(t, root))
+		})
+	}
+}

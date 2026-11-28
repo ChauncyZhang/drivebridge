@@ -31,12 +31,15 @@ type RepositoryOptions struct {
 	SpacePolicy    func(context.Context, string, int64) error
 }
 type RepositoryIdentity struct {
-	Root      string          `json:"root"`
-	Scope     RepositoryScope `json:"scope"`
-	ScopeHash string          `json:"scope_hash"`
-	Source    string          `json:"source"`
-	Instance  string          `json:"instance"`
-	Revision  uint64          `json:"revision"`
+	Root               string           `json:"root"`
+	Scope              RepositoryScope  `json:"scope"`
+	ScopeHash          string           `json:"scope_hash"`
+	Source             string           `json:"source"`
+	Instance           string           `json:"instance"`
+	Revision           uint64           `json:"revision"`
+	Membership         *RepositoryScope `json:"membership,omitempty"`
+	MembershipHash     string           `json:"membership_hash,omitempty"`
+	MembershipRevision uint64           `json:"membership_revision,omitempty"`
 }
 type repositoryUpgrade struct {
 	SchemaVersion  int       `json:"schema_version"`
@@ -53,6 +56,11 @@ type repositoryProtection struct {
 	scope                    RepositoryScope
 	domain, source, instance string
 	upgrade                  repositoryUpgrade
+	members, currentMembers  RepositoryScope
+	floor, memberHead        string
+	memberChain              []repositoryMembership
+	proposedMember           *repositoryMembership
+	proposedMemberRaw        []byte
 }
 
 func (r *Repository) checkFailureScope(scope FailureScope) error {
@@ -60,7 +68,7 @@ func (r *Repository) checkFailureScope(scope FailureScope) error {
 		return nil
 	}
 	if scope.ConfigID == r.protection.scope.ConfigID {
-		for _, account := range r.protection.scope.Accounts {
+		for _, account := range r.protection.members.Accounts {
 			if scope.ProfileID == account.ProfileID && scope.IdentityHash == account.IdentityHash {
 				return nil
 			}
@@ -70,11 +78,15 @@ func (r *Repository) checkFailureScope(scope FailureScope) error {
 }
 
 func (p *repositoryProtection) boundTarget(t model.AITarget) bool {
-	known := false
-	for _, a := range p.scope.Accounts {
-		known = known || a.ProfileID == t.ProfileID
+	known := 0
+	for _, a := range p.members.Accounts {
+		if a.ProfileID == t.ProfileID {
+			known++
+		}
 	}
-	if !known {
+	// A profile shared by multiple historical account epochs is not an account
+	// selection. Original-owner adoption must supply its separately verified fact.
+	if known != 1 {
 		return false
 	}
 	switch t.Type {
@@ -89,13 +101,18 @@ func (p *repositoryProtection) boundTarget(t model.AITarget) bool {
 }
 
 func canonicalRepositoryScope(scope RepositoryScope) (RepositoryScope, error) {
-	if !repositoryHash(scope.ConfigID) || len(scope.Accounts) == 0 {
+	if !repositoryHash(scope.ConfigID) {
 		return scope, model.ErrIdentityChanged
 	}
 	scope.Accounts = append([]RepositoryAccount(nil), scope.Accounts...)
-	sort.Slice(scope.Accounts, func(i, j int) bool { return scope.Accounts[i].ProfileID < scope.Accounts[j].ProfileID })
+	sort.Slice(scope.Accounts, func(i, j int) bool {
+		if scope.Accounts[i].ProfileID == scope.Accounts[j].ProfileID {
+			return scope.Accounts[i].IdentityHash < scope.Accounts[j].IdentityHash
+		}
+		return scope.Accounts[i].ProfileID < scope.Accounts[j].ProfileID
+	})
 	for i, a := range scope.Accounts {
-		if !repositoryUUID(string(a.ProfileID)) || a.IdentityHash == "" || len(a.IdentityHash) > 4096 || strings.TrimSpace(a.IdentityHash) != a.IdentityHash || strings.ContainsAny(a.IdentityHash, "\x00\r\n") || i > 0 && scope.Accounts[i-1].ProfileID == a.ProfileID {
+		if !repositoryUUID(string(a.ProfileID)) || a.IdentityHash == "" || len(a.IdentityHash) > 4096 || strings.TrimSpace(a.IdentityHash) != a.IdentityHash || strings.ContainsAny(a.IdentityHash, "\x00\r\n") || i > 0 && scope.Accounts[i-1] == a {
 			return scope, model.ErrIdentityChanged
 		}
 	}
@@ -117,8 +134,9 @@ func repositoryHash(s string) bool {
 	return true
 }
 
-// The caller must supply the complete historical roster before local ownership.
-// Membership changes and native root discovery are separate coordinated work.
+// The caller supplies the complete verified historical roster before local
+// ownership. Additions retain immutable genesis; retirement is not inferred.
+// Native global root discovery and original-owner adoption remain coordinated work.
 func OpenProtectedRepository(ctx context.Context, dir string, scope RepositoryScope, domain string, o RepositoryOptions) (*Repository, error) {
 	scope, err := canonicalRepositoryScope(scope)
 	if err != nil {
@@ -127,7 +145,10 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 	if !filepath.IsAbs(domain) || o.ExpectedSource != "" && !repositoryUUID(o.ExpectedSource) {
 		return nil, model.ErrIdentityChanged
 	}
-	p := &repositoryProtection{scope: scope, domain: filepath.Clean(domain), source: o.ExpectedSource, instance: uuid.NewString()}
+	p := &repositoryProtection{scope: scope, members: scope, currentMembers: scope, floor: "3", domain: filepath.Clean(domain), source: o.ExpectedSource, instance: uuid.NewString()}
+	if scopeNeedsMembership(scope) {
+		p.floor = "4"
+	}
 	ctx, release, err := p.admit(ctx)
 	if err != nil {
 		return nil, err
@@ -137,7 +158,7 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 }
 func (p *repositoryProtection) admit(ctx context.Context) (context.Context, func(), error) {
 	ids := map[string]bool{}
-	for _, a := range p.scope.Accounts {
+	for _, a := range p.members.Accounts {
 		ids[a.IdentityHash] = true
 	}
 	ordered := make([]string, 0, len(ids))
@@ -160,6 +181,13 @@ func (p *repositoryProtection) admit(ctx context.Context) (context.Context, func
 		ctx = owned
 		releases = append(releases, done)
 	}
+	owned, done, err := platform.AdmitAIRepositoryProtection(ctx, p.domain, p.scope.ConfigID, true)
+	if err != nil {
+		release()
+		return nil, nil, err
+	}
+	ctx = owned
+	releases = append(releases, done)
 	return ctx, release, nil
 }
 func (r *Repository) AdmitHistoryReferences(ctx context.Context) (context.Context, func(), error) {
@@ -206,7 +234,7 @@ func (r *Repository) checkProtectionTx(tx *bolt.Tx) error {
 	v := string(m.Get([]byte("schema_version")))
 	p := r.protection
 	if p == nil {
-		if v == "3" {
+		if v == "3" || v == "4" {
 			return ErrRepositoryProtectionRequired
 		}
 		if v != "1" && v != "2" {
@@ -214,7 +242,7 @@ func (r *Repository) checkProtectionTx(tx *bolt.Tx) error {
 		}
 		return nil
 	}
-	if v != "3" || string(m.Get([]byte("protection_source"))) != p.source || string(m.Get([]byte("protection_instance"))) != p.instance {
+	if v != p.floor || string(m.Get([]byte("protection_source"))) != p.source || string(m.Get([]byte("protection_instance"))) != p.instance {
 		return ErrEvidenceIntegrity
 	}
 	var scope RepositoryScope
@@ -222,7 +250,7 @@ func (r *Repository) checkProtectionTx(tx *bolt.Tx) error {
 	if aiGet(tx, "meta", "protection_scope", &scope) != nil || aiGet(tx, "meta", "protection_upgrade", &upgrade) != nil || hashJSON(scope) != hashJSON(p.scope) || upgrade != p.upgrade {
 		return ErrEvidenceIntegrity
 	}
-	return nil
+	return p.checkMembershipTx(tx)
 }
 
 // Identity is a read-only protocol header, not a complete reference snapshot.
@@ -235,6 +263,11 @@ func (r *Repository) ProtectionIdentity(ctx context.Context) (out RepositoryIden
 		p := r.protection
 		out = RepositoryIdentity{Root: r.dir, Scope: p.scope, ScopeHash: hashJSON(p.scope), Source: p.source, Instance: p.instance, Revision: uint64(tx.ID())}
 		out.Scope.Accounts = append([]RepositoryAccount(nil), p.scope.Accounts...)
+		if p.floor == "4" {
+			members := p.members
+			members.Accounts = append([]RepositoryAccount(nil), members.Accounts...)
+			out.Membership, out.MembershipHash, out.MembershipRevision = &members, hashJSON(members), uint64(len(p.memberChain))
+		}
 		return nil
 	})
 	return
@@ -268,9 +301,11 @@ func refuseOrphanedRepository(dir string, expected bool) (bool, error) {
 	return false, nil
 }
 func validateRepositoryScopeTx(tx *bolt.Tx, scope RepositoryScope) error {
-	accounts := map[model.ProfileID]string{}
+	accounts := map[RepositoryAccount]bool{}
+	profiles := map[model.ProfileID]bool{}
 	for _, a := range scope.Accounts {
-		accounts[a.ProfileID] = a.IdentityHash
+		accounts[a] = true
+		profiles[a.ProfileID] = true
 	}
 	if b := tx.Bucket([]byte("failure_cursors")); b != nil {
 		if err := b.ForEach(func(_, raw []byte) error {
@@ -278,7 +313,7 @@ func validateRepositoryScopeTx(tx *bolt.Tx, scope RepositoryScope) error {
 			if json.Unmarshal(raw, &c) != nil {
 				return ErrEvidenceIntegrity
 			}
-			if c.Scope.ConfigID != scope.ConfigID || accounts[c.Scope.ProfileID] != c.Scope.IdentityHash {
+			if c.Scope.ConfigID != scope.ConfigID || !accounts[RepositoryAccount{ProfileID: c.Scope.ProfileID, IdentityHash: c.Scope.IdentityHash}] {
 				return model.ErrIdentityChanged
 			}
 			return nil
@@ -292,7 +327,7 @@ func validateRepositoryScopeTx(tx *bolt.Tx, scope RepositoryScope) error {
 			if json.Unmarshal(raw, &t) != nil {
 				return ErrEvidenceIntegrity
 			}
-			if t.Target.ProfileID != "" && accounts[t.Target.ProfileID] == "" {
+			if t.Target.ProfileID != "" && !profiles[t.Target.ProfileID] {
 				return model.ErrIdentityChanged
 			}
 			return nil
@@ -337,10 +372,10 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			return nil
 		}
 		version = string(m.Get([]byte("schema_version")))
-		if version == "3" && p == nil {
+		if (version == "3" || version == "4") && p == nil {
 			return ErrRepositoryProtectionRequired
 		}
-		if version != "1" && version != "2" && version != "3" {
+		if version != "1" && version != "2" && version != "3" && version != "4" {
 			return ErrEvidenceIntegrity
 		}
 		if p == nil {
@@ -349,13 +384,13 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			}
 			return nil
 		}
-		if version != "3" && (m.Get([]byte("protection_upgrade")) != nil || m.Get([]byte("protection_source")) != nil) {
+		if version != "3" && version != "4" && (m.Get([]byte("protection_upgrade")) != nil || m.Get([]byte("protection_source")) != nil || m.Get([]byte(repositoryMembershipHead)) != nil || tx.Bucket([]byte(repositoryMembershipBucket)) != nil) {
 			return ErrEvidenceIntegrity
 		}
 		if p.source != "" && string(m.Get([]byte("protection_source"))) != p.source {
 			return model.ErrVersionChanged
 		}
-		if version == "3" {
+		if version == "3" || version == "4" {
 			if !repositoryUUID(string(m.Get([]byte("protection_source")))) || !repositoryUUID(string(m.Get([]byte("protection_instance")))) {
 				return ErrEvidenceIntegrity
 			}
@@ -363,9 +398,8 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			if e := aiGet(tx, "meta", "protection_scope", &scope); e != nil {
 				return errors.Join(ErrEvidenceIntegrity, e)
 			}
-			if hashJSON(scope) != hashJSON(p.scope) {
-				return model.ErrIdentityChanged
-			}
+			requested := p.members
+			p.scope = scope
 			p.source = string(m.Get([]byte("protection_source")))
 			if e := aiGet(tx, "meta", "protection_upgrade", &p.upgrade); e != nil {
 				return errors.Join(ErrEvidenceIntegrity, e)
@@ -373,14 +407,17 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			if p.upgrade.Source != p.source {
 				return ErrEvidenceIntegrity
 			}
+			if err := p.loadMembershipTx(ctx, tx, version, requested); err != nil {
+				return err
+			}
 		}
-		return validateRepositoryScopeTx(tx, p.scope)
+		return validateRepositoryScopeTx(tx, p.members)
 	})
 	if err != nil {
 		return nil, err
 	}
 	if p != nil {
-		if version != "3" {
+		if version != "3" && version != "4" {
 			p.source = uuid.NewString()
 			err = db.View(func(tx *bolt.Tx) error {
 				p.upgrade = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), OriginalAbsent: !existed, At: time.Now().UTC()}
@@ -393,6 +430,12 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		if err == nil {
 			err = verifyRepositoryUpgrade(ctx, dir, p.scope, p.upgrade)
 		}
+		if err == nil {
+			err = verifyRepositoryMembership(ctx, dir, p.scope, p.memberChain)
+		}
+		if err == nil {
+			err = r.prepareMembership(ctx, version, o)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -403,9 +446,12 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		}
 		floor := "2"
 		if p != nil {
-			floor = "3"
+			floor = p.floor
 		}
-		if p != nil && version != "3" && uint64(tx.ID()) != p.upgrade.BeforeRevision+1 {
+		if p != nil && version != "3" && version != "4" && uint64(tx.ID()) != p.upgrade.BeforeRevision+1 {
+			return model.ErrVersionChanged
+		}
+		if p != nil && p.proposedMember != nil && uint64(tx.ID()) != p.proposedMember.Snapshot.BeforeRevision+1 {
 			return model.ErrVersionChanged
 		}
 		if err := initializeRepositoryTx(tx, floor); err != nil {
@@ -414,13 +460,30 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		if p == nil {
 			return nil
 		}
-		if err := aiPut(tx, "meta", "protection_scope", p.scope); err != nil {
-			return err
-		}
-		if err := aiPut(tx, "meta", "protection_upgrade", p.upgrade); err != nil {
-			return err
+		if version != "3" && version != "4" {
+			if err := aiPut(tx, "meta", "protection_scope", p.scope); err != nil {
+				return err
+			}
+			if err := aiPut(tx, "meta", "protection_upgrade", p.upgrade); err != nil {
+				return err
+			}
 		}
 		m := tx.Bucket([]byte("meta"))
+		if p.proposedMember != nil {
+			b, err := tx.CreateBucketIfNotExists([]byte(repositoryMembershipBucket))
+			if err != nil {
+				return err
+			}
+			if b.Get([]byte(p.memberHead)) != nil {
+				return ErrEvidenceIntegrity
+			}
+			if err := b.Put([]byte(p.memberHead), p.proposedMemberRaw); err != nil {
+				return err
+			}
+			if err := m.Put([]byte(repositoryMembershipHead), []byte(p.memberHead)); err != nil {
+				return err
+			}
+		}
 		if err := m.Put([]byte("protection_source"), []byte(p.source)); err != nil {
 			return err
 		}

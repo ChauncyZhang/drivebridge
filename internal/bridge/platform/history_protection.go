@@ -47,11 +47,31 @@ func AcquireHistoryProtectionAt(ctx context.Context, domain, profileIdentity str
 		return nil, fmt.Errorf("invalid history protection scope")
 	}
 	root := filepath.Join(domain, "history", "protection")
+	key := sha256.Sum256([]byte("drivebridge/history-protection/v1\x00" + profileIdentity))
+	return acquireFixedProtection(ctx, root, hex.EncodeToString(key[:]), shared)
+}
+
+// AI config ownership is a separate namespace, never an account identity. It
+// coordinates unbound probes and membership changes before any local DB lock.
+func acquireAIRepositoryProtectionAt(ctx context.Context, domain, configID string, shared bool) (func(), error) {
+	if !filepath.IsAbs(domain) || len(configID) != 64 || strings.ToLower(configID) != configID {
+		return nil, fmt.Errorf("invalid AI repository protection scope")
+	}
+	if _, err := hex.DecodeString(configID); err != nil {
+		return nil, err
+	}
+	key := sha256.Sum256([]byte("drivebridge/ai-repository-protection/v1\x00" + configID))
+	return acquireFixedProtection(ctx, filepath.Join(domain, "ai", "protection"), hex.EncodeToString(key[:]), shared)
+}
+
+func acquireFixedProtection(ctx context.Context, root, key string, shared bool) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := EnsurePrivateDir(root); err != nil {
 		return nil, err
 	}
-	key := sha256.Sum256([]byte("drivebridge/history-protection/v1\x00" + profileIdentity))
-	name := filepath.Join(root, hex.EncodeToString(key[:])+".lock")
+	name := filepath.Join(root, key+".lock")
 	if err := CheckNoSymlinks(name); err != nil {
 		return nil, err
 	}

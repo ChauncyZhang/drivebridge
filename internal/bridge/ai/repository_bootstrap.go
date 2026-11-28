@@ -23,20 +23,23 @@ type RepositoryBootstrapRequest struct {
 // Bootstrap observes original ownership headers and presence, never complete
 // references, historical account adoption, quota migration or dispatch authority.
 type RepositoryBootstrap struct {
-	SchemaVersion int              `json:"schema_version"`
-	Root          string           `json:"root"`
-	Fence         string           `json:"fence"`
-	Floor         string           `json:"floor"`
-	State         string           `json:"state"`
-	Revision      uint64           `json:"revision"`
-	HeaderSHA256  string           `json:"header_sha256"`
-	Source        string           `json:"source,omitempty"`
-	Instance      string           `json:"instance,omitempty"`
-	ScopeHash     string           `json:"scope_hash,omitempty"`
-	Scope         *RepositoryScope `json:"scope,omitempty"`
-	HasTasks      bool             `json:"has_tasks"`
-	HasBudgets    bool             `json:"has_budgets"`
-	HasAttempts   bool             `json:"has_attempts"`
+	SchemaVersion      int              `json:"schema_version"`
+	Root               string           `json:"root"`
+	Fence              string           `json:"fence"`
+	Floor              string           `json:"floor"`
+	State              string           `json:"state"`
+	Revision           uint64           `json:"revision"`
+	HeaderSHA256       string           `json:"header_sha256"`
+	Source             string           `json:"source,omitempty"`
+	Instance           string           `json:"instance,omitempty"`
+	ScopeHash          string           `json:"scope_hash,omitempty"`
+	Scope              *RepositoryScope `json:"scope,omitempty"`
+	HasTasks           bool             `json:"has_tasks"`
+	HasBudgets         bool             `json:"has_budgets"`
+	HasAttempts        bool             `json:"has_attempts"`
+	Membership         *RepositoryScope `json:"membership,omitempty"`
+	MembershipHash     string           `json:"membership_hash,omitempty"`
+	MembershipRevision uint64           `json:"membership_revision,omitempty"`
 }
 
 func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (RepositoryBootstrap, error) {
@@ -111,6 +114,7 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 	}
 	var out RepositoryBootstrap
 	var upgrade repositoryUpgrade
+	var memberChain []repositoryMembership
 	err := r.db.View(func(tx *bolt.Tx) error {
 		if r.protection != nil {
 			if err := r.checkProtectionTx(tx); err != nil {
@@ -119,10 +123,16 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 		}
 		var err error
 		out, upgrade, err = bootstrapHeaderTx(ctx, tx, req)
+		if err == nil && out.Floor == "4" {
+			_, memberChain, err = readRepositoryMembershipTx(ctx, tx, *out.Scope, out.Source, out.Floor, upgrade)
+		}
 		return err
 	})
-	if err == nil && out.Floor == "3" {
+	if err == nil && (out.Floor == "3" || out.Floor == "4") {
 		err = verifyRepositoryUpgrade(ctx, r.dir, *out.Scope, upgrade)
+	}
+	if err == nil {
+		err = verifyRepositoryMembership(ctx, r.dir, dereferenceScope(out.Scope), memberChain)
 	}
 	if err == nil {
 		err = r.db.View(func(tx *bolt.Tx) error {
@@ -157,7 +167,7 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 		return out, upgrade, ErrEvidenceIntegrity
 	}
 	fields := map[string][]byte{}
-	for _, key := range []string{"schema_version", "protection_scope", "protection_source", "protection_instance", "protection_upgrade"} {
+	for _, key := range []string{"schema_version", "protection_scope", "protection_source", "protection_instance", "protection_upgrade", repositoryMembershipHead} {
 		fields[key] = append([]byte(nil), meta.Get([]byte(key))...)
 	}
 	out.Floor = string(fields["schema_version"])
@@ -173,6 +183,9 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 	out.HasTasks, out.HasBudgets, out.HasAttempts = present("tasks"), present("budgets"), present("attempts")
 	switch out.Floor {
 	case "1", "2":
+		if meta.Get([]byte(repositoryMembershipHead)) != nil || tx.Bucket([]byte(repositoryMembershipBucket)) != nil {
+			return out, upgrade, ErrEvidenceIntegrity
+		}
 		for _, key := range []string{"protection_scope", "protection_source", "protection_instance", "protection_upgrade"} {
 			if meta.Get([]byte(key)) != nil {
 				return out, upgrade, ErrEvidenceIntegrity
@@ -182,7 +195,7 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 			return out, upgrade, model.ErrVersionChanged
 		}
 		out.State = "legacy_unattributed"
-	case "3":
+	case "3", "4":
 		var scope RepositoryScope
 		if json.Unmarshal(fields["protection_scope"], &scope) != nil || json.Unmarshal(fields["protection_upgrade"], &upgrade) != nil {
 			return out, upgrade, ErrEvidenceIntegrity
@@ -202,6 +215,14 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 		if req.ExpectedSource != "" && req.ExpectedSource != out.Source {
 			return out, upgrade, model.ErrVersionChanged
 		}
+		_, chain, err := readRepositoryMembershipTx(ctx, tx, scope, out.Source, out.Floor, upgrade)
+		if err != nil {
+			return out, upgrade, err
+		}
+		if len(chain) > 0 {
+			members := chain[len(chain)-1].Scope
+			out.Membership, out.MembershipHash, out.MembershipRevision = &members, hashJSON(members), uint64(len(chain))
+		}
 	default:
 		return out, upgrade, ErrEvidenceIntegrity
 	}
@@ -216,11 +237,28 @@ func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBoot
 		return false
 	}
 	if out.Floor == "1" || out.Floor == "2" {
-		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == ""
+		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == "" && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0
 	}
-	if out.Floor != "3" || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
+	if (out.Floor != "3" && out.Floor != "4") || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
 		return false
 	}
 	canonical, err := canonicalRepositoryScope(*out.Scope)
-	return err == nil && hashJSON(canonical) == hashJSON(*out.Scope)
+	if err != nil || hashJSON(canonical) != hashJSON(*out.Scope) {
+		return false
+	}
+	if out.Floor == "3" {
+		return !scopeNeedsMembership(*out.Scope) && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0
+	}
+	if out.Membership == nil || out.MembershipRevision == 0 || out.MembershipHash != hashJSON(*out.Membership) || !scopeContainsMembers(*out.Membership, *out.Scope) {
+		return false
+	}
+	canonical, err = canonicalRepositoryScope(*out.Membership)
+	return err == nil && hashJSON(canonical) == hashJSON(*out.Membership)
+}
+
+func dereferenceScope(scope *RepositoryScope) RepositoryScope {
+	if scope == nil {
+		return RepositoryScope{}
+	}
+	return *scope
 }

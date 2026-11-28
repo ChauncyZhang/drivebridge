@@ -219,6 +219,10 @@ func (r *Repository) backupProtection(ctx context.Context, policy func(context.C
 }
 
 func verifyRepositoryUpgrade(ctx context.Context, dir string, scope RepositoryScope, u repositoryUpgrade) error {
+	return verifyRepositorySnapshot(ctx, dir, scope, u, false)
+}
+
+func verifyRepositorySnapshot(ctx context.Context, dir string, scope RepositoryScope, u repositoryUpgrade, protected bool) error {
 	if u.SchemaVersion != 1 || !repositoryUUID(u.Source) || u.ScopeHash != hashJSON(scope) || u.At.IsZero() {
 		return ErrEvidenceIntegrity
 	}
@@ -228,7 +232,7 @@ func verifyRepositoryUpgrade(ctx context.Context, dir string, scope RepositorySc
 		}
 		return ctx.Err()
 	}
-	if u.BeforeSchema != "1" && u.BeforeSchema != "2" {
+	if u.BeforeSchema != "1" && u.BeforeSchema != "2" && !(protected && (u.BeforeSchema == "3" || u.BeforeSchema == "4")) {
 		return ErrEvidenceIntegrity
 	}
 	parts := strings.Split(u.Manifest, "/")

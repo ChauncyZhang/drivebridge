@@ -13,6 +13,7 @@ var ErrHistoryProtectionExpired = errors.New("history protection admission expir
 var ErrHistoryProtectionOrder = errors.New("history protection accounts must be acquired in ascending order")
 
 type historyProtectionContextKey struct{}
+type aiRepositoryProtectionContextKey struct{}
 type historyProtectionAdmission struct {
 	parent           *historyProtectionAdmission
 	domain, identity string
@@ -28,10 +29,11 @@ type historyProtectionAdmission struct {
 // ownership. Each later reference operation must acquire its own admission.
 // This neither releases nor modifies the original owner's context or lock.
 func WithoutHistoryProtection(ctx context.Context) context.Context {
-	if ctx.Value(historyProtectionContextKey{}) == nil {
+	if ctx.Value(historyProtectionContextKey{}) == nil && ctx.Value(aiRepositoryProtectionContextKey{}) == nil {
 		return ctx
 	}
-	return context.WithValue(ctx, historyProtectionContextKey{}, (*historyProtectionAdmission)(nil))
+	ctx = context.WithValue(ctx, historyProtectionContextKey{}, (*historyProtectionAdmission)(nil))
+	return context.WithValue(ctx, aiRepositoryProtectionContextKey{}, (*historyProtectionAdmission)(nil))
 }
 
 // AdmitHistoryProtection returns a process-local ownership context for nested
@@ -48,6 +50,16 @@ func WithoutHistoryProtection(ctx context.Context) context.Context {
 // New accounts in the same domain must be acquired in ascending identity order.
 // Reusing an already owned ancestor does not acquire another OS lock.
 func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared bool) (context.Context, func(), error) {
+	return admitFixedProtection(ctx, domain, identity, shared, historyProtectionContextKey{}, AcquireHistoryProtectionAt, true)
+}
+
+// Account admission precedes this config guard. Readonly snapshots reenter
+// neither. Nested operations reuse ownership, including an exclusive ancestor.
+func AdmitAIRepositoryProtection(ctx context.Context, domain, configID string, shared bool) (context.Context, func(), error) {
+	return admitFixedProtection(ctx, domain, configID, shared, aiRepositoryProtectionContextKey{}, acquireAIRepositoryProtectionAt, false)
+}
+
+func admitFixedProtection(ctx context.Context, domain, identity string, shared bool, key any, acquire func(context.Context, string, string, bool) (func(), error), account bool) (context.Context, func(), error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
@@ -59,7 +71,7 @@ func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared
 		domain = filepath.Join(root, "DriveBridge")
 	}
 	domain = filepath.Clean(domain)
-	parent, _ := ctx.Value(historyProtectionContextKey{}).(*historyProtectionAdmission)
+	parent, _ := ctx.Value(key).(*historyProtectionAdmission)
 	for p := parent; p != nil; p = p.parent {
 		if p.domain != domain || p.identity != identity {
 			continue
@@ -77,6 +89,16 @@ func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared
 		p.mu.Unlock()
 		return ctx, p.releaseReference(false), nil
 	}
+	if account {
+		for p, _ := ctx.Value(aiRepositoryProtectionContextKey{}).(*historyProtectionAdmission); p != nil; p = p.parent {
+			p.mu.Lock()
+			held := p.domain == domain && p.refs > 0
+			p.mu.Unlock()
+			if held {
+				return nil, nil, ErrHistoryProtectionOrder
+			}
+		}
+	}
 	for p := parent; p != nil; p = p.parent {
 		if p.domain != domain || p.identity <= identity {
 			continue
@@ -88,12 +110,12 @@ func AdmitHistoryProtection(ctx context.Context, domain, identity string, shared
 			return nil, nil, ErrHistoryProtectionOrder
 		}
 	}
-	release, err := AcquireHistoryProtectionAt(ctx, domain, identity, shared)
+	release, err := acquire(ctx, domain, identity, shared)
 	if err != nil {
 		return nil, nil, err
 	}
 	owner := &historyProtectionAdmission{parent: parent, domain: domain, identity: identity, shared: shared, open: true, refs: 1, release: release}
-	return context.WithValue(ctx, historyProtectionContextKey{}, owner), owner.releaseReference(true), nil
+	return context.WithValue(ctx, key, owner), owner.releaseReference(true), nil
 }
 
 func (p *historyProtectionAdmission) releaseReference(root bool) func() {
