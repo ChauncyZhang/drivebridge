@@ -1,11 +1,15 @@
 package store
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"sort"
 	"strings"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -13,13 +17,19 @@ import (
 // prompts, evidence digests or operation payloads. Artifact ownership preserves
 // bytes; it does not preserve every historical version using the same codec.
 type aiReferences struct {
-	blobs      map[model.BlobID]bool
-	needed     map[model.EntryID]map[model.BlobID]bool
-	snapshots  map[model.SnapshotID]model.EntryID
-	jobs       map[model.JobID]bool
-	namespaces map[string]bool
-	requests   map[string]bool
+	blobs            map[model.BlobID]bool
+	needed           map[model.EntryID]map[model.BlobID]bool
+	snapshots        map[model.SnapshotID]model.EntryID
+	jobs             map[model.JobID]bool
+	namespaces       map[string]bool
+	requests         map[string]bool
+	missingJobs      map[model.JobID]string
+	missingSnapshots map[model.SnapshotID]string
+	missingBlobs     map[model.BlobID]string
+	blobEdges        map[model.BlobID][]string
 }
+
+var ErrLegacyAIReferences = errors.New("legacy AI references are incomplete")
 
 func aiInventoryTx(tx *bolt.Tx) (bool, error) {
 	meta := tx.Bucket([]byte("meta"))
@@ -28,7 +38,7 @@ func aiInventoryTx(tx *bolt.Tx) (bool, error) {
 	}
 	version := string(meta.Get([]byte("schema_version")))
 	legacy := version == "1" || version == "2" || version == "3" || version == "4"
-	if !legacy && version != "5" && version != "6" {
+	if !legacy && version != "5" && !protectedStoreSchema(version) {
 		return false, ErrIntegrity
 	}
 	absent := 0
@@ -53,10 +63,98 @@ func aiInventoryTx(tx *bolt.Tx) (bool, error) {
 }
 
 func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
+	if meta := tx.Bucket([]byte("meta")); meta != nil && protectedStoreSchema(string(meta.Get([]byte("schema_version")))) {
+		var record protectionUpgradeRecord
+		if err := get(tx, "meta", "history_protection_upgrade", &record); err != nil {
+			return refs, errors.Join(ErrIntegrity, err)
+		}
+		if record.LegacyAIReferencesSHA256 != "" {
+			return refs, errors.Join(ErrIntegrity, ErrLegacyAIReferences)
+		}
+	}
+	return aiReferenceInventoryTx(tx, false)
+}
+
+// Audit only: missing old records are recorded, never treated as completed work or
+// as a complete protection graph. Destructive callers always use aiReferencesTx.
+func aiReferenceAuditTx(tx *bolt.Tx) (aiReferences, error) {
+	return aiReferenceInventoryTx(tx, true)
+}
+
+func legacyAIReferencesHash(refs aiReferences) string {
+	if len(refs.missingJobs)+len(refs.missingSnapshots)+len(refs.missingBlobs) == 0 {
+		return ""
+	}
+	return hashAIFailure([]any{"legacy_ai_absence_v1", refs.missingJobs, refs.missingSnapshots, refs.missingBlobs})
+}
+
+// Inspect actual availability in this original source (or its independent
+// backup). Missing bytes may be quarantined; present corruption, aliases and
+// access failures must never be converted into absence.
+func legacyAIReferenceAuditTx(ctx context.Context, tx *bolt.Tx, dir string) (aiReferences, error) {
+	refs, err := aiReferenceAuditTx(tx)
+	if err != nil {
+		return refs, err
+	}
+	s := &Store{dir: dir}
+	for id := range refs.blobs {
+		if err := ctx.Err(); err != nil {
+			return refs, err
+		}
+		path := s.blobPath(id)
+		if err := platform.CheckNoSymlinks(path); err != nil {
+			return refs, err
+		}
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			sort.Strings(refs.blobEdges[id])
+			refs.missingBlobs[id] = hashAIFailure(refs.blobEdges[id])
+			delete(refs.blobs, id)
+			for _, needed := range refs.needed {
+				delete(needed, id)
+			}
+			continue
+		}
+		if err != nil {
+			return refs, err
+		}
+		if !info.Mode().IsRegular() {
+			return refs, ErrIntegrity
+		}
+	}
+	return refs, nil
+}
+
+func auditSealedLegacyAIReferencesTx(ctx context.Context, tx *bolt.Tx, dir string, record protectionUpgradeRecord) error {
+	if record.LegacyAIReferencesSHA256 == "" {
+		return ErrIntegrity
+	}
+	refs, err := legacyAIReferenceAuditTx(ctx, tx, dir)
+	if err != nil {
+		return err
+	}
+	if legacyAIReferencesHash(refs) != record.LegacyAIReferencesSHA256 {
+		return ErrIntegrity
+	}
+	return nil
+}
+
+func aiReferenceInventoryTx(tx *bolt.Tx, audit bool) (refs aiReferences, err error) {
 	refs = aiReferences{
 		blobs: map[model.BlobID]bool{}, needed: map[model.EntryID]map[model.BlobID]bool{},
 		snapshots: map[model.SnapshotID]model.EntryID{}, jobs: map[model.JobID]bool{},
 		namespaces: map[string]bool{}, requests: map[string]bool{},
+		missingJobs:      map[model.JobID]string{},
+		missingSnapshots: map[model.SnapshotID]string{}, missingBlobs: map[model.BlobID]string{},
+		blobEdges: map[model.BlobID][]string{},
+	}
+	snapshotEdges := map[model.SnapshotID][]string{}
+	edges := map[model.JobID][]string{}
+	job := func(id model.JobID, evidence any) {
+		refs.jobs[id] = true
+		if audit {
+			edges[id] = append(edges[id], hashAIFailure(evidence))
+		}
 	}
 	present, err := aiInventoryTx(tx)
 	if err != nil || !present {
@@ -75,6 +173,9 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 			return ErrIntegrity
 		}
 		refs.blobs[id] = true
+		if audit {
+			refs.blobEdges[id] = append(refs.blobEdges[id], hashAIFailure([]any{"blob", entry, id}))
+		}
 		if entry != "" {
 			if refs.needed[entry] == nil {
 				refs.needed[entry] = map[model.BlobID]bool{}
@@ -95,11 +196,14 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 	snapshot := func(entry model.EntryID, id model.SnapshotID) {
 		if id != "" {
 			refs.snapshots[id] = entry
+			if audit {
+				snapshotEdges[id] = append(snapshotEdges[id], hashAIFailure([]any{"snapshot", entry, id}))
+			}
 		}
 	}
 	expected := func(v model.AIExpected) error {
 		if v.Target.JobID != "" {
-			refs.jobs[v.Target.JobID] = true
+			job(v.Target.JobID, []any{"expected", v})
 		}
 		if v.Target.NamespaceID != "" {
 			refs.namespaces[v.Target.NamespaceID] = true
@@ -120,7 +224,7 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 	}
 	receipt := func(r model.AIApplyReceipt) error {
 		refs.requests[r.RequestID] = true
-		refs.jobs[r.JobID] = true
+		job(r.JobID, []any{"receipt", r})
 		if r.OriginalRequestID != "" {
 			refs.requests[r.OriginalRequestID] = true
 		}
@@ -199,7 +303,7 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 					return err
 				}
 				refs.requests[trace.RequestID] = true
-				refs.jobs[trace.JobID] = true
+				job(trace.JobID, []any{"trace", trace})
 				// Trace keys contain the entry and generation, but use the original
 				// typed job below to associate semantic bodies with their owner.
 				if err := blob("", trace.Original); err != nil {
@@ -263,6 +367,12 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 	for id := range refs.jobs {
 		var j jobRecord
 		if j, err = jobTx(tx, id); err != nil {
+			if audit && errors.Is(err, ErrNotFound) && canonicalUUID(string(id)) {
+				sort.Strings(edges[id])
+				refs.missingJobs[id] = hashAIFailure(edges[id])
+				err = nil
+				continue
+			}
 			return refs, err
 		}
 		for _, b := range []model.BlobID{j.Job.Local, j.Job.BaseLocal, j.Job.Plan, j.Desired} {
@@ -300,6 +410,12 @@ func aiReferencesTx(tx *bolt.Tx) (refs aiReferences, err error) {
 	for id, owner := range refs.snapshots {
 		var r snapshotRecord
 		if err = get(tx, "snapshots", string(id), &r); err != nil {
+			if audit && errors.Is(err, ErrNotFound) && canonicalUUID(string(id)) {
+				sort.Strings(snapshotEdges[id])
+				refs.missingSnapshots[id] = hashAIFailure(snapshotEdges[id])
+				err = nil
+				continue
+			}
 			return refs, err
 		}
 		sn := r.Snapshot

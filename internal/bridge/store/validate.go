@@ -10,6 +10,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +34,23 @@ func (s *Store) validate(ctx context.Context) error {
 }
 
 func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
+	return s.validateSupportedMode(ctx, allowLegacy, false)
+}
+
+// ValidateForStartup admits only available bytes from an independently sealed
+// legacy quarantine. It does not authorize removal, compaction or cache eviction;
+// those callers must continue to use the strict Validate/protection interfaces.
+func (s *Store) ValidateForStartup(ctx context.Context) error {
+	if s.protection == nil || s.protection.upgrade.LegacyAIReferencesSHA256 == "" {
+		return s.Validate(ctx)
+	}
+	if err := s.validateSupportedMode(ctx, false, true); err != nil {
+		return errors.Join(ErrIntegrity, err)
+	}
+	return nil
+}
+
+func (s *Store) validateSupportedMode(ctx context.Context, allowLegacy, startup bool) error {
 	refs := make(map[model.BlobID]bool)
 	snapRefs := make(map[model.SnapshotID]bool)
 	entries := make(map[model.EntryID]model.Entry)
@@ -61,11 +79,11 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 		}
 		version := string(meta.Get([]byte("schema_version")))
 		legacy := allowLegacy && version == "1"
-		if version != "2" && version != "3" && version != "4" && version != "5" && version != "6" && !legacy {
+		if version != "2" && version != "3" && version != "4" && version != "5" && !protectedStoreSchema(version) && !legacy {
 			return errors.New("unknown store schema")
 		}
 		for _, b := range buckets {
-			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && version != "6" && strings.HasPrefix(b, "ai_")) {
+			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && !protectedStoreSchema(version) && strings.HasPrefix(b, "ai_")) {
 				continue
 			}
 			if tx.Bucket([]byte(b)) == nil {
@@ -73,7 +91,29 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 			}
 		}
 		if !legacy {
-			if err := historyProtectedTx(tx, mark); err != nil {
+			if startup || allowLegacy && !protectedStoreSchema(version) {
+				if startup {
+					if s.protection == nil {
+						return ErrIntegrity
+					}
+					if err := s.checkProtectionTx(tx); err != nil {
+						return err
+					}
+					if err := auditSealedLegacyAIReferencesTx(ctx, tx, s.dir, s.protection.upgrade); err != nil {
+						return err
+					}
+				}
+				ai, err := legacyAIReferenceAuditTx(ctx, tx, s.dir)
+				if err != nil {
+					return err
+				}
+				for b := range ai.blobs {
+					mark(b)
+				}
+				if err := historyContentProtectedTx(tx, mark); err != nil {
+					return err
+				}
+			} else if err := historyProtectedTx(tx, mark); err != nil {
 				return err
 			}
 			pendingSaves, err := managedEntriesTx(tx)
@@ -93,13 +133,16 @@ func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
 		if bound != s.scope {
 			return model.ErrIdentityChanged
 		}
-		if version == "6" {
+		if protectedStoreSchema(version) {
 			var record protectionUpgradeRecord
 			if err := get(tx, "meta", "history_protection_upgrade", &record); err != nil {
 				return err
 			}
 			if err := validateProtectionRecord(record, bound); err != nil {
 				return err
+			}
+			if version != strconv.Itoa(protectionReaderFloor(record)) {
+				return ErrIntegrity
 			}
 			if !canonicalUUID(string(meta.Get([]byte("history_protection_instance")))) {
 				return ErrIntegrity

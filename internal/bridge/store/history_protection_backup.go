@@ -124,7 +124,17 @@ func verifyProtectionUpgrade(ctx context.Context, dir string, scope Scope, r pro
 		if string(m.Get([]byte("schema_version"))) != strconv.Itoa(r.BeforeSchema) {
 			return ErrIntegrity
 		}
-		return validateProtectionScopeTx(tx, scope)
+		if err := validateProtectionScopeTx(tx, scope); err != nil {
+			return err
+		}
+		refs, err := legacyAIReferenceAuditTx(ctx, tx, backup)
+		if err != nil {
+			return err
+		}
+		if legacyAIReferencesHash(refs) != r.LegacyAIReferencesSHA256 {
+			return ErrIntegrity
+		}
+		return nil
 	})
 }
 
@@ -193,12 +203,15 @@ func validateProtectionRecord(r protectionUpgradeRecord, scope Scope) error {
 		return ErrIntegrity
 	}
 	if r.OriginalAbsent {
-		if r.BeforeSchema != 0 || r.Manifest != "" || r.ManifestSHA256 != "" {
+		if r.BeforeSchema != 0 || r.Manifest != "" || r.ManifestSHA256 != "" || r.LegacyAIReferencesSHA256 != "" {
 			return ErrIntegrity
 		}
 		return nil
 	}
 	if !validProtectionManifestPath(r.Manifest) || !blobName.MatchString(r.ManifestSHA256) {
+		return ErrIntegrity
+	}
+	if r.LegacyAIReferencesSHA256 != "" && (!blobName.MatchString(r.LegacyAIReferencesSHA256) || r.BeforeSchema == 0) {
 		return ErrIntegrity
 	}
 	return nil

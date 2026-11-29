@@ -200,7 +200,7 @@ func openWithContext(ctx context.Context, dir string, o Options, protection *sto
 	if err = db.Update(func(tx *bolt.Tx) error {
 		if m := tx.Bucket([]byte("meta")); m != nil {
 			v := m.Get([]byte("schema_version"))
-			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" && string(v) != "5" && !(string(v) == "6" && protection != nil) {
+			if string(v) != "1" && string(v) != "2" && string(v) != "3" && string(v) != "4" && string(v) != "5" && !(protectedStoreSchema(string(v)) && protection != nil) {
 				return fmt.Errorf("unsupported store schema %q", v)
 			}
 		}
@@ -266,7 +266,7 @@ func openWithContext(ctx context.Context, dir string, o Options, protection *sto
 			if err := tx.Bucket([]byte("meta")).Put([]byte("history_protection_instance"), []byte(protection.instance)); err != nil {
 				return err
 			}
-			if err := raiseReaderFloorTx(tx, 6); err != nil {
+			if err := raiseReaderFloorTx(tx, protectionReaderFloor(upgrade)); err != nil {
 				return err
 			}
 		}

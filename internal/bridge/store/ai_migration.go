@@ -114,7 +114,7 @@ func (s *Store) BackupAIUpgrade(ctx context.Context, destination string) (manife
 		}
 	}
 	var protectedAnchor *protectionUpgradeRecord
-	if meta := snapshot.Bucket([]byte("meta")); meta != nil && string(meta.Get([]byte("schema_version"))) == "6" {
+	if meta := snapshot.Bucket([]byte("meta")); meta != nil && protectedStoreSchema(string(meta.Get([]byte("schema_version")))) {
 		protectedAnchor = &protectionUpgradeRecord{}
 		if err = get(snapshot, "meta", "history_protection_upgrade", protectedAnchor); err != nil {
 			return manifest, err

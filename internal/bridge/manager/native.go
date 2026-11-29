@@ -226,7 +226,7 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 			_ = s.Close()
 		}
 	}()
-	if err = s.Validate(ctx); err != nil {
+	if err = s.ValidateForStartup(ctx); err != nil {
 		return nil, err
 	}
 	// Prepared once under the worker lifecycle, before exposing foreground saves.

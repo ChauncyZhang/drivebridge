@@ -91,7 +91,7 @@ func withReadOnlyProtectedStore(ctx context.Context, dir string, scope Scope, re
 	p := &storeProtection{scope: scope, source: req.ExpectedSource}
 	err = db.View(func(tx *bolt.Tx) error {
 		meta := tx.Bucket([]byte("meta"))
-		if meta == nil || string(meta.Get([]byte("schema_version"))) != "6" {
+		if meta == nil || !protectedStoreSchema(string(meta.Get([]byte("schema_version")))) {
 			return ErrHistoryProtectionRequired
 		}
 		if err := validateProtectionScopeTx(tx, scope); err != nil {

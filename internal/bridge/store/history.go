@@ -346,6 +346,10 @@ func historyProtectedTx(tx *bolt.Tx, mark func(model.BlobID)) error {
 	if err := aiProtectedTx(tx, mark); err != nil {
 		return err
 	}
+	return historyContentProtectedTx(tx, mark)
+}
+
+func historyContentProtectedTx(tx *bolt.Tx, mark func(model.BlobID)) error {
 	refs, err := managedBasesTx(tx)
 	if err != nil {
 		return err

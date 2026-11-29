@@ -19,6 +19,17 @@ import (
 
 var ErrHistoryProtectionRequired = errors.New("store requires history protection protocol")
 
+func protectedStoreSchema(version string) bool { return version == "6" || version == "7" }
+
+func protectionReaderFloor(record protectionUpgradeRecord) int {
+	// Older protected6 writers rewrite their upgrade struct and would erase
+	// quarantine evidence. Only these incomplete sources require the new floor.
+	if record.LegacyAIReferencesSHA256 != "" {
+		return 7
+	}
+	return 6
+}
+
 type storeProtection struct {
 	domain   string
 	scope    Scope
@@ -27,14 +38,15 @@ type storeProtection struct {
 	upgrade  protectionUpgradeRecord
 }
 type protectionUpgradeRecord struct {
-	SchemaVersion  int       `json:"schema_version"`
-	BeforeSchema   int       `json:"before_schema"`
-	BeforeRevision uint64    `json:"before_revision"`
-	ScopeHash      string    `json:"scope_hash"`
-	OriginalAbsent bool      `json:"original_absent"`
-	Manifest       string    `json:"manifest,omitempty"`
-	ManifestSHA256 string    `json:"manifest_sha256,omitempty"`
-	At             time.Time `json:"at"`
+	LegacyAIReferencesSHA256 string    `json:"legacy_ai_references_sha256,omitempty"`
+	SchemaVersion            int       `json:"schema_version"`
+	BeforeSchema             int       `json:"before_schema"`
+	BeforeRevision           uint64    `json:"before_revision"`
+	ScopeHash                string    `json:"scope_hash"`
+	OriginalAbsent           bool      `json:"original_absent"`
+	Manifest                 string    `json:"manifest,omitempty"`
+	ManifestSHA256           string    `json:"manifest_sha256,omitempty"`
+	At                       time.Time `json:"at"`
 }
 
 func protectionScopeHash(scope Scope) string {
@@ -48,7 +60,8 @@ func validScope(scope Scope) bool {
 
 // OpenProtected acquires account admission before mount/database ownership,
 // validates the complete scope before migrations, and seals a self-contained
-// pre-upgrade backup before committing reader floor6. The returned Store is bound.
+// pre-upgrade backup before committing reader floor6 (floor7 for incomplete old
+// AI references). The returned Store is bound.
 // Callers holding entry/path/policy locks must admit outside those locks first.
 func OpenProtected(ctx context.Context, dir string, scope Scope, domain string, o Options) (*Store, error) {
 	if !validScope(scope) || !filepath.IsAbs(dir) {
@@ -125,11 +138,17 @@ func prepareProtectionUpgrade(ctx context.Context, s *Store, existed bool) (reco
 		record = protectionUpgradeRecord{SchemaVersion: 1, BeforeRevision: uint64(tx.ID()), ScopeHash: protectionScopeHash(s.protection.scope), OriginalAbsent: !existed, At: time.Now().UTC()}
 		if m := tx.Bucket([]byte("meta")); m != nil {
 			currentSchema, err = strconv.Atoi(string(m.Get([]byte("schema_version"))))
-			if err != nil || currentSchema < 1 || currentSchema > 6 {
+			if err != nil || currentSchema < 1 || currentSchema > 7 {
 				return ErrIntegrity
 			}
-			if currentSchema == 6 {
-				return get(tx, "meta", "history_protection_upgrade", &record)
+			if currentSchema >= 6 {
+				if err := get(tx, "meta", "history_protection_upgrade", &record); err != nil {
+					return err
+				}
+				if currentSchema != protectionReaderFloor(record) {
+					return ErrIntegrity
+				}
+				return nil
 			}
 			// Both fields commit with floor6 in the same original transaction. Their
 			// presence with an older floor is corruption/downgrade evidence, not an
@@ -138,6 +157,11 @@ func prepareProtectionUpgrade(ctx context.Context, s *Store, existed bool) (reco
 				return ErrIntegrity
 			}
 			record.BeforeSchema = currentSchema
+			refs, e := legacyAIReferenceAuditTx(ctx, tx, s.dir)
+			if e != nil {
+				return e
+			}
+			record.LegacyAIReferencesSHA256 = legacyAIReferencesHash(refs)
 		}
 		return nil
 	})
@@ -196,7 +220,19 @@ func (s *Store) HistoryProtectionSnapshot(ctx context.Context, req model.History
 				return ErrIntegrity
 			}
 		}
-		protected, e := historyProtectionTx(ctx, tx)
+		var protected model.HistoryProtection
+		var e error
+		schema := 1
+		if p.upgrade.LegacyAIReferencesSHA256 != "" {
+			// Schema2 is an incomplete source binding, never a maintenance proof.
+			// Existing schema1 coordinators explicitly reject this envelope.
+			if e = auditSealedLegacyAIReferencesTx(ctx, tx, s.dir, p.upgrade); e == nil {
+				protected.Source = string(tx.Bucket([]byte("meta")).Get([]byte("history_source")))
+				schema = 2
+			}
+		} else {
+			protected, e = historyProtectionTx(ctx, tx)
+		}
 		if e != nil {
 			return e
 		}
@@ -206,7 +242,7 @@ func (s *Store) HistoryProtectionSnapshot(ctx context.Context, req model.History
 		if req.ExpectedSource != "" && req.ExpectedSource != protected.Source {
 			return model.ErrVersionChanged
 		}
-		out = model.HistoryProtectionSnapshot{SchemaVersion: 1, ProfileID: p.scope.ProfileID, MountID: p.scope.MountID, IdentityHash: p.scope.IdentityHash, Root: s.dir, ScopeHash: req.ScopeHash, Instance: instance, Revision: uint64(tx.ID()), Fence: req.Fence, Protection: protected}
+		out = model.HistoryProtectionSnapshot{SchemaVersion: schema, ProfileID: p.scope.ProfileID, MountID: p.scope.MountID, IdentityHash: p.scope.IdentityHash, Root: s.dir, ScopeHash: req.ScopeHash, Instance: instance, Revision: uint64(tx.ID()), Fence: req.Fence, Protection: protected}
 		return ctx.Err()
 	})
 	return
@@ -220,7 +256,7 @@ func (s *Store) checkProtectionTx(tx *bolt.Tx) error {
 		return nil
 	}
 	m := tx.Bucket([]byte("meta"))
-	if m == nil || string(m.Get([]byte("schema_version"))) != "6" {
+	if m == nil || string(m.Get([]byte("schema_version"))) != strconv.Itoa(protectionReaderFloor(p.upgrade)) {
 		return ErrIntegrity
 	}
 	if p.source != "" && string(m.Get([]byte("history_source"))) != p.source {

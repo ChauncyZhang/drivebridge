@@ -223,7 +223,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-unit-tests.jsonl'
-          go test -json -p 2 -count=1 -timeout 15m -tags cmount ./lib/larkcli ./internal/bridge/auth ./internal/bridge/online ./internal/bridge/onlinecooldown ./internal/bridge/config ./internal/bridge/platform ./internal/bridge/markdown ./internal/bridge/store ./internal/bridge/overlay ./internal/bridge/sync ./internal/bridge/history ./internal/bridge/manager ./internal/bridge/ui ./internal/bridge/integration ./vfs/... ./cmd/cmount ./cmd/feishu 2>&1 | Tee-Object -FilePath $log
+          go test -json -p 2 -count=1 -timeout 15m -tags cmount ./lib/larkcli ./internal/bridge/ai ./internal/bridge/auth ./internal/bridge/online ./internal/bridge/onlinecooldown ./internal/bridge/config ./internal/bridge/platform ./internal/bridge/markdown ./internal/bridge/store ./internal/bridge/overlay ./internal/bridge/sync ./internal/bridge/history ./internal/bridge/manager ./internal/bridge/ui ./internal/bridge/integration ./vfs/... ./cmd/cmount ./cmd/feishu 2>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE) { throw 'Windows shared behavior/platform suites failed' }
       - name: Require Windows link clipboard and nonactivating feedback gates
         env:

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -43,14 +45,14 @@ func (m *Manager) openHistoryStore(ctx context.Context, o ownership, opt store.O
 			_ = opened.Close()
 		}
 	}()
-	p, err := s.HistoryProtection(ctx)
+	p, err := s.HistoryProtectionSnapshot(ctx, historyOwnerSnapshotRequest(o, uuid.NewString(), source))
 	if err != nil {
 		return nil, err
 	}
-	if _, err = m.bindHistoryRoot(ctx, o, p.Source); err != nil {
+	if _, err = m.bindHistoryRoot(ctx, o, p.Protection.Source); err != nil {
 		return nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
-	if err = m.ensureHistoryRootSourceReceipt(ctx, o, p.Source); err != nil {
+	if err = m.ensureHistoryRootSourceReceipt(ctx, o, p.Protection.Source); err != nil {
 		return nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
 	if err = m.recordOwnership(o); err != nil {
