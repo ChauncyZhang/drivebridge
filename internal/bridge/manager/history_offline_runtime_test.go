@@ -137,13 +137,15 @@ func TestProtectedOfflineCallbackUsesInheritedOwner(t *testing.T) {
 
 func TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner(t *testing.T) {
 	m, o := historyStoreOwner(t)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	s, err := m.openHistoryStore(ctx, o, store.Options{}, true)
+	s, err := m.openHistoryStore(context.Background(), o, store.Options{}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.Close()
+	// The one-second bound covers the operation under test, not initial
+	// creation of its independent durable ownership evidence.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
 	err = m.withStore(ctx, o.Scope.MountID, "/new-owned-offline", nil, nil, func(ctx context.Context, s *store.Store) error {
 		_, release, err := platform.AdmitHistoryProtection(ctx, m.domain, o.Scope.IdentityHash, false)
 		if release != nil {
