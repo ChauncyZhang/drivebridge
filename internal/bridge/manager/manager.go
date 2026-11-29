@@ -412,7 +412,8 @@ func atomicJSON(path string, v any) error {
 		_, err = f.Write(append(b, '\n'))
 	}
 	if err == nil {
-		err = f.Sync()
+		// Announce a potentially blocking filesystem sync to the scheduler.
+		err = platform.SyncFile(f)
 	}
 	closeErr := f.Close()
 	if err != nil {

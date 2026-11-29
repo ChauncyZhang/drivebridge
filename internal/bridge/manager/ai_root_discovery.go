@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -101,6 +102,10 @@ func aiRootState(root string) (string, error) {
 // source-only/probe roots and missing root-catalogue provenance still need the
 // durable global roster and original-source handshake before protected startup.
 func (m *Manager) knownAIRootCandidates(ctx context.Context) (AIRootDiscovery, error) {
+	roster, err := m.readAIRootRoster(ctx)
+	if err != nil {
+		return AIRootDiscovery{}, err
+	}
 	refs, err := auth.ReadReferenceInventory(ctx, m.domain)
 	if err != nil {
 		return AIRootDiscovery{}, err
@@ -124,6 +129,9 @@ func (m *Manager) knownAIRootCandidates(ctx context.Context) (AIRootDiscovery, e
 		for _, root := range catalogue.Catalogue.Roots {
 			allFiles[root.Owner.ConfigFile] = true
 		}
+	}
+	for _, root := range roster.Roots {
+		allFiles[root.ConfigFile] = true
 	}
 	files = nil
 	for file := range allFiles {
@@ -167,6 +175,18 @@ func (m *Manager) knownAIRootCandidates(ctx context.Context) (AIRootDiscovery, e
 		for _, root := range catalogue.Catalogue.Roots {
 			owner := root.Owner
 			add(owner.ConfigFile, filepath.Dir(filepath.Dir(owner.Root)), w, &AIAccountHint{AIRootWitness: w, ProfileID: owner.Scope.ProfileID, IdentityHash: owner.Scope.IdentityHash})
+		}
+	}
+	for _, root := range roster.Roots {
+		w := AIRootWitness{Kind: "ai_root_roster", SHA256: roster.Head}
+		state := filepath.Dir(filepath.Dir(root.Root))
+		add(root.ConfigFile, state, w, nil)
+		for _, scope := range []*ai.RepositoryScope{root.Header.Scope, root.Header.Membership} {
+			if scope != nil {
+				for _, account := range scope.Accounts {
+					add(root.ConfigFile, state, w, &AIAccountHint{AIRootWitness: w, ProfileID: account.ProfileID, IdentityHash: account.IdentityHash})
+				}
+			}
 		}
 	}
 	for _, file := range files {
@@ -280,6 +300,13 @@ func (m *Manager) knownAIRootCandidates(ctx context.Context) (AIRootDiscovery, e
 	}
 	if err = m.recheckHistoryRootObservation(ctx, catalogues); err != nil {
 		return AIRootDiscovery{}, err
+	}
+	afterRoster, err := m.readAIRootRoster(ctx)
+	if err != nil {
+		return AIRootDiscovery{}, err
+	}
+	if afterRoster.Head != roster.Head {
+		return AIRootDiscovery{}, ErrInstanceChanged
 	}
 	return out, nil
 }

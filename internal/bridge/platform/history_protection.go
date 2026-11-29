@@ -64,6 +64,15 @@ func acquireAIRepositoryProtectionAt(ctx context.Context, domain, configID strin
 	return acquireFixedProtection(ctx, filepath.Join(domain, "ai", "protection"), hex.EncodeToString(key[:]), shared)
 }
 
+// The installation-wide AI roster has its own namespace. Callers acquire
+// lifecycle, proven accounts and config admissions before this fixed gate.
+func AcquireAIRootRosterProtection(ctx context.Context, domain string, shared bool) (func(), error) {
+	if !filepath.IsAbs(domain) || filepath.Clean(domain) != domain {
+		return nil, fmt.Errorf("invalid AI roster domain")
+	}
+	return acquireFixedProtection(ctx, filepath.Join(domain, "ai-root-roster"), "publication", shared)
+}
+
 func acquireFixedProtection(ctx context.Context, root, key string, shared bool) (func(), error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

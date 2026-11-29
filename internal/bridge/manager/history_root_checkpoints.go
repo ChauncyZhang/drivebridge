@@ -268,7 +268,7 @@ func atomicHistoryRootBytes(path string, raw []byte) error {
 		_, err = f.Write(raw)
 	}
 	if err == nil {
-		err = f.Sync()
+		err = platform.SyncFile(f)
 	}
 	closeErr := f.Close()
 	if err != nil {

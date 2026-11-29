@@ -23,24 +23,25 @@ type RepositoryBootstrapRequest struct {
 // Bootstrap observes original ownership headers and presence, never complete
 // references, historical account adoption, quota migration or dispatch authority.
 type RepositoryBootstrap struct {
-	FileIdentity       string           `json:"file_identity,omitempty"`
-	SchemaVersion      int              `json:"schema_version"`
-	Root               string           `json:"root"`
-	Fence              string           `json:"fence"`
-	Floor              string           `json:"floor"`
-	State              string           `json:"state"`
-	Revision           uint64           `json:"revision"`
-	HeaderSHA256       string           `json:"header_sha256"`
-	Source             string           `json:"source,omitempty"`
-	Instance           string           `json:"instance,omitempty"`
-	ScopeHash          string           `json:"scope_hash,omitempty"`
-	Scope              *RepositoryScope `json:"scope,omitempty"`
-	HasTasks           bool             `json:"has_tasks"`
-	HasBudgets         bool             `json:"has_budgets"`
-	HasAttempts        bool             `json:"has_attempts"`
-	Membership         *RepositoryScope `json:"membership,omitempty"`
-	MembershipHash     string           `json:"membership_hash,omitempty"`
-	MembershipRevision uint64           `json:"membership_revision,omitempty"`
+	OriginObservationSHA256 string           `json:"origin_observation_sha256,omitempty"`
+	FileIdentity            string           `json:"file_identity,omitempty"`
+	SchemaVersion           int              `json:"schema_version"`
+	Root                    string           `json:"root"`
+	Fence                   string           `json:"fence"`
+	Floor                   string           `json:"floor"`
+	State                   string           `json:"state"`
+	Revision                uint64           `json:"revision"`
+	HeaderSHA256            string           `json:"header_sha256"`
+	Source                  string           `json:"source,omitempty"`
+	Instance                string           `json:"instance,omitempty"`
+	ScopeHash               string           `json:"scope_hash,omitempty"`
+	Scope                   *RepositoryScope `json:"scope,omitempty"`
+	HasTasks                bool             `json:"has_tasks"`
+	HasBudgets              bool             `json:"has_budgets"`
+	HasAttempts             bool             `json:"has_attempts"`
+	Membership              *RepositoryScope `json:"membership,omitempty"`
+	MembershipHash          string           `json:"membership_hash,omitempty"`
+	MembershipRevision      uint64           `json:"membership_revision,omitempty"`
 }
 
 func ReadRepositoryBootstrap(ctx context.Context, req RepositoryBootstrapRequest) (out RepositoryBootstrap, err error) {
@@ -224,6 +225,7 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 			return out, upgrade, ErrEvidenceIntegrity
 		}
 		out.Source, out.Instance, out.Scope, out.ScopeHash = string(fields["protection_source"]), string(fields["protection_instance"]), &scope, hashJSON(scope)
+		out.OriginObservationSHA256 = upgrade.ObservationSHA256
 		out.State = "protected_header"
 		if !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || upgrade.Source != out.Source || upgrade.ScopeHash != out.ScopeHash {
 			return out, upgrade, ErrEvidenceIntegrity
@@ -252,6 +254,9 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 }
 
 func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBootstrap) bool {
+	if out.OriginObservationSHA256 != "" && !repositoryHash(out.OriginObservationSHA256) {
+		return false
+	}
 	if out.FileIdentity != "" && !repositoryHash(out.FileIdentity) {
 		return false
 	}
@@ -259,7 +264,7 @@ func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBoot
 		return false
 	}
 	if out.Floor == "1" || out.Floor == "2" {
-		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == "" && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0
+		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == "" && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0 && out.OriginObservationSHA256 == ""
 	}
 	if (out.Floor != "3" && out.Floor != "4") || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
 		return false
