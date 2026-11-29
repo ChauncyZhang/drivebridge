@@ -5,9 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -51,10 +49,7 @@ func TestCreateDocPreStartFailureDoesNotBecomeUnknownWrite(t *testing.T) {
 }
 
 func TestEvidenceQualifiedCapabilitySubmitsOnlyOneMutation(t *testing.T) {
-	script := filepath.Join(t.TempDir(), "cli")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{\"ok\":true,\"identity\":\"user\",\"data\":{\"result\":\"success\",\"document\":{\"revision_id\":4}}}'\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	script := fakeCLI(t, `{"ok":true,"identity":"user","data":{"result":"success","document":{"revision_id":4}}}`, 0, "", nil)
 	grant := CapabilityGrant{Descriptor: model.OperationCapability{ID: "test-only", Kind: model.OperationBlockReplace, Route: ShortcutXMLRoute}, CLISourceRevision: CLIRevision, Evidence: "offline: test-only authority supplied by fixture", Verified: true}
 	c, err := New(managed(t, script), Options{Capabilities: []CapabilityGrant{grant}})
 	if err != nil {
@@ -75,10 +70,7 @@ func TestEvidenceQualifiedCapabilitySubmitsOnlyOneMutation(t *testing.T) {
 	}
 }
 func TestCloudObservationHasCanonicalIdentity(t *testing.T) {
-	script := filepath.Join(t.TempDir(), "cli")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf 'bytes' > download\nprintf '%s' '{\"ok\":true,\"identity\":\"user\",\"data\":{\"saved_path\":\"download\",\"size_bytes\":5}}'\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	script := fakeCLI(t, `{"ok":true,"identity":"user","data":{"saved_path":"download","size_bytes":5}}`, 0, "download", []byte("bytes"))
 	c, err := New(managed(t, script), Options{TempDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
@@ -160,10 +152,7 @@ func TestCreateDocPreservesPartialEvidence(t *testing.T) {
 				data = `{"result":"pending","document":{"document_id":"created","revision_id":7}}`
 			}
 			envelope := fmt.Sprintf(`{"ok":%t,"identity":%q,"data":%s}`, ok, identity, data)
-			script := filepath.Join(t.TempDir(), "cli")
-			if err := os.WriteFile(script, []byte("#!/bin/sh\ncat >/dev/null\nprintf '%s' '"+envelope+"'\nexit "+strconv.Itoa(exit)+"\n"), 0700); err != nil {
-				t.Fatal(err)
-			}
+			script := fakeCLI(t, envelope, exit, "", nil)
 			c, err := New(managed(t, script), Options{})
 			if err != nil {
 				t.Fatal(err)

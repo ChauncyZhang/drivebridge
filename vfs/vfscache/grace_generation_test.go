@@ -25,7 +25,9 @@ func TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata(t *testing.T) {
 	old.graceTimer.Stop() // Drive the queued callback deterministically below.
 	old.mu.Unlock()
 	c.Remove("reused-name")
-	_, err = retainedFD.Stat()
+	// ReadAt checks descriptor closure on both systems. Windows Stat may
+	// expose ERROR_INVALID_HANDLE instead of wrapping os.ErrClosed.
+	_, err = retainedFD.ReadAt(make([]byte, 1), 0)
 	require.ErrorIs(t, err, os.ErrClosed, "removed reader leaked its old descriptor")
 
 	// A new local generation uses the same cache pathname, while the removed

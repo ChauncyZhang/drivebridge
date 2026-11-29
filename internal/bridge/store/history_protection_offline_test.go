@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
+	"syscall"
 	"testing"
 	"time"
 
@@ -39,6 +41,13 @@ func protectionDiskState(t *testing.T, dir string) map[string]string {
 		if !d.IsDir() {
 			raw, err := os.ReadFile(path)
 			if err != nil {
+				// LockFileEx prevents reading the locked byte on Windows. Keep
+				// observing the original lock's metadata, never release its owner
+				// merely to hash this test fixture.
+				if runtime.GOOS == "windows" && filepath.Base(path) == "worker.lock" && info.Size() == 0 && errors.Is(err, syscall.Errno(33)) {
+					out[rel] = value + "/locked-empty"
+					return nil
+				}
 				return err
 			}
 			h := sha256.Sum256(raw)

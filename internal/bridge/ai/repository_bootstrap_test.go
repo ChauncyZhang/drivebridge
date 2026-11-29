@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -262,16 +264,32 @@ func TestAIRepositoryBootstrapRejectsReplacedOriginalInodeWithIdenticalBytes(t *
 	require.NoError(t, err)
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	mutated := false
+	mutated, denied := false, false
 	ctx := &bootstrapMutationContext{Context: context.Background(), at: 2, mutate: func() {
 		// After readonly open, before reading its original transaction. A copy
 		// with equal bytes/size/time still cannot replace the original file owner.
-		require.NoError(t, os.Rename(path, path+".original"))
+		if renameErr := os.Rename(path, path+".original"); renameErr != nil {
+			require.Equal(t, "windows", runtime.GOOS)
+			require.ErrorIs(t, renameErr, syscall.Errno(32), "only Windows sharing exclusion may prevent this race")
+			denied = true
+			return
+		}
 		require.NoError(t, os.WriteFile(path, original, 0600))
 		require.NoError(t, os.Chtimes(path, info.ModTime(), info.ModTime()))
 		mutated = true
 	}}
 	out, err := ReadRepositoryBootstrap(ctx, bootstrapRequest(dir))
+	if denied {
+		require.False(t, mutated)
+		require.NoError(t, err)
+		require.NotEmpty(t, out.FileIdentity)
+		raw, readErr := os.ReadFile(path)
+		require.NoError(t, readErr)
+		require.Equal(t, original, raw)
+		_, statErr := os.Stat(path + ".original")
+		require.True(t, os.IsNotExist(statErr))
+		return
+	}
 	require.True(t, mutated)
 	require.ErrorIs(t, err, model.ErrVersionChanged)
 	require.Equal(t, RepositoryBootstrap{}, out)

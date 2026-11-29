@@ -5,8 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -121,6 +125,10 @@ func catalogueDiscoveryTree(t *testing.T, root string) map[string]string {
 		if info.Mode().IsRegular() {
 			raw, e := os.ReadFile(path)
 			if e != nil {
+				if runtime.GOOS == "windows" && strings.HasSuffix(path, ".lock") && info.Size() == 0 && errors.Is(e, syscall.Errno(33)) {
+					out[key] += "/locked-empty/" + info.ModTime().UTC().Format(time.RFC3339Nano)
+					return nil
+				}
 				return e
 			}
 			hash := sha256.Sum256(raw)
@@ -140,7 +148,6 @@ func TestAIRootCatalogueDiscoveryDoesNotReenterOwnersOrRepairEvidence(t *testing
 	name := m.historyRootCataloguePath(owner.Scope.IdentityHash)
 	require.NoError(t, os.Remove(name))
 	require.NoError(t, os.Remove(name+".origin"))
-	before := catalogueDiscoveryTree(t, m.domain)
 	release, err := platform.AcquireHistoryProtectionAt(ctx, m.domain, owner.Scope.IdentityHash, false)
 	require.NoError(t, err)
 	defer release()
@@ -150,6 +157,7 @@ func TestAIRootCatalogueDiscoveryDoesNotReenterOwnersOrRepairEvidence(t *testing
 	ok, err := lock.TryLock()
 	require.NoError(t, err)
 	require.True(t, ok)
+	before := catalogueDiscoveryTree(t, m.domain)
 	limited, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	got, err := m.knownAIRootCandidates(limited)

@@ -154,12 +154,29 @@ func TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue(t *testing.T) {
 	s := <-stores
 	want := map[model.EntryID]string{}
 	seedStart := time.Now()
+	parent, err := s.EnsureEntry(ctx, "", model.KindFolder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedRows := make([]store.Observation, 10100)
+	for i := range seedRows {
+		seedRows[i] = store.Observation{Remote: fmt.Sprintf("controlled-folder-%05d", i), Kind: model.KindFolder, Token: fmt.Sprintf("controlled-token-%d", i)}
+	}
+	// Use the production atomic listing API. Ten thousand separate durable
+	// commits test filesystem latency rather than discovery completeness.
+	if err := s.AdoptDirectory(ctx, parent, seedRows); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := s.Entries(ctx, "")
+	if err != nil || len(entries) != len(seedRows) {
+		t.Fatalf("listing seed: %d entries, %v", len(entries), err)
+	}
 	for i := 0; i < 10100; i++ {
-		en, err := s.ObserveEntry(ctx, store.Observation{Remote: fmt.Sprintf("controlled-folder-%05d", i), Kind: model.KindFolder, Token: fmt.Sprintf("controlled-token-%d", i)})
-		if err != nil {
-			t.Fatal(err)
-		}
 		if i < 100 {
+			en, err := s.EntryByRemote(ctx, seedRows[i].Remote)
+			if err != nil {
+				t.Fatal(err)
+			}
 			code := fmt.Sprintf("upstream-%d", i)
 			f := model.OnlineFailure{SchemaVersion: 1, ID: code, Cause: "api_error_unknown", APICode: code, At: time.Now()}
 			if err := s.RecordDirectoryOnline(ctx, en, &f); err != nil {

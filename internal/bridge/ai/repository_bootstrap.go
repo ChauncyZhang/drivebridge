@@ -69,8 +69,15 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 	if err := platform.CheckNoSymlinks(path); err != nil {
 		return err
 	}
-	before, err := os.Lstat(path)
+	// Observe identity and metadata through one actual read-only handle.
+	// Windows Lstat defers loading its file ID until SameFile, which could
+	// otherwise combine old metadata with a replacement pathname's identity.
+	original, err := os.Open(path)
 	if err != nil {
+		return err
+	}
+	before, statErr := original.Stat()
+	if err := errors.Join(statErr, original.Close()); err != nil {
 		return err
 	}
 	if !before.Mode().IsRegular() || before.Size() == 0 {
