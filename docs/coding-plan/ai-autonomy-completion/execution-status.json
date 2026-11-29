@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "75fd594b1f002a121f1d6e7c4d1427f1d0b09a6a",
+  "source_commit": "729a7f5dfaff1653566b9e481922b6d45dd677bd",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -20,9 +20,10 @@
   "next": [
     "T04/T06: complete original global Store+AI source/root/account roster, AI-only historical StateDirs/probes/orphan counters/attempts, alias/epoch/scope evolution and explicit retirement; preserve original genesis/archive/binding hashes and budgets.",
     "T06: compose protected3 native Run/Ensure/startup with original old-owner drain and manager policy/cancel/credential/endpoint restoration before readiness; original Task/intake/episode/wait owner and global quota adoption before dispatch, full typed/raw references and fresh short all-root publication coordinator. Readonly bootstrap is not this integration.",
+    "T04 real local case: empty-Before mkdir cannot obtain an AI target in installed0.2.43; main namespace metadata capture still matches Before. Complete original ResultID-bound target/capture/read-only reconciliation and negative identity/generation/cancel cases before native acceptance. Long queued binary files also need T10 per-target waiting/priority diagnostics, without treating account-wide namespace errors as file-format failures.",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI and atomic every-passive-to-active configured QueueSize. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "User explicitly authorizes current verified local main merge now; remaining full scope stays active. Evidence: evidence/merge-main-parity.md and merge-main-summary.json. Windows execution remains unverified."
+    "User authorized current verified main integration and remote push. Latest actual shared CI46222234935: macOS passed; Windows1994 mainPASS/68skip/4FAIL, including one required AI wake parent. Preserve original timeout bounds; runtime parity remains unverified. Evidence: evidence/ci-cross-platform.md and summary/audit records."
   ],
   "remaining_tasks": [
     "T04",
@@ -43,6 +44,7 @@
     "V08": "controlled credential/worker/Responses waits and original read/mutable policy handoff verified; legacy/global owner adoption and native recovery pending",
     "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending",
     "V06/V07": "T05 controlled original executor and unknown-dispatch/policy closure complete: evidence/t05-recovery-matrix.md; whole-goal model/cloud/native acceptance remains pending",
-    "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending"
+    "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending",
+    "Windows_shared_CI": "Actual run46222234935 failed four manager timing gates; source729a7f5d. macOS shared suite passed. Native drivers/GUI and full-plan acceptance remain pending."
   }
 }
