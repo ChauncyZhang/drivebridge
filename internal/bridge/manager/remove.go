@@ -219,7 +219,7 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 	}); err != nil {
 		return err
 	}
-	if err := m.finishRemovalRecord(ctx, record); err != nil {
+	if err := m.finishRemovalRecord(ctx, record, false); err != nil {
 		return errors.Join(ErrCleanupPending, err)
 	}
 	return nil
@@ -336,10 +336,10 @@ func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
 	if !ok {
 		return ErrPending
 	}
-	return m.finishRemovalRecord(ctx, r)
+	return m.finishRemovalRecord(ctx, r, true)
 }
 
-func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord) error {
+func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord, resumed bool) error {
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
 		return err
@@ -367,6 +367,19 @@ func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord) erro
 		return err
 	}
 	for _, owner := range r.Owners {
+		if resumed {
+			root, err := m.historyRemovalRoot(ctx, owner)
+			if err != nil {
+				return err
+			}
+			// A previous version may have removed the mapping before the
+			// receipt audit existed. Recheck the still-owned Store.
+			if root.State == "ready" {
+				if err := m.auditRemoval(ctx, owner); err != nil {
+					return err
+				}
+			}
+		}
 		if err := m.retireRemovedHistoryRoot(ctx, owner); err != nil {
 			return err
 		}

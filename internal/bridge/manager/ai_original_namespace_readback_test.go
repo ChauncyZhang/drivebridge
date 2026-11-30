@@ -28,7 +28,7 @@ func (s namespaceReadbackSource) List(ctx context.Context, parent string) ([]lar
 }
 
 func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *testing.T) {
-	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup", "moved_native_startup", "retired", "retired_canceled", "retired_pending", "retired_fenced", "retired_mismatched", "retired_runner"} {
+	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup", "moved_native_startup", "retired", "retired_canceled", "retired_pending", "retired_pending_cleanup", "retired_fenced", "retired_mismatched", "retired_runner"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			retiring := strings.HasPrefix(mode, "retired")
@@ -107,7 +107,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				_, _, err = stored.BeginAIRecovery(ctx, request)
 				require.NoError(t, err)
 			}
-			if mode == "confirmed" || mode == "canceled" || retiring && mode != "retired_pending" && mode != "retired_fenced" {
+			if mode == "confirmed" || mode == "canceled" || retiring && mode != "retired_pending" && mode != "retired_pending_cleanup" && mode != "retired_fenced" {
 				observed, err := stored.PrepareAINamespaceObservation(ctx, request.ActionID, time.Now().UTC())
 				require.NoError(t, err)
 				proof, err = stored.ConfirmAINamespaceObservation(ctx, observed, time.Now().UTC())
@@ -228,7 +228,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				bound, err := m.bindAIHistoricalTarget(ctx, repo, task.ID, task.Revision, owner)
 				require.NoError(t, err)
 				require.NotEmpty(t, bound.TargetBinding)
-				if mode == "retired_pending" || mode == "retired_fenced" {
+				if mode == "retired_pending" || mode == "retired_pending_cleanup" || mode == "retired_fenced" {
 					// The ordinary namespace operation can finish without also
 					// completing the separately admitted AI observation.
 					destination, err := stored.NamespaceDestinationProof(ctx, op.ID)
@@ -242,6 +242,13 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				}
 				closeWorker()
 				require.NoError(t, stored.Close())
+				if mode == "retired_pending_cleanup" {
+					// Resume a cleanup journal whose mapping was removed before
+					// this version could reconcile the original AI receipt.
+					record := removalRecord{Schema: 1, Mount: owner.Scope.MountID, Owners: []ownership{owner}, Cache: spec.Paths.Cache}
+					require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))
+					require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error { c.Mounts = nil; return nil }))
+				}
 				err = m.DeleteMount(ctx, owner.Scope.MountID)
 				if mode == "retired_fenced" {
 					require.ErrorIs(t, err, model.ErrVersionChanged)
@@ -288,7 +295,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 					}
 					require.Equal(t, want, after.State)
 					require.NotNil(t, after.CompletedRecovery)
-					if mode == "retired_pending" {
+					if mode == "retired_pending" || mode == "retired_pending_cleanup" {
 						require.True(t, ai.RecoveryReceiptMatches(request, *after.CompletedRecovery))
 					} else {
 						require.Equal(t, &proof, after.CompletedRecovery)
