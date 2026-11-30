@@ -15,3 +15,5 @@
 修复在派发前检查剩余时间。剩余时间不足时，保留已确认的创建步骤，调度器自动排入下一轮。用例第二轮用同一原任务、同一目录标识完成改名，并从原父目录独立回读正式名称。只创建一次、只改名一次。已经派发且结果未知的原请求继续核验。官方改名接口以资源 ID 和新标题执行改名。[飞书 CLI 改名接口](https://github.com/larksuite/cli/blob/main/skills/lark-drive/references/lark-drive-update-title.md)
 
 macOS 目录、命名空间、取消与调度范围的竞态测试连续两轮，共 164 个测试及子测试通过。Sync、Store、Manager 的 Windows amd64 交叉编译通过。Sync 完整回归已启动。此前实际账号盘目录的最终名称仍待在线核验。
+
+目录改名截止时间修复的 Sync 完整回归现已结束，601 个测试及子测试通过，零失败。

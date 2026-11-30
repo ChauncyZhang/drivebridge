@@ -15,3 +15,17 @@ python3 scripts/ai-autonomy/evaluate_native.py --config /absolute/config.json \
 上一版自动单场候选源码 `90e13b2f8` 已从带完整 Git 元数据的干净检出构建 macOS arm64 可执行文件，确认版本戳为该提交、工作树干净。该候选可以读取本机正式账号配置和验收清单，返回 352 个应验证场次。当前运行的正式版 0.2.43 已通过认证进程身份核对，其二进制源码缺少评测构建版本和预算查询接口，两项只读查询均返回配置错误。真实服务评测需要具备相同构建版本和接口的运行进程。
 
 真实飞书、Responses 和 Windows 原生评测仍待完成。
+
+## 无副作用的运行环境预检
+
+候选源码 `b2d8a8c2467abbc0e85383711562c46bdf8b36fc`。评测入口提供 `--preflight`，只读取真实配置、固定清单、当前 AI 进程的构建版本和原预算，并通过原 Worker 检查原生挂载卷。核验过程中替换进程会使预检保持未就绪。预检无需 `--resume`，也不会生成评测日志、申请模型额度、创建或改写飞书测试资源。就绪结果只说明可以开始准备环境。正式计分沿用原评测日志及其独立结果证明。
+
+```sh
+python3 scripts/ai-autonomy/evaluate_native.py --config /absolute/config.json \
+  --manifest internal/bridge/integration/testdata/ai-autonomy/manifest.json \
+  --executable /absolute/candidate/drivebridge --preflight
+```
+
+在真实配置中使用 macOS arm64 候选程序运行预检。关联 Git 工作树构建物缺少 Go 的源码戳，从同一提交的独立干净检出构建后核对 `vcs.revision` 及 `vcs.modified=false`。候选返回 `runner_build_unavailable`、`ready=false`、352 个必需场次，包装器准确退出 2。正式安装版本仍是 0.2.43。正式挂载的独立只读查询记录 5 个待处理项，其中 1 项为命名空间结果未确认。真实模型、飞书写入和 Windows 原生评测仍待执行。
+
+受控测试覆盖匹配构建、旧接口、不同提交、预算耗尽、旧预算和不可信挂载卷。两轮 Manager 定向竞态共 20 个事件通过，Feishu CLI 45 项通过，Windows amd64 两包交叉编译通过。上一提交的独立 Integration 运行核验 176 场，通过审计还需五项独立跨包断言。当前提交的完整受控清单审计已启动。
