@@ -40,10 +40,8 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 		if tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+apply.RequestID)) != nil {
 			return model.ErrVersionChanged
 		}
-		if er := get(tx, "ai_receipts", apply.RequestID, &receipt); er == nil {
-			if receipt.CandidateHash != apply.CandidateHash || receipt.EntryID != apply.Expected.Target.EntryID {
-				return model.ErrVersionChanged
-			}
+		if prior, er := aiReceiptForApplyTx(tx, apply); er == nil {
+			receipt = prior
 			return nil
 		} else if !errors.Is(er, ErrNotFound) {
 			return er

@@ -1,0 +1,12 @@
+{
+  "case_id": "concurrency-restart-disable-after-admission-before-dispatch",
+  "scenario_ids": [
+    "S35",
+    "S43"
+  ],
+  "mode": "disable_before_dispatch",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n"
+}

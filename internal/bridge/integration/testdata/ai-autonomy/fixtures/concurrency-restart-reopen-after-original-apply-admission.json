@@ -1,0 +1,12 @@
+{
+  "case_id": "concurrency-restart-reopen-after-original-apply-admission",
+  "scenario_ids": [
+    "S40",
+    "S43"
+  ],
+  "mode": "accepted_reopen",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 1,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n"
+}

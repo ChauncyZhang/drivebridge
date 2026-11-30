@@ -171,13 +171,8 @@ func hashAIValue(value any) string {
 }
 
 func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (receipt model.AIApplyReceipt, err error) {
-	if prior, er := e.store.AIReceipt(ctx, req.RequestID); er == nil {
-		if prior.CandidateHash != req.CandidateHash || prior.EntryID != req.Expected.Target.EntryID {
-			return receipt, model.ErrVersionChanged
-		}
-		return prior, nil
-	} else if !errors.Is(er, store.ErrNotFound) {
-		return receipt, er
+	if prior, err := e.store.AIReceiptForApply(ctx, req); !errors.Is(err, store.ErrNotFound) {
+		return prior, err
 	}
 	if e.deps.ShouldSync != nil {
 		allowed, er := e.deps.ShouldSync(ctx, req.Expected.Target.EntryID)
@@ -196,6 +191,11 @@ func (e *Engine) ApplyAIPlan(ctx context.Context, req model.AIApplyRequest) (rec
 		return receipt, err
 	}
 	defer unlock()
+	// Another delivery of this same request may have been admitted while we
+	// waited for the entry. Observe its durable result before recapturing.
+	if prior, err := e.store.AIReceiptForApply(ctx, req); !errors.Is(err, store.ErrNotFound) {
+		return prior, err
+	}
 	capture, _, err := e.captureAI(ctx, req.Expected.Target)
 	if err != nil {
 		return receipt, err

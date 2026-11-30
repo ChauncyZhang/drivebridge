@@ -122,6 +122,38 @@ func (s *Store) AIReceipt(ctx context.Context, id string) (r model.AIApplyReceip
 	return
 }
 
+// AIReceiptForApply returns a prior acceptance only for its exact stored
+// validation. Reading that receipt grants no new mutation authority.
+func (s *Store) AIReceiptForApply(ctx context.Context, req model.AIApplyRequest) (r model.AIApplyReceipt, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		r, err = aiReceiptForApplyTx(tx, req)
+		return err
+	})
+	return
+}
+
+func aiReceiptForApplyTx(tx *bolt.Tx, req model.AIApplyRequest) (model.AIApplyReceipt, error) {
+	var receipt model.AIApplyReceipt
+	if err := get(tx, "ai_receipts", req.RequestID, &receipt); err != nil {
+		return model.AIApplyReceipt{}, err
+	}
+	if receipt.ValidationID != req.ValidationID || receipt.CandidateHash != req.CandidateHash ||
+		receipt.EntryID != req.Expected.Target.EntryID {
+		return model.AIApplyReceipt{}, model.ErrVersionChanged
+	}
+	var validation model.AIValidation
+	if err := get(tx, "ai_validations", receipt.ValidationID, &validation); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return model.AIApplyReceipt{}, ErrIntegrity
+		}
+		return model.AIApplyReceipt{}, err
+	}
+	if validation.Expected != req.Expected || validation.CandidateHash != req.CandidateHash {
+		return model.AIApplyReceipt{}, model.ErrVersionChanged
+	}
+	return receipt, nil
+}
+
 func pruneAIValidationsTx(tx *bolt.Tx, now time.Time) error {
 	present, err := aiInventoryTx(tx)
 	if err != nil || !present {

@@ -1,0 +1,39 @@
+{
+  "artifact_sha256": {
+    "ai-native-darwin-a9edc5aa-7440-48ec-91f5-4dc727da79fc.json": "2b8f04600b9b30cb613041dc971ae158a8011caa408233b3291e5744f7ca97d5",
+    "concurrency-integration.test.exe": "874dc412450a84c3ae169db85d33d1b7dadf50343aeb67e56c8437f0cda5fc49",
+    "concurrency-native-ai-mount.log": "c2a20c042e683c7d8c94c34102a1c9986919ff4ece90e29f403c780db5030447",
+    "concurrency-restart-race.jsonl": "35f506f4c365e3aeef8a7ff028feaf0b32837fd6192495e0c1fec01651e64a70",
+    "concurrency-sync.test.exe": "9b16fada03214a471010089cd1a41592a242a9d4a10ad23e32c6ae7da93e9541"
+  },
+  "native_macOS_controlled": {
+    "confirmed": {
+      "final_snapshot": "57918219-f570-4df1-a72f-62ea216c40e1",
+      "input_hash": "c581e48f1fcd839e7e75511e83347719a90ccbab4f50bce94bf47d118101b47f",
+      "output_hash": "613506feba90dc7638f8b6d4f7b052f8eb6dbb276eb47e49d9ed6bae2ea81482",
+      "receipt": {
+        "accepted_at": "2026-11-30T12:12:32.867524Z",
+        "candidate_hash": "613506feba90dc7638f8b6d4f7b052f8eb6dbb276eb47e49d9ed6bae2ea81482",
+        "entry_id": "16db4763-86f2-4b2c-9f94-8a3bfe323e9a",
+        "generation": 2,
+        "job_id": "23cb56cf-bfbb-4f58-86a1-43d28012421e",
+        "origin": "ai",
+        "request_id": "13d8989c-49be-425e-8b7a-3103992c7823",
+        "validation_id": "79054414-85d7-436c-8e0e-8d0850dee77e"
+      },
+      "validation_hash": "78553821f3c4dab9b15da26f9246701fa43dd98a3c70fd55a2f7d3bd2b600875"
+    },
+    "first_model_calls": 2,
+    "local_key_file": true,
+    "model": "synthetic-stateful",
+    "native_mount": true,
+    "platform": "darwin",
+    "reuse_model_calls": 0,
+    "rule_count": 1
+  },
+  "passing_cases": 15,
+  "race": {
+    "passing_packages": 3,
+    "passing_tests_and_subtests": 82
+  }
+}

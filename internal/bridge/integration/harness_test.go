@@ -50,6 +50,7 @@ type uploadGate struct {
 type provider struct {
 	beforeCreate                                              func(context.Context, string, string, []byte) error
 	uploadLoseAndOffline                                      bool
+	applyLoseAndOffline                                       bool
 	mu                                                        sync.Mutex
 	resources                                                 map[string]resource
 	root                                                      string
@@ -238,6 +239,11 @@ func (p *provider) ApplyDoc(ctx context.Context, token, revision string, ops []m
 	r.revision++
 	p.resources[token] = r
 	p.applied = append(p.applied, op)
+	if p.applyLoseAndOffline {
+		p.applyLoseAndOffline = false
+		p.offline = true
+		return cloud.ApplyResult{}, model.ErrUnknownResult
+	}
 	if p.loseApplyResponse {
 		p.loseApplyResponse = false
 		return cloud.ApplyResult{}, model.ErrUnknownResult
@@ -410,6 +416,7 @@ func (p *persistence) Rename(a, b string) error { return platform.ReplaceFile(a,
 func (p *persistence) SyncDir(pth string) error { return platform.SyncDir(pth) }
 
 type harness struct {
+	checkIdentity                  func(context.Context) error
 	aiSettings                     *config.AISettings
 	t                              *testing.T
 	ctx                            context.Context
@@ -500,7 +507,12 @@ func (h *harness) open() {
 		})
 	}
 	h.overlay.SetDeletionCommit(deletionCommit)
-	h.engine, err = syncer.New(syncer.Dependencies{AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
+	h.engine, err = syncer.New(syncer.Dependencies{CheckIdentity: func(ctx context.Context) error {
+		if h.checkIdentity != nil {
+			return h.checkIdentity(ctx)
+		}
+		return nil
+	}, AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
 		en, er := h.store.Entry(ctx, id)
 		if er != nil {
 			return er

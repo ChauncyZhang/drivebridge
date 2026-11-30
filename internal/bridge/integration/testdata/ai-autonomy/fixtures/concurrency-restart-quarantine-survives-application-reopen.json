@@ -1,0 +1,15 @@
+{
+  "case_id": "concurrency-restart-quarantine-survives-application-reopen",
+  "scenario_ids": [
+    "S39",
+    "S40",
+    "S42",
+    "S43"
+  ],
+  "mode": "quarantine_reopen",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "newer_input": "Newer <mark>rule input</mark>\n\nStable anchor\n\nOriginal ending\n"
+}

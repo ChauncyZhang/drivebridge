@@ -1,0 +1,12 @@
+{
+  "case_id": "concurrency-restart-identity-revoked-after-admission",
+  "scenario_ids": [
+    "S21",
+    "S43"
+  ],
+  "mode": "identity_change",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n"
+}

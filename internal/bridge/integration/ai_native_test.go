@@ -19,8 +19,8 @@ import (
 
 func TestNativeAIAutonomy(t *testing.T) {
 	optIn(t, "DRIVEBRIDGE_NATIVE", "DRIVEBRIDGE_REQUIRE_NATIVE")
-	if os.Getenv("DRIVEBRIDGE_NATIVE_ALLOW_MOUNT") != "1" || os.Getenv("DRIVEBRIDGE_NATIVE_ALLOW_KEYCHAIN") != "1" {
-		t.Fatal("explicit native mount and temporary keychain acceptance flags are required")
+	if os.Getenv("DRIVEBRIDGE_NATIVE_ALLOW_MOUNT") != "1" {
+		t.Fatal("explicit native mount acceptance flag is required")
 	}
 	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
 		t.Fatal("AI native acceptance requires macOS or Windows")
@@ -41,20 +41,16 @@ func TestNativeAIAutonomy(t *testing.T) {
 	settings.AllowedMounts = []model.MountID{h.scope.MountID}
 	h.aiSettings = &settings
 	h.restart()
-	ref := "ai/native-acceptance/" + uuid.NewString()
-	secret := []byte("sk-native-synthetic-not-a-real-key")
-	if err := platform.SaveAISecret(h.ctx, ref, secret); err != nil {
-		t.Fatal("native secure store write failed")
+	keyDir := filepath.Join(filepath.Dir(h.paths.ConfigFile), "ai-settings-keys")
+	ref := "local:" + uuid.NewString()
+	synthetic := []byte("sk-synthetic-only")
+	if err := platform.SaveLocalAISecret(h.ctx, keyDir, ref, synthetic); err != nil {
+		t.Fatal("native local key file write failed")
 	}
-	defer platform.DeleteAISecret(context.Background(), ref)
-	secrets := platform.NewAISecrets()
-	got, err := secrets.Load(h.ctx, ref)
-	secrets.Close()
-	if err != nil || string(got) != string(secret) {
-		t.Fatal("native secure store round trip failed")
-	}
-	clear(got)
-	clear(secret)
+	clear(synthetic)
+	defer platform.DeleteLocalAISecret(context.Background(), keyDir, ref)
+	secrets := platform.NewAISecretsWithLocalDir(keyDir)
+	defer secrets.Close()
 	point := filepath.Join(h.root, "native-ai")
 	if runtime.GOOS == "darwin" {
 		home, er := os.UserHomeDir()
@@ -63,7 +59,7 @@ func TestNativeAIAutonomy(t *testing.T) {
 		}
 		point = filepath.Join(home, "Shared", "DriveBridge-AI-Acceptance-"+uuid.NewString())
 	}
-	if err = os.Mkdir(point, 0700); err != nil {
+	if err := os.Mkdir(point, 0700); err != nil {
 		t.Fatal(err)
 	}
 	defer os.Remove(point)
@@ -106,21 +102,10 @@ func TestNativeAIAutonomy(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	local := "alpha <mark>native repair</mark> gamma\n\nstable anchor 中文😀\n\ntail\n"
-	f, err := os.OpenFile(file, os.O_TRUNC|os.O_WRONLY, 0600)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = f.Write([]byte(local))
-	if err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err != nil || closeErr != nil {
-		t.Fatal("native local save failed")
-	}
+	writeNativeAIInput(t, file, local)
 	entry := h.entry("document.md")
 	var calls atomic.Int32
-	client := syntheticAIClient(t, &calls)
+	client := syntheticAIClientWithCredential(t, &calls, strings.NewReplacer("<mark>", "", "</mark>", "").Replace, secrets, ref)
 	repo, err := ai.OpenRepository(filepath.Join(h.root, "ai"))
 	if err != nil {
 		t.Fatal(err)
@@ -159,5 +144,38 @@ func TestNativeAIAutonomy(t *testing.T) {
 	if err != nil || !strings.Contains(string(body), "native repair") || strings.Contains(string(body), "<mark>") {
 		t.Fatal("native publication/readback mismatch")
 	}
-	writeEvidence(t, "DRIVEBRIDGE_NATIVE_EVIDENCE_DIR", "ai-native-"+runtime.GOOS+"-"+uuid.NewString()+".json", map[string]any{"platform": runtime.GOOS, "model": "synthetic-stateful", "native_secure_store": true, "native_mount": true, "confirmed": task.Completed, "rule_count": len(task.Rules), "model_calls": calls.Load()})
+	firstCalls := calls.Load()
+	if firstCalls != requestsPerFormatRepair {
+		t.Fatal("first native repair did not use local-key-authenticated Responses", firstCalls)
+	}
+	const next = "alpha <mark>native rule reuse</mark> gamma\n\nstable anchor 中文😀\n\ntail\n"
+	const expected = "alpha native rule reuse gamma\n\nstable anchor 中文😀\n\ntail\n"
+	writeNativeAIInput(t, file, next)
+	entry = h.entry("document.md")
+	if err := h.engine.SyncEntry(h.ctx, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	body, err = os.ReadFile(file)
+	if err != nil || string(body) != expected || h.cloud.doc(t, h.docToken) != expected || calls.Load() != firstCalls {
+		t.Fatal("native rule reuse did not finish locally and remotely without another model call", err)
+	}
+	writeEvidence(t, "DRIVEBRIDGE_NATIVE_EVIDENCE_DIR", "ai-native-"+runtime.GOOS+"-"+uuid.NewString()+".json", map[string]any{
+		"platform": runtime.GOOS, "model": "synthetic-stateful", "local_key_file": true, "native_mount": true,
+		"confirmed": task.Completed, "rule_count": len(task.Rules), "first_model_calls": firstCalls, "reuse_model_calls": calls.Load() - firstCalls,
+	})
+}
+
+func writeNativeAIInput(t *testing.T, name, input string) {
+	t.Helper()
+	f, err := os.OpenFile(name, os.O_TRUNC|os.O_WRONLY, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.WriteString(input)
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err != nil || closeErr != nil {
+		t.Fatal("native local save failed", err, closeErr)
+	}
 }

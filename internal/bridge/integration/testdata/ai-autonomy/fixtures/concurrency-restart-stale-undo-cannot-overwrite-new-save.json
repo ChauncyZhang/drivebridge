@@ -1,0 +1,14 @@
+{
+  "case_id": "concurrency-restart-stale-undo-cannot-overwrite-new-save",
+  "scenario_ids": [
+    "S08",
+    "S28",
+    "S44"
+  ],
+  "mode": "undo_newer_save",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 1,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "newer_input": "Newer user content retained exactly\n\nStable anchor\n\nOriginal ending\n"
+}

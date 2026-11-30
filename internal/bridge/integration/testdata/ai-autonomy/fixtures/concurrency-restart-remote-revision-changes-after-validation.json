@@ -1,0 +1,13 @@
+{
+  "case_id": "concurrency-restart-remote-revision-changes-after-validation",
+  "scenario_ids": [
+    "S28",
+    "S43"
+  ],
+  "mode": "new_remote",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "newer_input": "Original paragraph\n\nStable anchor\n\nNew remote ending\n"
+}

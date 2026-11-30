@@ -173,6 +173,11 @@ func syntheticAIClient(t *testing.T, calls *atomic.Int32) *ai.Client {
 
 func syntheticAIClientWithFormat(t *testing.T, calls *atomic.Int32, format func(string) string) *ai.Client {
 	t.Helper()
+	return syntheticAIClientWithCredential(t, calls, format, aiTestSecrets{}, "ai/test")
+}
+
+func syntheticAIClientWithCredential(t *testing.T, calls *atomic.Int32, format func(string) string, secrets ai.SecretProvider, ref string) *ai.Client {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		if r.URL.Path != "/responses" || r.Header.Get("Authorization") != "Bearer sk-synthetic-only" {
@@ -234,7 +239,7 @@ func syntheticAIClientWithFormat(t *testing.T, calls *atomic.Int32, format func(
 		_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": string(raw)}}}}})
 	}))
 	t.Cleanup(server.Close)
-	client, err := ai.NewClient(ai.ClientOptions{Endpoint: server.URL, Model: "synthetic-stateful", SecretRef: "ai/test", Secrets: aiTestSecrets{}})
+	client, err := ai.NewClient(ai.ClientOptions{Endpoint: server.URL, Model: "synthetic-stateful", SecretRef: ref, Secrets: secrets})
 	if err != nil {
 		t.Fatal(err)
 	}

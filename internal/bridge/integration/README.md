@@ -69,12 +69,11 @@ independently identified owned resource. Never put the SK in environment or argv
 go test -p 1 ./internal/bridge/integration -run '^TestLiveAIAutonomy$' -count=1 -timeout=20m
 ```
 
-`TestNativeAIAutonomy` additionally requires
-`DRIVEBRIDGE_NATIVE_ALLOW_KEYCHAIN=1`. It creates and deletes a temporary synthetic
-credential in the OS secure store, mounts the actual native adapter, writes through
-the OS filesystem, and checks autonomous repair/learning. Use the native flags
-above and the appropriate compiled driver (`-tags cmount` where needed). Run
-separately on macOS and Windows; cross-compilation is not runtime acceptance.
+`TestNativeAIAutonomy` uses the native mount flags above. It stores a temporary
+synthetic key in an isolated local key file, mounts the native adapter and checks
+repair, rule learning and zero-model reuse through OS filesystem writes. Compile
+the appropriate driver (`-tags cmount` where needed). Run on macOS and Windows
+to verify each platform's native behavior.
 
 ```sh
 go test -p 1 ./internal/bridge/integration -run '^TestNativeAIAutonomy$' -count=1 -timeout=10m

@@ -14,7 +14,7 @@
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "complete: evidence/t09-t11-rules-and-responses-offline.md/json; first-use proof, verified zero-model reuse, resource preservation, promotion, quarantine and compensation verified; macOS five-package regression passed; native and real-service acceptance remains T11/T12",
     "T10": "partial: sole-account settings, scoped queue publication, domain rotation, budget usage, upload queue age, one-call technical diagnosis, actionable wait grouping and provider cooldowns verified locally. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
-    "T11": "in progress: 105 controlled merge, format, upstream, rule and model-response fixtures passed; remaining 55 fixtures, native runner, real model/cloud/Windows and final thresholds pending",
+    "T11": "in progress: 120 controlled fixtures passed through concurrency/restart; locally verified macFUSE with local key and rule reuse; remaining 40 fixtures, production-budget evaluation runner, real model/cloud and Windows native pending",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
   "next": [

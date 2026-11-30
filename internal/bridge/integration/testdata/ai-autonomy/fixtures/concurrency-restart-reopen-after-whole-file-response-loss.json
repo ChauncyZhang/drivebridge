@@ -1,0 +1,11 @@
+{
+  "case_id": "concurrency-restart-reopen-after-whole-file-response-loss",
+  "scenario_ids": [
+    "S22",
+    "S43"
+  ],
+  "mode": "binary_reopen",
+  "input": "binary result containing new 偶 and line\n",
+  "expected_output": "binary result containing new 偶 and line\n",
+  "expected_cloud_mutations": 1
+}
