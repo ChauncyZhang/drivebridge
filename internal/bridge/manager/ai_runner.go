@@ -178,7 +178,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	defer repo.Close()
 	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
 	defer secrets.Close()
-	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo)}
+	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
@@ -222,12 +222,36 @@ func (m *Manager) aiRunnerQueueAdmission(repo *ai.Repository) func(context.Conte
 				task.Recovery != nil && (s.Mode != "auto" || task.Recovery.Expected.PolicyRevision != s.PolicyRevision) {
 				return publish(ctx, 0)
 			}
-			if _, _, err := m.readEndpoint(task.Target.MountID); err != nil {
+			observed, ok := ctx.Value(aiWorkerObservationKey{}).(aiWorkerObservation)
+			if !ok || observed.scope.MountID != task.Target.MountID || !m.currentAIWorker(ctx, observed.scope, observed.endpoint) {
 				return publish(ctx, 0)
 			}
 			return publish(ctx, s.Budgets.QueueSize)
 		})
 	}
+}
+
+type aiWorkerObservationKey struct{}
+
+type aiWorkerObservation struct {
+	scope    ai.FailureScope
+	endpoint endpoint
+}
+
+func (m *Manager) bindAIWorkerObservation(ctx context.Context, task ai.Task) context.Context {
+	spec, err := m.spec(ctx, task.Target.MountID)
+	if err != nil || spec.Mount.Archived {
+		return ctx
+	}
+	ep, _, err := readEndpointAt(spec.Paths.Root, task.Target.MountID, m.ConfigFile())
+	if err != nil {
+		return ctx
+	}
+	scope := ai.FailureScope{
+		ConfigID: hashConfig(m.ConfigFile()), MountID: spec.Mount.ID,
+		ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash,
+	}
+	return context.WithValue(ctx, aiWorkerObservationKey{}, aiWorkerObservation{scope: scope, endpoint: ep})
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {

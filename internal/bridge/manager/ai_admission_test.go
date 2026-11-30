@@ -6,7 +6,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,12 +20,21 @@ import (
 )
 
 func TestAIRunnerPublicationRejectsRevokedPolicy(t *testing.T) {
-	for _, scenario := range []string{"off", "scope_revoked", "policy_changed", "worker_stopped"} {
+	for _, scenario := range []string{"off", "scope_revoked", "policy_changed", "worker_stopped", "worker_replaced"} {
 		t.Run(scenario, func(t *testing.T) {
 			m, mount, _, stop := fixture(t, nil)
 			defer stop()
 			ctx := context.Background()
-			if scenario == "worker_stopped" {
+			if scenario == "worker_replaced" {
+				spawn := m.spawn
+				m.spawn = func(ctx context.Context, args []string, log string) (int, error) {
+					if slices.Contains(args, "_ai_runner") {
+						return 0, ErrUnavailable
+					}
+					return spawn(ctx, args, log)
+				}
+			}
+			if scenario == "worker_stopped" || scenario == "worker_replaced" {
 				if _, err := m.Start(ctx, mount, true); err != nil {
 					t.Fatal(err)
 				}
@@ -53,7 +65,7 @@ func TestAIRunnerPublicationRejectsRevokedPolicy(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo)}
+			runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation}
 			runner.Process = func(ctx context.Context, current ai.Task) (ai.Task, error) {
 				switch scenario {
 				case "off":
@@ -62,12 +74,20 @@ func TestAIRunnerPublicationRejectsRevokedPolicy(t *testing.T) {
 					s.AllowedMounts = []model.MountID{model.MountID(uuid.NewString())}
 				case "policy_changed":
 					s.UseLearnedRules = !s.UseLearnedRules
-				case "worker_stopped":
-					if err := m.Stop(ctx, mount, time.Second); err != nil {
+				case "worker_stopped", "worker_replaced":
+					if err := m.call(ctx, mount, "/status", nil, nil); err != nil {
+						t.Fatal("original worker did not answer:", err)
+					}
+					if err := m.Stop(context.Background(), mount, time.Second); err != nil {
 						t.Fatal(err)
 					}
+					if scenario == "worker_replaced" {
+						if _, err := m.Start(context.Background(), mount, true); err != nil {
+							t.Fatal(err)
+						}
+					}
 				}
-				if scenario != "worker_stopped" {
+				if scenario != "worker_stopped" && scenario != "worker_replaced" {
 					if _, err := config.SaveAISettings(ctx, path, s.Revision, s); err != nil {
 						t.Fatal(err)
 					}
@@ -257,4 +277,84 @@ func discoverAndObserveTestFailures(ctx context.Context, m *Manager, repo *ai.Re
 		return err
 	}
 	return m.observeAIMountFailures(ctx, repo, scope, observed, nil)
+}
+
+func TestAIQueuePublicationWaitsForCoreConfigWriter(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	s := config.DefaultAISettings()
+	s.Mode, s.Endpoint, s.Model, s.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+	if _, err := config.SaveAISettings(ctx, config.AISettingsPath(m.ConfigFile()), s.Revision, s); err != nil {
+		t.Fatal(err)
+	}
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	writer, err := privateLock(m.ConfigFile() + ".manager.lock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Unlock()
+	req, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	body, err := json.Marshal(aiEnqueueRequest{model.AITarget{MountID: mount, EntryID: "original"}, "original", "hash"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/enqueue", strings.NewReader(string(body))).WithContext(req)
+	if _, err := m.aiDispatch(request, repo, nil, &ai.Runner{Repository: repo}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("queue published through a core settings transaction: %v", err)
+	}
+	rows, err := repo.Tasks(ctx)
+	if err != nil || len(rows) != 0 {
+		t.Fatalf("wrote %d rows during settings change: %v", len(rows), err)
+	}
+}
+
+func TestAIWorkerPublicationRejectsDescriptorWithoutRuntimeOwner(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, key, err := m.readEndpoint(mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	if !m.currentAIWorker(ctx, scope, worker) {
+		t.Fatal("fixture failed to identify the live runtime owner")
+	}
+	if err := m.Stop(ctx, mount, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	// A process that dies cannot remove its IPC files. Restore the exact
+	// descriptor and local control key while leaving the kernel lock free.
+	if err := os.WriteFile(filepath.Join(spec.Paths.Root, worker.KeyRef), []byte(key), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.writeEndpoint(mount, worker); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := m.readEndpoint(mount); err != nil {
+		t.Fatal("stale descriptor must still be locally readable:", err)
+	}
+	if m.currentAIWorker(ctx, scope, worker) {
+		t.Fatal("stale descriptor replaced the need for a live runtime owner")
+	}
 }

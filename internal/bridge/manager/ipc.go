@@ -116,6 +116,9 @@ func (m *Manager) call(ctx context.Context, id model.MountID, route string, inpu
 	if err != nil {
 		return err
 	}
+	if observed, ok := ctx.Value(aiWorkerObservationKey{}).(aiWorkerObservation); ok && observed.scope.MountID == id && ep != observed.endpoint {
+		return ErrInstanceChanged
+	}
 	return callEndpoint(ctx, ep, key, route, input, output)
 }
 func callEndpoint(ctx context.Context, ep endpoint, key, route string, input, output any) error {

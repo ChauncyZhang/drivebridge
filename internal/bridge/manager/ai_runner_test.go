@@ -208,7 +208,7 @@ func TestAIRunnerPassivePromotionUsesCurrentConfiguredCapacity(t *testing.T) {
 	if _, err = repo.EnqueueWithLimit(ctx, model.AITarget{MountID: mount, EntryID: "active"}, "original", "input", 2); err != nil {
 		t.Fatal(err)
 	}
-	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo)}
+	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation}
 	runner.Process = func(ctx context.Context, current ai.Task) (ai.Task, error) {
 		if current.ID != task.ID {
 			t.Fatalf("expected the older waiting task first, got %s", current.ID)

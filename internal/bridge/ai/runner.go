@@ -14,6 +14,9 @@ type Runner struct {
 	Repository   *Repository
 	Process      Processor
 	PollInterval time.Duration
+	// BindQueueObservation carries a worker observation from a passive
+	// processing phase through any later active queue publication.
+	BindQueueObservation func(context.Context, Task) context.Context
 	// WithQueueAdmission supplies the current capacity, or zero to deny a
 	// transition, while holding settings admission through publication.
 	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
@@ -59,7 +62,11 @@ func (r *Runner) Tick(ctx context.Context) error {
 		if terminal(task.State) || task.NextAt.After(time.Now()) {
 			continue
 		}
-		callCtx, cancel := context.WithCancel(ctx)
+		publicationCtx := ctx
+		if r.BindQueueObservation != nil && !activeAdmission(task) {
+			publicationCtx = r.BindQueueObservation(ctx, task)
+		}
+		callCtx, cancel := context.WithCancel(publicationCtx)
 		r.mu.Lock()
 		r.activeID = task.ID
 		r.cancel = cancel
@@ -83,7 +90,7 @@ func (r *Runner) Tick(ctx context.Context) error {
 				next.NextAt = time.Now().Add(10 * time.Second)
 			}
 		}
-		saveErr := r.saveProgress(ctx, task, next)
+		saveErr := r.saveProgress(publicationCtx, task, next)
 		if errors.Is(saveErr, ErrTaskChanged) {
 			return nil
 		}

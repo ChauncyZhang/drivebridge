@@ -62,6 +62,8 @@ jobs:
               'TestAIRunnerPublicationRejectsRevokedPolicy',
               'TestAIFailureAdmissionUsesCurrentWorkerBeforeSlowHistory',
               'TestAISettingsLegacyFolderUsesAccountDriveWithoutResave',
+              'TestAIQueuePublicationWaitsForCoreConfigWriter',
+              'TestAIWorkerPublicationRejectsDescriptorWithoutRuntimeOwner',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',

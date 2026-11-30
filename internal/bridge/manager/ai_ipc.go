@@ -3,6 +3,7 @@ package manager
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -354,6 +355,11 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 			if err != nil {
 				if scanCtx.Err() != nil && ctx.Err() == nil {
 					break
+				}
+				if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+					// An individual page commit can exhaust its own
+					// deadline. Keep prior successful scans eligible.
+					continue
 				}
 				return err
 			}

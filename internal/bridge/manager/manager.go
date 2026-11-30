@@ -273,19 +273,27 @@ func privateLock(path string) (*flock.Flock, error) {
 	}
 	return flock.New(path), nil
 }
-func (m *Manager) updateConfig(ctx context.Context, update func(*config.Config) error) error {
+func (m *Manager) configWriterLock(ctx context.Context) (func(), error) {
 	l, err := privateLock(m.options.ConfigFile + ".manager.lock")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ok, err := l.TryLockContext(ctx, 10*time.Millisecond)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		return ErrPending
+		return nil, ErrPending
 	}
-	defer l.Unlock()
+	return func() { _ = l.Unlock() }, nil
+}
+
+func (m *Manager) updateConfig(ctx context.Context, update func(*config.Config) error) error {
+	unlock, err := m.configWriterLock(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
 		return err

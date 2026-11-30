@@ -32,25 +32,35 @@ func (m *Manager) withAIConfigAdmission(ctx context.Context, fn func() error) er
 	return fn()
 }
 
-func (m *Manager) withCurrentAISettings(ctx context.Context, fn func(config.AISettings) error) error {
-	return m.withAIConfigAdmission(ctx, func() error {
-		s, err := m.loadAISettings(ctx)
-		if err != nil {
-			return err
-		}
-		return fn(s)
-	})
+func (m *Manager) withAIQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
+	release, err := m.startLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
+	return m.withAdmittedAIQueueSettings(ctx, repo, fn)
 }
 
-// Acquire repository account protection before the settings lock. The caller
-// finishes authenticated worker reads before entering this local transaction.
-func (m *Manager) withAIQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
+// The effective scope reads both configs. Keep both writers excluded through
+// the local publication, after lifecycle and account protection.
+func (m *Manager) withAdmittedAIQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
 	ctx, release, err := repo.AdmitHistoryReferences(ctx)
 	if err != nil {
 		return err
 	}
 	defer release()
-	return m.withCurrentAISettings(ctx, func(s config.AISettings) error { return fn(ctx, s) })
+	unlock, err := m.configWriterLock(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	return m.withAIConfigAdmission(ctx, func() error {
+		s, err := m.loadAISettings(ctx)
+		if err != nil {
+			return err
+		}
+		return fn(ctx, s)
+	})
 }
 
 // Serialize queue publication with an explicit desktop/CLI user stop. All
@@ -66,7 +76,7 @@ func (m *Manager) withAIWorkerQueueSettings(ctx context.Context, repo *ai.Reposi
 		return err
 	}
 	defer unlock()
-	return m.withAIQueueSettings(ctx, repo, fn)
+	return m.withAdmittedAIQueueSettings(ctx, repo, fn)
 }
 
 func (m *Manager) currentAIWorker(ctx context.Context, scope ai.FailureScope, observed endpoint) bool {
@@ -78,5 +88,16 @@ func (m *Manager) currentAIWorker(ctx context.Context, scope ai.FailureScope, ob
 		return false
 	}
 	current, _, err := readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
-	return err == nil && current == observed
+	if err != nil || current != observed {
+		return false
+	}
+	// Crashed workers can leave the descriptor behind. Their kernel runtime
+	// lock is released. Try once to avoid waiting on a real worker.
+	lock, err := privateLock(m.runtimeLockPath(scope.MountID))
+	if err != nil {
+		return false
+	}
+	defer lock.Close()
+	available, err := lock.TryLock()
+	return err == nil && !available
 }
