@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "0c5a5f6f579985ac75f2906b74e2455fac6aa5f7",
+  "source_commit": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -13,7 +13,7 @@
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T10": "partial: sole-account settings, current-policy queue publication, rotated failure domains, budget usage and upload queue age verified. Stable technical failures share a one-call durable diagnosis across repository restart, with independent target observations and an authenticated Responses fixture. Shared cooldown, cross-path fairness, upload priority and authoritative pending-action aggregation remain pending.",
+    "T10": "partial: sole-account settings, scoped queue publication, failure domain rotation, budget usage, upload queue age, one-call technical diagnosis and actionable wait grouping verified locally. Shared cooldown awaits exact original provider request policy proof. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
     "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
@@ -23,7 +23,7 @@
     "T04/T05 mkdir source chain locally verified at e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: ResultID/protected ownership/original readonly completion/legacy budget/parent/successor/cancel/crash/concurrency. Installed0.2.43 unchanged; current cloud/native acceptance remains T11/T12. Evidence: evidence/mkdir-ai-observation.md",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "CI46360631209 at 7a8668e94 passed the macOS Go/UI runs and all eight earlier Windows readiness failures. Windows had one remaining history snapshot test failure. The next shared CI candidate separates the unchanged one-second lock handoff from the durable save and retains native Windows verification."
+    "Exact CI46365217160 on main 18b5886f9 passed the previous history handoff case on both platforms. Its separate macOS dispatch and Windows final catalogue read phase regressions reproduced locally; fixture-only rechecks pass. Next hosted run required."
   ],
   "remaining_tasks": [
     "T04",
@@ -45,7 +45,7 @@
     "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending",
     "V06/V07": "T05 controlled original executor and unknown-dispatch/policy closure complete: evidence/t05-recovery-matrix.md; whole-goal model/cloud/native acceptance remains pending",
     "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending",
-    "Windows_shared_CI": "Exact run 46360631209 at 7a8668e94: macOS Go 4276 PASS/143 skip, all required cases, Node 47 PASS. Windows Go 4241 PASS/170 skip, all eight previously failed readiness leaves pass and no required named case missing. Its only failing test was TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks, with prior combined handoff/save timeout; UI step skipped. The actual Windows phase remains unconfirmed until rerun.",
+    "Windows_shared_CI": "Exact CI46365217160 at 18b5886f9: macOS Go4300 PASS/143 skip with sole dispatcher test exiting before the final timed-out call unwound; Windows Go4266 PASS/170 skip with sole catalogue verification read whose writer context had expired. All required cases passed; UI skipped on both. Previous snapshot handoff passed on both. Both new fixture boundaries need actual hosted rerun.",
     "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim.",
     "waiting_failure_domain_rotation": "95fd220dbb936e22b66154443e79f2c5c8d198bd: reproduced starvation with 100 older file failures and a stale cooling deadline; authenticated intake is persisted before current-policy promotion; durable domain rotation, cooldown updates and the 10000+100 source case verified. Go1329 test/subtest PASS/59skip; named race x3 15PASS; Windows amd64 AI/manager compile. Windows execution pending.",
     "queue_publication_settings": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87: authenticated intake and condition observation regressions reproduced, current settings rechecked at the local publication boundary; affected Go1405 test/subtest PASS/59skip; named race suite x2 98PASS; Windows amd64 AI/manager tests compile. Native Windows execution pending.",
@@ -55,6 +55,8 @@
     "worker_instance_ownership": "bf14de6255c4ba865021a7c23e8004775e44e163: manager and integration Go 724 PASS/13 skip, 30 selected race passes across two runs, Windows manager test package compiled. Restored old descriptor and newly held runtime lock cannot confer active queue authority before the replacement worker publishes its own instance proof.",
     "upload_queue_age": "4342cd5a17bef4685a1ea92aeb2eb0c1bcc33129: model, manager and UI Go 809 PASS/6 skip, four selected race passes across two runs, Node 47 PASS, three Windows test packages compiled. Authenticated status reports current queued revisions only, tracks missing timestamps and stops advancing stale status.",
     "shared_technical_diagnosis": "50fb8c19922a9042c830584257516e718ab17518: for 100 stable technical failures, one charged diagnosis across repository restart, 100 independent controlled observations, isolated content conflict. Actual manager/authenticated worker with loopback Responses proves distinct credential epochs stay separate and usage matches. Three scope revocation REDs closed, including waiting on a real database writer. Exact changed scope 18 focused passes, 54 selected race passes, Windows AI/manager test packages compile. Prior broad scope Go 1324 PASS/52 skip before the final publication fence. Shared cooldown, hosted run and native model/cloud acceptance remain pending.",
-    "history_snapshot_handoff": "0c5a5f6f579985ac75f2906b74e2455fac6aa5f7: unchanged one-second handoff checked on actual shared/exclusive account admission separately from native blob and database durability. The writer proves a new committed local revision after a read-only authenticated snapshot. Go manager/Store 60 passes at count three, 40 selected race passes at count two, Windows manager test binary compiles. Native Windows execution remains pending."
+    "history_snapshot_handoff": "0c5a5f6f579985ac75f2906b74e2455fac6aa5f7: unchanged one-second handoff checked on actual shared/exclusive account admission separately from native blob and database durability. The writer proves a new committed local revision after a read-only authenticated snapshot. Go manager/Store 60 passes at count three, 40 selected race passes at count two, Windows manager test binary compiles. Native Windows execution remains pending.",
+    "actionable_waits": "5172c2c81: single route reads authoritative all-task counts and recent100 membership from one durable snapshot. Verified 20 shared login waits beyond 110 newer tasks, independent permission and model setup, current credential/identity only, newer same-episode server failure suppresses obsolete login action, and ordinary task controls remain. Exact five named Go, 15 race passes, Node48 and three Windows cross-compiles. Previous broad AI/manager/UI Go1448 PASS/52 skips. Actual hosted/runtime still pending.",
+    "latest_parity_fixture_boundaries": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b: actual held-cancellation and canceled-writer-context REDs; verified Go selected x3 9 passes, race x2 6 passes, Windows manager/sync compile. Original write deadlines, dispatch limits, final catalogue revision 12 and every original root binding retained."
   }
 }
