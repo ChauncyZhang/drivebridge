@@ -10,8 +10,55 @@ import (
 	"testing"
 
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
+
+func TestListContinuationGuidanceIsOnlyForPreCreateConversion(t *testing.T) {
+	for _, tc := range []struct {
+		name, kind       string
+		preCreate, retry bool
+		wantGuidance     bool
+	}{
+		{"first conversion", "convert", true, false, true},
+		{"conversion retry", "convert", true, true, true},
+		{"existing document", "convert", false, false, false},
+		{"diagnosis", "diagnose", true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var payload struct {
+					Instructions string `json:"instructions"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+					t.Error(err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				hasGuidance := strings.Contains(payload.Instructions, markdown.CreateListContinuation) &&
+					strings.Contains(payload.Instructions, "resume the original visible numbering") &&
+					strings.Contains(payload.Instructions, "blank line before the resumed list")
+				if hasGuidance != tc.wantGuidance {
+					t.Error("unexpected list continuation guidance", hasGuidance)
+				}
+				decision := strings.Replace(goodDecision, `"task_kind":"diagnose"`, `"task_kind":"`+tc.kind+`"`, 1)
+				_, _ = w.Write([]byte(responseText(decision, "completed")))
+			}))
+			defer server.Close()
+			client, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "controlled", Secrets: testSecrets{}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			request := DecisionRequest{Kind: tc.kind, Capture: model.AICapture{PreCreate: tc.preCreate}}
+			if tc.retry {
+				request.ValidationFeedback = &model.AIValidationFeedback{Code: markdown.CreateListContinuation, Field: "patches[].replacement"}
+			}
+			if _, _, err := client.Decide(context.Background(), request); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
 
 func TestFormatRejectionFeedbackUsesOriginalResponsesCycle(t *testing.T) {
 	ctx := context.Background()

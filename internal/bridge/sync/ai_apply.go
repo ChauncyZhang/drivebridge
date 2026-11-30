@@ -72,7 +72,11 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		if er != nil {
 			return validation, er
 		}
-		proof, er := codec.CheckTransform(input.Original, desired)
+		checkTransform := codec.CheckTransform
+		if capture.PreCreate {
+			checkTransform = codec.CheckCreateTransform
+		}
+		proof, er := checkTransform(input.Original, desired)
 		if er != nil {
 			return validation, ai.FormatPreservationError(input.Original, desired, er)
 		}

@@ -131,7 +131,11 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 		if err != nil {
 			return candidate, err
 		}
-		if _, err := codec.CheckTransform(source.Body, result); err != nil {
+		checkTransform := codec.CheckTransform
+		if c.PreCreate {
+			checkTransform = codec.CheckCreateTransform
+		}
+		if _, err := checkTransform(source.Body, result); err != nil {
 			return candidate, FormatPreservationError(source.Body, result, err)
 		}
 	}
