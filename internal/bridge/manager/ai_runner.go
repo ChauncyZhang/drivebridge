@@ -284,7 +284,7 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 	var refreshMembership atomic.Bool
 	var retainedWork sync.Mutex
 	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation,
-		StopBeforeNextTick: refreshMembership.Load}
+		VerifyCaptureSnapshot: m.verifyAICaptureSnapshot, StopBeforeNextTick: refreshMembership.Load}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	runner.AlternateTick = m.retainedAITicker(root, secrets, &retainedWork)
@@ -379,6 +379,23 @@ func (m *Manager) bindAIWorkerObservation(ctx context.Context, task ai.Task) con
 		ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash,
 	}
 	return context.WithValue(ctx, aiWorkerObservationKey{}, aiWorkerObservation{scope: scope, endpoint: ep})
+}
+
+func (m *Manager) verifyAICaptureSnapshot(ctx context.Context, request model.AICaptureSnapshot) error {
+	observed, ok := ctx.Value(aiWorkerObservationKey{}).(aiWorkerObservation)
+	if !ok || request.Expected.Target.MountID != observed.scope.MountID || request.Expected.Target.ProfileID != observed.scope.ProfileID ||
+		request.Expected.IdentityDigest != observed.scope.IdentityHash || !m.currentAIWorker(ctx, observed.scope, observed.endpoint) {
+		return ErrInstanceChanged
+	}
+	check, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := m.callAIWorker(check, observed.scope.MountID, "/ai/capture-snapshot", request, nil); err != nil {
+		return err
+	}
+	if !m.currentAIWorker(ctx, observed.scope, observed.endpoint) {
+		return ErrInstanceChanged
+	}
+	return nil
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {

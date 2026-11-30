@@ -5,6 +5,9 @@ import (
 	"errors"
 	"sync"
 	"time"
+
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 // Processor advances one durable phase. The runner serializes model work while
@@ -14,12 +17,15 @@ type Runner struct {
 	Repository   *Repository
 	Process      Processor
 	PollInterval time.Duration
-	// BindQueueObservation carries a worker observation from a passive
-	// processing phase through any later active queue publication.
+	// BindQueueObservation carries the original worker through queue and
+	// snapshot publication checks.
 	BindQueueObservation func(context.Context, Task) context.Context
 	// WithQueueAdmission supplies the current capacity, or zero to deny a
 	// transition, while holding settings admission through publication.
 	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
+	// VerifyCaptureSnapshot checks a new Store reference using the same
+	// worker instance that was observed before processing the phase.
+	VerifyCaptureSnapshot func(context.Context, model.AICaptureSnapshot) error
 	// AlternateTick advances an original retained repository on this same
 	// scheduler, so two repositories never run model phases concurrently.
 	AlternateTick      func(context.Context)
@@ -81,7 +87,7 @@ func (r *Runner) TickTask(ctx context.Context, task Task) error {
 		return nil
 	}
 	publicationCtx := ctx
-	if r.BindQueueObservation != nil && !activeAdmission(task) {
+	if r.BindQueueObservation != nil && (!activeAdmission(task) || r.VerifyCaptureSnapshot != nil) {
 		publicationCtx = r.BindQueueObservation(ctx, task)
 	}
 	callCtx, cancel := context.WithCancel(publicationCtx)
@@ -119,12 +125,29 @@ func (r *Runner) TickTask(ctx context.Context, task Task) error {
 }
 
 func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
-	if r.WithQueueAdmission == nil || activeAdmission(before) || !activeAdmission(next) {
-		_, err := r.Repository.SaveTask(ctx, next)
-		return err
-	}
-	return r.WithQueueAdmission(ctx, next, func(ctx context.Context, limit int) error {
+	publish := func(ctx context.Context, limit int) error {
+		if r.VerifyCaptureSnapshot != nil && next.Capture != nil && next.Capture.RemoteSnapshot != "" && limit != 0 &&
+			(before.Capture == nil || before.Capture.RemoteSnapshot != next.Capture.RemoteSnapshot || before.Capture.Expected != next.Capture.Expected) {
+			owned, release, err := r.Repository.AdmitHistoryReferences(ctx)
+			if err != nil {
+				return err
+			}
+			defer release()
+			ctx = owned
+			request := model.AICaptureSnapshot{Expected: next.Capture.Expected, SnapshotID: next.Capture.RemoteSnapshot}
+			if err = r.VerifyCaptureSnapshot(owned, request); err != nil {
+				// Keep the original phase and any issued receipt. Its next tick
+				// will obtain fresh evidence before planning or sending again.
+				next = before
+				next.LastError = "capture_snapshot_unavailable"
+				next.NextAt = time.Now().Add(10 * time.Second)
+			}
+		}
 		_, err := r.Repository.saveTask(ctx, next, limit)
 		return err
-	})
+	}
+	if r.WithQueueAdmission == nil || activeAdmission(before) || !activeAdmission(next) {
+		return publish(ctx, config.DefaultAISettings().Budgets.QueueSize)
+	}
+	return r.WithQueueAdmission(ctx, next, publish)
 }

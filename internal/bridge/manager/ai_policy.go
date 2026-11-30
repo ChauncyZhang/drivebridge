@@ -63,8 +63,8 @@ func (m *Manager) withAdmittedAIQueueSettings(ctx context.Context, repo *ai.Repo
 	})
 }
 
-// Serialize queue publication with an explicit desktop/CLI user stop. All
-// authenticated RPCs must finish before acquiring these admission locks.
+// Serialize queue publication with an explicit desktop/CLI user stop. Worker
+// actions and RPCs that enter settings must finish before these locks.
 func (m *Manager) withAIWorkerQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
 	release, err := m.startLease(ctx)
 	if err != nil {

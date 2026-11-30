@@ -82,6 +82,13 @@ type AICapture struct {
 	Coverage             []AISourceRange    `json:"coverage"`
 	Protected            []AISourceRange    `json:"protected"`
 }
+
+// AICaptureSnapshot identifies the worker-owned snapshot backing a capture.
+// The task publisher uses it for a read-only check before committing a new link.
+type AICaptureSnapshot struct {
+	Expected   AIExpected `json:"expected"`
+	SnapshotID SnapshotID `json:"snapshot_id"`
+}
 type AIPatch struct {
 	BeforeText   *string       `json:"before_text"`
 	Range        AISourceRange `json:"range"`
