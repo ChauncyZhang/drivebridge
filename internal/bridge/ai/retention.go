@@ -206,6 +206,11 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 					return err
 				}
 			}
+			if dispatches := tx.Bucket([]byte(retainedDispatchBucket)); dispatches != nil && dispatches.Bucket([]byte(c.task.ID)) != nil {
+				if err := dispatches.DeleteBucket([]byte(c.task.ID)); err != nil {
+					return err
+				}
+			}
 			remove[c.task.ID] = true
 			if err := tx.Bucket([]byte("due_tasks")).Delete([]byte(dueKey(c.task))); err != nil {
 				return err

@@ -17,6 +17,8 @@ type retainedAIWorker struct {
 	owner          ownership
 	configuredRoot string
 	endpoint       endpoint
+	storeSource    string
+	active         bool
 }
 
 func (m *Manager) aiObservationSpec(ctx context.Context, mount model.MountID) (mountSpec, error) {
@@ -61,7 +63,7 @@ func (m *Manager) retainedAIWorkerObservation(ctx context.Context, owner ownersh
 		if !validHistoryOwnerSnapshot(req, proof) || !workerInstanceRunning(owner.Root, ep.InstanceID) {
 			return out, false, ErrInstanceChanged
 		}
-		return retainedAIWorker{owner: owner, configuredRoot: spec.Paths.Root, endpoint: ep}, true, nil
+		return retainedAIWorker{owner: owner, configuredRoot: spec.Paths.Root, endpoint: ep, storeSource: root.Source}, true, nil
 	}
 	return out, false, nil
 }
@@ -72,7 +74,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		return nil, err
 	}
 	settings, err := m.loadAISettings(ctx)
-	if err != nil || settings.Mode == "off" {
+	if err != nil {
 		return nil, err
 	}
 	observations := map[model.MountID]retainedAIWorker{}
@@ -80,7 +82,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 	stateDir := filepath.Dir(filepath.Dir(root))
 	for _, owner := range owners {
 		mount := owner.Scope.MountID
-		if !aiMountAllowed(settings, mount) || !sameAIPath(filepath.Dir(filepath.Dir(owner.Root)), stateDir) {
+		if !sameAIPath(filepath.Dir(filepath.Dir(owner.Root)), stateDir) {
 			continue
 		}
 		spec, err := m.spec(ctx, mount)
@@ -98,9 +100,14 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		if !m.currentAIWorker(observed, scope, original.endpoint) {
 			continue
 		}
+		observations[mount] = original
+		if settings.Mode == "off" || !aiMountAllowed(settings, mount) {
+			continue
+		}
 		spec.Paths.Root, spec.Paths.VFS = owner.Root, owner.VFSRoot
 		worker, err := m.discoverAIMountFailures(observed, repo, spec, scope, nil)
 		if err == nil && worker == original.endpoint {
+			original.active = true
 			observations[mount] = original
 			err = m.wakeAIBudgetTasks(observed, repo, scope, worker)
 			if err == nil {

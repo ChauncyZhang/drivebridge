@@ -70,7 +70,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, err
 		}
 		return publicAITask(*task), nil
-	case "/bootstrap/cancel-before-dispatch":
+	case "/bootstrap/cancel-before-dispatch", "/bootstrap/cancel-retained":
 		var in ai.RepositoryTaskRequest
 		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
 			return nil, ErrConfig
@@ -82,7 +82,12 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if task == nil {
 			return nil, ai.ErrNotFound
 		}
-		canceled, err := repo.CancelOriginalBeforeDispatch(ctx, task.ID, task.Revision)
+		var canceled ai.Task
+		if r.URL.Path == "/bootstrap/cancel-retained" {
+			canceled, err = m.cancelOriginalRetainedTask(ctx, repo, *task)
+		} else {
+			canceled, err = repo.CancelOriginalBeforeDispatch(ctx, task.ID, task.Revision)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -375,6 +380,19 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			_, err := repo.EnsureProbe(ctx, client, s, cycle)
 			return err
 		}}
+		if retained {
+			pipeline.BeforeDispatch = func(ctx context.Context, task ai.Task) (out ai.Task, err error) {
+				err = m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+					if s.Mode != "auto" || !aiMountAllowed(s, task.Target.MountID) ||
+						!m.currentAIWorker(ctx, retainedAIWorkerScope(retainedWorker), retainedWorker.endpoint) {
+						return model.ErrVersionChanged
+					}
+					out, err = repo.IssueRetainedDispatch(ctx, task, s.PolicyRevision, time.Now())
+					return err
+				})
+				return
+			}
+		}
 		next, err := pipeline.Process(ctx, t)
 		if err == nil {
 			m.notifyAITask(ctx, repo, next)

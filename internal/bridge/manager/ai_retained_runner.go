@@ -34,29 +34,33 @@ func (m *Manager) tickRetainedAI(ctx context.Context, currentRoot string, after 
 	defer cancel()
 	err = m.withRetainedHistoricalAI(scanCtx, currentRoot, after, func(original AIRootInventoryState, repo, coordinated *ai.Repository) error {
 		workers, wakeErr := m.reconcileRetainedAIWaits(scanCtx, coordinated, original.Root)
-		if len(workers) == 0 || wakeErr != nil {
+		if len(workers) == 0 {
 			return wakeErr
 		}
-		scopes := make(map[model.MountID]ai.FailureScope, len(workers))
+		stores := make(map[model.MountID]ai.RetainedWork, len(workers))
 		for mount, worker := range workers {
-			scopes[mount] = retainedAIWorkerScope(worker)
+			stores[mount] = ai.RetainedWork{Store: ai.RetainedStore{Scope: retainedAIWorkerScope(worker), Source: worker.storeSource}, Active: worker.active && wakeErr == nil}
 		}
-		due, err := coordinated.RetainedDueTasks(scanCtx, time.Now(), 1, scopes)
+		due, err := coordinated.RetainedDueTasks(scanCtx, time.Now(), 1, stores)
 		if err != nil || len(due) == 0 {
 			return err
 		}
 		task := due[0]
 		worker := workers[task.Target.MountID]
+		store := stores[task.Target.MountID].Store
 		phase := context.WithValue(ctx, retainedAIWorkerKey{}, worker)
-		if !m.currentAIWorker(phase, scopes[task.Target.MountID], worker.endpoint) {
+		if !m.currentAIWorker(phase, store.Scope, worker.endpoint) {
 			return nil
 		}
+		coordinated = coordinated.WithRetainedStore(store)
 		runner := &ai.Runner{Repository: coordinated, Process: m.aiProcessor(coordinated, secrets),
 			WithQueueAdmission: m.aiRunnerQueueAdmission(coordinated), BindQueueObservation: m.bindAIWorkerObservation}
 		// The original writer remains reachable for quota/cancellation/status
 		// during a model call, without offering public enqueue/settings there.
 		stop, err := m.serveAIControl(original.Root, func(r *http.Request) (any, error) {
 			switch r.URL.Path {
+			case "/bootstrap/cancel-retained":
+				return m.aiDispatch(r.WithContext(context.WithValue(r.Context(), retainedAIWorkerKey{}, worker)), repo, nil, runner)
 			case "/bootstrap", "/bootstrap/inventory", "/bootstrap/task", "/bootstrap/cancel-before-dispatch", "/daily-charge", "/status":
 				return m.aiDispatch(r, repo, nil, runner)
 			default:

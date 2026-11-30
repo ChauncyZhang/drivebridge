@@ -2,6 +2,8 @@ package manager
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -33,10 +35,21 @@ func TestAIRetainedWaitContinuesInNativeRunner(t *testing.T) {
 	}
 }
 
+func TestAIRetainedFreshRecoveryPreservesOriginalUnknownDispatch(t *testing.T) {
+	for _, mode := range []string{"recover", "cancel_recovery"} {
+		t.Run(mode, func(t *testing.T) { assertRetainedActiveWait(t, mode) })
+	}
+}
+
 func assertRetainedActiveWait(t *testing.T, mode string) {
 	t.Helper()
-	runNative := mode == "diagnose" || mode == "cancel"
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	runRecovery := mode == "recover" || mode == "cancel_recovery"
+	runNative := mode == "diagnose" || mode == "cancel" || runRecovery
+	var receiptReady atomic.Bool
+	var received atomic.Pointer[model.AIRecoveryRequest]
+	recovery := make(chan model.AIRecoveryRequest, 4)
+	var dispatchCalls atomic.Int32
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	m, mount, _, stopWorker := fixture(t, nil)
 	var captures atomic.Int32
@@ -49,7 +62,35 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				sv.captureAI = func(ctx context.Context, incoming model.AITarget) (model.AICapture, error) {
 					captures.Add(1)
 					settings, err := m.loadAISettings(ctx)
-					return model.AICapture{Expected: model.AIExpected{Target: incoming, PolicyRevision: settings.PolicyRevision, InputHash: "controlled"}, Kind: model.KindFolder, RecoveryDomain: "directory"}, err
+					capture := model.AICapture{Expected: model.AIExpected{Target: incoming, PolicyRevision: settings.PolicyRevision, InputHash: "controlled"}, Kind: model.KindFolder, RecoveryDomain: "directory"}
+					if runRecovery {
+						capture.Failure = model.OnlineFailure{Cause: "api_error_unknown", Outcome: "not_dispatched"}
+						capture.Recipes = []model.AIRecoveryAction{{DescriptorID: "refresh_directory", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: incoming.EntryID}}}
+					}
+					return capture, err
+				}
+			}
+			if runRecovery {
+				sv.recoveryAI = func(_ context.Context, r model.AIRecoveryRequest) (model.AIActionResult, error) {
+					dispatchCalls.Add(1)
+					received.Store(&r)
+					recovery <- r
+					return model.AIActionResult{}, model.ErrUnknownResult
+				}
+				sv.recoveryReceiptAI = func(_ context.Context, id string) (model.AICompletedRecovery, error) {
+					original := received.Load()
+					if !receiptReady.Load() || original == nil || original.ActionID != id {
+						return model.AICompletedRecovery{}, model.ErrUnknownResult
+					}
+					proof := model.AICompletedRecovery{ActionID: id, DescriptorID: original.Action.DescriptorID, DescriptorVersion: original.Action.DescriptorVersion,
+						Expected: original.Expected, BeforeEvidenceHash: original.Expected.InputHash, AfterEvidenceHash: "independent-controlled-readback", Outcome: "completed", CompletedAt: time.Now()}
+					raw, _ := json.Marshal([]any{original.ActionHash, proof.BeforeEvidenceHash, proof.AfterEvidenceHash})
+					sum := sha256.Sum256(raw)
+					proof.VerificationHash = hex.EncodeToString(sum[:])
+					return proof, nil
+				}
+				sv.recoveryProgressAI = func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error) {
+					return model.AIRecoveryProgress{Done: true}, nil
 				}
 			}
 			stores <- sv.store
@@ -157,7 +198,10 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	settings.Model = "corrected"
 	diagnostics := make(chan struct{}, 1)
 	var probeCount, diagnosisCount atomic.Int32
-	if runNative {
+	if runRecovery {
+		settings.UseLearnedRules = true
+		settings.LearnRules = false
+	} else if runNative {
 		server := retainedDiagnosisServer(t, mode, diagnostics, &probeCount, &diagnosisCount)
 		defer server.Close()
 		settings.Mode, settings.Endpoint, settings.SecretRef = "diagnose", server.URL, "local:"+uuid.NewString()
@@ -180,6 +224,61 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 			readCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 			defer cancel()
 			return m.callAI(readCtx, "/task", input, &got) == nil
+		}
+		if runRecovery {
+			require.Eventually(t, func() bool {
+				return readTask() && (got.State == "executing_recovery" || got.State == "verifying_recovery" || got.State == "waiting_condition" && dispatchCalls.Load() > 0)
+			}, 12*time.Second, 40*time.Millisecond, "verified original capture should prepare its new recovery intent")
+			require.Equal(t, originalTask.CycleID, got.CycleID)
+			defer func() {
+				t.Logf("last state %s, actual controlled original dispatch calls %d", got.State, dispatchCalls.Load())
+			}()
+			var request model.AIRecoveryRequest
+			select {
+			case request = <-recovery:
+			case <-time.After(5 * time.Second):
+				require.FailNow(t, "fresh proven original recovery must reach the original worker once")
+			}
+			require.Equal(t, originalTask.Target, request.Expected.Target)
+			require.Equal(t, request.Digest(), request.ActionHash)
+			require.Eventually(t, func() bool { return readTask() && got.State == "verifying_recovery" }, 3*time.Second, 40*time.Millisecond)
+			finish()
+			receiptReady.Store(true)
+
+			// Turning AI off still permits checking a previously sent action.
+			saved, err := config.LoadAISettings(settingsFile)
+			require.NoError(t, err)
+			saved.Mode = "off"
+			_, err = config.SaveAISettings(ctx, settingsFile, saved.Revision, saved)
+			require.NoError(t, err)
+			resumedCtx, stopResumed := context.WithCancel(ctx)
+			resumed := make(chan error, 1)
+			go func() { resumed <- m.RunAIRunner(resumedCtx) }()
+			finishResumed := sync.OnceFunc(func() { stopResumed(); require.NoError(t, <-resumed) })
+			defer finishResumed()
+			want := "completed"
+			if mode == "cancel_recovery" {
+				want = "canceled"
+				require.Eventually(t, func() bool {
+					cancelCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+					defer cancel()
+					return m.callAI(cancelCtx, "/cancel", input, nil) == nil
+				}, 4*time.Second, 25*time.Millisecond)
+			}
+			require.Eventually(t, func() bool { return readTask() && got.State == want && got.CompletedRecovery != nil },
+				20*time.Second, 50*time.Millisecond, "the restarted runner observes the exact original receipt")
+			require.EqualValues(t, 1, dispatchCalls.Load())
+			finishResumed()
+			old := offlineCoordinatedChargeRepository(t, m, original)
+			defer old.Close()
+			retained, err := old.Task(ctx, originalTask.ID)
+			require.NoError(t, err)
+			require.NotNil(t, retained.Recovery)
+			require.Equal(t, request.ActionID, retained.Recovery.ActionID)
+			require.Equal(t, request.ActionID, retained.CompletedRecovery.ActionID)
+			require.Equal(t, originalTask.CycleID, retained.CycleID)
+			require.Equal(t, mode == "cancel_recovery", retained.CancellationRequested)
+			return
 		}
 		select {
 		case <-diagnostics:

@@ -116,20 +116,39 @@ func (m *Manager) cancelRetainedHistoricalAITask(ctx context.Context, repo *ai.R
 		return out, err
 	}
 	if !found.observed.Offline {
-		err = callRetainedAI(ctx, found.root, found.observed, "/bootstrap/cancel-before-dispatch", found.request, &out)
+		err = callRetainedAI(ctx, found.root, found.observed, "/bootstrap/cancel-retained", found.request, &out)
 		return out, err
 	}
 	release, err := m.startLease(ctx)
 	if err != nil {
 		return out, err
 	}
-	defer release()
 	original, err := m.openOfflineRetainedAI(ctx, found.root, found.observed)
+	release()
 	if err != nil {
 		return out, err
 	}
-	out, err = original.CancelOriginalBeforeDispatch(ctx, found.task.ID, found.task.Revision)
+	out, err = m.cancelOriginalRetainedTask(ctx, original, found.task)
 	return out, errors.Join(err, original.Close())
+}
+
+func (m *Manager) cancelOriginalRetainedTask(ctx context.Context, repo *ai.Repository, task ai.Task) (ai.Task, error) {
+	id, err := repo.RetainedIssuedRequest(ctx, task)
+	if err != nil {
+		return ai.Task{}, err
+	}
+	if id == "" {
+		return repo.CancelOriginalBeforeDispatch(ctx, task.ID, task.Revision)
+	}
+	if _, active := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker); active {
+		err = m.cancelAIRequest(ctx, task.Target.MountID, id)
+	} else {
+		err = m.recordAICancel(ctx, id)
+	}
+	if err != nil {
+		return ai.Task{}, err
+	}
+	return repo.CancelOriginalAfterIssue(ctx, task.ID, task.Revision)
 }
 
 func (m *Manager) openOfflineRetainedAI(ctx context.Context, original AIRootInventoryState, observed aiRepositoryBootstrapSnapshot) (*ai.Repository, error) {

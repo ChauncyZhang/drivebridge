@@ -48,6 +48,8 @@ type Pipeline struct {
 	Settings             func(context.Context) (config.AISettings, error)
 	Ready                func(context.Context, config.AISettings, string) error
 	SharedCooldown       func(context.Context, Task, config.AISettings, time.Time) (time.Time, error)
+	// BeforeDispatch uses the retained repository's durable first-send guard.
+	BeforeDispatch func(context.Context, Task) (Task, error)
 }
 
 func (p *Pipeline) technicalScopeCurrent(ctx context.Context) bool {
@@ -359,8 +361,18 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if t.Apply == nil {
 			return t, ErrNotFound
 		}
+		if p.BeforeDispatch != nil {
+			var err error
+			t, err = p.BeforeDispatch(ctx, t)
+			if err != nil {
+				return t, err
+			}
+		}
 		receipt, er := p.Worker.ApplyAI(ctx, *t.Apply)
 		if er != nil {
+			if p.BeforeDispatch != nil {
+				return awaitRetainedReceipt(t), nil
+			}
 			return p.workerError(t, er)
 		}
 		t.Receipt = &receipt
@@ -371,6 +383,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if t.CancellationRequested && errors.Is(er, model.ErrAIReceiptAbsent) {
 				t.State = "canceled"
 				return t, nil
+			}
+			if p.BeforeDispatch != nil {
+				return awaitRetainedReceipt(t), nil
 			}
 			if errors.Is(er, model.ErrAIReceiptAbsent) && s.Mode == "auto" && allowed && !t.CancellationRequested {
 				if next, handled, absentErr := p.recheckAbsentApply(ctx, t, s); handled || absentErr != nil {
@@ -404,13 +419,18 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.LastError = "awaiting_readback"
 			return t, nil
 		}
-		if completed.FinalSnapshot == "" {
+		if completed.FinalSnapshot == "" || p.BeforeDispatch != nil && (!applyReceiptMatches(*t.Apply, completed.Receipt) ||
+			completed.InputHash != t.Apply.Expected.InputHash || completed.OutputHash != t.Apply.CandidateHash || !repositoryHash(completed.ValidationHash)) {
 			t.NextAt = time.Now().Add(10 * time.Second)
 			return t, nil
 		}
 		t.Completed = &completed
 		if t.Receipt == nil {
 			t.Receipt = &completed.Receipt
+		}
+		if p.BeforeDispatch != nil && t.CancellationRequested {
+			t.State, t.LastError = "canceled", ""
+			return t, nil
 		}
 		t.State = "learning"
 		t.LastError = ""
@@ -425,8 +445,18 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			t.State = "stopped"
 			return t, nil
 		}
+		if p.BeforeDispatch != nil {
+			var err error
+			t, err = p.BeforeDispatch(ctx, t)
+			if err != nil {
+				return t, err
+			}
+		}
 		result, er := port.RecoverAI(ctx, *t.Recovery)
 		if er != nil {
+			if p.BeforeDispatch != nil {
+				return awaitRetainedReceipt(t), nil
+			}
 			return p.workerError(t, er)
 		}
 		if result.Outcome == "cooldown" {
@@ -445,6 +475,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		mismatched := er == nil && !RecoveryReceiptMatches(*t.Recovery, proof)
 		if mismatched {
 			er = model.ErrUnknownResult
+		}
+		if er != nil && p.BeforeDispatch != nil && !(t.CancellationRequested && errors.Is(er, model.ErrAIReceiptAbsent)) {
+			return awaitRetainedReceipt(t), nil
 		}
 		if errors.Is(er, model.ErrAIReceiptAbsent) {
 			if t.CancellationRequested {
@@ -495,6 +528,10 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.CompletedRecovery = &proof
+		if p.BeforeDispatch != nil && t.CancellationRequested {
+			t.State, t.LastError = "canceled", ""
+			return t, nil
+		}
 		if originalNamespaceObservationIntent(t) {
 			t.State, t.LastError = "completed", ""
 			if t.CancellationRequested {
@@ -571,6 +608,12 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.LastError = "invalid_phase"
 	}
 	return t, nil
+}
+
+func awaitRetainedReceipt(t Task) Task {
+	t.LastError = "awaiting_readback"
+	t.NextAt = time.Now().Add(10 * time.Second)
+	return t
 }
 
 func needsConditionRecheck(kind string, response model.AIResponse, actions []ActionDescriptor) bool {

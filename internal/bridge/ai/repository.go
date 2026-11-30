@@ -78,6 +78,7 @@ type Repository struct {
 	fileInfo          os.FileInfo
 	expectedBootstrap *RepositoryBootstrap
 	budgetAdmission   BudgetAdmission
+	retainedStore     *RetainedStore
 }
 
 var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", technicalDiagnosesBucket, sharedCooldownBucket, "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
@@ -118,7 +119,7 @@ func initializeRepositoryTx(tx *bolt.Tx, floor string) error {
 }
 func (r *Repository) Close() error { return r.db.Close() }
 func (r *Repository) Cancel(ctx context.Context, id string) (Task, error) {
-	return r.cancel(ctx, id, 0)
+	return r.cancel(ctx, id, 0, false)
 }
 
 // CancelOriginalBeforeDispatch preserves the task's original identity. The
@@ -130,10 +131,17 @@ func (r *Repository) CancelOriginalBeforeDispatch(ctx context.Context, id string
 	if revision == 0 {
 		return Task{}, model.ErrVersionChanged
 	}
-	return r.cancel(ctx, id, revision)
+	return r.cancel(ctx, id, revision, false)
 }
 
-func (r *Repository) cancel(ctx context.Context, id string, beforeDispatchRevision uint64) (t Task, err error) {
+func (r *Repository) CancelOriginalAfterIssue(ctx context.Context, id string, revision uint64) (Task, error) {
+	if revision == 0 {
+		return Task{}, model.ErrVersionChanged
+	}
+	return r.cancel(ctx, id, revision, true)
+}
+
+func (r *Repository) cancel(ctx context.Context, id string, revision uint64, issuedOnly bool) (t Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -141,22 +149,33 @@ func (r *Repository) cancel(ctx context.Context, id string, beforeDispatchRevisi
 		if er := aiGet(tx, "tasks", id, &t); er != nil {
 			return er
 		}
-		if beforeDispatchRevision != 0 && t.Revision != beforeDispatchRevision {
+		if revision != 0 && t.Revision != revision {
 			return model.ErrVersionChanged
 		}
 		if terminal(t.State) {
 			return nil
 		}
-		if beforeDispatchRevision != 0 && (t.Apply != nil || t.Recovery != nil) {
-			return model.ErrUnknownResult
+		unissued := false
+		if issuedOnly || revision != 0 && (t.Apply != nil || t.Recovery != nil) {
+			row, present, err := r.retainedDispatchTx(tx, t)
+			if err != nil {
+				return err
+			}
+			if !present || row.Issued != issuedOnly {
+				return model.ErrUnknownResult
+			}
+			if issuedOnly && t.CancellationRequested {
+				return nil
+			}
+			unissued = !row.Issued
 		}
 		old := t
 		t.State = "canceled"
 		t.CancellationRequested = true
-		if t.Recovery != nil {
+		if !unissued && t.Recovery != nil {
 			t.State = "verifying_recovery"
 			t.VerifyUntil = time.Now().Add(5 * time.Minute)
-		} else if t.Apply != nil {
+		} else if !unissued && t.Apply != nil {
 			t.State = "verifying"
 		}
 		t.NextAt = time.Time{}
@@ -327,6 +346,9 @@ func (r *Repository) saveTask(ctx context.Context, t Task, queueLimit int) (Task
 		}
 		t.Revision++
 		t.UpdatedAt = now
+		if err := r.recordRetainedDispatchTx(tx, old, t, now); err != nil {
+			return err
+		}
 		if er := indexTaskTx(tx, t, &old); er != nil {
 			return er
 		}
@@ -467,28 +489,44 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 }
 
 // RetainedDueTasks requires a current original Store observation before
-// reclaiming each pre-dispatch phase. Receipt reconciliation owns any action
-// that was already prepared or sent in the retained repository.
-func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit int, scopes map[model.MountID]FailureScope) ([]Task, error) {
+// reclaiming each pre-dispatch phase. A request needs its own durable first-
+// send or receipt observation witness in this original repository.
+func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit int, stores map[model.MountID]RetainedWork) ([]Task, error) {
 	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
 		return nil, ErrRepositoryProtectionRequired
 	}
-	return r.dueTasks(ctx, now, limit, func(tx *bolt.Tx, task Task) bool {
-		scope, ok := scopes[task.Target.MountID]
-		if !ok || task.OriginalFailure == nil || task.OriginalFailure.Target != task.Target || task.Apply != nil || task.Recovery != nil ||
-			task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.Previous) > 0 || len(task.RecoveryHistory) > 0 {
-			return false
+	return r.dueTasks(ctx, now, limit, func(tx *bolt.Tx, task Task) (bool, error) {
+		work, ok := stores[task.Target.MountID]
+		if !ok || task.OriginalFailure == nil || task.OriginalFailure.Target != task.Target {
+			return false, nil
+		}
+		if task.Apply != nil || task.Recovery != nil {
+			row, present, err := r.retainedDispatchTx(tx, task)
+			if err != nil || !present || row.Store != work.Store {
+				return false, err
+			}
+			if row.Issued {
+				return task.State == "verifying" || task.State == "verifying_recovery" || task.State == "learning", nil
+			}
+			if task.State != "executing" && task.State != "executing_recovery" {
+				return false, nil
+			}
+		} else if task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.Previous) > 0 || len(task.RecoveryHistory) > 0 {
+			return false, nil
+		}
+		if !work.Active {
+			return false, nil
 		}
 		switch task.State {
-		case "queued", "waiting_worker", "diagnosing", "planning", "recovering", "validating":
-			fresh, ok := r.originalIntakeObservationTx(tx, task, scope)
-			return ok && fresh.Target == task.Target && !now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure))
+		case "queued", "waiting_worker", "diagnosing", "planning", "recovering", "validating", "executing", "executing_recovery":
+			fresh, ok := r.originalIntakeObservationTx(tx, task, work.Store.Scope)
+			return ok && fresh.Target == task.Target && !now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure)), nil
 		}
-		return false
+		return false, nil
 	})
 }
 
-func (r *Repository) dueTasks(ctx context.Context, now time.Time, limit int, eligible func(*bolt.Tx, Task) bool) (out []Task, err error) {
+func (r *Repository) dueTasks(ctx context.Context, now time.Time, limit int, eligible func(*bolt.Tx, Task) (bool, error)) (out []Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -510,8 +548,17 @@ func (r *Repository) dueTasks(ctx context.Context, now time.Time, limit int, eli
 			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
 				return er
 			}
-			if terminal(t.State) || eligible != nil && !eligible(tx, t) {
+			if terminal(t.State) {
 				continue
+			}
+			if eligible != nil {
+				ok, err := eligible(tx, t)
+				if err != nil {
+					return err
+				}
+				if !ok {
+					continue
+				}
 			}
 			if r.protection != nil && !r.connectionProbeOwnedTx(tx, t) {
 				if !r.protection.boundTarget(t.Target) {

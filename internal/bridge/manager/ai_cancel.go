@@ -37,10 +37,20 @@ func (m *Manager) allowedAIRequest(ctx context.Context, id string) error {
 	return nil
 }
 func (m *Manager) cancelAIRequest(ctx context.Context, mount model.MountID, id string) error {
+	if err := m.recordAICancel(ctx, id); err != nil {
+		return err
+	}
+	_ = m.callAIWorker(ctx, mount, "/ai/cancel", struct {
+		ID string `json:"id"`
+	}{id}, nil)
+	return nil
+}
+
+func (m *Manager) recordAICancel(ctx context.Context, id string) error {
 	if !validID(id) {
 		return ErrConfig
 	}
-	err := m.withAIConfigAdmission(ctx, func() error {
+	return m.withAIConfigAdmission(ctx, func() error {
 		root, err := m.aiRoot(ctx)
 		if err != nil {
 			return err
@@ -65,11 +75,4 @@ func (m *Manager) cancelAIRequest(ctx context.Context, mount model.MountID, id s
 		ids = append(ids, id)
 		return atomicJSON(path, ids)
 	})
-	if err != nil {
-		return err
-	}
-	_ = m.call(ctx, mount, "/ai/cancel", struct {
-		ID string `json:"id"`
-	}{id}, nil)
-	return nil
 }
