@@ -73,18 +73,30 @@ func TestCreationAuthChecksDoNotExhaustValidBudget(t *testing.T) {
 }
 
 func TestDueCreationObservationDoesNotAdmitCloudWrites(t *testing.T) {
+	t.Run("auth_required", func(t *testing.T) {
+		testDueCreationObservation(t, larkcli.ErrAuthRequired, "auth_required")
+	})
+	t.Run("verification_unavailable", func(t *testing.T) {
+		testDueCreationObservation(t, larkcli.ErrVerification, "verification_unavailable")
+	})
+}
+
+func testDueCreationObservation(t *testing.T, failure error, cause string) {
+	t.Helper()
 	s, e, source, en, job, op := unknownCreateFixture(t)
 	now := time.Now()
 	e.opt.Now = func() time.Time { return now }
-	f := createObservationFailure(bg, larkcli.ErrAuthRequired, "auth_required", now)
-	if _, err := s.RecordCreateObservation(bg, op.ID, "auth_required", f, false); err != nil {
-		t.Fatal(err)
+	for range 3 {
+		f := createObservationFailure(bg, failure, cause, now)
+		if _, err := s.RecordCreateObservation(bg, op.ID, cause, f, false); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithCancel(bg)
 	defer cancel()
 	d := newBackgroundDispatcher(ctx, e)
 	defer d.close()
-	now = now.Add(10 * time.Second)
+	now = now.Add(30 * time.Second)
 	deadline := time.Now().Add(time.Second)
 	for time.Now().Before(deadline) {
 		if err := d.tick(); err != nil {

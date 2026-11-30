@@ -257,6 +257,13 @@ type CreateOp struct {
 	State               string      `json:"state"`
 }
 
+// PausedForIdentityVerification identifies older journals parked on temporary
+// identity unavailability. They still require an exact readback before resuming.
+func (op CreateOp) PausedForIdentityVerification() bool {
+	return op.NeedsAttention && op.RecoveryVersion != 0 &&
+		op.PausedReason == "verification_unavailable" && op.EffectiveChecks < 3
+}
+
 // Operation.ID is a local journal ID, never a server idempotency key.
 // ClientToken must remain empty for docs shortcuts; missing Route/CapabilityID cannot dispatch.
 type Operation struct {

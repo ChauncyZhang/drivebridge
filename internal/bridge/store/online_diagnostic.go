@@ -103,6 +103,7 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 		if businessPause(out.CheckReason) && !businessPause(out.PausedReason) {
 			out.PausedReason = out.CheckReason
 		}
+		oldVerificationPause := out.PausedForIdentityVerification()
 		out.CheckAttempts = nextOnlineCount(out.CheckAttempts)
 		out.LastCheckedAt = failure.At.UTC()
 		out.CheckReason = reason
@@ -111,10 +112,12 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 		} else {
 			out.RequestFailures = nextOnlineCount(out.RequestFailures)
 		}
-		if protocolObservation(failure.Cause) {
+		protocolFailure := failure.Cause != "verification_unavailable" && protocolObservation(failure.Cause)
+		if protocolFailure {
 			out.UnclassifiedProbes = nextOnlineCount(out.UnclassifiedProbes)
 		}
-		if reason == "multiple_matches" || reason == "content_mismatch" || reason == "location_changed" || failure.Cause == "identity_changed" || out.EffectiveChecks >= 3 || out.UnclassifiedProbes >= 3 {
+		if reason == "multiple_matches" || reason == "content_mismatch" || reason == "location_changed" || failure.Cause == "identity_changed" ||
+			out.EffectiveChecks >= 3 || out.UnclassifiedProbes >= 3 && (!oldVerificationPause || protocolFailure) {
 			out.NeedsAttention = true
 			if !businessPause(out.PausedReason) {
 				out.PausedReason = reason
@@ -179,6 +182,36 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 func (s *Store) RecordCreationObserved(ctx context.Context, id, token, revision string) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
 		return recordCreationObservedTx(tx, id, token, revision)
+	})
+}
+
+// ConfirmCreationReadback accepts a complete read of the same creation
+// journal. Only a historical identity-verification pause can be released here.
+func (s *Store) ConfirmCreationReadback(ctx context.Context, original model.CreateOp, token, revision string) error {
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		var op model.CreateOp
+		if err := get(tx, "createops", original.ID, &op); err != nil {
+			return err
+		}
+		if op != original {
+			return model.ErrVersionChanged
+		}
+		if op.PausedForIdentityVerification() {
+			j, err := jobTx(tx, op.JobID)
+			if err != nil {
+				return err
+			}
+			if j.Online == nil || j.Online.PausedReason != op.PausedReason {
+				return model.ErrVersionChanged
+			}
+			op.NeedsAttention = false
+			op.PausedReason = ""
+			op.UnclassifiedProbes = 0
+			if err := put(tx, "createops", op.ID, op); err != nil {
+				return err
+			}
+		}
+		return recordCreationObservedTx(tx, op.ID, token, revision)
 	})
 }
 

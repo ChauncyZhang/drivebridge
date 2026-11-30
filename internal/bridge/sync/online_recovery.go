@@ -108,7 +108,7 @@ func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op mod
 	if len(observationID) == 1 {
 		return e.store.FinishAICreationObservation(ctx, prepared, observed.Token, observed.Revision, observed.ContentHash, observed.NamespaceHash)
 	}
-	return e.store.RecordCreationObserved(ctx, op.ID, observed.Token, observed.Revision)
+	return e.store.ConfirmCreationReadback(ctx, op, observed.Token, observed.Revision)
 }
 
 func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool, error) {

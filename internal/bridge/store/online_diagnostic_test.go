@@ -62,6 +62,102 @@ func TestCreateObservationTransportFailuresDoNotConsumeValidChecks(t *testing.T)
 	}
 }
 
+func TestCreateIdentityVerificationUnavailableDoesNotSpendProtocolChecks(t *testing.T) {
+	s, _, _ := openTest(t)
+	_, job, op := recoveryCreate(t, s)
+	require.NoError(t, s.MarkCreateUncertain(ctx, op.ID, "", "", "request_timeout", time.Now()))
+	now := time.Now().UTC()
+	for i := range 5 {
+		got, err := s.RecordCreateObservation(ctx, op.ID, "verification_unavailable",
+			testOnlineFailure("verification_unavailable", "list_parent", now.Add(time.Duration(i)*time.Minute)), false)
+		require.NoError(t, err)
+		require.False(t, got.NeedsAttention, "identity unavailability may be retried without an explicit recheck")
+		require.Zero(t, got.EffectiveChecks)
+		require.Zero(t, got.UnclassifiedProbes)
+		require.Equal(t, i+1, got.RequestFailures)
+		require.True(t, got.NextCheckAt.After(got.LastCheckedAt))
+	}
+	j, err := s.Journal(ctx, job.ID)
+	require.NoError(t, err)
+	require.Equal(t, model.StatusAwaitingVerification, j.Job.State)
+	require.Equal(t, "verification_unavailable", j.Online.Last.Cause)
+	require.Equal(t, "dispatched_unconfirmed", j.Online.Last.Outcome)
+}
+
+func TestCreationReadbackCanReleaseOnlyTheOriginalVerificationPause(t *testing.T) {
+	for _, mode := range []string{"verified", "canceled_during_read", "changed_during_read", "protocol_failure", "content_conflict"} {
+		t.Run(mode, func(t *testing.T) {
+			s, _, _ := openTest(t)
+			en, job, op := recoveryCreate(t, s)
+			now := time.Now().UTC()
+			require.NoError(t, s.MarkCreateUncertain(ctx, op.ID, "", "", "request_timeout", now))
+			cause := "verification_unavailable"
+			paused, err := s.RecordCreateObservation(ctx, op.ID, cause, testOnlineFailure(cause, "list_parent", now), false)
+			require.NoError(t, err)
+			// Reconstruct a durable pause created by the prior observer.
+			paused.UnclassifiedProbes, paused.RequestFailures, paused.CheckAttempts = 3, 3, 3
+			paused.NeedsAttention, paused.PausedReason = true, cause
+			require.NoError(t, s.update(ctx, func(tx *bolt.Tx) error {
+				current, err := jobTx(tx, job.ID)
+				if err != nil {
+					return err
+				}
+				current.Online.PausedReason = paused.PausedReason
+				if err = put(tx, "createops", paused.ID, paused); err != nil {
+					return err
+				}
+				return saveCreateCheckState(tx, paused, current)
+			}))
+			before, err := s.CreateForJob(ctx, job.ID)
+			require.NoError(t, err)
+			require.True(t, before.PausedForIdentityVerification())
+			cause = "request_timeout"
+			if mode == "protocol_failure" {
+				cause = "protocol_error"
+			} else if mode == "content_conflict" {
+				cause = "content_mismatch"
+			}
+			current, err := s.RecordCreateObservation(ctx, op.ID, cause, testOnlineFailure(cause, "readback", now.Add(time.Minute)), mode == "content_conflict")
+			require.NoError(t, err)
+			require.True(t, current.NeedsAttention)
+			original, err := s.CreateForJob(ctx, job.ID)
+			require.NoError(t, err)
+			target := original
+			switch mode {
+			case "canceled_during_read":
+				f := testOnlineFailure("canceled", "readback", now.Add(time.Minute))
+				f.CancelOrigin = "user_stop"
+				require.NoError(t, s.RecordJobOnlineFailure(ctx, job.ID, f))
+			case "changed_during_read":
+				target = before
+			}
+			err = s.ConfirmCreationReadback(ctx, target, "original-cloud-candidate", "r1")
+			if mode == "verified" {
+				require.NoError(t, err)
+				finished, err := s.CreateForJob(ctx, job.ID)
+				require.NoError(t, err)
+				require.False(t, finished.NeedsAttention)
+				require.True(t, finished.ObservationReady)
+				require.Equal(t, "original-cloud-candidate", finished.CandidateToken)
+				require.Equal(t, original.State, finished.State)
+				require.Equal(t, before.DiagnosticCycle, finished.DiagnosticCycle)
+				require.Equal(t, current.RequestFailures, finished.RequestFailures)
+				job, err := s.Journal(ctx, job.ID)
+				require.NoError(t, err)
+				require.Equal(t, model.StatusAwaitingVerification, job.Job.State)
+			} else {
+				require.Error(t, err)
+				after, err := s.CreateForJob(ctx, job.ID)
+				require.NoError(t, err)
+				require.Equal(t, original, after)
+			}
+			entry, err := s.Entry(ctx, en.ID)
+			require.NoError(t, err)
+			require.Empty(t, entry.Token)
+		})
+	}
+}
+
 func TestCreateObservationLegacyCountsAndProtocolPause(t *testing.T) {
 	s, _, _ := openTest(t)
 	en, job, op := recoveryCreate(t, s)
