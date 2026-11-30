@@ -3,6 +3,7 @@ package syncer
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -12,6 +13,9 @@ import (
 
 var errDispatchYield = errors.New("background pass yielded after verified operations")
 var errEntryBusy = errors.New("entry has another active operation")
+
+// Ready recovery and verification must get a turn during a burst of uploads.
+const consecutiveUploadLimit = 3
 
 type quantumKey struct{}
 type dispatchQuantum struct {
@@ -23,6 +27,7 @@ type dispatchWork struct {
 	ruleCandidate       *model.AIRuleRetryCandidate
 	observationFailures int
 	observeOnly         bool
+	uploadPriority      bool
 	cutoff              uint64
 	epoch               uint64
 	running, queued     bool
@@ -30,6 +35,7 @@ type dispatchWork struct {
 }
 type dispatchResult struct {
 	observeOnly   bool
+	recovery      bool
 	id            model.EntryID
 	cutoff, epoch uint64
 	err           error
@@ -62,6 +68,9 @@ type backgroundDispatcher struct {
 	requests       chan dispatchRequest
 	done           chan struct{}
 	wg             sync.WaitGroup
+
+	activeRecovery       int
+	uploadsSinceRecovery int
 }
 
 func newBackgroundDispatcher(ctx context.Context, e *Engine) *backgroundDispatcher {
@@ -70,6 +79,10 @@ func newBackgroundDispatcher(ctx context.Context, e *Engine) *backgroundDispatch
 }
 func (d *backgroundDispatcher) close() { d.cancel(); d.wg.Wait(); close(d.done) }
 func (d *backgroundDispatcher) admit(id model.EntryID, cutoff uint64) {
+	d.admitWork(id, cutoff, true)
+}
+
+func (d *backgroundDispatcher) admitWork(id model.EntryID, cutoff uint64, uploadPriority bool) {
 	w := d.entries[id]
 	if w == nil {
 		w = &dispatchWork{}
@@ -77,6 +90,7 @@ func (d *backgroundDispatcher) admit(id model.EntryID, cutoff uint64) {
 	}
 	w.cutoff = max(w.cutoff, cutoff)
 	w.observeOnly = false
+	w.uploadPriority = uploadPriority
 	w.epoch = d.epoch
 	if !w.running && !w.queued {
 		w.queued = true
@@ -127,6 +141,9 @@ func (d *backgroundDispatcher) completed(r dispatchResult) {
 		return
 	}
 	d.active--
+	if r.recovery {
+		d.activeRecovery--
+	}
 	w := d.entries[r.id]
 	if w == nil {
 		return
@@ -243,7 +260,16 @@ drained:
 			return err
 		}
 		cutoffs := map[model.EntryID]uint64{}
+		uploads := map[model.EntryID]bool{}
 		for _, j := range jobs {
+			if _, seen := cutoffs[j.EntryID]; !seen {
+				// Pending is in generation order for each entry. A newer
+				// save cannot make an older unknown dispatch a ready upload.
+				switch j.State {
+				case model.StatusQueued, model.StatusMerging, model.StatusUploading:
+					uploads[j.EntryID] = true
+				}
+			}
 			cutoffs[j.EntryID] = max(cutoffs[j.EntryID], j.Generation)
 		}
 		for _, p := range pubs {
@@ -256,26 +282,62 @@ drained:
 		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 		d.epoch++
 		for _, id := range ids {
-			d.admit(id, cutoffs[id])
+			d.admitWork(id, cutoffs[id], uploads[id])
 		}
 		d.metadataWanted = true
 	}
 	d.pump()
 	return nil
 }
+func (w *dispatchWork) preferredUpload() bool {
+	return w.uploadPriority && !w.observeOnly && w.ruleCandidate == nil
+}
+
+func (d *backgroundDispatcher) nextReadyWork(now time.Time) int {
+	preferUpload := d.uploadsSinceRecovery < consecutiveUploadLimit
+	// Leave a slot open for a save arriving while other paths await Feishu.
+	// A single-slot dispatcher still alternates when both kinds are ready.
+	recoveryAvailable := d.activeRecovery < max(1, d.e.opt.Concurrency-1)
+	firstReady := -1
+	for i, id := range d.queue {
+		w := d.entries[id]
+		upload := w.preferredUpload()
+		if now.Before(w.after) || !upload && !recoveryAvailable {
+			continue
+		}
+		if upload == preferUpload {
+			return i
+		}
+		if firstReady < 0 {
+			firstReady = i
+		}
+	}
+	return firstReady
+}
+
 func (d *backgroundDispatcher) pump() {
 	if d.ctx.Err() != nil || d.e.backgroundShouldYield() {
 		return
 	}
-	count := len(d.queue)
-	for d.active < d.e.opt.Concurrency && len(d.queue) > 0 && count > 0 {
-		count--
-		id := d.queue[0]
-		d.queue = d.queue[1:]
+	for d.active < d.e.opt.Concurrency {
+		index := d.nextReadyWork(time.Now())
+		if index < 0 {
+			break
+		}
+		id := d.queue[index]
+		if index == 0 {
+			d.queue[0] = ""
+			d.queue = d.queue[1:]
+		} else {
+			d.queue = slices.Delete(d.queue, index, index+1)
+		}
 		w := d.entries[id]
-		if time.Now().Before(w.after) {
-			d.queue = append(d.queue, id)
-			continue
+		recovery := !w.preferredUpload()
+		if recovery {
+			d.activeRecovery++
+			d.uploadsSinceRecovery = 0
+		} else {
+			d.uploadsSinceRecovery = min(consecutiveUploadLimit, d.uploadsSinceRecovery+1)
 		}
 		w.queued = false
 		w.running = true
@@ -309,7 +371,7 @@ func (d *backgroundDispatcher) pump() {
 			} else {
 				err = d.pass(id, cutoff)
 			}
-			d.results <- dispatchResult{observeOnly: observeOnly, id: id, cutoff: cutoff, epoch: epoch, err: err, before: before}
+			d.results <- dispatchResult{observeOnly: observeOnly, recovery: recovery, id: id, cutoff: cutoff, epoch: epoch, err: err, before: before}
 		}()
 	}
 	if d.metadataWanted && !d.metadataActive {

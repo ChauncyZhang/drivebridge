@@ -37,7 +37,7 @@ func (d *backgroundDispatcher) admitConfirmedRuleRetries(now time.Time) {
 		for _, j := range jobs {
 			if _, busy := d.entries[j.EntryID]; !busy {
 				d.epoch++
-				d.admit(j.EntryID, j.Generation)
+				d.admitWork(j.EntryID, j.Generation, false)
 			}
 		}
 	}
@@ -59,7 +59,7 @@ func (d *backgroundDispatcher) admitConfirmedRuleRetries(now time.Time) {
 	for _, candidate := range candidates {
 		c := candidate
 		d.epoch++
-		d.admit(c.EntryID, c.Generation)
+		d.admitWork(c.EntryID, c.Generation, false)
 		d.entries[c.EntryID].ruleCandidate = &c
 		d.ruleRetryAfter[c.EntryID] = now.Add(30 * time.Second)
 	}

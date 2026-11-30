@@ -3,15 +3,18 @@ package syncer
 import (
 	"context"
 	"errors"
-	"github.com/rclone/rclone/internal/bridge/cloud"
+	"fmt"
+	"io"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 func TestRunNextBoundaryAdmitsHealthyFileWhileOlderFileWaits(t *testing.T) {
@@ -76,6 +79,192 @@ func TestRunNextBoundaryAdmitsHealthyFileWhileOlderFileWaits(t *testing.T) {
 	case <-time.After(2500 * time.Millisecond):
 		t.Fatal("older cycle prevented next boundary's healthy upload")
 	}
+}
+
+func TestDispatcherPrioritizesOrdinaryUploadsAndGivesOriginalObservationATurn(t *testing.T) {
+	stored, engine, recoveryCloud, pending, job, op := unknownCreateFixture(t)
+	ordinary, err := stored.EntryByRemote(bg, "note.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ordinaryCloud := &fixtureCloud{directory: recoveryCloud.directory, file: []byte("old")}
+	engine.source = priorityTestSource{Source: engine.source, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud}
+	engine.opt.Concurrency = 1
+	engine.opt.Now = func() time.Time { return op.NextCheckAt.Add(time.Second) }
+	dispatcher := newBackgroundDispatcher(bg, engine)
+	defer dispatcher.close()
+	dispatcher.admitDueObservations(engine.now())
+	if len(dispatcher.queue) != 1 || dispatcher.queue[0] != pending.ID {
+		t.Fatal("original pending readback must already be eligible")
+	}
+	for round := 0; round < 5; round++ {
+		if round != 4 {
+			ordinary = stageContent(t, stored, ordinary, fmt.Sprintf("ordinary save %d", round))
+			dispatcher.admit(ordinary.ID, ordinary.Generation)
+		}
+		dispatcher.pump()
+		var completed dispatchResult
+		select {
+		case completed = <-dispatcher.results:
+		case <-time.After(8 * time.Second):
+			t.Fatal("independent queue work did not progress", round)
+		}
+		dispatcher.completed(completed)
+		if completed.err != nil {
+			t.Fatal("dispatch failed", round, completed.err)
+		}
+		if round == 3 {
+			if completed.id != pending.ID || !completed.observeOnly || ordinaryCloud.writes != 3 {
+				t.Fatal("an eligible old readback did not get its turn", completed.id, completed.observeOnly, ordinaryCloud.writes)
+			}
+			continue
+		}
+		if completed.id != ordinary.ID || completed.observeOnly {
+			t.Fatal("ordinary upload did not get the next available slot", round, completed.id)
+		}
+		current, err := stored.Entry(bg, ordinary.ID)
+		if err != nil || current.Status != model.StatusSynced {
+			t.Fatal("ordinary upload did not finish", round, current.Status, err)
+		}
+	}
+	observed, err := stored.CreateForJob(bg, job.ID)
+	if err != nil || !observed.ObservationReady || recoveryCloud.writes != 1 || ordinaryCloud.writes != 4 {
+		t.Fatal("did not preserve original readback-only admission or upload count", observed.ObservationReady, recoveryCloud.writes, ordinaryCloud.writes, err)
+	}
+	for _, item := range recoveryCloud.items {
+		if item.Token == "created-file" && item.Name != op.TemporaryName {
+			t.Fatal("readback replayed the original cloud mutation")
+		}
+	}
+}
+
+func TestDispatcherKeepsAnUploadSlotWhileReadbacksAreWaitingOnFeishu(t *testing.T) {
+	stored, engine, provider, _, _, first := unknownCreateFixture(t)
+	for index := 0; index < 2; index++ {
+		entry, err := stored.EnsureEntry(bg, fmt.Sprintf("unconfirmed-%d.py", index), model.KindFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry = stageContent(t, stored, entry, fmt.Sprintf("original upload %d", index))
+		provider.loseResponse = true
+		if err := engine.SyncEntry(bg, entry.ID); !errors.Is(err, model.ErrUnknownResult) {
+			t.Fatal("expected original unknown creation", err)
+		}
+	}
+	ordinary, err := stored.EntryByRemote(bg, "note.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ordinaryCloud := &fixtureCloud{directory: provider.directory, file: []byte("old")}
+	held := heldRecoveryListing{Source: engine.source, started: make(chan struct{}, 3)}
+	engine.source = priorityTestSource{Source: held, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud}
+	engine.opt.Now = func() time.Time { return first.NextCheckAt.Add(time.Minute) }
+	dispatcher := newBackgroundDispatcher(bg, engine)
+	defer dispatcher.close()
+	dispatcher.admitDueObservations(engine.now())
+	if len(dispatcher.queue) != 3 {
+		t.Fatal("three original readbacks should be eligible", len(dispatcher.queue))
+	}
+	dispatcher.pump()
+	if len(dispatcher.queue) != 1 || dispatcher.active != 2 {
+		t.Fatal("background readbacks acquired every slot", len(dispatcher.queue), dispatcher.active)
+	}
+	for range 2 {
+		select {
+		case <-held.started:
+		case <-time.After(8 * time.Second):
+			t.Fatal("original readback did not enter the provider")
+		}
+	}
+	ordinary = stageContent(t, stored, ordinary, "independent ordinary save")
+	dispatcher.admit(ordinary.ID, ordinary.Generation)
+	dispatcher.pump()
+	select {
+	case completed := <-dispatcher.results:
+		dispatcher.completed(completed)
+		if completed.err != nil || completed.id != ordinary.ID || ordinaryCloud.writes != 1 || provider.writes != 3 {
+			t.Fatal("ordinary upload did not run without reissuing the unknown requests", completed.id, completed.err)
+		}
+	case <-time.After(8 * time.Second):
+		t.Fatal("ordinary upload waited for another path's readback")
+	}
+}
+
+func TestDispatcherPeriodicAdmissionUsesTheOldestPendingGeneration(t *testing.T) {
+	stored, engine, provider, awaiting, original, op := unknownCreateFixture(t)
+	ordinary, err := stored.EntryByRemote(bg, "note.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ordinaryCloud := &fixtureCloud{directory: provider.directory, file: []byte("old")}
+	engine.source = priorityTestSource{Source: engine.source, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud}
+	engine.opt.Concurrency = 1
+	engine.opt.Now = func() time.Time { return op.NextCheckAt.Add(time.Minute) }
+	dispatcher := newBackgroundDispatcher(bg, engine)
+	defer dispatcher.close()
+	ordinary = stageContent(t, stored, ordinary, "independent ordinary body")
+	newer := stageContent(t, stored, awaiting, "new save after unknown upload")
+	if newer.Generation <= original.Generation {
+		t.Fatal("newer save did not advance local generation")
+	}
+	dispatcher.next = engine.now()
+	if err := dispatcher.tick(); err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []model.EntryID{ordinary.ID, awaiting.ID} {
+		deadline := time.After(8 * time.Second)
+		var completed dispatchResult
+		for {
+			select {
+			case completed = <-dispatcher.results:
+				dispatcher.completed(completed)
+			case <-deadline:
+				t.Fatal("periodic work did not settle", expected)
+			}
+			if !completed.metadata {
+				break
+			}
+		}
+		if completed.id != expected || completed.err != nil {
+			t.Fatal("periodic admission favored a later save behind an unknown dispatch", completed.id, expected, completed.err)
+		}
+		dispatcher.pump()
+	}
+	verified, err := stored.CreateForJob(bg, original.ID)
+	if err != nil || !verified.ObservationReady || provider.writes != 1 || ordinaryCloud.writes != 1 {
+		t.Fatal("old readback or ordinary upload was lost", verified.ObservationReady, provider.writes, ordinaryCloud.writes, err)
+	}
+}
+
+type heldRecoveryListing struct {
+	Source
+	started chan struct{}
+}
+
+func (s heldRecoveryListing) List(ctx context.Context, _ string) ([]larkcli.DriveItem, error) {
+	s.started <- struct{}{}
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+type priorityTestSource struct {
+	Source
+	ordinaryToken string
+	ordinary      *fixtureCloud
+}
+
+func (s priorityTestSource) ObserveFile(ctx context.Context, token string) (ObservedFile, error) {
+	if token == s.ordinaryToken {
+		return s.ordinary.ObserveFile(ctx, token)
+	}
+	return s.Source.ObserveFile(ctx, token)
+}
+
+func (s priorityTestSource) UploadFile(ctx context.Context, parent, token, name string, body io.Reader) (larkcli.UploadResult, error) {
+	if token == s.ordinaryToken {
+		return s.ordinary.UploadFile(ctx, parent, token, name, body)
+	}
+	return s.Source.UploadFile(ctx, parent, token, name, body)
 }
 
 func TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile(t *testing.T) {
