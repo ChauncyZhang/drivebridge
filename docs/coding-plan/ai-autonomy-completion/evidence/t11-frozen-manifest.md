@@ -25,3 +25,5 @@ python3 scripts/ai-autonomy/check_deterministic.py --manifest internal/bridge/in
 清单要求 61 个 IPC、49 个实际模型及 12 个跨平台原生用例。受控用例中的资源参考摘要来自预先固定的测试数据。真实文件的资源内容、原预算扣账、飞书回读、IPC 运行和两个系统的原生证据各自计入相应运行层。获得这些证据后才计算正式端到端通过率。
 
 macOS 启用竞态检测后，日志审计确认 176 次受控用例执行、176 个不同的场景测试路径全部通过。删除一个代表用例的第三次运行记录，或删除同句放行反例的记录，即使保留原先的包通过记录，审计也会失败。Windows amd64 的同一验收包已交叉编译。 [审计记录](t11-frozen-manifest.json)
+
+候选 `b2d8a8c2467abbc0e85383711562c46bdf8b36fc` 的重跑覆盖 Integration、AI、Sync 和 Manager，启用竞态检测。完整日志再次证明 176 场和 176 项场景断言，审计没有缺失、重复或失败。原日志 SHA-256 为 `faa8e5dd89c4e3ee147821eb12cc99f0e394f67e0b19791d2a94460577f900b3`。真实服务层和 Windows 原生验收仍待完成。
