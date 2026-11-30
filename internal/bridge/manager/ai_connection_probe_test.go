@@ -1710,7 +1710,7 @@ func TestAINativeMembershipReloadKeepsExistingSessionSecret(t *testing.T) {
 }
 
 func TestAINativeStartupReconcilesVerifiedHistoricalApplyWithoutReplayingIt(t *testing.T) {
-	for _, mode := range []string{"verified", "accepted_with_equivalent_time", "canceled", "absent", "mismatched", "replaced"} {
+	for _, mode := range []string{"verified", "moved_state_verified", "accepted_with_equivalent_time", "canceled", "absent", "mismatched", "replaced"} {
 		t.Run(mode, func(t *testing.T) { testNativeHistoricalApplyReadback(t, mode) })
 	}
 }
@@ -1745,6 +1745,10 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	require.NoError(t, err)
 	if mode == "canceled" {
 		task, err = legacy.Cancel(ctx, task.ID)
+		require.NoError(t, err)
+	}
+	if mode == "moved_state_verified" {
+		_, err = legacy.ReserveCall(ctx, task.CycleID, "diagnose", config.DefaultAISettings().Budgets, time.Now().UTC())
 		require.NoError(t, err)
 	}
 	expected := model.AICompletedRepair{Receipt: model.AIApplyReceipt{RequestID: apply.RequestID, ValidationID: apply.ValidationID,
@@ -1796,6 +1800,13 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	closeWorker, err := m.serveWorker(w)
 	require.NoError(t, err)
 	defer closeWorker()
+	if mode == "moved_state_verified" {
+		finishOriginalAIRosterScan(t, m, AIRootCandidate{ConfigFile: m.ConfigFile(), Root: root})
+		require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+			c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-ai-with-original-mount")
+			return nil
+		}))
+	}
 	if mode == "absent" || mode == "mismatched" || mode == "replaced" {
 		require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
 		require.NoError(t, m.activateNativeChargeRoots(ctx))
@@ -1833,6 +1844,11 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 		}
 		check, stop := context.WithTimeout(ctx, 300*time.Millisecond)
 		defer stop()
+		if mode == "moved_state_verified" {
+			if m.callAI(check, "/status", nil, nil) != nil || reads.Load() == 0 {
+				return false
+			}
+		}
 		err := m.callAI(check, "/task", struct {
 			ID string `json:"id"`
 		}{task.ID}, &readback)
@@ -1848,8 +1864,41 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	require.NotNil(t, readback.Completed)
 	require.Equal(t, expected, *readback.Completed)
 	require.Equal(t, task.CycleID, readback.CycleID)
+	if mode == "moved_state_verified" {
+		var usage ai.BudgetUsage
+		require.NoError(t, m.callAI(ctx, "/budget-usage", nil, &usage))
+		require.Equal(t, 1, usage.Used, "the original day's charge remains visible across the state move")
+		assertRetainedHistoricalAIRunnerTask(t, ctx, m, root, readback)
+	}
 	require.Positive(t, reads.Load())
 	require.Zero(t, writes.Load())
 	cancel()
 	require.NoError(t, <-done)
+}
+
+func assertRetainedHistoricalAIRunnerTask(t *testing.T, ctx context.Context, m *Manager, root string, expected ai.Task) {
+	t.Helper()
+	original := offlineCoordinatedChargeRepository(t, m, root)
+	defer original.Close()
+	closeServer, err := m.serveAI(ctx, root, original, nil, &ai.Runner{Repository: original})
+	require.NoError(t, err)
+	defer closeServer()
+	var reported ai.Task
+	require.NoError(t, m.callAI(ctx, "/task", struct {
+		ID string `json:"id"`
+	}{expected.ID}, &reported))
+	require.Equal(t, expected, reported, "a live retained repository returns the same original task as the offline read")
+
+	endpoint, key, err := readAIEndpointAt(root, m.ConfigFile())
+	require.NoError(t, err)
+	bootstrap := ai.RepositoryBootstrapRequest{Root: root, ConfigID: hashConfig(m.ConfigFile()), Fence: uuid.NewString()}
+	snapshot, err := original.RepositoryBootstrap(ctx, bootstrap)
+	require.NoError(t, err)
+	didClaim, err := original.ClaimNotification(ctx, uuid.NewString(), "unrelated-local-evidence")
+	require.NoError(t, err)
+	require.True(t, didClaim)
+	var stale *ai.Task
+	err = callEndpoint(ctx, endpoint, key, "/bootstrap/task", ai.RepositoryTaskRequest{Bootstrap: bootstrap, Snapshot: snapshot, ID: expected.ID}, &stale)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.Nil(t, stale, "an earlier repository revision cannot lend authority to the current task")
 }

@@ -302,6 +302,7 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 		defer scanWG.Done()
 		tick := time.NewTicker(10 * time.Second)
 		defer tick.Stop()
+		var afterHistoricalRoot string
 		for {
 			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
 			updated, scopeErr := m.verifiedAIChargeScope(callCtx, scope)
@@ -316,6 +317,9 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 			_ = m.reconcileAIHistoricalTargets(callCtx, repo, root)
 			_ = repo.Prune(callCtx, time.Now())
 			cancel()
+			retainedCtx, cancelRetained := context.WithTimeout(scanCtx, 5*time.Second)
+			_ = m.reconcileRetainedHistoricalAI(retainedCtx, root, &afterHistoricalRoot)
+			cancelRetained()
 			select {
 			case <-scanCtx.Done():
 				return

@@ -1,0 +1,97 @@
+package ai
+
+import (
+	"context"
+	"errors"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
+)
+
+type RepositoryTaskRequest struct {
+	Bootstrap RepositoryBootstrapRequest `json:"bootstrap"`
+	Snapshot  RepositoryBootstrap        `json:"snapshot"`
+	ID        string                     `json:"id"`
+}
+
+// RepositorySnapshotTask fetches one original row under the exact observed
+// repository identity. A nil result is a verified absence in that snapshot.
+func (r *Repository) RepositorySnapshotTask(ctx context.Context, req RepositoryTaskRequest) (*Task, error) {
+	if !repositoryUUID(req.ID) || !ValidRepositoryBootstrap(req.Bootstrap, req.Snapshot) || req.Snapshot.ChargeInstallation == "" {
+		return nil, model.ErrIdentityChanged
+	}
+	before, err := r.RepositoryBootstrap(ctx, req.Bootstrap)
+	if err != nil {
+		return nil, err
+	}
+	if hashJSON(before) != hashJSON(req.Snapshot) {
+		return nil, model.ErrVersionChanged
+	}
+	task, err := r.Task(ctx, req.ID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, err
+	}
+	after, errAfter := r.RepositoryBootstrap(ctx, req.Bootstrap)
+	if errAfter != nil {
+		return nil, errAfter
+	}
+	if hashJSON(after) != hashJSON(before) {
+		return nil, model.ErrVersionChanged
+	}
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if task.ID != req.ID || task.Revision == 0 {
+		return nil, ErrEvidenceIntegrity
+	}
+	return &task, nil
+}
+
+func ReadRepositorySnapshotTask(ctx context.Context, req RepositoryTaskRequest) (out *Task, err error) {
+	err = readOriginalRepository(ctx, req.Bootstrap, func(r *Repository) error {
+		if err := r.bindReadOnlyTaskProtection(ctx, req); err != nil {
+			return err
+		}
+		var readErr error
+		out, readErr = r.RepositorySnapshotTask(ctx, req)
+		return readErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// The read-only file handle can verify task archives using the same committed
+// protection identity as a running repository. It cannot update that identity.
+func (r *Repository) bindReadOnlyTaskProtection(ctx context.Context, req RepositoryTaskRequest) error {
+	snapshot := req.Snapshot
+	if !ValidRepositoryBootstrap(req.Bootstrap, snapshot) || snapshot.Scope == nil || snapshot.ChargeInstallation == "" {
+		return model.ErrIdentityChanged
+	}
+	return r.db.View(func(tx *bolt.Tx) error {
+		current, upgrade, err := bootstrapHeaderTx(ctx, tx, req.Bootstrap)
+		if err != nil {
+			return err
+		}
+		current.FileIdentity = r.fileIdentity
+		if hashJSON(current) != hashJSON(snapshot) {
+			return model.ErrVersionChanged
+		}
+		fence, err := readRepositoryChargeFence(tx)
+		if err != nil {
+			return err
+		}
+		members := *snapshot.Scope
+		if snapshot.Membership != nil {
+			members = *snapshot.Membership
+		}
+		head, chain, err := readRepositoryMembershipTx(ctx, tx, *snapshot.Scope, snapshot.Source, snapshot.ChargeBaseFloor, upgrade)
+		if err != nil {
+			return err
+		}
+		r.protection = &repositoryProtection{scope: *snapshot.Scope, members: members, currentMembers: members, floor: snapshot.ChargeBaseFloor,
+			source: snapshot.Source, instance: snapshot.Instance, upgrade: upgrade, memberHead: head, memberChain: chain, chargeFence: fence}
+		return nil
+	})
+}

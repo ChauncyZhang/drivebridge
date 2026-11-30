@@ -54,6 +54,16 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		return repo.RepositoryInventory(ctx, in)
+	case "/bootstrap/task":
+		var in ai.RepositoryTaskRequest
+		if decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		task, err := repo.RepositorySnapshotTask(ctx, in)
+		if err != nil || task == nil {
+			return nil, err
+		}
+		return publicAITask(*task), nil
 	case "/bootstrap":
 		var in ai.RepositoryBootstrapRequest
 		if decodeInput(r, &in) != nil || in.ConfigID != hashConfig(m.options.ConfigFile) {
@@ -191,6 +201,9 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		t, err := repo.Task(ctx, in.ID)
+		if errors.Is(err, ai.ErrNotFound) {
+			t, err = m.retainedHistoricalAITask(ctx, repo, in.ID)
+		}
 		return publicAITask(t), err
 	case "/cancel":
 		var in struct {
