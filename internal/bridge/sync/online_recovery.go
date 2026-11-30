@@ -125,6 +125,15 @@ func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool,
 	if err != nil {
 		return false, err
 	}
+	if op.Kind == model.KindDocx && op.State == "bound" {
+		journal, err := e.store.Journal(ctx, j.ID)
+		if err != nil {
+			return false, err
+		}
+		if journal.CreateListRepair != nil {
+			return true, e.reconcileCreateListRepair(ctx, op, journal)
+		}
+	}
 	if op.NeedsAttention || op.State == "finished" || op.State == "recreated" || op.State == "not_dispatched" {
 		return false, nil
 	}

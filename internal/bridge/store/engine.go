@@ -14,6 +14,10 @@ import (
 // AppendOperation persists the next remapped operation only after every earlier
 // operation has a durable readback result. It never erases the original journal.
 func (s *Store) AppendOperation(ctx context.Context, id model.JobID, op model.Operation, desired model.BlobID) error {
+	return s.appendOperation(ctx, id, op, desired, nil)
+}
+
+func (s *Store) appendOperation(ctx context.Context, id model.JobID, op model.Operation, desired model.BlobID, createRepair *CreateListRepairPlan) error {
 	before, err := s.Journal(ctx, id)
 	if err != nil {
 		return err
@@ -40,6 +44,13 @@ func (s *Store) AppendOperation(ctx context.Context, id model.JobID, op model.Op
 		}
 		if r.Job.Plan != before.Job.Plan || len(r.Operations) != len(before.Operations) {
 			return model.ErrVersionChanged
+		}
+		if createRepair != nil {
+			if err := s.checkCreateListStepTx(tx, r, *createRepair, op); err != nil {
+				return err
+			}
+		} else if r.CreateListRepair != nil {
+			return ErrInvalidState
 		}
 		if r.Job.State != model.StatusUploading && r.Job.State != model.StatusAwaitingVerification {
 			return ErrInvalidState

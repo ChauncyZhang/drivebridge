@@ -172,6 +172,13 @@ func (s *Store) FinishCreate(ctx context.Context, id string) error {
 		if op.State != "bound" && op.State != "renaming" {
 			return ErrInvalidState
 		}
+		j, er := jobTx(tx, op.JobID)
+		if er != nil {
+			return er
+		}
+		if j.CreateListRepair != nil && j.CreateListRepair.FinalSnapshot == "" {
+			return model.ErrUnknownResult
+		}
 		e, er := entryTx(tx, op.EntryID)
 		if er != nil {
 			return er

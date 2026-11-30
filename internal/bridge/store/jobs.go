@@ -35,6 +35,7 @@ type jobRecord struct {
 	CompletedAt        time.Time               `json:"completed_at,omitempty"`
 
 	EvaluationRepair *model.AIEvaluationRepairEvidence `json:"evaluation_repair,omitempty"`
+	CreateListRepair *CreateListRepairPlan             `json:"create_list_repair,omitempty"`
 }
 
 func jobTx(tx *bolt.Tx, id model.JobID) (j jobRecord, err error) {
@@ -468,6 +469,8 @@ type JobJournal struct {
 	Operations []model.Operation
 	Results    map[int]json.RawMessage
 	Desired    model.BlobID
+
+	CreateListRepair *CreateListRepairPlan
 }
 
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
@@ -480,7 +483,7 @@ func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err 
 }
 
 func jobJournal(r jobRecord) JobJournal {
-	return JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+	return JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired, CreateListRepair: r.CreateListRepair}
 }
 func (s *Store) Pending(ctx context.Context) (out []model.Job, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
@@ -510,6 +513,9 @@ func (s *Store) Confirm(ctx context.Context, id model.JobID, actual model.Snapsh
 		r, er := jobTx(tx, id)
 		if er != nil {
 			return er
+		}
+		if r.CreateListRepair != nil && r.CreateListRepair.FinalSnapshot == "" {
+			return model.ErrUnknownResult
 		}
 		e, er := entryTx(tx, r.Job.EntryID)
 		if er != nil {
