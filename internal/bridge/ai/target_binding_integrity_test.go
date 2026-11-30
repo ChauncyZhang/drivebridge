@@ -106,3 +106,46 @@ func TestTargetBindingAdmitsBeforeArtifactsAndDoesNotOverwriteOnFileFailure(t *t
 		})
 	}
 }
+
+func TestTargetBindingEvidenceRequiresOriginalBindingInArchiveChain(t *testing.T) {
+	for _, change := range []string{"missing_head", "missing_parent", "different_cycle", "different_binding"} {
+		t.Run(change, func(t *testing.T) {
+			ctx := context.Background()
+			f := originalTargetBindingFixture(t, "completed")
+			bound, err := f.repo.BindTarget(ctx, f.task.ID, f.task.Revision, f.request, f.proof)
+			require.NoError(t, err)
+			require.NoError(t, f.repo.Prune(ctx, f.now.Add(8*24*time.Hour)))
+			evidence, err := f.repo.Evidence(ctx, bound.ID)
+			require.NoError(t, err)
+			require.Len(t, evidence.Artifacts, 2)
+			require.Equal(t, bound.TargetBinding, evidence.Artifacts[1])
+			current := evidence.Current
+			current.EvidenceArchive = ""
+			if change != "missing_head" {
+				original := evidence.Archived[0]
+				switch change {
+				case "missing_parent":
+					original.EvidenceArchive = ""
+				case "different_cycle":
+					original.CycleID = "different-original-allowance"
+				case "different_binding":
+					original.TargetBinding = "different-original-binding"
+				}
+				raw, err := json.Marshal(original)
+				require.NoError(t, err)
+				archive, err := json.Marshal(taskEvidenceArchive{SchemaVersion: 1, TaskID: original.ID, TaskRevision: original.Revision, Task: raw})
+				require.NoError(t, err)
+				current.EvidenceArchive, err = f.repo.PutArtifact(ctx, archive)
+				require.NoError(t, err)
+			}
+			require.NoError(t, f.repo.db.Update(func(tx *bolt.Tx) error {
+				return aiPut(tx, "tasks", current.ID, current)
+			}))
+			loaded, err := f.repo.Task(ctx, current.ID)
+			require.NoError(t, err, "the separately addressed binding still verifies")
+			require.Equal(t, f.proof.Target, loaded.ActionTarget())
+			_, err = f.repo.Evidence(ctx, current.ID)
+			require.ErrorIs(t, err, ErrEvidenceIntegrity)
+		})
+	}
+}

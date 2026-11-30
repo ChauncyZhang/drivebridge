@@ -54,6 +54,7 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 	out.Current = current
 	seen := map[string]bool{}
 	previousRevision := current.Revision
+	binding := current.TargetBinding
 	for id := current.EvidenceArchive; id != ""; {
 		if seen[id] {
 			return TaskEvidence{}, ErrEvidenceIntegrity
@@ -74,10 +75,18 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 		if record.SchemaVersion != 1 || record.TaskID != current.ID || original.ID != current.ID || record.TaskRevision != original.Revision || original.Revision > previousRevision || original.Target != current.Target {
 			return TaskEvidence{}, ErrEvidenceIntegrity
 		}
-		if record.Binding != nil {
+		// A bound task's archive must reach the exact historical binding.
+		// Every later archived row must still use that binding and cycle.
+		if id == binding {
+			if record.Binding == nil || original.TargetBinding != "" || original.Revision >= previousRevision || original.CycleID != current.CycleID {
+				return TaskEvidence{}, ErrEvidenceIntegrity
+			}
 			if err := r.validateTargetBinding(record.Binding, original.Target); err != nil {
 				return TaskEvidence{}, errors.Join(ErrEvidenceIntegrity, err)
 			}
+			binding = ""
+		} else if record.Binding != nil || original.TargetBinding != binding || (binding != "" && original.CycleID != current.CycleID) {
+			return TaskEvidence{}, ErrEvidenceIntegrity
 		}
 		out.Archived = append(out.Archived, original)
 		if record.ConnectionProbe != nil {
@@ -88,6 +97,9 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 		out.Artifacts = append(out.Artifacts, id)
 		previousRevision = original.Revision
 		id = original.EvidenceArchive
+	}
+	if binding != "" {
+		return TaskEvidence{}, ErrEvidenceIntegrity
 	}
 	return out, nil
 }
