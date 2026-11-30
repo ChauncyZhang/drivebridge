@@ -103,7 +103,7 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 		if businessPause(out.CheckReason) && !businessPause(out.PausedReason) {
 			out.PausedReason = out.CheckReason
 		}
-		oldVerificationPause := out.PausedForIdentityVerification()
+		readbackPause := out.AllowsPausedReadback()
 		out.CheckAttempts = nextOnlineCount(out.CheckAttempts)
 		out.LastCheckedAt = failure.At.UTC()
 		out.CheckReason = reason
@@ -117,7 +117,7 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 			out.UnclassifiedProbes = nextOnlineCount(out.UnclassifiedProbes)
 		}
 		if reason == "multiple_matches" || reason == "content_mismatch" || reason == "location_changed" || failure.Cause == "identity_changed" ||
-			out.EffectiveChecks >= 3 || out.UnclassifiedProbes >= 3 && (!oldVerificationPause || protocolFailure) {
+			out.EffectiveChecks >= 3 || out.UnclassifiedProbes >= 3 && (!readbackPause || protocolFailure) {
 			out.NeedsAttention = true
 			if !businessPause(out.PausedReason) {
 				out.PausedReason = reason
@@ -126,7 +126,7 @@ func (s *Store) RecordCreateObservation(ctx context.Context, id, reason string, 
 				}
 			}
 		}
-		// Once an operation needs a decision, background rounds cannot release it.
+		// A failed read never releases a pause.
 		out.ObservationReady = false
 		delay := 2 * time.Second
 		for i := 1; i < out.RequestFailures && delay < 5*time.Minute; i++ {
@@ -185,9 +185,9 @@ func (s *Store) RecordCreationObserved(ctx context.Context, id, token, revision 
 	})
 }
 
-// ConfirmCreationReadback accepts a complete read of the same creation
-// journal. Only a historical identity-verification pause can be released here.
-func (s *Store) ConfirmCreationReadback(ctx context.Context, original model.CreateOp, token, revision string) error {
+// ConfirmCreationReadback accepts a complete read of the same creation journal.
+// An already-dispatched rename requires the original final name.
+func (s *Store) ConfirmCreationReadback(ctx context.Context, original model.CreateOp, token, revision, name string) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
 		var op model.CreateOp
 		if err := get(tx, "createops", original.ID, &op); err != nil {
@@ -196,7 +196,15 @@ func (s *Store) ConfirmCreationReadback(ctx context.Context, original model.Crea
 		if op != original {
 			return model.ErrVersionChanged
 		}
-		if op.PausedForIdentityVerification() {
+		if op.State == "renaming" {
+			if op.Token == "" || op.Token != token {
+				return model.ErrIdentityChanged
+			}
+			if name != op.FinalName {
+				return model.ErrUnknownResult
+			}
+		}
+		if op.AllowsPausedReadback() {
 			j, err := jobTx(tx, op.JobID)
 			if err != nil {
 				return err

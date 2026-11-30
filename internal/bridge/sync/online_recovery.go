@@ -11,6 +11,8 @@ import (
 	"github.com/rclone/rclone/internal/bridge/store"
 )
 
+var errCreationRenameStillTemporary = errors.New("original created object still has its temporary name")
+
 func (e *Engine) retainJobFailure(ctx context.Context, id model.JobID, cause error, previousID string) {
 	j, err := e.store.Journal(context.WithoutCancel(ctx), id)
 	if err != nil {
@@ -103,12 +105,16 @@ func (e *Engine) observePendingCreation(ctx context.Context, j model.Job, op mod
 	if !observed.Verified {
 		return model.ErrUnknownResult
 	}
+	if op.State == "renaming" && observed.Name != op.FinalName {
+		cause := errors.Join(model.ErrUnknownResult, errCreationRenameStillTemporary)
+		return e.failedCreateCheck(ctx, op, "rename_unconfirmed", online.AtPhase(cause, "create", "namespace_verify"))
+	}
 	// Candidate evidence is not ownership. The original executor re-verifies it
 	// under its normal admission before BindCreated/remaining mutations.
 	if len(observationID) == 1 {
 		return e.store.FinishAICreationObservation(ctx, prepared, observed.Token, observed.Revision, observed.ContentHash, observed.NamespaceHash)
 	}
-	return e.store.ConfirmCreationReadback(ctx, op, observed.Token, observed.Revision)
+	return e.store.ConfirmCreationReadback(ctx, op, observed.Token, observed.Revision, observed.Name)
 }
 
 func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool, error) {
@@ -133,6 +139,9 @@ func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool,
 
 func createObservationFailure(ctx context.Context, cause error, reason string, now time.Time) model.OnlineFailure {
 	f := online.Capture(ctx, cause, "create", "readback", "dispatched_unconfirmed", now)
+	if errors.Is(cause, errCreationRenameStillTemporary) {
+		f.Cause, f.Action = "rename_unconfirmed", "observe_only"
+	}
 	switch reason {
 	case "local_state_corrupt":
 		if f.Cause == "unclassified_error" {

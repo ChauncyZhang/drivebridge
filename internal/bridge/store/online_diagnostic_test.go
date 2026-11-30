@@ -110,7 +110,7 @@ func TestCreationReadbackCanReleaseOnlyTheOriginalVerificationPause(t *testing.T
 			}))
 			before, err := s.CreateForJob(ctx, job.ID)
 			require.NoError(t, err)
-			require.True(t, before.PausedForIdentityVerification())
+			require.True(t, before.AllowsPausedReadback())
 			cause = "request_timeout"
 			if mode == "protocol_failure" {
 				cause = "protocol_error"
@@ -131,7 +131,7 @@ func TestCreationReadbackCanReleaseOnlyTheOriginalVerificationPause(t *testing.T
 			case "changed_during_read":
 				target = before
 			}
-			err = s.ConfirmCreationReadback(ctx, target, "original-cloud-candidate", "r1")
+			err = s.ConfirmCreationReadback(ctx, target, "original-cloud-candidate", "r1", target.TemporaryName)
 			if mode == "verified" {
 				require.NoError(t, err)
 				finished, err := s.CreateForJob(ctx, job.ID)
@@ -156,6 +156,32 @@ func TestCreationReadbackCanReleaseOnlyTheOriginalVerificationPause(t *testing.T
 			require.Empty(t, entry.Token)
 		})
 	}
+}
+
+func TestCreationRenameReadbackRequiresOriginalTokenAndFinalName(t *testing.T) {
+	s, _, _ := openTest(t)
+	_, job, op := recoveryCreate(t, s)
+	const token = "original-cloud-resource"
+	_, err := s.BindCreated(ctx, op.ID, token, "")
+	require.NoError(t, err)
+	require.NoError(t, s.MarkCreateRenaming(ctx, op.ID))
+	now := time.Now()
+	for range 3 {
+		_, err = s.RecordCreateObservation(ctx, op.ID, "rename_unconfirmed", testOnlineFailure("unclassified_error", "readback", now), false)
+		require.NoError(t, err)
+	}
+	original, err := s.CreateForJob(ctx, job.ID)
+	require.NoError(t, err)
+	require.True(t, original.AllowsPausedReadback())
+	require.ErrorIs(t, s.ConfirmCreationReadback(ctx, original, "replacement-resource", "", original.FinalName), model.ErrIdentityChanged)
+	require.ErrorIs(t, s.ConfirmCreationReadback(ctx, original, token, "", original.TemporaryName), model.ErrUnknownResult)
+	cancel := testOnlineFailure("canceled", "readback", now)
+	cancel.CancelOrigin = "user_stop"
+	require.NoError(t, s.RecordJobOnlineFailure(ctx, job.ID, cancel))
+	require.ErrorIs(t, s.ConfirmCreationReadback(ctx, original, token, "", original.FinalName), model.ErrVersionChanged)
+	after, err := s.CreateForJob(ctx, job.ID)
+	require.NoError(t, err)
+	require.Equal(t, original, after)
 }
 
 func TestCreateObservationLegacyCountsAndProtocolPause(t *testing.T) {

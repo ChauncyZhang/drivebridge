@@ -10,6 +10,7 @@ var phases = map[string]string{
 
 var messages = map[string]string{
 	"mkdir_still_temporary":        "云端目录已创建，仍使用创建时的临时名称。后台继续核验原改名结果。",
+	"rename_unconfirmed":           "原文件仍使用创建时的临时名称。后台继续核验原改名结果。",
 	"resource_missing_unconfirmed": "完整核验暂未找到原操作的目标，尚不能确认原创建是否完成。",
 	"multiple_candidates":          "找到多个候选对象，需要核对原操作结果。",
 	"content_mismatch":             "候选对象内容与原提交不同，需要复核。",

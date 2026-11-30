@@ -146,6 +146,12 @@ test('generation and version changes survive safe export and suggest replanning 
   }
 });
 
+test('an original file under its temporary name shows read-only rename verification',()=>{
+  const input={online:{last:{...failure,cause:'rename_unconfirmed',action:'observe_only',phase:'namespace_verify',outcome:'dispatched_unconfirmed'}}};
+  assert.equal(online.exportDiagnostic(input).online.last.cause,'rename_unconfirmed');
+  assert.match(online.present(input).cause,/原文件.*临时名称.*继续核验/);
+});
+
 test('new creation recovery counters keep pre-policy history separate without online metadata',()=>{
   const view=online.present({create_recovery:{policy_version:1,attempts:8,legacy_attempts:4,effective_checks:1,request_failures:3}});
   assert.match(view.counts,/有效核验：1 次/);

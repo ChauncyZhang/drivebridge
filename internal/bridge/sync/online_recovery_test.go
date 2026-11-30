@@ -2,12 +2,98 @@ package syncer
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/lib/larkcli"
 )
+
+type recordedCreationRenames struct {
+	*fixtureCloud
+	renames int
+}
+
+func (c *recordedCreationRenames) Rename(ctx context.Context, token string, kind model.Kind, name string) error {
+	c.renames++
+	return c.fixtureCloud.Rename(ctx, token, kind, name)
+}
+
+func TestCreationDispatchedRenameCanBeReadBackAfterPauseAndRestart(t *testing.T) {
+	s, e, base, en, job, op := unknownCreateFixture(t)
+	source := &recordedCreationRenames{fixtureCloud: base}
+	e.source = source
+	const token = "created-file"
+	if _, err := s.BindCreated(bg, op.ID, token, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkCreateRenaming(bg, op.ID); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	e.opt.Now = func() time.Time { return now }
+	for range 3 {
+		// Old journals counted an observed temporary name as an unknown protocol response.
+		f := createObservationFailure(bg, model.ErrUnknownResult, "rename_unconfirmed", now)
+		if _, err := s.RecordCreateObservation(bg, op.ID, "rename_unconfirmed", f, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	paused, err := s.CreateForJob(bg, job.ID)
+	if err != nil || !paused.NeedsAttention || paused.PausedReason != "rename_unconfirmed" {
+		t.Fatal("missing paused legacy rename journal", paused.State, err)
+	}
+	read := func() error {
+		t.Helper()
+		d := newBackgroundDispatcher(bg, e)
+		defer d.close()
+		d.admitDueObservations(now)
+		w := d.entries[en.ID]
+		if w == nil || !w.observeOnly {
+			t.Fatal("original paused rename never admitted to the readback queue")
+		}
+		return d.observePass(bg, en.ID)
+	}
+	now = paused.NextCheckAt.Add(time.Second)
+	if err = read(); !errors.Is(err, model.ErrUnknownResult) {
+		t.Fatal("temporary name did not remain unconfirmed", err)
+	}
+	afterTemporary, err := s.CreateForJob(bg, job.ID)
+	if err != nil || !afterTemporary.NeedsAttention || afterTemporary.ObservationReady || afterTemporary.State != "renaming" ||
+		!afterTemporary.NextCheckAt.After(now) || afterTemporary.UnclassifiedProbes != paused.UnclassifiedProbes || source.renames != 0 || source.writes != 1 {
+		t.Fatal("temporary observation changed dispatch state", afterTemporary.State, afterTemporary.NextCheckAt, err)
+	}
+	diagnostic, err := s.Journal(bg, job.ID)
+	if err != nil || diagnostic.Online == nil || diagnostic.Online.Last == nil || diagnostic.Online.Last.Cause != "rename_unconfirmed" ||
+		diagnostic.Online.Last.Phase != "namespace_verify" || diagnostic.Online.Last.Action != "observe_only" {
+		t.Fatal("temporary observation was not classified as verified pending readback", err)
+	}
+	// The original remote rename is now visible after the response was lost.
+	for i, item := range source.items {
+		if item.Token == token {
+			source.items[i].Name = op.FinalName
+		}
+	}
+	now = afterTemporary.NextCheckAt.Add(time.Second)
+	if err = read(); err != nil {
+		t.Fatal(err)
+	}
+	afterName, err := s.CreateForJob(bg, job.ID)
+	if err != nil || afterName.NeedsAttention || !afterName.ObservationReady || afterName.State != "renaming" ||
+		afterName.Token != token || afterName.DiagnosticCycle != paused.DiagnosticCycle || afterName.CheckAttempts != afterTemporary.CheckAttempts {
+		t.Fatal("did not retain the original rename's verified result", afterName.State, err)
+	}
+	if err = e.SyncEntry(bg, en.ID); err != nil {
+		t.Fatal(err)
+	}
+	finished, err := s.CreateForJob(bg, job.ID)
+	current, entryErr := s.Entry(bg, en.ID)
+	if err != nil || entryErr != nil || finished.State != "finished" || current.Token != token || current.Status != model.StatusSynced ||
+		source.renames != 0 || source.writes != 1 {
+		t.Fatal("normal reconciliation repeated the remote operation or lost its identity", finished.State, current.Status, err, entryErr)
+	}
+}
 
 type failingCreationList struct {
 	Source

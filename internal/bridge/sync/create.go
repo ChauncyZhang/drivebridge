@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/store"
 )
 
@@ -224,7 +225,8 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 			return en, e.failedCreateCheck(ctx, *op, "location_changed", model.ErrUnknownResult)
 		}
 		if op.State == "renaming" {
-			return en, e.failedCreateCheck(ctx, *op, "rename_unconfirmed", model.ErrUnknownResult)
+			cause := errors.Join(model.ErrUnknownResult, errCreationRenameStillTemporary)
+			return en, e.failedCreateCheck(ctx, *op, "rename_unconfirmed", online.AtPhase(cause, "create", "namespace_verify"))
 		}
 		if err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.MarkCreateRenaming(ctx, op.ID) }); err != nil {
 			return en, err

@@ -14,7 +14,7 @@ func (d *backgroundDispatcher) admitDueObservations(now time.Time) {
 		return
 	}
 	for _, op := range ops {
-		if op.RecoveryVersion == 0 || op.NeedsAttention && !op.PausedForIdentityVerification() || op.ObservationReady || now.Before(op.NextCheckAt) {
+		if op.RecoveryVersion == 0 || op.NeedsAttention && !op.AllowsPausedReadback() || op.ObservationReady || now.Before(op.NextCheckAt) {
 			continue
 		}
 		if _, exists := d.entries[op.EntryID]; exists {
@@ -46,7 +46,7 @@ func (d *backgroundDispatcher) observePass(ctx context.Context, id model.EntryID
 			return err
 		}
 		now := d.e.now()
-		if op.NeedsAttention && !op.PausedForIdentityVerification() || op.ObservationReady || now.Before(op.NextCheckAt) {
+		if op.NeedsAttention && !op.AllowsPausedReadback() || op.ObservationReady || now.Before(op.NextCheckAt) {
 			return nil
 		}
 		if ready, err := d.e.store.JobOnlineDue(ctx, j.ID, now); err != nil || !ready {
