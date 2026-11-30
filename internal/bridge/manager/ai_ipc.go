@@ -576,26 +576,44 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 
 func (m *Manager) promoteScannedAIFailures(ctx context.Context, repo *ai.Repository, scans []aiFailureMountScan) error {
 	workers := make([]aiFailureMountScan, 0, len(scans))
+	scanned := make([]ai.FailureScope, 0, len(scans))
 	for _, scan := range scans {
 		if scan.worker.InstanceID != "" {
 			workers = append(workers, scan)
+			scanned = append(scanned, scan.scope)
 		}
 	}
 	if len(workers) == 0 {
 		return ctx.Err()
 	}
+	prepared, err := repo.PrepareOriginalSavedPlans(ctx, scanned)
+	if err != nil {
+		return err
+	}
 	return m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
 		if s.Mode == "off" {
 			return nil
 		}
+		desktop, err := m.readDesktopState()
+		if err != nil {
+			return err
+		}
 		scopes := make([]ai.FailureScope, 0, len(workers))
 		for _, scan := range workers {
+			if desktop != nil {
+				if desired, known := desktop.Desired[scan.scope.MountID]; known && !desired {
+					continue
+				}
+			}
 			if aiMountAllowed(s, scan.scope.MountID) && m.currentAIWorker(ctx, scan.scope, scan.worker) {
 				scopes = append(scopes, scan.scope)
 			}
 		}
 		if len(scopes) == 0 {
 			return ctx.Err()
+		}
+		if err := repo.RequeueOriginalSavedPlans(ctx, prepared, scopes); err != nil {
+			return err
 		}
 		return repo.PromoteFailureWaiting(ctx, s.Budgets.QueueSize, scopes)
 	})

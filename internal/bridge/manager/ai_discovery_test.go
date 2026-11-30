@@ -194,6 +194,12 @@ func TestAINativeAdoptsPersistedFailureTaskWithoutRequeue(t *testing.T) {
 	testAIFailureDiscoveredByRunnerAndWorker(t, "adopted")
 }
 
+func TestAINativeUpgradeArchivesSavedPlanBeforeRepair(t *testing.T) {
+	for _, mode := range []string{"saved_plan", "protected_saved_plan"} {
+		t.Run(mode, func(t *testing.T) { testAIFailureDiscoveredByRunnerAndWorker(t, mode) })
+	}
+}
+
 func TestAIRetainedFileRepairUsesOriginalWorkerAndProviderReadback(t *testing.T) {
 	testAIFailureDiscoveredByRunnerAndWorker(t, "moved")
 }
@@ -205,6 +211,7 @@ func TestAIRetainedFileRepairRecoversAuthoritativelyUnacceptedApply(t *testing.T
 func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 	t.Helper()
 	retained, moved := mode != "new", mode == "moved" || mode == "unsent"
+	savedPlan := mode == "saved_plan" || mode == "protected_saved_plan"
 	m, mount, _, stopWorker := fixture(t, nil)
 	defer stopWorker()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -289,6 +296,8 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 		services.learnAI = engine.LearnAIResult
 		return services, nil
 	}
+	var historicalBodySent atomic.Bool
+	var paidCalls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {
 			Input []struct {
@@ -311,6 +320,10 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 			} `json:"capture"`
 		}
 		_ = json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &in)
+		paidCalls.Add(1)
+		if strings.Contains(payload.Input[0].Content[0].Text, "historical draft used only for audit") {
+			historicalBodySent.Store(true)
+		}
 		response := map[string]any{"schema_version": "1", "task_kind": in.Kind, "assessment": "repairable", "summary": "ready", "evidence_refs": []any{}, "patches": []any{}, "decisions": []any{}, "recovery_actions": []any{}, "rule_proposal": nil, "missing_evidence": []any{}, "stop_reason": nil}
 		if strings.Contains(in.Objective, "Set summary to exactly ") {
 			response["summary"] = strings.Split(strings.Split(in.Objective, "exactly ")[1], " and ")[0]
@@ -346,7 +359,9 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 	settings.Model = "synthetic"
 	settings.AllowedMounts = []model.MountID{mount}
 	var originalTaskID, originalCycleID string
-	var originalWorkerRoot string
+	var originalWorkerRoot, originalAIRoot string
+	var oldPlan ai.Task
+	originalChargeAt := time.Now().UTC()
 	if retained {
 		if _, err := m.Start(ctx, mount, true); err != nil {
 			t.Fatal(err)
@@ -360,15 +375,19 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		originalAIRoot = root
 		var original *ai.Repository
-		if moved {
+		switch {
+		case moved:
 			original = newNativeRetainedReceiptRepository(t, ctx, m, root)
 			originalWorkerRoot = spec.Paths.Root
-		} else {
+		case mode == "protected_saved_plan":
+			account := ai.RepositoryAccount{ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash}
+			original, err = ai.OpenProtectedRepository(ctx, root, ai.RepositoryScope{ConfigID: scope.ConfigID, Accounts: []ai.RepositoryAccount{account}}, m.domain, ai.RepositoryOptions{})
+			require.NoError(t, err)
+		default:
 			original, err = ai.OpenRepository(root)
-			if err != nil {
-				t.Fatal(err)
-			}
+			require.NoError(t, err)
 		}
 		defer original.Close()
 		deadline := time.Now().Add(10 * time.Second)
@@ -393,7 +412,7 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 				t.Fatal(err)
 			}
 			for _, task := range tasks {
-				if task.Target.EntryID == entryID && task.OriginalFailure != nil && (!moved || task.Target.ConflictID != "") {
+				if task.Target.EntryID == entryID && task.OriginalFailure != nil && (!(moved || savedPlan) || task.Target.ConflictID != "") {
 					originalTaskID, originalCycleID = task.ID, task.CycleID
 					if moved {
 						task.State, task.ResumeState = "waiting_condition", "diagnosing"
@@ -402,6 +421,17 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 							Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: ai.ModelConfigurationEpoch(config.DefaultAISettings())}}
 						_, err = original.SaveTask(ctx, task)
 						require.NoError(t, err)
+					}
+					if savedPlan {
+						task.State = "validating"
+						task.Capture = &model.AICapture{Expected: model.AIExpected{Target: task.Target, InputHash: strings.Repeat("a", 64)},
+							Sources: []model.AISource{{Ref: "local", Side: "local", Body: []byte("historical draft used only for audit")}}}
+						task.Response = &model.AIResponse{Summary: "original saved plan"}
+						oldPlan, err = original.SaveTask(ctx, task)
+						require.NoError(t, err)
+						attempt, err := original.ReserveCall(ctx, task.CycleID, "merge", settings.Budgets, originalChargeAt)
+						require.NoError(t, err)
+						require.NoError(t, original.FinishCall(ctx, attempt, ai.Usage{InputTokens: 5, OutputTokens: 4}, originalChargeAt))
 					}
 					break
 				}
@@ -504,6 +534,22 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 						}
 					case <-time.After(5 * time.Second):
 						t.Fatal("runner did not exit")
+					}
+					if savedPlan {
+						before := context.Background()
+						old := offlineCoordinatedChargeRepository(t, m, originalAIRoot)
+						defer old.Close()
+						evidence, err := old.Evidence(before, oldPlan.ID)
+						require.NoError(t, err)
+						require.Contains(t, evidence.Archived, oldPlan)
+						usage, err := old.BudgetUsage(before, settings.Budgets.DailyCalls, originalChargeAt)
+						require.NoError(t, err)
+						require.Equal(t, 1+int(paidCalls.Load()), usage.Used)
+						require.False(t, historicalBodySent.Load())
+						source.mu.Lock()
+						writes := source.writes
+						source.mu.Unlock()
+						require.Equal(t, 1, writes)
 					}
 					return
 				}

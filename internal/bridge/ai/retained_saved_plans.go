@@ -9,21 +9,22 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-type RetainedSavedPlans struct {
+type OriginalSavedPlans struct {
 	source string
-	rows   []retainedSavedPlan
+	rows   []originalSavedPlan
 }
 
-type retainedSavedPlan struct {
+type originalSavedPlan struct {
 	id, rawHash, archive string
 	scope                FailureScope
 }
 
-// PrepareRetainedSavedPlans preserves the old evidence before any local queue
-// publication. Archive I/O stays outside the writer and settings locks.
-func (r *Repository) PrepareRetainedSavedPlans(ctx context.Context, scopes []FailureScope) (out RetainedSavedPlans, err error) {
+// PrepareOriginalSavedPlans preserves the old evidence before any local queue
+// publication. Archive I/O stays outside the writer and settings locks. Only
+// repositories with coordinated original charges can prepare this handoff.
+func (r *Repository) PrepareOriginalSavedPlans(ctx context.Context, scopes []FailureScope) (out OriginalSavedPlans, err error) {
 	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
-		return out, ErrRepositoryProtectionRequired
+		return out, nil
 	}
 	out.source = r.protection.source
 	if len(scopes) == 0 {
@@ -50,22 +51,26 @@ func (r *Repository) PrepareRetainedSavedPlans(ctx context.Context, scopes []Fai
 			if err := ctx.Err(); err != nil {
 				return err
 			}
+			origin, err := r.nativeTaskOriginTx(tx, string(key))
+			if err != nil {
+				return err
+			}
+			if origin != "" {
+				continue
+			}
 			var task Task
 			if json.Unmarshal(raw, &task) != nil || task.ID != string(key) {
 				return ErrEvidenceIntegrity
 			}
 			scope, seen := byMount[task.Target.MountID]
-			if !seen || !r.retainedSavedPlanReadyTx(tx, task, scope, now) {
+			if !seen || !r.originalSavedPlanReadyTx(tx, task, scope, now) {
 				continue
 			}
-			admitted, err := r.nativeTaskAdmittedTx(tx, task)
-			if err != nil {
-				return err
+			if len(candidates) != 0 && len(raw) > historicalTaskScanPageBytes-retainedBytes {
+				break
 			}
-			if !admitted {
-				candidates = append(candidates, candidate{task: task, scope: scope, raw: append([]byte(nil), raw...)})
-				retainedBytes += len(raw)
-			}
+			candidates = append(candidates, candidate{task: task, scope: scope, raw: append([]byte(nil), raw...)})
+			retainedBytes += len(raw)
 		}
 		return nil
 	})
@@ -75,19 +80,19 @@ func (r *Repository) PrepareRetainedSavedPlans(ctx context.Context, scopes []Fai
 	for _, candidate := range candidates {
 		if candidate.task.TargetBinding != "" {
 			if err := r.loadTargetBinding(ctx, &candidate.task); err != nil {
-				return RetainedSavedPlans{}, err
+				return OriginalSavedPlans{}, err
 			}
 		}
 		archive, err := r.archiveTaskEvidence(ctx, candidate.raw, candidate.task)
 		if err != nil {
-			return RetainedSavedPlans{}, err
+			return OriginalSavedPlans{}, err
 		}
-		out.rows = append(out.rows, retainedSavedPlan{id: candidate.task.ID, rawHash: hashBytes(candidate.raw), archive: archive, scope: candidate.scope})
+		out.rows = append(out.rows, originalSavedPlan{id: candidate.task.ID, rawHash: hashBytes(candidate.raw), archive: archive, scope: candidate.scope})
 	}
 	return out, nil
 }
 
-func (r *Repository) retainedSavedPlanReadyTx(tx *bolt.Tx, task Task, scope FailureScope, now time.Time) bool {
+func (r *Repository) originalSavedPlanReadyTx(tx *bolt.Tx, task Task, scope FailureScope, now time.Time) bool {
 	if task.CancellationRequested || task.NextAt.After(now) || task.Revision == ^uint64(0) || task.Wait != nil ||
 		task.CycleID != hashJSON([]string{task.OwnerKey, task.EpisodeID}) ||
 		task.Apply != nil || task.Recovery != nil || task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil ||
@@ -107,15 +112,15 @@ func (r *Repository) retainedSavedPlanReadyTx(tx *bolt.Tx, task Task, scope Fail
 	return false
 }
 
-// RequeueRetainedSavedPlans compares the original bytes and current intake in
+// RequeueOriginalSavedPlans compares the original bytes and current intake in
 // the same transaction as the archive handoff. An interrupted handoff stays
 // safely parked in waiting_slot until the normal capacity check admits it.
-func (r *Repository) RequeueRetainedSavedPlans(ctx context.Context, prepared RetainedSavedPlans, scopes []FailureScope) error {
-	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
-		return ErrRepositoryProtectionRequired
-	}
+func (r *Repository) RequeueOriginalSavedPlans(ctx context.Context, prepared OriginalSavedPlans, scopes []FailureScope) error {
 	if len(prepared.rows) == 0 {
 		return nil
+	}
+	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
+		return ErrRepositoryProtectionRequired
 	}
 	if prepared.source != r.protection.source {
 		return ErrEvidenceIntegrity
@@ -139,7 +144,7 @@ func (r *Repository) RequeueRetainedSavedPlans(ctx context.Context, prepared Ret
 			if json.Unmarshal(raw, &current) != nil || current.ID != row.id {
 				return ErrEvidenceIntegrity
 			}
-			if !r.retainedSavedPlanReadyTx(tx, current, row.scope, now) {
+			if !r.originalSavedPlanReadyTx(tx, current, row.scope, now) {
 				continue
 			}
 			admitted, err := r.nativeTaskAdmittedTx(tx, current)

@@ -122,7 +122,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 	if len(scanned) == 0 {
 		return observations, result
 	}
-	prepared, err := repo.PrepareRetainedSavedPlans(ctx, scanned)
+	prepared, err := repo.PrepareOriginalSavedPlans(ctx, scanned)
 	if err != nil {
 		return observations, errors.Join(result, err)
 	}
@@ -141,7 +141,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		if len(scopes) == 0 {
 			return nil
 		}
-		if err := repo.RequeueRetainedSavedPlans(ctx, prepared, scopes); err != nil {
+		if err := repo.RequeueOriginalSavedPlans(ctx, prepared, scopes); err != nil {
 			return err
 		}
 		return repo.PromoteRetainedFailureWaiting(ctx, current.Budgets.QueueSize, scopes)
