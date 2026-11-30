@@ -135,26 +135,34 @@ func compactTaskEvidence(raw []byte, t Task, archive string) ([]byte, error) {
 }
 
 func (r *Repository) prepareTaskEvidence(ctx context.Context, raw []byte, task Task) ([]byte, error) {
+	id, err := r.archiveTaskEvidence(ctx, raw, task)
+	if err != nil {
+		return nil, err
+	}
+	return compactTaskEvidence(raw, task, id)
+}
+
+func (r *Repository) archiveTaskEvidence(ctx context.Context, raw []byte, task Task) (string, error) {
 	// Never replace a broken parent with a fresh seemingly valid archive.
 	if _, err := r.readTaskEvidence(ctx, task); err != nil {
-		return nil, err
+		return "", err
 	}
 	record, err := json.Marshal(taskEvidenceArchive{SchemaVersion: 1, TaskID: task.ID, TaskRevision: task.Revision, Task: append(json.RawMessage(nil), raw...)})
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	id, err := r.PutArtifact(ctx, record)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	// PutArtifact may reuse an earlier interrupted publication. Re-read the
 	// actual immutable bytes before accepting the handoff into the task row.
 	written, err := r.Artifact(ctx, id)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if !bytes.Equal(record, written) {
-		return nil, ErrEvidenceIntegrity
+		return "", ErrEvidenceIntegrity
 	}
-	return compactTaskEvidence(raw, task, id)
+	return id, nil
 }

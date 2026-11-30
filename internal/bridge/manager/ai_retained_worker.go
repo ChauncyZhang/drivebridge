@@ -80,7 +80,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 	}
 	observations := map[model.MountID]retainedAIWorker{}
 	var result error
-	var scanned bool
+	var scanned []ai.FailureScope
 	stateDir := filepath.Dir(filepath.Dir(root))
 	for _, owner := range owners {
 		mount := owner.Scope.MountID
@@ -109,7 +109,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		spec.Paths.Root, spec.Paths.VFS = owner.Root, owner.VFSRoot
 		worker, err := m.discoverAIMountFailures(observed, repo, spec, scope, nil)
 		if err == nil && worker == original.endpoint {
-			scanned = true
+			scanned = append(scanned, scope)
 			original.active = true
 			observations[mount] = original
 			err = m.wakeAIBudgetTasks(observed, repo, scope, worker)
@@ -119,8 +119,12 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		}
 		result = errors.Join(result, err)
 	}
-	if !scanned {
+	if len(scanned) == 0 {
 		return observations, result
+	}
+	prepared, err := repo.PrepareRetainedSavedPlans(ctx, scanned)
+	if err != nil {
+		return observations, errors.Join(result, err)
 	}
 	err = m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, current config.AISettings) error {
 		if current.Mode == "off" {
@@ -136,6 +140,9 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		}
 		if len(scopes) == 0 {
 			return nil
+		}
+		if err := repo.RequeueRetainedSavedPlans(ctx, prepared, scopes); err != nil {
+			return err
 		}
 		return repo.PromoteRetainedFailureWaiting(ctx, current.Budgets.QueueSize, scopes)
 	})

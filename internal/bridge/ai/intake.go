@@ -622,6 +622,10 @@ func (r *Repository) retainedBacklogReadyTx(tx *bolt.Tx, task Task, scope Failur
 	if (task.Capture != nil || task.Response != nil) && !evaluationTask(task) {
 		return false
 	}
+	return r.retainedOriginalIntakeReadyTx(tx, task, scope, now)
+}
+
+func (r *Repository) retainedOriginalIntakeReadyTx(tx *bolt.Tx, task Task, scope FailureScope, now time.Time) bool {
 	fresh, ok := r.originalIntakeObservationTx(tx, task, scope)
 	return ok && fresh.Target == task.Target && task.OriginalFailure.Target == task.Target &&
 		!now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure))
