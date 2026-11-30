@@ -357,4 +357,38 @@ func TestAIWorkerPublicationRejectsDescriptorWithoutRuntimeOwner(t *testing.T) {
 	if m.currentAIWorker(ctx, scope, worker) {
 		t.Fatal("stale descriptor replaced the need for a live runtime owner")
 	}
+
+	retiredPath := workerInstanceLockPath(spec.Paths.Root, worker.InstanceID)
+	if err := os.WriteFile(retiredPath, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if m.currentAIWorker(ctx, scope, worker) {
+		t.Fatal("unlocked instance file proved a live worker")
+	}
+	// A direct restart owns the mount runtime lock before it has created
+	// a new endpoint. The old descriptor must never borrow its ownership.
+	replacement, err := privateLock(m.runtimeLockPath(mount))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := replacement.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer replacement.Close()
+	if m.currentAIWorker(ctx, scope, worker) {
+		t.Fatal("stale endpoint borrowed the replacement's mount runtime lock")
+	}
+	if err := replacement.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	fresh, _, err := m.readEndpoint(mount)
+	if err != nil || fresh.InstanceID == worker.InstanceID || !m.currentAIWorker(ctx, scope, fresh) {
+		t.Fatalf("replacement did not prove its own worker instance: %v", err)
+	}
+	if _, err := os.Lstat(retiredPath); !os.IsNotExist(err) {
+		t.Fatalf("replacement kept the retired worker instance file: %v", err)
+	}
 }

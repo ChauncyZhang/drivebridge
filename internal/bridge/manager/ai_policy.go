@@ -91,13 +91,5 @@ func (m *Manager) currentAIWorker(ctx context.Context, scope ai.FailureScope, ob
 	if err != nil || current != observed {
 		return false
 	}
-	// Crashed workers can leave the descriptor behind. Their kernel runtime
-	// lock is released. Try once to avoid waiting on a real worker.
-	lock, err := privateLock(m.runtimeLockPath(scope.MountID))
-	if err != nil {
-		return false
-	}
-	defer lock.Close()
-	available, err := lock.TryLock()
-	return err == nil && !available
+	return workerInstanceRunning(spec.Paths.Root, observed.InstanceID)
 }

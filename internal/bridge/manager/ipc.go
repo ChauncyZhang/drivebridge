@@ -199,8 +199,14 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 		listener.Close()
 		return nil, err
 	}
+	releaseOwner, err := lockWorkerInstance(w.spec.Paths.Root, w.instance)
+	if err != nil {
+		listener.Close()
+		return nil, err
+	}
 	ep := endpoint{SchemaVersion: 1, MountID: w.spec.Mount.ID, ConfigFile: m.options.ConfigFile, InstanceID: w.instance, PID: os.Getpid(), Address: "http://" + listener.Addr().String(), KeyRef: "ipc.key"}
 	if err = m.writeEndpoint(w.spec.Mount.ID, ep); err != nil {
+		releaseOwner()
 		listener.Close()
 		return nil, err
 	}
@@ -240,6 +246,7 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = server.Serve(listener) }()
 	return func() {
+		defer releaseOwner()
 		_ = server.Close()
 		current, _, err := m.readEndpoint(w.spec.Mount.ID)
 		if err == nil && current.InstanceID == w.instance {

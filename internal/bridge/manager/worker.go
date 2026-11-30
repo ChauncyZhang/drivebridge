@@ -180,6 +180,7 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 		return err
 	}
 	defer aliases()
+	cleanRetiredWorkerInstanceLocks(spec.Paths.Root)
 	server, err := m.serveWorker(w)
 	if err != nil {
 		return err
