@@ -1,0 +1,12 @@
+{
+  "case_id": "recovery-mkdir-name-points-to-replacement",
+  "scenario_ids": [
+    "S25",
+    "S26"
+  ],
+  "setup": "namespace_lost_unapplied",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "parallel_recovery_folder",
+  "change": "replacement_object"
+}

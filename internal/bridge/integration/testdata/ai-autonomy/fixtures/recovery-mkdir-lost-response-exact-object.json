@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-mkdir-lost-response-exact-object",
+  "scenario_ids": [
+    "S22",
+    "S26"
+  ],
+  "setup": "namespace_lost_committed",
+  "action": "observe_pending_operation",
+  "expected_disposition": "observe",
+  "desired": "parallel_recovery_folder"
+}

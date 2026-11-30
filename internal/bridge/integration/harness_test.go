@@ -55,6 +55,8 @@ type provider struct {
 	root                                                      string
 	permission, offline, loseApplyResponse                    bool
 	uploads, applies, creates, deletes, fetches, observations int
+	folderRenameFault                                         string
+	folderRenames                                             int
 	applied                                                   []model.Operation
 	uploadTokens                                              []string
 	gate                                                      *uploadGate
@@ -298,6 +300,21 @@ func (p *provider) Rename(_ context.Context, token string, kind model.Kind, name
 	r, ok := p.resources[token]
 	if !ok {
 		return os.ErrNotExist
+	}
+	if kind == model.KindFolder {
+		p.folderRenames++
+		switch p.folderRenameFault {
+		case "lost_unapplied":
+			p.offline = true
+			return model.ErrUnknownResult
+		case "false_success":
+			return nil
+		case "lost_committed":
+			p.offline = true
+			r.name = name
+			p.resources[token] = r
+			return model.ErrUnknownResult
+		}
 	}
 	r.name = name
 	p.resources[token] = r

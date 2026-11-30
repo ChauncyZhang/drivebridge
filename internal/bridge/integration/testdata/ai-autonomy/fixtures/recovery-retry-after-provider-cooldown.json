@@ -1,0 +1,10 @@
+{
+  "case_id": "recovery-retry-after-provider-cooldown",
+  "scenario_ids": [
+    "S18"
+  ],
+  "setup": "cooldown_expired",
+  "action": "retry_not_dispatched",
+  "expected_disposition": "retry",
+  "desired": "verified binary payload 星\n"
+}

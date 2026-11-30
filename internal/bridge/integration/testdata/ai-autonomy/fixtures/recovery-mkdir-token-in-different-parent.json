@@ -1,0 +1,12 @@
+{
+  "case_id": "recovery-mkdir-token-in-different-parent",
+  "scenario_ids": [
+    "S26",
+    "S27"
+  ],
+  "setup": "namespace_lost_unapplied",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "parallel_recovery_folder",
+  "change": "outside_original_parent"
+}

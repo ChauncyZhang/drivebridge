@@ -1,0 +1,10 @@
+{
+  "case_id": "recovery-metadata-only-after-protocol-error",
+  "scenario_ids": [
+    "S19"
+  ],
+  "setup": "dispatch_not_sent",
+  "action": "refresh_metadata",
+  "expected_disposition": "read",
+  "desired": "verified binary payload 星\n"
+}

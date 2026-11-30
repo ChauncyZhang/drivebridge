@@ -1,0 +1,10 @@
+{
+  "case_id": "recovery-observe-original-response-loss",
+  "scenario_ids": [
+    "S22"
+  ],
+  "setup": "response_lost",
+  "action": "observe_pending_operation",
+  "expected_disposition": "observe",
+  "desired": "verified binary payload 星\n"
+}

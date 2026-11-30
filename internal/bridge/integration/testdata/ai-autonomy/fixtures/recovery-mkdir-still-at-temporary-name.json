@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-mkdir-still-at-temporary-name",
+  "scenario_ids": [
+    "S22",
+    "S26"
+  ],
+  "setup": "namespace_lost_unapplied",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "parallel_recovery_folder"
+}
