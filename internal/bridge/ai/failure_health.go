@@ -53,75 +53,92 @@ func (r *Repository) NoteFailureScan(ctx context.Context, scope FailureScope, st
 	})
 }
 
-func (r *Repository) FailureHealth(ctx context.Context) (health FailureHealth, err error) {
-	health = FailureHealth{SchemaVersion: 1, State: "unknown", Domains: map[string]int{"file": 0, "directory": 0, "namespace": 0, "history": 0}, Scans: []FailureCursor{}}
-	if err = ctx.Err(); err != nil {
-		return
-	}
-	err = r.view(ctx, func(tx *bolt.Tx) error {
-		complete := true
-		if err := tx.Bucket([]byte("failure_cursors")).ForEach(func(_, raw []byte) error {
-			var cursor FailureCursor
-			if err := json.Unmarshal(raw, &cursor); err != nil {
-				return err
-			}
-			if cursor.SchemaVersion != 1 {
-				return ErrFailurePage
-			}
-			health.Scans = append(health.Scans, cursor)
-			complete = complete && cursor.Complete && cursor.State == "ready"
-			return nil
-		}); err != nil {
-			return err
-		}
-		current := 0
-		if err := tx.Bucket([]byte("failure_intake")).ForEach(func(_, raw []byte) error {
-			var row FailureIntake
-			if err := json.Unmarshal(raw, &row); err != nil {
-				return err
-			}
-			if row.SchemaVersion != 1 {
-				return ErrFailurePage
-			}
-			if row.Current {
-				health.Domains[row.Failure.Domain]++
-				current++
-			}
-			return nil
-		}); err != nil {
-			return err
-		}
-		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
-			var t Task
-			if err := json.Unmarshal(raw, &t); err != nil {
-				return err
-			}
-			if !terminal(t.State) {
-				health.Pending++
-			}
-			if activeAdmission(t) {
-				health.Active++
-			}
-			if t.State == "waiting_slot" {
-				health.WaitingSlot++
-			}
-			return nil
-		}); err != nil {
-			return err
-		}
-		if len(health.Scans) > 0 {
-			switch {
-			case !complete:
-				health.State = "incomplete"
-			case current > 0:
-				health.State = "issues"
-			case health.Pending > 0:
-				health.State = "verifying"
-			default:
-				health.State = "healthy"
-			}
-		}
-		return ctx.Err()
+func (r *Repository) FailureHealth(ctx context.Context) (FailureHealth, error) {
+	health := newFailureHealth()
+	err := r.view(ctx, func(tx *bolt.Tx) error {
+		return readFailureHealth(ctx, tx, &health, nil)
 	})
-	return
+	return health, err
+}
+
+func newFailureHealth() FailureHealth {
+	return FailureHealth{SchemaVersion: 1, State: "unknown", Domains: map[string]int{"file": 0, "directory": 0, "namespace": 0, "history": 0}, Scans: []FailureCursor{}}
+}
+
+func readFailureHealth(ctx context.Context, tx *bolt.Tx, health *FailureHealth, visit func(Task)) error {
+	complete := true
+	if err := tx.Bucket([]byte("failure_cursors")).ForEach(func(_, raw []byte) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var cursor FailureCursor
+		if err := json.Unmarshal(raw, &cursor); err != nil {
+			return err
+		}
+		if cursor.SchemaVersion != 1 {
+			return ErrFailurePage
+		}
+		health.Scans = append(health.Scans, cursor)
+		complete = complete && cursor.Complete && cursor.State == "ready"
+		return nil
+	}); err != nil {
+		return err
+	}
+	current := 0
+	if err := tx.Bucket([]byte("failure_intake")).ForEach(func(_, raw []byte) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var row FailureIntake
+		if err := json.Unmarshal(raw, &row); err != nil {
+			return err
+		}
+		if row.SchemaVersion != 1 {
+			return ErrFailurePage
+		}
+		if row.Current {
+			health.Domains[row.Failure.Domain]++
+			current++
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var t Task
+		if err := json.Unmarshal(raw, &t); err != nil {
+			return err
+		}
+		if !terminal(t.State) {
+			health.Pending++
+		}
+		if activeAdmission(t) {
+			health.Active++
+		}
+		if t.State == "waiting_slot" {
+			health.WaitingSlot++
+		}
+		if visit != nil {
+			visit(t)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if len(health.Scans) > 0 {
+		switch {
+		case !complete:
+			health.State = "incomplete"
+		case current > 0:
+			health.State = "issues"
+		case health.Pending > 0:
+			health.State = "verifying"
+		default:
+			health.State = "healthy"
+		}
+	}
+	return ctx.Err()
 }

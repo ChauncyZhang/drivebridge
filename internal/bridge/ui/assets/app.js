@@ -57,7 +57,11 @@
     if (!ok) { message('浏览器未允许复制，请手动选择路径后复制。', true, 'copy'); return; }
     if (button) { button.classList.toggle('done', true); button.title = '已复制'; setTimeout(() => { button.classList.toggle('done', false); button.title = '复制路径'; }, 1600); }
   }
-  const aiView=window.DriveBridgeAI?.create({document,api});
+  const aiView=window.DriveBridgeAI?.create({document,api,openAccount:profileID=>{
+    const row=profileAuthorizations.get(profileID)?.row;
+    (row||$('profiles')).scrollIntoView?.({block:'center'});
+    row?.querySelector('button')?.focus();
+  }});
   const conversionRules = window.DriveBridgeRules?.create({document,api,confirm:text=>window.confirm(text)});
   const historyView = window.DriveBridgeHistory?.create({document,api,onMessage:message,confirm:text=>window.confirm(text)});
   const discovery = window.DriveBridgeDiscovery.create({document,api,onChanged:() => refresh(),copy:copyText,openLabel:() => openLabel,canOpen:() => canOpen});

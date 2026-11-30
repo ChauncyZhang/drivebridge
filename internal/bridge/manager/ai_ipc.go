@@ -86,6 +86,11 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, err
 		}
 		return map[string]any{"ready": true, "health": health}, nil
+	case "/overview":
+		if r.Method != http.MethodGet {
+			return nil, ErrConfig
+		}
+		return m.aiFailureOverview(ctx, repo)
 	case "/undo":
 		var in struct {
 			TaskID    string `json:"task_id"`

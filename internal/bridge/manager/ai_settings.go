@@ -261,7 +261,7 @@ func (m *Manager) AIControl(ctx context.Context, route string, raw json.RawMessa
 			return nil, err
 		}
 		return out, nil
-	case "tasks", "rules", "status":
+	case "tasks", "rules", "status", "overview":
 		var out any
 		err := m.callAI(ctx, "/"+route, nil, &out)
 		if err != nil {

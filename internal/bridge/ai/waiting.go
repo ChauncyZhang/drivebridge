@@ -164,7 +164,12 @@ func boundWait(t Task, scope FailureScope) bool {
 	if t.CancellationRequested && (w == nil || w.Condition.Event != "receipt_observation" || !passiveReceipt(t)) {
 		return false
 	}
-	return t.State == "waiting_condition" && w != nil && w.TaskID == t.ID && w.CycleID == t.CycleID && w.OwnerKey == t.OwnerKey && w.EpisodeID == t.EpisodeID && w.Target == t.Target && t.OwnerKey != "" && wakeOwner(scope, t.Target) == t.OwnerKey
+	return waitBelongsToTask(t) && t.OwnerKey != "" && wakeOwner(scope, t.Target) == t.OwnerKey
+}
+
+func waitBelongsToTask(t Task) bool {
+	w := t.Wait
+	return t.State == "waiting_condition" && w != nil && w.TaskID == t.ID && w.CycleID == t.CycleID && w.OwnerKey == t.OwnerKey && w.EpisodeID == t.EpisodeID && w.Target == t.Target
 }
 
 // ObservationCandidates claim read-only probes separately from completion

@@ -53,6 +53,10 @@ type IntakeResult struct {
 
 func (s FailureScope) key() string { return hashJSON(s) }
 
+func failureIntakeKey(scope FailureScope, owner, episode string) string {
+	return scope.key() + ":" + hashJSON([]string{owner, episode})
+}
+
 func failureOwner(s FailureScope, f model.AIFailure) (string, error) {
 	t := f.Target
 	if s.ConfigID == "" || s.ProfileID == "" || s.IdentityHash == "" || t.ProfileID != s.ProfileID || t.MountID != s.MountID {
@@ -227,7 +231,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 				return err
 			}
 			f := item.fact
-			key := scope.key() + ":" + hashJSON([]string{item.owner, f.EpisodeID})
+			key := failureIntakeKey(scope, item.owner, f.EpisodeID)
 			var row FailureIntake
 			e := aiGet(tx, "failure_intake", key, &row)
 			if e != nil && !errors.Is(e, ErrNotFound) {

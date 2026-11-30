@@ -113,15 +113,16 @@ func TestAIBudgetUsageIsReadOnlyUIRoute(t *testing.T) {
 	}
 	defer h.Close(ctx)
 	client, csrf := bootstrap(t, h)
-	const route = "/api/ai/budget-usage"
-	res := request(t, client, h, "GET", route, nil, "", "")
-	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("budget read route status: %d", res.StatusCode)
-	}
-	res = request(t, client, h, "POST", route, map[string]string{}, csrf, h.URL())
-	res.Body.Close()
-	if res.StatusCode != http.StatusMethodNotAllowed {
-		t.Fatalf("budget write route status: %d", res.StatusCode)
+	for _, route := range []string{"/api/ai/budget-usage", "/api/ai/overview"} {
+		res := request(t, client, h, "GET", route, nil, "", "")
+		res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s status: %d", route, res.StatusCode)
+		}
+		res = request(t, client, h, "POST", route, map[string]string{}, csrf, h.URL())
+		res.Body.Close()
+		if res.StatusCode != http.StatusMethodNotAllowed {
+			t.Fatalf("POST %s status: %d", route, res.StatusCode)
+		}
 	}
 }

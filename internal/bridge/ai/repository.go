@@ -486,19 +486,25 @@ func (r *Repository) RecentTasks(ctx context.Context, limit int) (out []Task, er
 		return
 	}
 	err = r.view(ctx, func(tx *bolt.Tx) error {
-		cursor := tx.Bucket([]byte("task_order")).Cursor()
-		for k, id := cursor.Last(); k != nil && len(out) < limit; k, id = cursor.Prev() {
-			var t Task
-			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
-				return er
-			}
-			out = append(out, t)
-		}
-		return nil
+		out, err = readRecentTasks(tx, limit)
+		return err
 	})
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
 	if err == nil {
 		err = r.attachTargetBindings(ctx, out)
 	}
 	return
+}
+
+func readRecentTasks(tx *bolt.Tx, limit int) ([]Task, error) {
+	out := []Task{}
+	cursor := tx.Bucket([]byte("task_order")).Cursor()
+	for k, id := cursor.Last(); k != nil && len(out) < limit; k, id = cursor.Prev() {
+		var task Task
+		if err := aiGet(tx, "tasks", string(id), &task); err != nil {
+			return out, err
+		}
+		out = append(out, task)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
+	return out, nil
 }
