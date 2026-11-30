@@ -818,7 +818,12 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if err := decodeInput(r, &in); err != nil {
 			return nil, err
 		}
-		return s.store.GC(ctx, storeGCOptions(w.spec.Mount.CacheMaxBytes))
+		owned, release, err := w.manager.admitCleanCache(ctx, w.spec)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		return s.store.GC(owned, storeGCOptions(w.spec.Mount.CacheMaxBytes))
 	case "/logs":
 		if r.Method != "GET" {
 			return nil, ErrConfig

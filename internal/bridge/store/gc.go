@@ -87,6 +87,7 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		for id := range ai.snapshots {
 			snrefs[id] = true
 		}
+		s.cacheSnapshotReferences(ctx, tx, func(id model.SnapshotID, _ model.EntryID) { snrefs[id] = true })
 		if er := historyProtectedTx(tx, mark); er != nil {
 			return er
 		}

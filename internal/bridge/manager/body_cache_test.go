@@ -107,7 +107,7 @@ func TestBodySweepAgeKeepsRecentAndPublishesPlaceholder(t *testing.T) {
 	recent := cacheCandidate("recent", "recent.md", now.Add(-24*time.Hour))
 	s := &sweepStore{candidates: []store.CacheCandidate{recent, old}, retained: 200, freed: map[model.EntryID]int64{"old": 100}}
 	v := &sweepVFS{}
-	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 7*24*time.Hour, 1000, now)
+	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 7*24*time.Hour, 1000, now, nil)
 	if err != nil || result.EvictedEntries != 1 || result.BytesBefore != 200 || result.BytesAfter != 100 || result.OverBudget {
 		t.Fatal(result, err)
 	}
@@ -128,7 +128,7 @@ func TestBodySweepCombinedQuotaSkipsBusyAndHandlesSharedZeroBytes(t *testing.T) 
 		cacheCandidate("recent", "recent.md", now), cacheCandidate("shared-b", "b.md", now.Add(-time.Hour)), cacheCandidate("busy", "busy.md", now.Add(-3*time.Hour)), cacheCandidate("shared-a", "a.md", now.Add(-time.Hour)),
 	}}
 	v := &sweepVFS{bytes: 80, busy: map[string]bool{"busy.md": true}, invalidate: map[string]int64{"a.md": 20, "b.md": 20}}
-	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 0, 90, now)
+	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 0, 90, now, nil)
 	if err != nil || result.EvictedEntries != 2 || result.BytesBefore != 160 || result.BytesAfter != 40 || result.OverBudget {
 		t.Fatal(result, err)
 	}
@@ -145,7 +145,7 @@ func TestBodySweepAccessCASProtectsNewUseAndQuotaIsSoft(t *testing.T) {
 	candidate := cacheCandidate("entry", "file.md", now.Add(-10*24*time.Hour))
 	s := &sweepStore{retained: 100, candidates: []store.CacheCandidate{candidate}, freed: map[model.EntryID]int64{"entry": 100}, currentAccess: map[model.EntryID]time.Time{"entry": now}}
 	v := &sweepVFS{}
-	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 24*time.Hour, 50, now)
+	result, err := sweepCleanBodies(context.Background(), s, v, sweepPublisher, 24*time.Hour, 50, now, nil)
 	if err != nil || result.EvictedEntries != 0 || result.BytesAfter != 100 || !result.OverBudget {
 		t.Fatal(result, err)
 	}
@@ -154,19 +154,19 @@ func TestBodySweepAccessCASProtectsNewUseAndQuotaIsSoft(t *testing.T) {
 	}
 	protected := &sweepStore{retained: 100, candidates: []store.CacheCandidate{candidate}}
 	blocked := &sweepVFS{busy: map[string]bool{"file.md": true}}
-	result, err = sweepCleanBodies(context.Background(), protected, blocked, sweepPublisher, 0, 50, now)
+	result, err = sweepCleanBodies(context.Background(), protected, blocked, sweepPublisher, 0, 50, now, nil)
 	if err != nil || !result.OverBudget || result.EvictedEntries != 0 || len(protected.attempts) != 0 {
 		t.Fatal("busy content was altered to force quota", result, err, protected.attempts)
 	}
 	// Releasing a clean entry does not override the Store's 24-hour prepared
 	// grace or other retained references. Actual post-GC bytes decide the result.
 	grace := &sweepStore{retained: 100, candidates: []store.CacheCandidate{candidate}}
-	result, err = sweepCleanBodies(context.Background(), grace, &sweepVFS{}, sweepPublisher, 0, 50, now)
+	result, err = sweepCleanBodies(context.Background(), grace, &sweepVFS{}, sweepPublisher, 0, 50, now, nil)
 	if err != nil || result.EvictedEntries != 1 || result.BytesAfter != 100 || !result.OverBudget {
 		t.Fatal("quota incorrectly assumed unlinks or forced protected-byte removal", result, err)
 	}
 	onlyCapacity := &sweepStore{retained: 100, candidates: []store.CacheCandidate{candidate}}
-	result, err = sweepCleanBodies(context.Background(), onlyCapacity, &sweepVFS{}, sweepPublisher, 0, 200, now)
+	result, err = sweepCleanBodies(context.Background(), onlyCapacity, &sweepVFS{}, sweepPublisher, 0, 200, now, nil)
 	if err != nil || result.EvictedEntries != 0 || len(onlyCapacity.attempts) != 0 {
 		t.Fatal("maxAge zero must disable age eviction", result, err)
 	}
@@ -178,14 +178,14 @@ func TestBodySweepCancellationStillPublishesCommittedPlaceholder(t *testing.T) {
 	defer cancel()
 	s := &sweepStore{retained: 100, candidates: []store.CacheCandidate{cacheCandidate("first", "a.md", now.Add(-time.Hour)), cacheCandidate("second", "b.md", now)}, freed: map[model.EntryID]int64{"first": 50}, afterCommit: cancel, commitErr: context.Canceled}
 	v := &sweepVFS{}
-	result, err := sweepCleanBodies(ctx, s, v, sweepPublisher, 0, 10, now)
+	result, err := sweepCleanBodies(ctx, s, v, sweepPublisher, 0, 10, now, nil)
 	if !errors.Is(err, context.Canceled) || result.EvictedEntries != 1 || len(s.attempts) != 1 || !reflect.DeepEqual(v.published, []string{"a.md"}) {
 		t.Fatal("cancel lost committed placeholder or touched another candidate", result, err, s.attempts, v.published)
 	}
 	already, cancelEarly := context.WithCancel(context.Background())
 	cancelEarly()
 	fresh := &sweepStore{retained: 100}
-	if _, err := sweepCleanBodies(already, fresh, &sweepVFS{}, sweepPublisher, 0, 10, now); !errors.Is(err, context.Canceled) || fresh.gcCalls != 0 {
+	if _, err := sweepCleanBodies(already, fresh, &sweepVFS{}, sweepPublisher, 0, 10, now, nil); !errors.Is(err, context.Canceled) || fresh.gcCalls != 0 {
 		t.Fatal("pre-cancelled sweep performed work", err, fresh.gcCalls)
 	}
 }

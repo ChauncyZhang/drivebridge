@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,150 @@ import (
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"github.com/stretchr/testify/require"
+	bolt "go.etcd.io/bbolt"
 )
+
+func TestCleanCacheKeepsSnapshotReferencedByOriginalAIArchive(t *testing.T) {
+	for _, mode := range []string{"offline", "live", "scheduled"} {
+		t.Run(mode, func(t *testing.T) {
+			testCleanCacheKeepsSnapshotReferencedByOriginalAIArchive(t, mode)
+		})
+	}
+}
+
+func testCleanCacheKeepsSnapshotReferencedByOriginalAIArchive(t *testing.T, mode string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	m, owner := historyStoreOwner(t)
+	s, err := m.openHistoryStore(ctx, owner, store.Options{}, true)
+	require.NoError(t, err)
+	defer s.Close()
+	entry, err := s.ObserveEntry(ctx, store.Observation{Remote: "cache.md", Kind: model.KindFile, Token: "cache-provider-file"})
+	require.NoError(t, err)
+	var snapshots []model.Snapshot
+	for _, content := range []string{"only AI references this cache", "unused old cached body", "cached 2", "cached 3", "cached 4", "cached 5", "cached 6", "cached 7", "cached 8", "cached 9", "cached 10", "cached 11"} {
+		sum := sha256.Sum256([]byte(content))
+		now := time.Now().UTC()
+		snapshot, err := s.SaveFileSnapshot(ctx, entry.Token, model.FileIdentity{Kind: model.FileIdentityObservation,
+			ObservationID: uuid.NewString(), SHA256: hex.EncodeToString(sum[:]), StartedAt: now, CompletedAt: now}, strings.NewReader(content))
+		require.NoError(t, err)
+		snapshots = append(snapshots, snapshot)
+	}
+	_, err = s.AdoptFileSnapshot(ctx, entry.ID, entry.Generation, snapshots[len(snapshots)-1].ID)
+	require.NoError(t, err)
+	require.NoError(t, s.Close())
+	oldAge := time.Now().Add(-120 * 24 * time.Hour)
+	db, err := bolt.Open(filepath.Join(owner.Root, "store.db"), 0600, nil)
+	require.NoError(t, err)
+	for _, snapshot := range snapshots[:2] {
+		require.NoError(t, os.Chtimes(filepath.Join(owner.Root, "blobs", string(snapshot.FileData)), oldAge, oldAge))
+	}
+	require.NoError(t, db.Update(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte("snapshots"))
+		for _, snapshot := range snapshots[:2] {
+			key := []byte(snapshot.ID)
+			var record map[string]json.RawMessage
+			if err := json.Unmarshal(bucket.Get(key), &record); err != nil {
+				return err
+			}
+			var err error
+			record["saved_at"], err = json.Marshal(oldAge)
+			if err != nil {
+				return err
+			}
+			raw, err := json.Marshal(record)
+			if err != nil {
+				return err
+			}
+			if err = bucket.Put(key, raw); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	require.NoError(t, db.Close())
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	original, err := ai.OpenRepository(root)
+	require.NoError(t, err)
+	aiTarget := model.AITarget{Type: "file_entry", MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, EntryID: entry.ID}
+	task, err := original.Enqueue(ctx, aiTarget, "format", "critical-original")
+	require.NoError(t, err)
+	task.Capture = &model.AICapture{Expected: model.AIExpected{Target: aiTarget, IdentityDigest: owner.Scope.IdentityHash}, RemoteSnapshot: snapshots[0].ID}
+	task.State = "completed"
+	task, err = original.SaveTask(ctx, task)
+	require.NoError(t, err)
+	require.NoError(t, original.Prune(ctx, time.Now().Add(8*24*time.Hour)))
+	evidence, err := original.Evidence(ctx, task.ID)
+	require.NoError(t, err)
+	require.Nil(t, evidence.Current.Capture)
+	require.Len(t, evidence.Archived, 1)
+	require.NoError(t, original.Close())
+	require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+	require.NoError(t, m.activateNativeChargeRoots(ctx))
+	spec, err := m.spec(ctx, owner.Scope.MountID)
+	require.NoError(t, err)
+	if mode == "offline" {
+		_, err = m.CleanCache(ctx, owner.Scope.MountID)
+		require.NoError(t, err)
+		s, err = m.openHistoryStore(ctx, owner, store.Options{}, false)
+		require.NoError(t, err)
+		defer s.Close()
+	} else {
+		s, err = m.openHistoryStore(ctx, owner, store.Options{}, false)
+		require.NoError(t, err)
+		defer s.Close()
+		if mode == "live" {
+			w := &worker{manager: m, spec: spec, instance: uuid.NewString(), services: &workerServices{store: s}, ready: true}
+			stop, err := m.serveWorker(w)
+			require.NoError(t, err)
+			defer stop()
+			_, err = m.CleanCache(ctx, owner.Scope.MountID)
+			require.NoError(t, err)
+		} else {
+			other, err := s.ObserveEntry(ctx, store.Observation{Remote: "unrelated.md", Kind: model.KindFile, Token: "unrelated-provider-file"})
+			require.NoError(t, err)
+			content := "unrelated visible body"
+			sum := sha256.Sum256([]byte(content))
+			now := time.Now().UTC()
+			saved, err := s.SaveFileSnapshot(ctx, other.Token, model.FileIdentity{Kind: model.FileIdentityObservation,
+				ObservationID: uuid.NewString(), SHA256: hex.EncodeToString(sum[:]), StartedAt: now, CompletedAt: now}, strings.NewReader(content))
+			require.NoError(t, err)
+			_, err = s.AdoptFileSnapshot(ctx, other.ID, other.Generation, saved.ID)
+			require.NoError(t, err)
+			stale, err := m.prepareCleanCacheAdmission(ctx, spec)
+			require.NoError(t, err)
+			repository := offlineCoordinatedChargeRepository(t, m, root)
+			require.NoError(t, repository.PublishRules(ctx, []model.AIRuleRecord{{Rule: model.AILearnedRule{ID: uuid.NewString(), MountID: owner.Scope.MountID},
+				Evidence: model.AILearningEvidence{Kind: "recovery"}}}))
+			require.NoError(t, repository.Close())
+			_, err = sweepCleanBodies(ctx, s, &sweepVFS{}, sweepPublisher, 0, 1, now, stale)
+			require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+			_, err = s.Snapshot(ctx, snapshots[1].ID)
+			require.NoError(t, err, "a stale proof must stop cleanup before mutating the Store")
+			fresh, err := m.prepareCleanCacheAdmission(ctx, spec)
+			require.NoError(t, err)
+			result, err := sweepCleanBodies(ctx, s, &sweepVFS{}, sweepPublisher, 0, 1, now, fresh)
+			require.NoError(t, err)
+			require.Equal(t, 1, result.EvictedEntries)
+			unrelated, err := s.Entry(ctx, other.ID)
+			require.NoError(t, err)
+			require.Empty(t, unrelated.Visible)
+			protected, err := s.Entry(ctx, entry.ID)
+			require.NoError(t, err)
+			require.NotEmpty(t, protected.Visible)
+		}
+	}
+	snapshot, err := s.Snapshot(ctx, snapshots[0].ID)
+	require.NoError(t, err, "cache GC must keep the snapshot from the verified original AI archive")
+	body, err := os.ReadFile(filepath.Join(owner.Root, "blobs", string(snapshot.FileData)))
+	require.NoError(t, err)
+	require.Equal(t, "only AI references this cache", string(body))
+	_, err = s.Snapshot(ctx, snapshots[1].ID)
+	require.ErrorIs(t, err, store.ErrNotFound)
+	require.NoFileExists(t, filepath.Join(owner.Root, "blobs", string(snapshots[1].FileData)))
+}
 
 func TestHistoryPublicationRetainsSnapshotReferencedByNewAIArchive(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)

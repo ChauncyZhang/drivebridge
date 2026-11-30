@@ -397,7 +397,11 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	var cacheObserved atomic.Int64
 	cacheObserved.Store(-1)
 	backgroundRun := metadataIndexedRun(indexedRun, func(ctx context.Context) error {
-		result, err := sweepCleanBodies(ctx, s, v, overlayFS.NewObject, cacheAge, spec.Mount.CacheMaxBytes, time.Now().UTC())
+		admit, err := m.prepareCleanCacheAdmission(ctx, spec)
+		if err != nil {
+			return err
+		}
+		result, err := sweepCleanBodies(ctx, s, v, overlayFS.NewObject, cacheAge, spec.Mount.CacheMaxBytes, time.Now().UTC(), admit)
 		if err == nil {
 			cacheObserved.Store(result.BytesAfter)
 		}

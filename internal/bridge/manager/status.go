@@ -586,7 +586,7 @@ func (m *Manager) Retry(ctx context.Context, id model.MountID) error {
 }
 func (m *Manager) CleanCache(ctx context.Context, id model.MountID) (store.GCResult, error) {
 	var out store.GCResult
-	err := m.withStore(ctx, id, "/cache/clean", struct{}{}, &out, func(ctx context.Context, s *store.Store) error {
+	err := m.withStoreAdmission(ctx, id, "/cache/clean", struct{}{}, &out, m.admitCleanCache, func(ctx context.Context, s *store.Store) error {
 		var err error
 		spec, err := m.spec(ctx, id)
 		if err != nil {
@@ -618,6 +618,10 @@ func (m *Manager) CacheStatus(ctx context.Context, id model.MountID) (CacheStatu
 var errNoState = errors.New("mount state has not been created")
 
 func (m *Manager) withStore(ctx context.Context, id model.MountID, route string, input, output any, fn func(context.Context, *store.Store) error) error {
+	return m.withStoreAdmission(ctx, id, route, input, output, nil, fn)
+}
+
+func (m *Manager) withStoreAdmission(ctx context.Context, id model.MountID, route string, input, output any, admit func(context.Context, mountSpec) (context.Context, func(), error), fn func(context.Context, *store.Store) error) error {
 	if err := m.call(ctx, id, route, input, output); err == nil {
 		return nil
 	} else if !os.IsNotExist(err) {
@@ -632,7 +636,12 @@ func (m *Manager) withStore(ctx context.Context, id model.MountID, route string,
 		return err
 	}
 	defer lifecycle()
-	ctx, admission, err := platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	var admission func()
+	if admit == nil {
+		ctx, admission, err = platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	} else {
+		ctx, admission, err = admit(ctx, spec)
+	}
 	if err != nil {
 		return err
 	}

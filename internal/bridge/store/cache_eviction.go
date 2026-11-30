@@ -54,11 +54,12 @@ type cacheGraph struct {
 	publications     []publication
 }
 
-func readCacheGraph(tx *bolt.Tx) (g cacheGraph, err error) {
+func (s *Store) readCacheGraph(ctx context.Context, tx *bolt.Tx) (g cacheGraph, err error) {
 	g.ai, err = aiReferencesTx(tx)
 	if err != nil {
 		return g, err
 	}
+	s.cacheSnapshotReferences(ctx, tx, func(id model.SnapshotID, entry model.EntryID) { g.ai.snapshots[id] = entry })
 	g.jobSnapshots = map[model.JobID][]model.SnapshotID{}
 	for _, f := range []func() error{
 		func() error {
@@ -368,7 +369,7 @@ func (g cacheGraph) evictionPlan(e model.Entry, m Metadata, leases map[model.Blo
 
 func (s *Store) CleanCacheCandidates(ctx context.Context) (out []CacheCandidate, err error) {
 	err = s.update(ctx, func(tx *bolt.Tx) error {
-		g, er := readCacheGraph(tx)
+		g, er := s.readCacheGraph(ctx, tx)
 		if er != nil {
 			return er
 		}
@@ -446,7 +447,7 @@ func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedG
 		if len(expectedAccess) > 0 && !m.LastBodyAccess.Equal(expectedAccess[0]) {
 			return nil
 		}
-		g, er := readCacheGraph(tx)
+		g, er := s.readCacheGraph(ctx, tx)
 		if er != nil {
 			return er
 		}
