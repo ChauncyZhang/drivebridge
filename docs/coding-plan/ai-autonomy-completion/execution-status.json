@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87",
+  "source_commit": "95fd220dbb936e22b66154443e79f2c5c8d198bd",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -13,7 +13,7 @@
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T10": "partial: settings save binds the sole nonarchived account drive automatically; runner, discovery, budget/condition wake, manual enqueue and connection probe use current queue settings at publication; shared cause diagnosis, fairness, queue age/priority and costs pending",
+    "T10": "partial: settings save binds the sole nonarchived account drive automatically; runner, discovery, budget/condition wake, manual enqueue and connection probe use current queue settings at publication; first-time failure admission rotates ready file/directory/namespace domains across restarts; shared diagnosis, cross-path fairness, queue age/priority and costs pending",
     "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
@@ -47,6 +47,7 @@
     "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending",
     "Windows_shared_CI": "Run46353629735 at ea7c48805: macOS Go4247PASS/143skip, all41required, Node47PASS. Windows Go4204PASS/170skip and nine named failures including the aggregate for five failed observation children; UI step not reached. All eight leaf failures report worker not ready. Previously failed root registration and ownership scenarios passed (4.81s and 0.68s). Native driver/GUI and full-plan acceptance remain pending.",
     "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim.",
+    "waiting_failure_domain_rotation": "95fd220dbb936e22b66154443e79f2c5c8d198bd: reproduced starvation with 100 older file failures and a stale cooling deadline; authenticated intake is persisted before current-policy promotion; durable domain rotation, cooldown updates and the 10000+100 source case verified. Go1329 test/subtest PASS/59skip; named race x3 15PASS; Windows amd64 AI/manager compile. Windows execution pending.",
     "queue_publication_settings": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87: authenticated intake and condition observation regressions reproduced, current settings rechecked at the local publication boundary; affected Go1405 test/subtest PASS/59skip; named race suite x2 98PASS; Windows amd64 AI/manager tests compile. Native Windows execution pending.",
     "single_account_and_queue_admission": "3be152f2b1c3941eebef7e74a3889bdc32010f47: AI/config/manager/UI/integration Go1518 test/subtest PASS/59skip; Node47PASS; 3 named regressions and subtests race x5 (30PASS); Windows amd64 AI/manager/UI test executables compile. Windows execution and native app acceptance pending."
   }
