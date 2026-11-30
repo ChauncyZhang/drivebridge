@@ -20,6 +20,9 @@ type Runner struct {
 	// WithQueueAdmission supplies the current capacity, or zero to deny a
 	// transition, while holding settings admission through publication.
 	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
+	// AlternateTick advances an original retained repository on this same
+	// scheduler, so two repositories never run model phases concurrently.
+	AlternateTick      func(context.Context)
 	mu                 sync.Mutex
 	StopBeforeNextTick func() bool
 
@@ -48,6 +51,9 @@ func (r *Runner) Run(ctx context.Context) error {
 		if err := r.Tick(ctx); err != nil && ctx.Err() != nil {
 			return nil
 		}
+		if r.AlternateTick != nil && ctx.Err() == nil && (r.StopBeforeNextTick == nil || !r.StopBeforeNextTick()) {
+			r.AlternateTick(ctx)
+		}
 		select {
 		case <-ctx.Done():
 			return nil
@@ -64,45 +70,50 @@ func (r *Runner) Tick(ctx context.Context) error {
 		return err
 	}
 	for _, task := range tasks {
-		if terminal(task.State) || task.NextAt.After(time.Now()) {
-			continue
-		}
-		publicationCtx := ctx
-		if r.BindQueueObservation != nil && !activeAdmission(task) {
-			publicationCtx = r.BindQueueObservation(ctx, task)
-		}
-		callCtx, cancel := context.WithCancel(publicationCtx)
-		r.mu.Lock()
-		r.activeID = task.ID
-		r.cancel = cancel
-		r.mu.Unlock()
-		next, err := r.Process(callCtx, task)
-		cancel()
-		r.mu.Lock()
-		r.activeID = ""
-		r.cancel = nil
-		r.mu.Unlock()
-		if err != nil {
-			next = task
-			var api *Error
-			if errors.As(err, &api) {
-				next.LastError = api.Code
-				next.NextAt = time.Now().Add(api.RetryAfter)
-			} else {
-				next.LastError = "worker_unavailable"
-			}
-			if !next.NextAt.After(time.Now()) {
-				next.NextAt = time.Now().Add(10 * time.Second)
-			}
-		}
-		saveErr := r.saveProgress(publicationCtx, task, next)
-		if errors.Is(saveErr, ErrTaskChanged) {
-			return nil
-		}
-		if saveErr != nil {
-			return saveErr
-		}
+		return r.TickTask(ctx, task)
+	}
+	return nil
+}
+
+// TickTask advances a task selected by a caller's stronger ownership check.
+func (r *Runner) TickTask(ctx context.Context, task Task) error {
+	if r.Process == nil || terminal(task.State) || task.NextAt.After(time.Now()) {
 		return nil
+	}
+	publicationCtx := ctx
+	if r.BindQueueObservation != nil && !activeAdmission(task) {
+		publicationCtx = r.BindQueueObservation(ctx, task)
+	}
+	callCtx, cancel := context.WithCancel(publicationCtx)
+	r.mu.Lock()
+	r.activeID = task.ID
+	r.cancel = cancel
+	r.mu.Unlock()
+	next, err := r.Process(callCtx, task)
+	cancel()
+	r.mu.Lock()
+	r.activeID = ""
+	r.cancel = nil
+	r.mu.Unlock()
+	if err != nil {
+		next = task
+		var api *Error
+		if errors.As(err, &api) {
+			next.LastError = api.Code
+			next.NextAt = time.Now().Add(api.RetryAfter)
+		} else {
+			next.LastError = "worker_unavailable"
+		}
+		if !next.NextAt.After(time.Now()) {
+			next.NextAt = time.Now().Add(10 * time.Second)
+		}
+	}
+	saveErr := r.saveProgress(publicationCtx, task, next)
+	if errors.Is(saveErr, ErrTaskChanged) {
+		return nil
+	}
+	if saveErr != nil {
+		return saveErr
 	}
 	return nil
 }

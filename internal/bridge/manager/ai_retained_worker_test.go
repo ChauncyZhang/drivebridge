@@ -2,8 +2,13 @@ package manager
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -11,6 +16,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"github.com/stretchr/testify/require"
 )
@@ -21,16 +27,31 @@ func TestAIRetainedActiveWaitResumesWithOriginalLiveStore(t *testing.T) {
 	}
 }
 
+func TestAIRetainedWaitContinuesInNativeRunner(t *testing.T) {
+	for _, mode := range []string{"diagnose", "cancel"} {
+		t.Run(mode, func(t *testing.T) { assertRetainedActiveWait(t, mode) })
+	}
+}
+
 func assertRetainedActiveWait(t *testing.T, mode string) {
 	t.Helper()
+	runNative := mode == "diagnose" || mode == "cancel"
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	m, mount, _, stopWorker := fixture(t, nil)
+	var captures atomic.Int32
 	factory := m.factory
 	stores := make(chan *store.Store, 1)
 	m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
 		sv, err := factory(ctx, spec)
 		if err == nil {
+			if runNative {
+				sv.captureAI = func(ctx context.Context, incoming model.AITarget) (model.AICapture, error) {
+					captures.Add(1)
+					settings, err := m.loadAISettings(ctx)
+					return model.AICapture{Expected: model.AIExpected{Target: incoming, PolicyRevision: settings.PolicyRevision, InputHash: "controlled"}, Kind: model.KindFolder, RecoveryDomain: "directory"}, err
+				}
+			}
 			stores <- sv.store
 		}
 		return sv, err
@@ -88,6 +109,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	defer current.Close()
 	stopAI, err := m.serveAI(ctx, currentRoot, current, nil, &ai.Runner{Repository: current})
 	require.NoError(t, err)
+	stopAI = sync.OnceFunc(stopAI)
 	defer stopAI()
 
 	// The original Store and worker still exclusively own the exact live target.
@@ -133,8 +155,71 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	}
 
 	settings.Model = "corrected"
+	diagnostics := make(chan struct{}, 1)
+	var probeCount, diagnosisCount atomic.Int32
+	if runNative {
+		server := retainedDiagnosisServer(t, mode, diagnostics, &probeCount, &diagnosisCount)
+		defer server.Close()
+		settings.Mode, settings.Endpoint, settings.SecretRef = "diagnose", server.URL, "local:"+uuid.NewString()
+		require.NoError(t, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), settings.SecretRef, []byte("controlled-original-key")))
+	}
 	_, err = config.SaveAISettings(ctx, settingsFile, settings.Revision, settings)
 	require.NoError(t, err)
+	if runNative {
+		stopAI()
+		require.NoError(t, current.Close())
+		runnerCtx, stop := context.WithCancel(ctx)
+		done := make(chan error, 1)
+		go func() { done <- m.RunAIRunner(runnerCtx) }()
+		t.Cleanup(stop)
+		finish := sync.OnceFunc(func() { stop(); require.NoError(t, <-done) })
+		defer finish()
+		var got ai.Task
+		input := struct{ ID string }{originalTask.ID}
+		readTask := func() bool {
+			readCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+			defer cancel()
+			return m.callAI(readCtx, "/task", input, &got) == nil
+		}
+		select {
+		case <-diagnostics:
+		case <-ctx.Done():
+			require.FailNow(t, "the original task never reached the controlled Responses endpoint")
+		}
+		if mode == "cancel" {
+			require.Eventually(t, func() bool {
+				cancelCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+				defer cancel()
+				return m.callAI(cancelCtx, "/cancel", input, nil) == nil
+			}, 4*time.Second, 25*time.Millisecond)
+		}
+		want := "completed"
+		if mode == "cancel" {
+			want = "canceled"
+		}
+		require.Eventually(t, func() bool { return readTask() && got.State == want }, 6*time.Second, 40*time.Millisecond)
+		require.Equal(t, originalTask.ID, got.ID)
+		require.Equal(t, originalTask.CycleID, got.CycleID)
+		require.GreaterOrEqual(t, captures.Load(), int32(2))
+		require.EqualValues(t, 1, diagnosisCount.Load())
+		if mode == "diagnose" {
+			require.Equal(t, "controlled original diagnosis", got.Summary)
+		}
+		var usage ai.BudgetUsage
+		require.Eventually(t, func() bool {
+			readCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+			defer cancel()
+			return m.callAI(readCtx, "/budget-usage", nil, &usage) == nil
+		}, 3*time.Second, 25*time.Millisecond)
+		require.EqualValues(t, probeCount.Load()+diagnosisCount.Load(), usage.Used)
+		finish()
+		old := offlineCoordinatedChargeRepository(t, m, original)
+		defer old.Close()
+		budget, err := old.BudgetUsage(ctx, usage.Limit, now)
+		require.NoError(t, err)
+		require.Equal(t, usage.Used, budget.Used, "paid attempts are stored in the original repository")
+		return
+	}
 	var rootCursor string
 	require.NoError(t, m.reconcileRetainedHistoricalAI(ctx, currentRoot, &rootCursor))
 	old := offlineCoordinatedChargeRepository(t, m, original)
@@ -148,4 +233,47 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	require.Equal(t, originalTask.CycleID, got.CycleID)
 	_, err = current.Task(ctx, originalTask.ID)
 	require.ErrorIs(t, err, ai.ErrNotFound)
+}
+
+func retainedDiagnosisServer(t *testing.T, mode string, observer chan<- struct{}, probes, diagnoses *atomic.Int32) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Input []struct{ Content []struct{ Text string } } `json:"input"`
+		}
+		if r.Header.Get("Authorization") != "Bearer controlled-original-key" || json.NewDecoder(r.Body).Decode(&payload) != nil || len(payload.Input) == 0 || len(payload.Input[0].Content) == 0 {
+			http.Error(w, "bad controlled request", http.StatusBadRequest)
+			return
+		}
+		var request ai.DecisionRequest
+		if json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &request) != nil || request.Kind != "diagnose" {
+			http.Error(w, "expected diagnostic request", http.StatusBadRequest)
+			return
+		}
+		summary := "controlled original diagnosis"
+		if _, suffix, synthetic := strings.Cut(request.Objective, "exactly "); strings.Contains(request.Objective, "Synthetic protocol probe.") && synthetic {
+			probes.Add(1)
+			summary, _, _ = strings.Cut(suffix, " and ")
+		} else {
+			if request.Capture.Expected.InputHash != "controlled" {
+				http.Error(w, "missing original captured content", http.StatusBadRequest)
+				return
+			}
+			diagnoses.Add(1)
+			select {
+			case observer <- struct{}{}:
+			default:
+			}
+			if mode == "cancel" {
+				select {
+				case <-r.Context().Done():
+				case <-time.After(8 * time.Second):
+				}
+				return
+			}
+		}
+		decision := map[string]any{"schema_version": "1", "task_kind": "diagnose", "assessment": "repairable", "summary": summary, "evidence_refs": []any{}, "patches": []any{}, "decisions": []any{}, "recovery_actions": []any{}, "rule_proposal": nil, "missing_evidence": []any{}, "stop_reason": nil}
+		raw, _ := json.Marshal(decision)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": string(raw)}}}}})
+	}))
 }

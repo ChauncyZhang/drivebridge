@@ -66,15 +66,16 @@ func (m *Manager) retainedAIWorkerObservation(ctx context.Context, owner ownersh
 	return out, false, nil
 }
 
-func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Repository, root string) error {
+func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Repository, root string) (map[model.MountID]retainedAIWorker, error) {
 	owners, err := m.owners(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	settings, err := m.loadAISettings(ctx)
 	if err != nil || settings.Mode == "off" {
-		return err
+		return nil, err
 	}
+	observations := map[model.MountID]retainedAIWorker{}
 	var result error
 	stateDir := filepath.Dir(filepath.Dir(root))
 	for _, owner := range owners {
@@ -93,13 +94,14 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 			continue
 		}
 		observed := context.WithValue(ctx, retainedAIWorkerKey{}, original)
-		scope := ai.FailureScope{ConfigID: hashConfig(owner.ConfigFile), MountID: mount, ProfileID: owner.Scope.ProfileID, IdentityHash: owner.Scope.IdentityHash}
+		scope := retainedAIWorkerScope(original)
 		if !m.currentAIWorker(observed, scope, original.endpoint) {
 			continue
 		}
 		spec.Paths.Root, spec.Paths.VFS = owner.Root, owner.VFSRoot
 		worker, err := m.discoverAIMountFailures(observed, repo, spec, scope, nil)
 		if err == nil && worker == original.endpoint {
+			observations[mount] = original
 			err = m.wakeAIBudgetTasks(observed, repo, scope, worker)
 			if err == nil {
 				err = m.wakeAIObservedTasks(observed, repo, scope, worker, time.Now().UTC())
@@ -107,5 +109,5 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		}
 		result = errors.Join(result, err)
 	}
-	return result
+	return observations, result
 }

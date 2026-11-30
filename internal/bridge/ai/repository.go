@@ -463,6 +463,32 @@ func indexTaskTx(tx *bolt.Tx, t Task, old *Task) error {
 	return tx.Bucket([]byte("task_order")).Put([]byte(orderKey(t)), []byte(t.ID))
 }
 func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (out []Task, err error) {
+	return r.dueTasks(ctx, now, limit, nil)
+}
+
+// RetainedDueTasks requires a current original Store observation before
+// reclaiming each pre-dispatch phase. Receipt reconciliation owns any action
+// that was already prepared or sent in the retained repository.
+func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit int, scopes map[model.MountID]FailureScope) ([]Task, error) {
+	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
+		return nil, ErrRepositoryProtectionRequired
+	}
+	return r.dueTasks(ctx, now, limit, func(tx *bolt.Tx, task Task) bool {
+		scope, ok := scopes[task.Target.MountID]
+		if !ok || task.OriginalFailure == nil || task.OriginalFailure.Target != task.Target || task.Apply != nil || task.Recovery != nil ||
+			task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.Previous) > 0 || len(task.RecoveryHistory) > 0 {
+			return false
+		}
+		switch task.State {
+		case "queued", "waiting_worker", "diagnosing", "planning", "recovering", "validating":
+			fresh, ok := r.originalIntakeObservationTx(tx, task, scope)
+			return ok && fresh.Target == task.Target && !now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure))
+		}
+		return false
+	})
+}
+
+func (r *Repository) dueTasks(ctx context.Context, now time.Time, limit int, eligible func(*bolt.Tx, Task) bool) (out []Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -471,6 +497,9 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 		ceiling := fmt.Sprintf("%020d:", now.UnixNano())
 		var evaluations []Task
 		for k, id := cursor.First(); k != nil && len(out) < limit; k, id = cursor.Next() {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if len(k) < 21 {
 				return ErrTaskChanged
 			}
@@ -481,7 +510,7 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
 				return er
 			}
-			if terminal(t.State) {
+			if terminal(t.State) || eligible != nil && !eligible(tx, t) {
 				continue
 			}
 			if r.protection != nil && !r.connectionProbeOwnedTx(tx, t) {

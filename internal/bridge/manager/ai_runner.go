@@ -282,10 +282,12 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 		return m.admitOriginalBudgets(ctx, chargingRoot, originalRepo, request)
 	})
 	var refreshMembership atomic.Bool
+	var retainedWork sync.Mutex
 	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation,
 		StopBeforeNextTick: refreshMembership.Load}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
+	runner.AlternateTick = m.retainedAITicker(root, secrets, &retainedWork)
 	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
 	if err != nil {
 		return err
@@ -317,9 +319,12 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 			_ = m.reconcileAIHistoricalTargets(callCtx, repo, root)
 			_ = repo.Prune(callCtx, time.Now())
 			cancel()
-			retainedCtx, cancelRetained := context.WithTimeout(scanCtx, 5*time.Second)
-			_ = m.reconcileRetainedHistoricalAI(retainedCtx, root, &afterHistoricalRoot)
-			cancelRetained()
+			if retainedWork.TryLock() {
+				retainedCtx, cancelRetained := context.WithTimeout(scanCtx, 5*time.Second)
+				_ = m.reconcileRetainedHistoricalAI(retainedCtx, root, &afterHistoricalRoot)
+				cancelRetained()
+				retainedWork.Unlock()
+			}
 			select {
 			case <-scanCtx.Done():
 				return
@@ -361,7 +366,7 @@ type aiWorkerObservation struct {
 }
 
 func (m *Manager) bindAIWorkerObservation(ctx context.Context, task ai.Task) context.Context {
-	spec, err := m.spec(ctx, task.Target.MountID)
+	spec, err := m.aiObservationSpec(ctx, task.Target.MountID)
 	if err != nil || spec.Mount.Archived {
 		return ctx
 	}
@@ -377,6 +382,12 @@ func (m *Manager) bindAIWorkerObservation(ctx context.Context, task ai.Task) con
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {
+	return m.serveAIControl(root, func(r *http.Request) (any, error) {
+		return m.aiDispatch(r, repo, secrets, runner)
+	})
+}
+
+func (m *Manager) serveAIControl(root string, dispatch func(*http.Request) (any, error)) (func(), error) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
@@ -412,7 +423,7 @@ func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository,
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		value, err := m.aiDispatch(r, repo, secrets, runner)
+		value, err := dispatch(r)
 		if err != nil {
 			out.Error = aiErrorInfo(err)
 		} else {

@@ -296,9 +296,10 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 		var verifyTechnicalScope func(context.Context) bool
 		var cooldown func(context.Context, ai.Task, config.AISettings, time.Time) (time.Time, error)
 		credentialEpoch := ai.CredentialEpochUnobserved
+		retainedWorker, retained := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker)
 		if !passive {
 			if !probe && t.Target.MountID != "" {
-				spec, er := m.spec(ctx, t.Target.MountID)
+				spec, er := m.aiObservationSpec(ctx, t.Target.MountID)
 				if er != nil {
 					return t, er
 				}
@@ -342,7 +343,10 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				if current.Revision != settings.Revision || current.PolicyRevision != settings.PolicyRevision || current.Mode == "off" || !probe && !aiMountAllowed(current, t.Target.MountID) {
 					return config.ErrAISettingsChanged
 				}
-				if probe {
+				if retained && !m.currentAIWorker(ctx, retainedAIWorkerScope(retainedWorker), retainedWorker.endpoint) {
+					return config.ErrAISettingsChanged
+				}
+				if probe || retained {
 					fresh, err := repo.Task(ctx, t.ID)
 					if err != nil {
 						return err
@@ -380,29 +384,29 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 }
 
 func (m *Manager) ValidateAI(ctx context.Context, in model.AIPlanRequest) (out model.AIValidation, err error) {
-	err = m.call(ctx, in.Expected.Target.MountID, "/ai/validate", in, &out)
+	err = m.callAIWorker(ctx, in.Expected.Target.MountID, "/ai/validate", in, &out)
 	return
 }
 func (m *Manager) ApplyAI(ctx context.Context, in model.AIApplyRequest) (out model.AIApplyReceipt, err error) {
-	err = m.call(ctx, in.Expected.Target.MountID, "/ai/apply", in, &out)
+	err = m.callAIWorker(ctx, in.Expected.Target.MountID, "/ai/apply", in, &out)
 	return
 }
 func (m *Manager) CompletedAI(ctx context.Context, mount model.MountID, id string) (out model.AICompletedRepair, err error) {
-	err = m.call(ctx, mount, "/ai/completed", struct {
+	err = m.callAIWorker(ctx, mount, "/ai/completed", struct {
 		ID string `json:"id"`
 	}{id}, &out)
 	return
 }
 
 func (m *Manager) ReceiptAI(ctx context.Context, mount model.MountID, id string) (out model.AIApplyReceipt, err error) {
-	spec, err := m.spec(ctx, mount)
+	spec, err := m.aiObservationSpec(ctx, mount)
 	if err != nil {
 		return out, err
 	}
 	if err = m.validateOwnership(ctx, spec); err != nil {
 		return out, err
 	}
-	err = m.call(ctx, mount, "/ai/receipt", struct {
+	err = m.callAIWorker(ctx, mount, "/ai/receipt", struct {
 		ID string `json:"id"`
 	}{id}, &out)
 	return
@@ -549,42 +553,42 @@ func cancelAIPlanning(runners []*ai.Runner, ids []string) {
 }
 
 func (m *Manager) CaptureAI(ctx context.Context, target model.AITarget) (out model.AICapture, err error) {
-	err = m.call(ctx, target.MountID, "/ai/capture", target, &out)
+	err = m.callAIWorker(ctx, target.MountID, "/ai/capture", target, &out)
 	return
 }
 
 func (m *Manager) AIRecoveryActions(ctx context.Context, mount model.MountID) (out []ai.ActionDescriptor, err error) {
-	err = m.call(ctx, mount, "/ai/descriptors", nil, &out)
+	err = m.callAIWorker(ctx, mount, "/ai/descriptors", nil, &out)
 	return
 }
 func (m *Manager) RecoverAI(ctx context.Context, in model.AIRecoveryRequest) (out model.AIActionResult, err error) {
-	err = m.call(ctx, in.Expected.Target.MountID, "/ai/recover", in, &out)
+	err = m.callAIWorker(ctx, in.Expected.Target.MountID, "/ai/recover", in, &out)
 	return
 }
 func (m *Manager) CompletedRecoveryAI(ctx context.Context, mount model.MountID, id string) (out model.AICompletedRecovery, err error) {
-	err = m.call(ctx, mount, "/ai/recovery-receipt", struct {
+	err = m.callAIWorker(ctx, mount, "/ai/recovery-receipt", struct {
 		ID string `json:"id"`
 	}{id}, &out)
 	return
 }
 
 func (m *Manager) LearnAIResult(ctx context.Context, mount model.MountID, in model.AILearningEvidence) (out []model.AIRuleRecord, err error) {
-	err = m.call(ctx, mount, "/ai/learn", in, &out)
+	err = m.callAIWorker(ctx, mount, "/ai/learn", in, &out)
 	return
 }
 func (m *Manager) AIRules(ctx context.Context, mount model.MountID) (out []model.AIRuleRecord, err error) {
-	err = m.call(ctx, mount, "/ai/rules", nil, &out)
+	err = m.callAIWorker(ctx, mount, "/ai/rules", nil, &out)
 	return
 }
 func (m *Manager) QuarantineAIRule(ctx context.Context, mount model.MountID, id string) error {
-	return m.call(ctx, mount, "/ai/quarantine", struct {
+	return m.callAIWorker(ctx, mount, "/ai/quarantine", struct {
 		ID     string `json:"id"`
 		Reason string `json:"reason"`
 	}{id, "user_disabled"}, nil)
 }
 
 func (m *Manager) UndoAI(ctx context.Context, in model.AIUndoRequest) (out model.AIApplyReceipt, err error) {
-	err = m.call(ctx, in.Expected.Target.MountID, "/ai/undo", in, &out)
+	err = m.callAIWorker(ctx, in.Expected.Target.MountID, "/ai/undo", in, &out)
 	return
 }
 
@@ -601,11 +605,11 @@ func publicAITask(t ai.Task) ai.Task {
 }
 
 func (m *Manager) AIRecoveryProgress(ctx context.Context, in model.AIExpected) (out model.AIRecoveryProgress, err error) {
-	err = m.call(ctx, in.Target.MountID, "/ai/recovery-progress", in, &out)
+	err = m.callAIWorker(ctx, in.Target.MountID, "/ai/recovery-progress", in, &out)
 	return
 }
 
 func (m *Manager) RecheckAIReadRecovery(ctx context.Context, in model.AIRecoveryRequest) (out model.AIReadRecoveryObservation, err error) {
-	err = m.call(ctx, in.Expected.Target.MountID, "/ai/read-recovery-recheck", in, &out)
+	err = m.callAIWorker(ctx, in.Expected.Target.MountID, "/ai/read-recovery-recheck", in, &out)
 	return
 }

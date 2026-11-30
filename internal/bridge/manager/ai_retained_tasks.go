@@ -141,6 +141,14 @@ func (m *Manager) openOfflineRetainedAI(ctx context.Context, original AIRootInve
 // Each pass advances one root; the repository's own bounded cursor advances
 // the original task inventory. A live historical owner still reconciles itself.
 func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot string, after *string) error {
+	return m.withRetainedHistoricalAI(ctx, currentRoot, after, func(original AIRootInventoryState, repo, coordinated *ai.Repository) error {
+		passiveErr := m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
+		_, wakeErr := m.reconcileRetainedAIWaits(ctx, coordinated, original.Root)
+		return errors.Join(passiveErr, wakeErr)
+	})
+}
+
+func (m *Manager) withRetainedHistoricalAI(ctx context.Context, currentRoot string, after *string, visit func(AIRootInventoryState, *ai.Repository, *ai.Repository) error) error {
 	roster, retained, err := m.retainedHistoricalAIRepositories(ctx, currentRoot)
 	if err != nil || len(retained) == 0 {
 		return err
@@ -175,10 +183,8 @@ func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot
 	}
 	release()
 	release = nil
-	passiveErr := m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
 	coordinated := repo.WithBudgetAdmission(func(ctx context.Context, request ai.CoordinatedBudgetRequest) (ai.CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
 		return m.admitOriginalBudgets(ctx, original, repo, request)
 	})
-	wakeErr := m.reconcileRetainedAIWaits(ctx, coordinated, original.Root)
-	return errors.Join(passiveErr, wakeErr, repo.Close())
+	return errors.Join(visit(original, repo, coordinated), repo.Close())
 }
