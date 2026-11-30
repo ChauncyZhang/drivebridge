@@ -8,6 +8,7 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/stretchr/testify/require"
 )
 
 func waitingFixture(t *testing.T) (*Repository, Task, FailureScope) {
@@ -48,6 +49,52 @@ func finishFixtureCalls(t *testing.T, r *Repository, task Task, n int, limits co
 			t.Fatal(err)
 		}
 	}
+}
+
+func TestWaitingReadmitsOnlyWithOriginalInstallationDailyBudget(t *testing.T) {
+	r, task, scope := waitingFixture(t)
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 23, 59, 59, 0, time.UTC)
+	nextDay := now.Add(time.Second)
+	limits := config.DefaultAISettings().Budgets
+	limits.DailyCalls = 2
+	finishFixtureCalls(t, r, task, 1, limits, now)
+	task = saveWaitingFixture(t, r, task, WaitAIConfiguration,
+		ResumeCondition{Event: "model_configuration_changed", Epoch: "old"}, now)
+	var checked, released int
+	coordinated := r.WithBudgetAdmission(func(_ context.Context, req CoordinatedBudgetRequest) (CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		checked++
+		require.False(t, req.Adopt, "wake must not register a reservation")
+		var used CoordinatedBudgetUsage
+		if req.At.Before(nextDay) {
+			used.DailyCalls = 1 // A different retained StateDir used the remaining call.
+		}
+		return used, nil, func() { released++ }, nil
+	})
+	event := WakeEvent{Scope: scope, Kind: "model_configuration_changed", Mode: "auto", MountRunning: true,
+		ModelConfigured: true, Epoch: "corrected", Budgets: limits}
+	ids, err := coordinated.WakeEligible(ctx, event, now)
+	require.NoError(t, err)
+	require.Empty(t, ids, "an old StateDir charge still counts against today's limit")
+	after, err := coordinated.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, WaitDailyBudget, after.Wait.Reason)
+	require.EqualValues(t, 2, after.BudgetStop.Used)
+	require.Equal(t, nextDay, after.Wait.Condition.NotBefore)
+
+	event.Kind = "day_boundary"
+	ids, err = coordinated.WakeEligible(ctx, event, nextDay)
+	require.NoError(t, err)
+	require.Equal(t, []string{task.ID}, ids)
+	after, err = coordinated.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, task.CycleID, after.CycleID)
+	require.Len(t, after.WaitHistory, 2)
+	require.Equal(t, 2, checked)
+	require.Equal(t, checked, released)
+	usage, err := r.BudgetUsage(ctx, limits.DailyCalls, nextDay)
+	require.NoError(t, err)
+	require.Zero(t, usage.Used, "a wake cannot charge the new day")
 }
 
 func TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart(t *testing.T) {

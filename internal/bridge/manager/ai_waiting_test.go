@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
@@ -153,4 +155,79 @@ func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAIBudgetWakeUsesRetainedStateDirCharges(t *testing.T) {
+	ctx := context.Background()
+	m, original, _, now := originalAIRosterFixture(t)
+	finishOriginalAIRosterScan(t, m, original)
+	var mount model.MountID
+	require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+		mount = c.Mounts[0].ID
+		c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-wake-budget")
+		return nil
+	}))
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	require.NotEqual(t, original.Root, root)
+
+	stores := make(chan *store.Store, 1)
+	factory := m.factory
+	m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
+		services, err := factory(ctx, spec)
+		if err == nil {
+			stores <- services.store
+		}
+		return services, err
+	}
+	_, err = m.Start(ctx, mount, true)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, m.Stop(ctx, mount, time.Second)) })
+	s := <-stores
+	folder, err := s.ObserveEntry(ctx, store.Observation{Remote: "controlled-retained-wake", Kind: model.KindFolder, Token: "controlled-token"})
+	require.NoError(t, err)
+	failure := model.OnlineFailure{SchemaVersion: 1, ID: "original", Cause: "api_error_unknown", Outcome: "not_dispatched", At: now}
+	require.NoError(t, s.RecordDirectoryOnline(ctx, folder, &failure))
+	repo := newNativeRetainedReceiptRepository(t, ctx, m, root)
+	defer repo.Close()
+
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.Endpoint, settings.Model, settings.SecretRef = "auto", "https://example.invalid/v1/responses", "controlled", "local:controlled-wake"
+	settings.AllowedMounts = []model.MountID{mount}
+	settings.Budgets.DailyCalls = 1
+	settingsFile := config.AISettingsPath(m.ConfigFile())
+	settings, err = config.SaveAISettings(ctx, settingsFile, 0, settings)
+	require.NoError(t, err)
+	spec, err := m.spec(ctx, mount)
+	require.NoError(t, err)
+	scope := ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
+	tasks, err := repo.Tasks(ctx)
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	task := tasks[0]
+	task.State, task.ResumeState, task.LastError = "waiting_condition", "diagnosing", "unauthorized"
+	task.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: task.ID, CycleID: task.CycleID, OwnerKey: task.OwnerKey, EpisodeID: task.EpisodeID,
+		Target: task.Target, ResumeState: task.ResumeState, Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: "old-model"}}
+	_, err = repo.SaveTask(ctx, task)
+	require.NoError(t, err)
+
+	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
+	parked, err := repo.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_condition", parked.State)
+	require.Equal(t, ai.WaitDailyBudget, parked.Wait.Reason)
+	require.EqualValues(t, 1, parked.BudgetStop.Used)
+
+	settings.Budgets.DailyCalls = 2
+	_, err = config.SaveAISettings(ctx, settingsFile, settings.Revision, settings)
+	require.NoError(t, err)
+	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
+	woken, err := repo.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, "queued", woken.State)
+	require.Equal(t, task.CycleID, woken.CycleID)
+	usage, err := repo.BudgetUsage(ctx, 2, now)
+	require.NoError(t, err)
+	require.Equal(t, 1, usage.Used, "neither wake nor limit adjustment charges the model")
 }

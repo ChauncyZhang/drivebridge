@@ -313,6 +313,59 @@ func (r *Repository) canReadmitOriginalWaitTx(tx *bolt.Tx, t Task, scope Failure
 // WakeEligible never creates a task, cycle, request ID or model attempt. Active
 // work returns through fresh capture; admitted operations only resume readback.
 func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time.Time) (ids []string, err error) {
+	if r.budgetAdmission == nil {
+		return r.wakeEligible(ctx, event, now, true, CoordinatedBudgetUsage{})
+	}
+	active, passive, err := r.wakeCandidates(ctx, event, now)
+	if err != nil {
+		return nil, err
+	}
+	if active {
+		// Hold the original installation's ledger gate through queue publication,
+		// without reserving an attempt or charging a model call.
+		err = r.withBudgetAdmission(ctx, coordinatedBudgetRequest(now, false), func(ctx context.Context, used CoordinatedBudgetUsage, _ func(context.Context, string) error) error {
+			ids, err = r.wakeEligible(ctx, event, now, true, used)
+			return err
+		})
+		if err == nil || !passive {
+			return ids, err
+		}
+	}
+	if passive {
+		ids, passiveErr := r.wakeEligible(ctx, event, now, false, CoordinatedBudgetUsage{})
+		return ids, errors.Join(err, passiveErr)
+	}
+	return []string{}, nil
+}
+
+func (r *Repository) wakeCandidates(ctx context.Context, event WakeEvent, now time.Time) (active, passive bool, err error) {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
+		cursor := tx.Bucket([]byte("tasks")).Cursor()
+		for _, raw := cursor.First(); raw != nil; _, raw = cursor.Next() {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			var task Task
+			if err := json.Unmarshal(raw, &task); err != nil {
+				return err
+			}
+			if waitMatches(task, event, now) {
+				if passiveReceipt(task) {
+					passive = true
+				} else if event.Budgets.QueueSize > 0 {
+					active = true
+				}
+			}
+			if active && passive {
+				break
+			}
+		}
+		return nil
+	})
+	return
+}
+
+func (r *Repository) wakeEligible(ctx context.Context, event WakeEvent, now time.Time, allowActive bool, used CoordinatedBudgetUsage) (ids []string, err error) {
 	ids = []string{}
 	if err = ctx.Err(); err != nil {
 		return
@@ -338,7 +391,8 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if !waitMatches(t, event, now) {
+			passive := passiveReceipt(t)
+			if (!allowActive && !passive) || !waitMatches(t, event, now) {
 				return nil
 			}
 			admitted, err := r.nativeTaskAdmittedTx(tx, t)
@@ -361,7 +415,6 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 					return nil
 				}
 			}
-			passive := passiveReceipt(t)
 			if !passive {
 				if event.Budgets.QueueSize < 1 || active >= event.Budgets.QueueSize {
 					return nil
@@ -370,7 +423,7 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 				if t.Wait.ResumeState == "learning" {
 					kind = "learn_rule"
 				}
-				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now, CoordinatedBudgetUsage{}); err != nil {
+				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now, used); err != nil {
 					if errors.Is(err, ErrBudget) {
 						var exhausted *BudgetError
 						if errors.As(err, &exhausted) && t.Wait.Reason != WaitDailyBudget && t.Wait.Reason != WaitCycleBudget {

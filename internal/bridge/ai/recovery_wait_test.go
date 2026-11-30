@@ -82,7 +82,11 @@ func TestExpiredRecoveryWaitObservesOriginalReceiptAcrossRestartWithoutNewBudget
 			}
 			w.err, w.proof = nil, proof
 			event := WakeEvent{Scope: scope, TaskID: pending.ID, TaskRevision: pending.Revision, OwnerKey: pending.OwnerKey, Kind: "receipt_observation", MountRunning: true, Mode: s.Mode, PolicyRevision: s.PolicyRevision, Budgets: s.Budgets}
-			if ids, err := r.WakeEligible(ctx, event, time.Now()); err != nil || len(ids) != 1 {
+			coordinated := r.WithBudgetAdmission(func(context.Context, CoordinatedBudgetRequest) (CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+				t.Fatal("original receipt readback must not depend on the model ledger")
+				return CoordinatedBudgetUsage{}, nil, nil, ErrRepositoryProtectionRequired
+			})
+			if ids, err := coordinated.WakeEligible(ctx, event, time.Now()); err != nil || len(ids) != 1 {
 				t.Fatal("exhausted model budget prevented original readback", ids, err)
 			}
 			got, err := r.Task(ctx, task.ID)
