@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 var errDispatchYield = errors.New("background pass yielded after verified operations")
@@ -333,6 +334,12 @@ func (d *backgroundDispatcher) pump() {
 		}
 		w := d.entries[id]
 		recovery := !w.preferredUpload()
+		workCtx := d.ctx
+		// A turn reserved after an upload burst may claim a normal credential
+		// position. Other background recovery yields to a waiting upload.
+		if recovery && d.uploadsSinceRecovery < consecutiveUploadLimit {
+			workCtx = larkcli.WithDeferredCredentialAccess(workCtx)
+		}
 		if recovery {
 			d.activeRecovery++
 			d.uploadsSinceRecovery = 0
@@ -359,17 +366,17 @@ func (d *backgroundDispatcher) pump() {
 			}
 			var err error
 			if observeOnly {
-				err = d.observePass(id)
+				err = d.observePass(workCtx, id)
 			} else if candidate != nil {
-				proofCtx, cancel := context.WithTimeout(d.ctx, d.e.opt.BackgroundTimeout)
+				proofCtx, cancel := context.WithTimeout(workCtx, d.e.opt.BackgroundTimeout)
 				accepted, adoptErr := d.e.adoptConfirmedRule(proofCtx, *candidate)
 				cancel()
 				err = adoptErr
 				if err == nil && accepted {
-					err = d.pass(id, cutoff)
+					err = d.pass(workCtx, id, cutoff)
 				}
 			} else {
-				err = d.pass(id, cutoff)
+				err = d.pass(workCtx, id, cutoff)
 			}
 			d.results <- dispatchResult{observeOnly: observeOnly, recovery: recovery, id: id, cutoff: cutoff, epoch: epoch, err: err, before: before}
 		}()
@@ -390,8 +397,8 @@ func (d *backgroundDispatcher) pump() {
 		}()
 	}
 }
-func (d *backgroundDispatcher) pass(id model.EntryID, cutoff uint64) error {
-	en, err := d.e.store.Entry(d.ctx, id)
+func (d *backgroundDispatcher) pass(ctx context.Context, id model.EntryID, cutoff uint64) error {
+	en, err := d.e.store.Entry(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -399,7 +406,7 @@ func (d *backgroundDispatcher) pass(id model.EntryID, cutoff uint64) error {
 	if en.Kind == model.KindFile {
 		budget = d.e.opt.TransferTimeout
 	}
-	ctx, cancel := context.WithTimeout(d.ctx, budget)
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	ctx = context.WithValue(ctx, quantumKey{}, dispatchQuantum{d.e.opt.SliceOperations, d.e.opt.SliceDuration})
 	err = d.e.syncEntry(ctx, id, &cutoff, true)

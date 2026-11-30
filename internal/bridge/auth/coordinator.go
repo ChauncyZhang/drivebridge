@@ -6,12 +6,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/gofrs/flock"
 	"github.com/rclone/rclone/internal/bridge/platform"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 // DefaultDomain is deliberately independent of Bridge config/StateDir overrides.
@@ -60,6 +62,9 @@ func privateLock(path string) (*flock.Flock, error) {
 	}
 	return flock.New(path), nil
 }
+
+const credentialLockRetry = 5 * time.Millisecond
+
 func acquire(ctx context.Context, l *flock.Flock, shared bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -67,9 +72,9 @@ func acquire(ctx context.Context, l *flock.Flock, shared bool) error {
 	var ok bool
 	var err error
 	if shared {
-		ok, err = l.TryRLockContext(ctx, 5*time.Millisecond)
+		ok, err = l.TryRLockContext(ctx, credentialLockRetry)
 	} else {
-		ok, err = l.TryLockContext(ctx, 5*time.Millisecond)
+		ok, err = l.TryLockContext(ctx, credentialLockRetry)
 	}
 	if err != nil {
 		return err
@@ -104,11 +109,70 @@ func (c *Coordinator) WithCredentialLocks(ctx context.Context, appID, userOpenID
 		return ErrInvalid
 	}
 	return c.lock(ctx, "enrollment", true, func() error {
-		return c.lock(ctx, "app-"+key(appID), false, func() error {
+		return c.withAppLock(ctx, key(appID), func() error {
 			if userOpenID == "" {
 				return run()
 			}
 			return c.lock(ctx, "user-"+key(appID+"\x00"+userOpenID), false, run)
 		})
 	})
+}
+
+// Register ordinary waiters with an OS lock before waiting for the shared AppID
+// lock. An opportunistic background request can claim the AppID only while no
+// ordinary waiter is registered. Already-running requests keep their lock.
+func (c *Coordinator) withAppLock(ctx context.Context, appKey string, run func() error) error {
+	app, err := privateLock(filepath.Join(c.root, "app-"+appKey+".lock"))
+	if err != nil {
+		return err
+	}
+	defer app.Close()
+	foreground, err := privateLock(filepath.Join(c.root, "foreground-app-"+appKey+".lock"))
+	if err != nil {
+		return err
+	}
+	defer foreground.Close()
+	if larkcli.DeferredCredentialAccess(ctx) {
+		err = acquireDeferredApp(ctx, foreground, app)
+	} else {
+		if err = acquire(ctx, foreground, true); err != nil {
+			return err
+		}
+		err = errors.Join(acquire(ctx, app, false), foreground.Unlock())
+	}
+	if err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	return run()
+}
+
+func acquireDeferredApp(ctx context.Context, foreground, app *flock.Flock) error {
+	retry := time.NewTicker(credentialLockRetry)
+	defer retry.Stop()
+	for ctx.Err() == nil {
+		available, err := foreground.TryLock()
+		if err != nil {
+			return err
+		}
+		if available {
+			// A deferred request never waits for the AppID while holding this
+			// marker exclusively, so an ordinary caller can always register.
+			locked, err := app.TryLock()
+			if err = errors.Join(err, foreground.Unlock()); err != nil {
+				return err
+			}
+			if locked {
+				return ctx.Err()
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-retry.C:
+		}
+	}
+	return ctx.Err()
 }

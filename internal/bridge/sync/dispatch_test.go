@@ -88,7 +88,8 @@ func TestDispatcherPrioritizesOrdinaryUploadsAndGivesOriginalObservationATurn(t 
 		t.Fatal(err)
 	}
 	ordinaryCloud := &fixtureCloud{directory: recoveryCloud.directory, file: []byte("old")}
-	engine.source = priorityTestSource{Source: engine.source, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud}
+	readPriority := make(chan bool, 1)
+	engine.source = priorityTestSource{Source: engine.source, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud, recoveryDeferred: readPriority}
 	engine.opt.Concurrency = 1
 	engine.opt.Now = func() time.Time { return op.NextCheckAt.Add(time.Second) }
 	dispatcher := newBackgroundDispatcher(bg, engine)
@@ -127,6 +128,14 @@ func TestDispatcherPrioritizesOrdinaryUploadsAndGivesOriginalObservationATurn(t 
 			t.Fatal("ordinary upload did not finish", round, current.Status, err)
 		}
 	}
+	select {
+	case deferred := <-readPriority:
+		if deferred {
+			t.Fatal("reserved recovery turn was demoted while waiting for credentials")
+		}
+	default:
+		t.Fatal("original recovery did not reach the provider")
+	}
 	observed, err := stored.CreateForJob(bg, job.ID)
 	if err != nil || !observed.ObservationReady || recoveryCloud.writes != 1 || ordinaryCloud.writes != 4 {
 		t.Fatal("did not preserve original readback-only admission or upload count", observed.ObservationReady, recoveryCloud.writes, ordinaryCloud.writes, err)
@@ -156,7 +165,7 @@ func TestDispatcherKeepsAnUploadSlotWhileReadbacksAreWaitingOnFeishu(t *testing.
 		t.Fatal(err)
 	}
 	ordinaryCloud := &fixtureCloud{directory: provider.directory, file: []byte("old")}
-	held := heldRecoveryListing{Source: engine.source, started: make(chan struct{}, 3)}
+	held := heldRecoveryListing{Source: engine.source, started: make(chan bool, 3)}
 	engine.source = priorityTestSource{Source: held, ordinaryToken: ordinary.Token, ordinary: ordinaryCloud}
 	engine.opt.Now = func() time.Time { return first.NextCheckAt.Add(time.Minute) }
 	dispatcher := newBackgroundDispatcher(bg, engine)
@@ -171,7 +180,10 @@ func TestDispatcherKeepsAnUploadSlotWhileReadbacksAreWaitingOnFeishu(t *testing.
 	}
 	for range 2 {
 		select {
-		case <-held.started:
+		case deferred := <-held.started:
+			if !deferred {
+				t.Fatal("background provider read did not yield to ordinary credential work")
+			}
 		case <-time.After(8 * time.Second):
 			t.Fatal("original readback did not enter the provider")
 		}
@@ -238,19 +250,30 @@ func TestDispatcherPeriodicAdmissionUsesTheOldestPendingGeneration(t *testing.T)
 
 type heldRecoveryListing struct {
 	Source
-	started chan struct{}
+	started chan bool
 }
 
 func (s heldRecoveryListing) List(ctx context.Context, _ string) ([]larkcli.DriveItem, error) {
-	s.started <- struct{}{}
+	s.started <- larkcli.DeferredCredentialAccess(ctx)
 	<-ctx.Done()
 	return nil, ctx.Err()
 }
 
 type priorityTestSource struct {
 	Source
-	ordinaryToken string
-	ordinary      *fixtureCloud
+	ordinaryToken    string
+	ordinary         *fixtureCloud
+	recoveryDeferred chan bool
+}
+
+func (s priorityTestSource) List(ctx context.Context, parent string) ([]larkcli.DriveItem, error) {
+	if s.recoveryDeferred != nil {
+		select {
+		case s.recoveryDeferred <- larkcli.DeferredCredentialAccess(ctx):
+		default:
+		}
+	}
+	return s.Source.List(ctx, parent)
 }
 
 func (s priorityTestSource) ObserveFile(ctx context.Context, token string) (ObservedFile, error) {
@@ -262,6 +285,9 @@ func (s priorityTestSource) ObserveFile(ctx context.Context, token string) (Obse
 
 func (s priorityTestSource) UploadFile(ctx context.Context, parent, token, name string, body io.Reader) (larkcli.UploadResult, error) {
 	if token == s.ordinaryToken {
+		if larkcli.DeferredCredentialAccess(ctx) {
+			return larkcli.UploadResult{}, errors.New("ordinary upload was marked as deferred")
+		}
 		return s.ordinary.UploadFile(ctx, parent, token, name, body)
 	}
 	return s.Source.UploadFile(ctx, parent, token, name, body)

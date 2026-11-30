@@ -25,8 +25,8 @@ func (d *backgroundDispatcher) admitDueObservations(now time.Time) {
 	}
 }
 
-func (d *backgroundDispatcher) observePass(id model.EntryID) error {
-	ctx, cancel := context.WithTimeout(d.ctx, d.e.opt.BackgroundTimeout)
+func (d *backgroundDispatcher) observePass(ctx context.Context, id model.EntryID) error {
+	ctx, cancel := context.WithTimeout(ctx, d.e.opt.BackgroundTimeout)
 	defer cancel()
 	ctx, unlock, err := d.e.entryLock(ctx, id)
 	if err != nil {
