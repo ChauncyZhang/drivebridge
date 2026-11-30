@@ -322,7 +322,11 @@ func TestHistoryRootsConcurrentRegistrationPreservesEveryRevision(t *testing.T) 
 	for err := range failures {
 		t.Error(err)
 	}
-	c, err := other.historyRootSnapshot(ctx, o.Scope.IdentityHash)
+	// The writes have finished. The verification read has its own lifetime.
+	cancel()
+	verify, stopVerify := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stopVerify()
+	c, err := other.historyRootSnapshot(verify, o.Scope.IdentityHash)
 	if err != nil {
 		t.Fatal(err)
 	}

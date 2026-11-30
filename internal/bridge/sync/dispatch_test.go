@@ -103,7 +103,9 @@ func TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gate := &deadlineFileSource{Source: source, tokens: map[string]bool{}, started: make(chan string, 3)}
+	late := make(chan struct{})
+	releaseLate := sync.OnceFunc(func() { close(late) })
+	gate := &deadlineFileSource{Source: source, tokens: map[string]bool{}, started: make(chan string, 3), lateToken: slow[2].Token, allowExit: late}
 	for _, en := range slow {
 		gate.tokens[en.Token] = true
 		stageContent(t, s, en, "slow edit")
@@ -112,6 +114,7 @@ func TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile(t *testing.T) {
 	e.opt.TransferTimeout = 2 * time.Second
 	d := newBackgroundDispatcher(bg, e)
 	defer d.close()
+	defer releaseLate()
 	d.epoch = 1
 	for _, en := range slow {
 		current, _ := s.Entry(bg, en.ID)
@@ -131,19 +134,29 @@ func TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile(t *testing.T) {
 	e.opt.TransferTimeout = time.Minute
 	healthy = stageContent(t, s, healthy, "healthy latest")
 	d.admit(healthy.ID, healthy.Generation)
+	pendingSlow := make(map[model.EntryID]struct{}, len(slow))
+	for _, en := range slow {
+		pendingSlow[en.ID] = struct{}{}
+	}
 	deadline := time.After(5 * time.Second)
 	for {
 		select {
 		case result := <-d.results:
 			d.completed(result)
+			delete(pendingSlow, result.id)
 			d.pump()
 		case <-deadline:
 			current, _ := s.Entry(bg, healthy.ID)
-			t.Fatalf("timed-out files retained all slots: healthy=%s active=%d pending=%d", current.Status, d.active, len(d.entries))
+			t.Fatalf("dispatch did not settle: healthy=%s active=%d slow_pending=%d", current.Status, d.active, len(pendingSlow))
 		}
 		current, _ := s.Entry(bg, healthy.ID)
 		if current.Status == model.StatusSynced {
-			break
+			// The healthy upload only needs one freed slot. The last provider
+			// call can still be returning from cancellation at this point.
+			releaseLate()
+			if len(pendingSlow) == 0 {
+				break
+			}
 		}
 	}
 	for _, en := range slow {
@@ -156,8 +169,10 @@ func TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile(t *testing.T) {
 
 type deadlineFileSource struct {
 	Source
-	tokens  map[string]bool
-	started chan string
+	tokens    map[string]bool
+	started   chan string
+	lateToken string
+	allowExit <-chan struct{}
 }
 
 func (s *deadlineFileSource) ObserveFile(ctx context.Context, token string) (ObservedFile, error) {
@@ -166,6 +181,9 @@ func (s *deadlineFileSource) ObserveFile(ctx context.Context, token string) (Obs
 	}
 	s.started <- token
 	<-ctx.Done()
+	if token == s.lateToken {
+		<-s.allowExit
+	}
 	return ObservedFile{}, ctx.Err()
 }
 
