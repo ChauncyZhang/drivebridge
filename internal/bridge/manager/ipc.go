@@ -283,7 +283,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/evaluation-remote", "/ai/evaluation-provision", "/ai/evaluation-baseline", "/ai/evaluation-file", "/ai/evaluation-failure", "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/evaluation-mount", "/ai/evaluation-remote", "/ai/evaluation-provision", "/ai/evaluation-baseline", "/ai/evaluation-file", "/ai/evaluation-failure", "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -343,6 +343,12 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return s.store.EvaluationFailure(ctx, in.Source)
+	case "/ai/evaluation-mount":
+		var in evaluationNativeIPCRequest
+		if decodeInput(r, &in) != nil || !w.spec.Remote.AccountRoot {
+			return nil, ErrConfig
+		}
+		return w.evaluationNativeMount(s, in)
 	case "/ai/evaluation-file":
 		var in evaluationFileIPCRequest
 		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || !validID(in.File.ExecutionID) ||
@@ -355,7 +361,24 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if s.observeEvaluationFile == nil {
 			return nil, ErrUnavailable
 		}
-		return s.observeEvaluationFile(ctx, in.File)
+		if !in.RequireNative {
+			return s.observeEvaluationFile(ctx, in.File)
+		}
+		native := evaluationNativeIPCRequest{SourceCommit: in.SourceCommit, AccountSHA256: in.AccountSHA256}
+		before, err := w.evaluationNativeMount(s, native)
+		if err != nil {
+			return nil, err
+		}
+		file, err := s.observeEvaluationFile(ctx, in.File)
+		if err != nil {
+			return nil, err
+		}
+		after, err := w.evaluationNativeMount(s, native)
+		if err != nil || after != before {
+			return nil, ErrInstanceChanged
+		}
+		file.NativeMount = &after
+		return file, nil
 	case "/ai/target-owner":
 		var in model.AITargetOwnershipRequest
 		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Owner.MountID != w.spec.Mount.ID || in.Owner.ProfileID != w.spec.Profile.ID || in.Owner.IdentityHash != w.spec.Profile.IdentityHash || in.Owner.Root != w.spec.Paths.Root || !validID(in.Owner.Fence) || !validID(in.Owner.ExpectedSource) {

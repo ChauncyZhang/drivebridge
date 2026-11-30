@@ -14,7 +14,7 @@ func evaluationFileRunEvidence(manifest ai.AutonomyManifest, manifestPath string
 		file == nil || file.RepairEvidence == nil || file.RepairEvidence.Plan == nil || modelProof == nil || observed.TaskState != "completed" {
 		return nil, nil
 	}
-	if p.Slot.Layer != "model" && p.Slot.Layer != "ipc" {
+	if p.Slot.Layer != "model" && p.Slot.Layer != "ipc" && p.Slot.Layer != "native" {
 		return nil, nil
 	}
 	c, err := evaluationFileCase(manifest, manifestPath, *p)
@@ -53,12 +53,19 @@ func evaluationFileRunEvidence(manifest ai.AutonomyManifest, manifestPath string
 	if proposal == nil {
 		return nil, nil
 	}
+	var runtimeSHA string
+	if p.Slot.Layer == "native" {
+		runtimeSHA, err = evaluationNativeSequence(j)
+		if err != nil || runtimeSHA == "" {
+			return nil, err
+		}
+	}
 	before, after := p.BeforeSHA256, file.File.SHA256
 	evidence := ai.AutonomyRunEvidence{
 		Slot: p.Slot, ManifestHash: j.Header.ManifestSHA256, SourceCommit: j.Header.SourceCommit,
 		FixtureSHA256: c.FixtureHash, ExecutionID: p.ExecutionID, Phase: "verified", Disposition: "completed",
 		BeforeSHA256: before, AfterSHA256: after, AssertedSHA256: evaluationDigest([]any{c.FixtureHash, c.AllowedOutputs, c.SemanticInvariants, after}),
-		ResultSHA256: evaluationDigest(file), SourceEvidenceSHA256: evaluationDigest([]any{baseline, submitted, original, failure, plan}),
+		ResultSHA256: evaluationDigest(file), RuntimeSHA256: runtimeSHA, SourceEvidenceSHA256: evaluationDigest([]any{baseline, submitted, original, failure, plan}),
 		PromptSHA256: proposal.PromptSHA256, SchemaSHA256: proposal.SchemaSHA256,
 		PolicySHA256: plan.PolicySHA256, BundleSHA256: repair.Bundle.ID, ReceiptSHA256: observed.ReceiptSHA256,
 		F3SHA256:        evaluationDigest([]any{file.Completed, file.File, file.ObjectSHA256, file.ParentSHA256}),

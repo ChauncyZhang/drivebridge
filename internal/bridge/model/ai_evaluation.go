@@ -64,6 +64,20 @@ type AIEvaluationFileProof struct {
 	ObjectSHA256   string                      `json:"object_sha256"`
 	ParentSHA256   string                      `json:"parent_sha256"`
 	RepairEvidence *AIEvaluationRepairEvidence `json:"repair_evidence,omitempty"`
+	NativeMount    *AIEvaluationNativeMount    `json:"native_mount,omitempty"`
+}
+
+// AIEvaluationNativeMount identifies an authenticated worker and the kernel
+// volume it originally mounted. Raw mount paths and device names stay local.
+type AIEvaluationNativeMount struct {
+	SourceCommit  string    `json:"source_commit"`
+	AccountSHA256 string    `json:"account_sha256"`
+	MountID       MountID   `json:"mount_id"`
+	InstanceID    string    `json:"instance_id"`
+	Platform      string    `json:"platform"`
+	Arch          string    `json:"arch"`
+	VolumeSHA256  string    `json:"volume_sha256"`
+	MountedAt     time.Time `json:"mounted_at"`
 }
 
 // AIEvaluationRepairEvidence binds the original upload count to its durable

@@ -415,6 +415,20 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		!submitted.SavedAt.IsZero() && submitted.SavedAt.Before(submitted.StartedAt)) {
 		return j, ErrInstanceChanged
 	}
+	if submitted := stored.Submission; submitted != nil && submitted.NativeMount != nil {
+		p := stored.Preparation
+		if p == nil || p.Slot.Layer != "native" || submitted.NativeMount.MountedAt.After(submitted.StartedAt) ||
+			!validEvaluationNativeMount(*submitted.NativeMount, header.SourceCommit, header.AccountSHA256, p.Slot.Platform, p.Target.MountID) {
+			return j, ErrInstanceChanged
+		}
+	}
+	if readback := stored.FileReadback; readback != nil && readback.NativeMount != nil {
+		p := stored.Preparation
+		if p == nil || p.Slot.Layer != "native" || readback.NativeMount.MountedAt.After(readback.File.StartedAt) ||
+			!validEvaluationNativeMount(*readback.NativeMount, header.SourceCommit, header.AccountSHA256, p.Slot.Platform, p.Target.MountID) {
+			return j, ErrInstanceChanged
+		}
+	}
 	if evidence := stored.ModelEvidence; evidence != nil && (!evidence.Valid() || stored.Original == nil || stored.Observation == nil || stored.Failure == nil ||
 		evidence.TaskID != stored.Original.TaskID || evidence.CycleID != stored.Original.CycleID ||
 		evidence.TaskRevision > stored.Observation.TaskRevision) {

@@ -14,6 +14,7 @@ import (
 )
 
 type evaluationFileIPCRequest struct {
+	RequireNative bool                          `json:"require_native,omitempty"`
 	SourceCommit  string                        `json:"source_commit"`
 	AccountSHA256 string                        `json:"account_sha256"`
 	File          model.AIEvaluationFileRequest `json:"file"`
@@ -41,12 +42,25 @@ func (m *Manager) verifyAIEvaluationFile(ctx context.Context, options AIEvaluati
 	}
 	request := evaluationFileIPCRequest{
 		SourceCommit:  source,
+		RequireNative: prep.Slot.Layer == "native",
 		AccountSHA256: accountHash,
 		File: model.AIEvaluationFileRequest{
 			ExecutionID: prep.ExecutionID, EntryID: prep.Target.EntryID, RequestID: task.Receipt.RequestID,
 		},
 	}
-	if err := m.call(ctx, prep.Target.MountID, "/ai/evaluation-file", request, &out); err != nil {
+	if request.RequireNative {
+		worker, workerKey, err := m.readEndpoint(prep.Target.MountID)
+		if err != nil {
+			return out, err
+		}
+		if err := callEndpoint(ctx, worker, workerKey, "/ai/evaluation-file", request, &out); err != nil {
+			return out, err
+		}
+		if out.NativeMount == nil || out.NativeMount.InstanceID != worker.InstanceID ||
+			!validEvaluationNativeMount(*out.NativeMount, source, accountHash, prep.Slot.Platform, worker.MountID) {
+			return model.AIEvaluationFileProof{}, ErrInstanceChanged
+		}
+	} else if err := m.call(ctx, prep.Target.MountID, "/ai/evaluation-file", request, &out); err != nil {
 		return out, err
 	}
 	if err := validateAIEvaluationFileResult(frozen, task, out); err != nil {

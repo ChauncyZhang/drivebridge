@@ -116,6 +116,9 @@ type nativeRuntime struct {
 	unmountOnce     sync.Once
 	unmountErr      error
 	adapterShutdown bool
+
+	evaluationMountpoint string
+	evaluationVolume     string
 }
 
 func (n *nativeRuntime) Activity() (int, int, int)              { return n.v.ManagedActivity() }
@@ -326,12 +329,20 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	point.VFS = v
 	point.SetVolumeName(point.MountOpt.VolumeName)
 	point.SetDeviceName(point.MountOpt.DeviceName)
-	point.ErrChan, point.UnmountFn, _, err = mount(v, point.MountPoint, &point.MountOpt)
+	var nativeMountpoint string
+	point.ErrChan, point.UnmountFn, nativeMountpoint, err = mount(v, point.MountPoint, &point.MountOpt)
 	if err != nil {
 		return nil, errors.Join(ErrDriver, err)
 	}
 	point.MountedOn = time.Now()
 	native = &nativeRuntime{v: v, point: point}
+	if engineName == "cmount" && (runtime.GOOS == "darwin" || runtime.GOOS == "windows") {
+		if nativeMountpoint == "" {
+			nativeMountpoint = point.MountPoint
+		}
+		native.evaluationMountpoint = nativeMountpoint
+		native.evaluationVolume, _ = evaluationNativeRootVolume(nativeMountpoint)
+	}
 	poll, err := time.ParseDuration(spec.Mount.PollDocs)
 	if err != nil {
 		native.Unmount()

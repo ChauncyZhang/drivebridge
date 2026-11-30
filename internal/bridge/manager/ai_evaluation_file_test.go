@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -187,6 +188,34 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	journal, err = readAIEvaluationJournal(opts.JournalPath, header)
 	require.NoError(t, err)
 	require.NotNil(t, journal.RunEvidence)
+	t.Run("native scope follows the original save across restart", func(t *testing.T) {
+		if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
+			t.Skip("native acceptance requires macOS or Windows")
+		}
+		nativeJournal := journal
+		prepared, submitted, readback := *journal.Preparation, *journal.Submission, *journal.FileReadback
+		prepared.Slot.Layer, prepared.Slot.Platform = "native", runtime.GOOS
+		nativeJournal.Preparation, nativeJournal.Submission, nativeJournal.FileReadback = &prepared, &submitted, &readback
+		missing, err := evaluationFileRunEvidence(manifest, manifestPath, nativeJournal)
+		require.NoError(t, err)
+		require.Nil(t, missing, "platform labels without mounted endpoints cannot earn native credit")
+		initial := model.AIEvaluationNativeMount{SourceCommit: commit, AccountSHA256: header.AccountSHA256,
+			MountID: mount, InstanceID: uuid.NewString(), Platform: runtime.GOOS, Arch: runtime.GOARCH,
+			VolumeSHA256: strings.Repeat("1", 64), MountedAt: before.Add(-time.Minute)}
+		after := initial
+		after.InstanceID, after.VolumeSHA256, after.MountedAt = uuid.NewString(), strings.Repeat("2", 64), before.Add(time.Second)
+		submitted.NativeMount, readback.NativeMount = &initial, &after
+		verified, err := evaluationFileRunEvidence(manifest, manifestPath, nativeJournal)
+		require.NoError(t, err)
+		require.NotNil(t, verified)
+		require.True(t, evaluationHash(verified.RuntimeSHA256, 32))
+		after.InstanceID = initial.InstanceID
+		_, err = evaluationFileRunEvidence(manifest, manifestPath, nativeJournal)
+		require.ErrorIs(t, err, ErrInstanceChanged, "an existing worker cannot switch volumes")
+		after.InstanceID, after.MountedAt = uuid.NewString(), initial.MountedAt
+		_, err = evaluationFileRunEvidence(manifest, manifestPath, nativeJournal)
+		require.ErrorIs(t, err, ErrInstanceChanged, "a replacement worker must have mounted after the original save began")
+	})
 	mutations := 2
 	journal.RunEvidence.NewMutations = &mutations
 	require.NoError(t, atomicJSON(opts.JournalPath, journal))

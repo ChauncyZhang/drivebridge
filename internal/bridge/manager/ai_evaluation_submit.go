@@ -16,8 +16,9 @@ import (
 )
 
 type AIEvaluationSubmission struct {
-	StartedAt time.Time `json:"started_at"`
-	SavedAt   time.Time `json:"saved_at,omitzero"`
+	StartedAt   time.Time                      `json:"started_at"`
+	SavedAt     time.Time                      `json:"saved_at,omitzero"`
+	NativeMount *model.AIEvaluationNativeMount `json:"native_mount,omitempty"`
 }
 
 type evaluationSubmissionMarker struct {
@@ -59,7 +60,8 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 		if prior == nil || prior.Binding == "" {
 			return "", nil
 		}
-		if prior.Binding != binding || !prior.StartedAt.Equal(j.Submission.StartedAt) {
+		if prior.Binding != binding || !prior.StartedAt.Equal(j.Submission.StartedAt) ||
+			evaluationDigest(prior.NativeMount) != evaluationDigest(j.Submission.NativeMount) {
 			return "", ErrInstanceChanged
 		}
 		if !prior.Deferred {
@@ -140,6 +142,18 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 		return "", err
 	}
 	defer file.Close()
+	var native *model.AIEvaluationNativeMount
+	if prepared.Slot.Layer == "native" {
+		proof, err := readEvaluationNativeMount(ctx, worker, workerKey, build, j.Header.AccountSHA256, prepared.Slot.Platform)
+		if err != nil {
+			return "", err
+		}
+		fileVolume, err := evaluationNativeFileVolume(file, account.Mount.Mountpoint)
+		if err != nil || fileVolume != proof.VolumeSHA256 {
+			return "", ErrInstanceChanged
+		}
+		native = &proof
+	}
 	beforeSize, err := readEvaluationMountedBase(file, baseline.BaseSHA256)
 	if err != nil {
 		return "", err
@@ -151,7 +165,7 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if err = ctx.Err(); err != nil {
 		return "", err
 	}
-	intent := evaluationSubmissionMarker{AIEvaluationSubmission: AIEvaluationSubmission{StartedAt: time.Now().UTC()}, Binding: binding,
+	intent := evaluationSubmissionMarker{AIEvaluationSubmission: AIEvaluationSubmission{StartedAt: time.Now().UTC(), NativeMount: native}, Binding: binding,
 		Source: &model.AIEvaluationFailureRequest{ExecutionID: prepared.ExecutionID, Target: prepared.Target,
 			Generation: prepared.Generation, LocalSHA256: prepared.LocalSHA256}}
 	// Persist the account marker before the caller's journal. An interruption
@@ -163,7 +177,16 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if err = atomicJSON(options.JournalPath, j); err != nil {
 		return "", err
 	}
-	idle, err = evaluationUploadQueueIdle(ctx, worker, workerKey)
+	if native != nil {
+		var proof model.AIEvaluationNativeMount
+		proof, err = readEvaluationNativeMount(ctx, worker, workerKey, build, j.Header.AccountSHA256, prepared.Slot.Platform)
+		if err == nil && proof != *native {
+			err = ErrInstanceChanged
+		}
+	}
+	if err == nil {
+		idle, err = evaluationUploadQueueIdle(ctx, worker, workerKey)
+	}
 	if err == nil && idle {
 		var live endpoint
 		var key string
@@ -221,6 +244,10 @@ func readEvaluationSubmissionMarker(path string) (*evaluationSubmissionMarker, e
 		source.Generation == 0 || source.Target.Type != "file_entry" || !validID(string(source.Target.EntryID))) {
 		return nil, ErrInstanceChanged
 	}
+	if p := out.NativeMount; p != nil && (out.Source == nil || p.MountedAt.After(out.StartedAt) ||
+		!validEvaluationNativeMount(*p, p.SourceCommit, p.AccountSHA256, p.Platform, out.Source.Target.MountID)) {
+		return nil, ErrInstanceChanged
+	}
 	return &out, nil
 }
 
@@ -262,9 +289,7 @@ func readEvaluationMountedBase(file *os.File, wantSHA string) (int, error) {
 }
 
 func openEvaluationMountedFile(mountpoint, executionID string, access int) (*os.File, error) {
-	if isDrive(mountpoint) && len(mountpoint) == 2 {
-		mountpoint += string(filepath.Separator)
-	}
+	mountpoint = evaluationNativeMountPath(mountpoint)
 	if !filepath.IsAbs(mountpoint) {
 		return nil, ErrConfig
 	}
