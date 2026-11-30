@@ -248,39 +248,12 @@ func (s *Store) ResolveAIDirectoryRecovery(ctx context.Context, id string) (out 
 			out = *record.Completed
 			return nil
 		}
-		r := record.Request
-		if record.StartedAt.IsZero() || r.ActionID != id || r.ActionHash != r.Digest() || len(r.Expected.InputHash) != 64 || r.Action.DescriptorID != "refresh_directory" || r.Action.DescriptorVersion != 1 || r.Expected.Target.NamespaceID != "" || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" {
-			return model.ErrUnknownResult
-		}
-		if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
-			return model.ErrUnknownResult
-		}
-		var scope Scope
-		if err := get(tx, "meta", "scope", &scope); err != nil {
-			return err
-		}
-		if scope.MountID != r.Expected.Target.MountID || r.Expected.Target.ProfileID != "" && r.Expected.Target.ProfileID != scope.ProfileID {
-			return model.ErrIdentityChanged
-		}
-		en, metadata, err := aiDirectoryRecoveryTargetTx(tx, scope, r.Expected)
+		after, verifiedAt, err := aiDirectoryRecoveryEffectTx(tx, id, record)
 		if err != nil {
 			return err
 		}
-		if !metadata.DirectoryVerifiedAt.After(record.StartedAt) || !metadata.DirectoryVerifiedAt.After(record.BeforeDirectoryVerifiedAt) {
-			return model.ErrUnknownResult
-		}
-		if online := metadata.DirectoryOnline; online != nil {
-			if !online.Resolved || online.CycleID == "" || online.CycleID != r.Expected.Target.DiagnosticCycle || online.Last != nil && !metadata.DirectoryVerifiedAt.After(online.Last.At) {
-				return model.ErrUnknownResult
-			}
-		} else if r.Expected.Target.DiagnosticCycle != string(en.ID) {
-			return model.ErrUnknownResult
-		}
-		after := hashAIFailure(struct {
-			Entry      model.EntryID
-			VerifiedAt time.Time
-		}{en.ID, metadata.DirectoryVerifiedAt})
-		out = model.AICompletedRecovery{ActionID: id, DescriptorID: r.Action.DescriptorID, DescriptorVersion: r.Action.DescriptorVersion, Expected: r.Expected, BeforeEvidenceHash: r.Expected.InputHash, AfterEvidenceHash: after, Outcome: "completed", CompletedAt: metadata.DirectoryVerifiedAt}
+		r := record.Request
+		out = model.AICompletedRecovery{ActionID: id, DescriptorID: r.Action.DescriptorID, DescriptorVersion: r.Action.DescriptorVersion, Expected: r.Expected, BeforeEvidenceHash: r.Expected.InputHash, AfterEvidenceHash: after, Outcome: "completed", CompletedAt: verifiedAt}
 		out.VerificationHash = hashAIFailure([]any{r.ActionHash, out.BeforeEvidenceHash, out.AfterEvidenceHash})
 		record.Completed = &out
 		record.Result = model.AIActionResult{ActionID: id, Outcome: "completed", EvidenceRefs: []string{out.VerificationHash}}
@@ -288,6 +261,42 @@ func (s *Store) ResolveAIDirectoryRecovery(ctx context.Context, id string) (out 
 	})
 	return
 }
+func aiDirectoryRecoveryEffectTx(tx *bolt.Tx, id string, record aiRecoveryRecord) (string, time.Time, error) {
+	r := record.Request
+	if record.StartedAt.IsZero() || r.ActionID != id || r.ActionHash != r.Digest() || len(r.Expected.InputHash) != 64 || r.Action.DescriptorID != "refresh_directory" || r.Action.DescriptorVersion != 1 || r.Expected.Target.NamespaceID != "" || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" {
+		return "", time.Time{}, model.ErrUnknownResult
+	}
+	if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
+		return "", time.Time{}, model.ErrUnknownResult
+	}
+	var scope Scope
+	if err := get(tx, "meta", "scope", &scope); err != nil {
+		return "", time.Time{}, err
+	}
+	if scope.MountID != r.Expected.Target.MountID || r.Expected.Target.ProfileID != "" && r.Expected.Target.ProfileID != scope.ProfileID {
+		return "", time.Time{}, model.ErrIdentityChanged
+	}
+	en, metadata, err := aiDirectoryRecoveryTargetTx(tx, scope, r.Expected)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	if !metadata.DirectoryVerifiedAt.After(record.StartedAt) || !metadata.DirectoryVerifiedAt.After(record.BeforeDirectoryVerifiedAt) {
+		return "", time.Time{}, model.ErrUnknownResult
+	}
+	if online := metadata.DirectoryOnline; online != nil {
+		if !online.Resolved || online.CycleID == "" || online.CycleID != r.Expected.Target.DiagnosticCycle || online.Last != nil && !metadata.DirectoryVerifiedAt.After(online.Last.At) {
+			return "", time.Time{}, model.ErrUnknownResult
+		}
+	} else if r.Expected.Target.DiagnosticCycle != string(en.ID) {
+		return "", time.Time{}, model.ErrUnknownResult
+	}
+	after := hashAIFailure(struct {
+		Entry      model.EntryID
+		VerifiedAt time.Time
+	}{en.ID, metadata.DirectoryVerifiedAt})
+	return after, metadata.DirectoryVerifiedAt, nil
+}
+
 func (s *Store) FinishAIRecovery(ctx context.Context, id string, result model.AIActionResult, completed *model.AICompletedRecovery) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
 		var old aiRecoveryRecord

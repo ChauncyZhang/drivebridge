@@ -58,7 +58,8 @@ func TestAIRetirementResolvesOnlyPostAdmissionDirectoryEvidence(t *testing.T) {
 			require.NoError(t, s.ResolveLocalAIRetirementReceipts(ctx, time.Now()))
 			archive, err := s.AIRetirementEvidence(ctx)
 			require.NoError(t, err)
-			require.Equal(t, []model.AIRetiredRecovery{{Request: req, Proof: proof}}, archive.Recoveries)
+			require.Equal(t, []model.AIRetiredRecovery{{Request: req, Proof: proof,
+				TargetCompletion: &model.AIRetiredRecoveryCompletion{Kind: "directory", EvidenceHash: proof.AfterEvidenceHash}}}, archive.Recoveries)
 		})
 	}
 }

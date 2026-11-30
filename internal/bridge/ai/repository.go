@@ -70,6 +70,8 @@ type Task struct {
 	CreatedAt             time.Time                   `json:"created_at"`
 	UpdatedAt             time.Time                   `json:"updated_at"`
 	NextAt                time.Time                   `json:"next_at"`
+
+	RecoveryCompletion *model.AIRetiredRecoveryCompletion `json:"recovery_completion,omitempty"`
 }
 type Repository struct {
 	db                *bolt.DB

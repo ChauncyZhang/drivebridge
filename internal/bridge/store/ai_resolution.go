@@ -260,6 +260,10 @@ func (s *Store) verifyResolutionBlob(ctx context.Context, id model.BlobID) error
 		return err
 	}
 	defer r.Close()
+	return verifyResolutionBytes(ctx, id, r)
+}
+
+func verifyResolutionBytes(ctx context.Context, id model.BlobID, r io.Reader) error {
 	h := sha256.New()
 	buf := make([]byte, 64<<10)
 	for {

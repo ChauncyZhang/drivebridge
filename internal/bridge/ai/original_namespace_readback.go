@@ -6,8 +6,8 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
-// OriginalNamespaceObservation identifies an original readback intent and its protected Store.
-type OriginalNamespaceObservation struct {
+// OriginalRecoveryObservation identifies an original readback intent and its protected Store.
+type OriginalRecoveryObservation struct {
 	TaskID         string
 	Revision       uint64
 	Owner          model.HistoryProtectionRequest
@@ -17,12 +17,12 @@ type OriginalNamespaceObservation struct {
 	RetainedSource bool
 }
 
-func (r *Repository) OriginalNamespaceReadback(ctx context.Context, id string, revision uint64, retained bool) (*OriginalNamespaceObservation, error) {
-	_, original, err := r.originalNamespaceReadback(ctx, id, revision, retained)
+func (r *Repository) OriginalNamespaceReadback(ctx context.Context, id string, revision uint64, retained bool) (*OriginalRecoveryObservation, error) {
+	_, original, err := r.originalRecoveryReadback(ctx, id, revision, retained, false)
 	return original, err
 }
 
-func (r *Repository) originalNamespaceReadback(ctx context.Context, id string, revision uint64, retained bool) (Task, *OriginalNamespaceObservation, error) {
+func (r *Repository) originalRecoveryReadback(ctx context.Context, id string, revision uint64, retained, retired bool) (Task, *OriginalRecoveryObservation, error) {
 	if r.protection == nil || r.protection.chargeFence == nil {
 		return Task{}, nil, ErrRepositoryProtectionRequired
 	}
@@ -35,21 +35,21 @@ func (r *Repository) originalNamespaceReadback(ctx context.Context, id string, r
 	}
 	if task.targetBinding == nil || task.Apply != nil || task.CompletedRecovery != nil ||
 		!originalReceiptReadbackPhase(task, "executing_recovery", "verifying_recovery") ||
-		!originalNamespaceObservationIntent(task) {
+		!originalNamespaceObservationIntent(task) && !(retired && originalRetiredRecoveryIntent(task)) {
 		return task, nil, nil
 	}
 	allowed, err := r.canReadOriginalReceipt(ctx, task, retained)
 	if err != nil || !allowed {
 		return task, nil, err
 	}
-	return task, &OriginalNamespaceObservation{TaskID: id, Revision: revision, Owner: task.targetBinding.Owner,
-		Target: task.Target, Request: *task.Recovery, ObservePending: !task.CancellationRequested, RetainedSource: retained}, nil
+	return task, &OriginalRecoveryObservation{TaskID: id, Revision: revision, Owner: task.targetBinding.Owner,
+		Target: task.Target, Request: *task.Recovery, ObservePending: !retired && !task.CancellationRequested, RetainedSource: retained}, nil
 }
 
 // ConfirmOriginalNamespaceReadback retains an exact original completion from
 // the original Store. It has no authority to run recovery or learn a rule.
-func (r *Repository) ConfirmOriginalNamespaceReadback(ctx context.Context, observation OriginalNamespaceObservation, proof model.AICompletedRecovery) error {
-	task, current, err := r.originalNamespaceReadback(ctx, observation.TaskID, observation.Revision, observation.RetainedSource)
+func (r *Repository) ConfirmOriginalNamespaceReadback(ctx context.Context, observation OriginalRecoveryObservation, proof model.AICompletedRecovery) error {
+	task, current, err := r.originalRecoveryReadback(ctx, observation.TaskID, observation.Revision, observation.RetainedSource, false)
 	if err != nil {
 		return err
 	}

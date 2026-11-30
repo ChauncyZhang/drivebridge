@@ -40,7 +40,11 @@ func (s *Store) VerifiedAIJobSnapshot(ctx context.Context, expected model.AIExpe
 
 // VerifiedSnapshot reads an immutable snapshot and hashes all its stored bytes.
 // It makes no cloud request and cannot confirm a job by itself.
-func (s *Store) VerifiedSnapshot(ctx context.Context, id model.SnapshotID) (sn model.Snapshot, err error) {
+func (s *Store) VerifiedSnapshot(ctx context.Context, id model.SnapshotID) (model.Snapshot, error) {
+	return s.verifySnapshot(ctx, id, s.verifyResolutionBlob)
+}
+
+func (s *Store) verifySnapshot(ctx context.Context, id model.SnapshotID, verify func(context.Context, model.BlobID) error) (sn model.Snapshot, err error) {
 	sn, err = s.Snapshot(ctx, id)
 	if err != nil {
 		return
@@ -51,7 +55,7 @@ func (s *Store) VerifiedSnapshot(ctx context.Context, id model.SnapshotID) (sn m
 			continue
 		}
 		seen[blob] = true
-		if err = s.verifyResolutionBlob(ctx, blob); err != nil {
+		if err = verify(ctx, blob); err != nil {
 			return model.Snapshot{}, err
 		}
 	}

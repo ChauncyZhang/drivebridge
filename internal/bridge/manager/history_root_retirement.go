@@ -55,7 +55,8 @@ func validRetiredAI(scope store.Scope, evidence model.AIRetirementEvidence) bool
 	last = ""
 	for _, row := range evidence.Recoveries {
 		req := row.Request
-		if !validID(req.ActionID) || req.ActionID <= last || !matches(req.Expected.Target) || !ai.RecoveryReceiptMatches(req, row.Proof) {
+		if !validID(req.ActionID) || req.ActionID <= last || !matches(req.Expected.Target) || !ai.RecoveryReceiptMatches(req, row.Proof) ||
+			row.TargetCompletion != nil && !ai.RetiredRecoveryCompletionMatches(req, *row.TargetCompletion) {
 			return false
 		}
 		last = req.ActionID
@@ -166,7 +167,7 @@ func (m *Manager) retireRemovedHistoryRoot(ctx context.Context, owner ownership)
 			if len(proof.AI.Repairs)+len(proof.AI.Recoveries) != 0 {
 				return ErrHistoryProtectionSnapshot
 			}
-		} else if !reflect.DeepEqual(recorded, proof.AI) {
+		} else if !sameRetiredAI(recorded, proof.AI) {
 			return ErrHistoryProtectionSnapshot
 		}
 		return nil
@@ -193,4 +194,23 @@ func (m *Manager) retireRemovedHistoryRoot(ctx context.Context, owner ownership)
 		return false, ErrHistoryProtectionSnapshot
 	})
 	return err
+}
+
+// Earlier retirement seals preserved the action receipt but omitted final
+// target evidence. Do not rewrite such seals during cleanup, while still
+// requiring any final evidence already committed to match exactly.
+func sameRetiredAI(recorded, current *model.AIRetirementEvidence) bool {
+	if current == nil || !reflect.DeepEqual(recorded.Repairs, current.Repairs) || len(recorded.Recoveries) != len(current.Recoveries) {
+		return false
+	}
+	for i, before := range recorded.Recoveries {
+		after := current.Recoveries[i]
+		if before.TargetCompletion == nil {
+			after.TargetCompletion = nil
+		}
+		if !reflect.DeepEqual(before, after) {
+			return false
+		}
+	}
+	return true
 }

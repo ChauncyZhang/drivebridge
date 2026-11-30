@@ -142,8 +142,17 @@ type AIRetiredRepair struct {
 }
 
 type AIRetiredRecovery struct {
-	Request AIRecoveryRequest   `json:"request"`
-	Proof   AICompletedRecovery `json:"proof"`
+	Request          AIRecoveryRequest            `json:"request"`
+	Proof            AICompletedRecovery          `json:"proof"`
+	TargetCompletion *AIRetiredRecoveryCompletion `json:"target_completion,omitempty"`
+}
+
+// AIRetiredRecoveryCompletion records the independently verified final state
+// of the target. An individual recovery action receipt can describe less.
+type AIRetiredRecoveryCompletion struct {
+	Kind         string     `json:"kind"`
+	EvidenceHash string     `json:"evidence_hash"`
+	SnapshotID   SnapshotID `json:"snapshot_id,omitempty"`
 }
 
 type AIRetirementEvidence struct {

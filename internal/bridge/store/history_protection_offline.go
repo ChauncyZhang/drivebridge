@@ -44,7 +44,9 @@ func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope,
 		if status.Pending != 0 || status.Archived != proof.Protection.Acknowledged {
 			return model.ErrVersionChanged
 		}
-		evidence, err := s.AIRetirementEvidence(ctx)
+		evidence, err := s.aiRetirementEvidence(ctx, func(ctx context.Context, id model.SnapshotID) (model.Snapshot, error) {
+			return s.verifySnapshot(ctx, id, s.verifyOfflineResolutionBlob)
+		})
 		if err != nil {
 			return err
 		}
@@ -52,6 +54,20 @@ func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope,
 		return nil
 	})
 	return
+}
+
+// The strictly read-only Store already holds the original worker lock.
+// Verify bytes without opening a writer or acquiring another reference lease.
+func (s *Store) verifyOfflineResolutionBlob(ctx context.Context, id model.BlobID) error {
+	if err := s.checkBlob(id); err != nil {
+		return err
+	}
+	f, err := os.Open(s.blobPath(id))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return verifyResolutionBytes(ctx, id, f)
 }
 
 // Offline readers require the same original lock and strict protocol
