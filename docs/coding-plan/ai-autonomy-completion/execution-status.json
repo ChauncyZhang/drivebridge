@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "124be56f816d395e22b82ce4375b9b198369043e",
+  "source_commit": "4582b7eb8dc3b973cf4e110f847edffac268ca0e",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -9,7 +9,7 @@
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: controlled waits/wake/accepted read and original mutable policy handoff verified; original legacy owner/cycle/budget adoption, native lifecycle and all passive-to-active admission remain pending",
     "T05": "complete: evidence/t05-recovery-matrix.md and t05-accepted-policy.md; original creation/read/unknown-dispatch/absent-apply/accepted-mutable policy handoff controlled closure verified; native full-goal acceptance remains T11/T12; controlled ResultID-bound mkdir target/protected ownership/readonly original completion and legacy/cancel/parent/successor/concurrency verified: evidence/mkdir-ai-observation.md",
-    "T06": "in progress: persistent observed AI source roster and legacy job/snapshot/blob quarantine with original backup seal, selective reader7, old-writer refusal and source-only schema2 verified; global quota/owner/ref retirement/native coordinator/full plan still pending",
+    "T06": "in progress: original AI source roster, legacy Store quarantine and retained same-root native startup verified. Complete protected startup, cross-root original task and quota ownership, reference retirement and global coordination remain pending.",
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
@@ -58,6 +58,8 @@
     "history_snapshot_handoff": "0c5a5f6f579985ac75f2906b74e2455fac6aa5f7: unchanged one-second handoff checked on actual shared/exclusive account admission separately from native blob and database durability. The writer proves a new committed local revision after a read-only authenticated snapshot. Go manager/Store 60 passes at count three, 40 selected race passes at count two, Windows manager test binary compiles. Native Windows execution remains pending.",
     "actionable_waits": "5172c2c81: single route reads authoritative all-task counts and recent100 membership from one durable snapshot. Verified 20 shared login waits beyond 110 newer tasks, independent permission and model setup, current credential/identity only, newer same-episode server failure suppresses obsolete login action, and ordinary task controls remain. Exact five named Go, 15 race passes, Node48 and three Windows cross-compiles. Previous broad AI/manager/UI Go1448 PASS/52 skips. Actual hosted/runtime still pending.",
     "latest_parity_fixture_boundaries": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b: actual held-cancellation and canceled-writer-context REDs; verified Go selected x3 9 passes, race x2 6 passes, Windows manager/sync compile. Original write deadlines, dispatch limits, final catalogue revision 12 and every original root binding retained.",
-    "shared_provider_cooldown": "124be56f816d395e22b82ce4375b9b198369043e exact final Go 1533 PASS/52 skip, selected race 42 PASS, Node 48 PASS, six Windows amd64 test binaries compiled. Managed CLI dispatch provenance, authenticated latest intake, own wait and observation slots, old/auth/config/worker transitions, and ordinary Responses payload isolation covered. Runtime/provider/install gates remain open."
+    "shared_provider_cooldown": "124be56f816d395e22b82ce4375b9b198369043e exact final Go 1533 PASS/52 skip, selected race 42 PASS, Node 48 PASS, six Windows amd64 test binaries compiled. Managed CLI dispatch provenance, authenticated latest intake, own wait and observation slots, old/auth/config/worker transitions, and ordinary Responses payload isolation covered. Runtime/provider/install gates remain open.",
+    "native_retained_ai_root_startup": "4582b7eb8dc3b973cf4e110f847edffac268ca0e exact local AI/config/platform and independently rerun manager suites 1469 PASS/54 skip, named race 176 PASS/58 skip, Windows/Linux amd64 AI/manager tests compile. Exact retained file and revision, old live peer, lock-window loss, concurrent enrollment, and real recovery with original canceled task and charge verified. Actual Windows runtime, global root migration and final installation remain pending.",
+    "parity_6ff61d684": "CI 46369479069 macOS 4304 Go PASS/143 skip and Node 48 PASS. Windows 4268 Go PASS/170 skip, all required cases passed, one additional worker-readiness timeout before the request. Both previously fixed fixture boundaries passed both systems; Windows UI not reached."
   }
 }
