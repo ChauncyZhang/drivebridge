@@ -36,9 +36,9 @@ func TestMediaCLIProcess(t *testing.T) {
 	}
 	cwd, err := os.Getwd()
 	info, statErr := os.Stat(cwd)
-	// Windows reports synthetic directory permission bits; its directory access
-	// is governed by ACLs rather than the Unix mode supplied to MkdirTemp.
-	if err != nil || statErr != nil || !info.IsDir() || (runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0) || os.Getenv("LARKSUITE_CLI_CONFIG_DIR") == "" {
+	// Windows reports 0777 for every directory; privacy there is ACL-based.
+	public := runtime.GOOS != "windows" && statErr == nil && info.Mode().Perm()&0077 != 0
+	if err != nil || statErr != nil || public || os.Getenv("LARKSUITE_CLI_CONFIG_DIR") == "" || !info.IsDir() || (runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0) || os.Getenv("LARKSUITE_CLI_CONFIG_DIR") == "" {
 		os.Exit(92)
 	}
 	check := func(err error) {
@@ -247,6 +247,9 @@ func TestOpenDocMediaRejectsIncompleteUnownedOrNonImageOutput(t *testing.T) {
 	}
 	for _, scenario := range scenarios {
 		t.Run(scenario, func(t *testing.T) {
+			if scenario == "public-directory" && runtime.GOOS == "windows" {
+				t.Skip("POSIX mode bits do not express directory privacy on Windows")
+			}
 			d, temp, _ := mediaDrive(t, scenario)
 			rc, err := d.OpenDocMedia(context.Background(), "imageToken")
 			if err == nil || rc != nil {
