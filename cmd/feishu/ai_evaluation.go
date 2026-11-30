@@ -22,9 +22,25 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command.Flags().Bool("submit-file", false, "Save the prepared fixture through the native mount once")
 	command.Flags().String("attach-task", "", "Observe the original authenticated runner task for the prepared slot")
 	command.Flags().Bool("verify-file", false, "Independently download the prepared evaluation file")
+	command.Flags().Bool("audit", false, "Audit saved evidence without resuming work")
+	command.Flags().StringArray("audit-journal", nil, "Additional saved journals or journal directories to include in the audit")
 	command.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
 		commit := buildinfo.CleanSourceRevision()
 		if commit == "" {
+			return nil, manager.ErrConfig
+		}
+		options := manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}
+		audit, _ := command.Flags().GetBool("audit")
+		journals, _ := command.Flags().GetStringArray("audit-journal")
+		if audit {
+			for _, flag := range []string{"prepare", "prepare-file", "provision-file", "submit-file", "attach-task", "verify-file"} {
+				if command.Flags().Changed(flag) {
+					return nil, manager.ErrConfig
+				}
+			}
+			return m.AuditAIEvaluation(ctx, options, journals)
+		}
+		if len(journals) != 0 {
 			return nil, manager.ErrConfig
 		}
 		var err error
@@ -54,7 +70,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		}
 		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
-		return m.ResumeAIEvaluation(ctx, manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}, request)
+		return m.ResumeAIEvaluation(ctx, options, request)
 	})
 	return command
 }

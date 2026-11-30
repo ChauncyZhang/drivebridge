@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -56,7 +57,7 @@ func (m *Manager) verifyAIEvaluationFile(ctx context.Context, options AIEvaluati
 		if err := callEndpoint(ctx, worker, workerKey, "/ai/evaluation-file", request, &out); err != nil {
 			return out, err
 		}
-		if out.NativeMount == nil || out.NativeMount.InstanceID != worker.InstanceID ||
+		if out.NativeMount == nil || out.NativeMount.InstanceID != worker.InstanceID || out.NativeMount.Arch != runtime.GOARCH ||
 			!validEvaluationNativeMount(*out.NativeMount, source, accountHash, prep.Slot.Platform, worker.MountID) {
 			return model.AIEvaluationFileProof{}, ErrInstanceChanged
 		}

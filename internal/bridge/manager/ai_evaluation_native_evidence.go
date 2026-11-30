@@ -60,14 +60,14 @@ func readEvaluationNativeMount(ctx context.Context, worker endpoint, key, source
 	if err := callEndpoint(ctx, worker, key, "/ai/evaluation-mount", in, &proof); err != nil {
 		return proof, err
 	}
-	if proof.InstanceID != worker.InstanceID || !validEvaluationNativeMount(proof, source, account, platform, worker.MountID) {
+	if proof.InstanceID != worker.InstanceID || proof.Arch != runtime.GOARCH || !validEvaluationNativeMount(proof, source, account, platform, worker.MountID) {
 		return proof, ErrInstanceChanged
 	}
 	return proof, nil
 }
 
 func validEvaluationNativeMount(p model.AIEvaluationNativeMount, source, account, platform string, mount model.MountID) bool {
-	return (platform == "darwin" || platform == "windows") && p.Platform == platform && p.Arch == runtime.GOARCH &&
+	return (platform == "darwin" || platform == "windows") && p.Platform == platform && (p.Arch == "amd64" || p.Arch == "arm64") &&
 		p.SourceCommit == source && (evaluationHash(source, 20) || evaluationHash(source, 32)) &&
 		p.AccountSHA256 == account && evaluationHash(account, 32) && p.MountID == mount && validID(string(mount)) &&
 		validID(p.InstanceID) && evaluationHash(p.VolumeSHA256, 32) && !p.MountedAt.IsZero()
@@ -83,6 +83,9 @@ func evaluationNativeSequence(j aiEvaluationJournal) (string, error) {
 	if !validEvaluationNativeMount(*submitted, h.SourceCommit, h.AccountSHA256, p.Slot.Platform, p.Target.MountID) ||
 		!validEvaluationNativeMount(*readback, h.SourceCommit, h.AccountSHA256, p.Slot.Platform, p.Target.MountID) ||
 		submitted.MountedAt.After(j.Submission.StartedAt) || readback.MountedAt.After(j.FileReadback.File.StartedAt) {
+		return "", ErrInstanceChanged
+	}
+	if submitted.Arch != readback.Arch || j.Origin != nil && (j.Origin.Platform != p.Slot.Platform || j.Origin.Arch != submitted.Arch) {
 		return "", ErrInstanceChanged
 	}
 	if submitted.InstanceID == readback.InstanceID {

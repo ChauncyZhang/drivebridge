@@ -60,12 +60,16 @@ func evaluationFileRunEvidence(manifest ai.AutonomyManifest, manifestPath string
 			return nil, err
 		}
 	}
+	source := []any{baseline, submitted, original, failure, plan}
+	if j.Origin != nil {
+		source = append(source, j.Origin)
+	}
 	before, after := p.BeforeSHA256, file.File.SHA256
 	evidence := ai.AutonomyRunEvidence{
 		Slot: p.Slot, ManifestHash: j.Header.ManifestSHA256, SourceCommit: j.Header.SourceCommit,
 		FixtureSHA256: c.FixtureHash, ExecutionID: p.ExecutionID, Phase: "verified", Disposition: "completed",
 		BeforeSHA256: before, AfterSHA256: after, AssertedSHA256: evaluationDigest([]any{c.FixtureHash, c.AllowedOutputs, c.SemanticInvariants, after}),
-		ResultSHA256: evaluationDigest(file), RuntimeSHA256: runtimeSHA, SourceEvidenceSHA256: evaluationDigest([]any{baseline, submitted, original, failure, plan}),
+		ResultSHA256: evaluationDigest(file), RuntimeSHA256: runtimeSHA, SourceEvidenceSHA256: evaluationDigest(source),
 		PromptSHA256: proposal.PromptSHA256, SchemaSHA256: proposal.SchemaSHA256,
 		PolicySHA256: plan.PolicySHA256, BundleSHA256: repair.Bundle.ID, ReceiptSHA256: observed.ReceiptSHA256,
 		F3SHA256:        evaluationDigest([]any{file.Completed, file.File, file.ObjectSHA256, file.ParentSHA256}),

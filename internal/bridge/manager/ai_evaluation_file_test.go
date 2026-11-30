@@ -188,6 +188,79 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	journal, err = readAIEvaluationJournal(opts.JournalPath, header)
 	require.NoError(t, err)
 	require.NotNil(t, journal.RunEvidence)
+	report, err := m.AuditAIEvaluation(ctx, opts, nil)
+	require.NoError(t, err)
+	require.Equal(t, 1, report.VerifiedRuns)
+	require.False(t, report.Passed)
+	require.Len(t, report.Audit.Missing, len(ai.RequiredAutonomyRuns(manifest))-1)
+	_, err = m.AuditAIEvaluation(ctx, opts, []string{opts.JournalPath})
+	require.Error(t, err)
+	t.Run("aggregate imports another native installation of the same account", func(t *testing.T) {
+		var second aiEvaluationJournal
+		copy, err := json.Marshal(journal)
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(copy, &second))
+		prepared, receipt := second.Preparation, &second.FileReadback.Completed.Receipt
+		second.Origin.Platform, second.Origin.Arch = "windows", "amd64"
+		second.Origin.MountID = model.MountID(uuid.NewString())
+		second.Origin.ProfileID = model.ProfileID(uuid.NewString())
+		second.Origin.RemoteID = model.RemoteID(uuid.NewString())
+		second.Header.ConfigID = strings.Repeat("c", 64)
+		second.Header.AccountSHA256 = evaluationDigest([]string{string(second.Origin.MountID), string(second.Origin.RemoteID),
+			string(second.Origin.ProfileID), second.Origin.IdentitySHA256})
+		prepared.ExecutionID, prepared.Slot.Layer, prepared.Slot.Platform = uuid.NewString(), "native", "windows"
+		prepared.Target.MountID, prepared.Target.ProfileID = second.Origin.MountID, second.Origin.ProfileID
+		prepared.Target.EntryID = model.EntryID(uuid.NewString())
+		second.Failure.Target = prepared.Target
+		second.Baseline.EntryID = prepared.Target.EntryID
+		receipt.EntryID = prepared.Target.EntryID
+		volume := &model.AIEvaluationNativeMount{SourceCommit: commit, AccountSHA256: second.Header.AccountSHA256,
+			MountID: second.Origin.MountID, InstanceID: uuid.NewString(), Platform: "windows", Arch: "amd64",
+			VolumeSHA256: strings.Repeat("e", 64), MountedAt: before.Add(-time.Second)}
+		second.Submission.NativeMount, second.FileReadback.NativeMount = volume, volume
+		second.Observation.ReceiptSHA256, second.Observation.ReadbackProofSHA256 = evaluationDigest(receipt), evaluationDigest(second.FileReadback.Completed)
+		otherPath := filepath.Join(filepath.Dir(opts.JournalPath), "windows.json")
+		storeSecond := func() {
+			t.Helper()
+			var err error
+			second.RunEvidence, err = evaluationFileRunEvidence(manifest, manifestPath, second)
+			require.NoError(t, err)
+			require.NotNil(t, second.RunEvidence)
+			require.NoError(t, atomicJSON(otherPath, second))
+		}
+		storeSecond()
+		_, err = m.AuditAIEvaluation(ctx, opts, []string{otherPath})
+		require.ErrorIs(t, err, ErrInstanceChanged, "a new execution label cannot reuse the same original work")
+
+		second.Original.TaskID, second.Original.CycleID = uuid.NewString(), strings.Repeat("0", 64)
+		second.ModelEvidence.TaskID, second.ModelEvidence.CycleID = second.Original.TaskID, second.Original.CycleID
+		receipt.RequestID, receipt.JobID = uuid.NewString(), model.JobID(uuid.NewString())
+		second.FileReadback.RepairEvidence.RequestID, second.FileReadback.RepairEvidence.JobID = receipt.RequestID, receipt.JobID
+		second.Observation.ReceiptSHA256, second.Observation.ReadbackProofSHA256 = evaluationDigest(receipt), evaluationDigest(second.FileReadback.Completed)
+		second.FileReadback.File.ObservationID = uuid.NewString()
+		second.Baseline.ObjectSHA256, second.Baseline.ParentSHA256 = strings.Repeat("8", 64), strings.Repeat("9", 64)
+		second.FileReadback.ObjectSHA256, second.FileReadback.ParentSHA256 = second.Baseline.ObjectSHA256, second.Baseline.ParentSHA256
+		storeSecond()
+		pending := aiEvaluationJournal{Header: journal.Header, Origin: journal.Origin}
+		pendingPath := filepath.Join(filepath.Dir(opts.JournalPath), "pending.json")
+		require.NoError(t, atomicJSON(pendingPath, pending))
+		summary, err := m.AuditAIEvaluation(ctx, opts, []string{otherPath, pendingPath})
+		require.NoError(t, err)
+		require.Equal(t, 2, summary.VerifiedRuns)
+		require.Equal(t, 1, summary.PendingJournals)
+		require.Len(t, summary.Audit.Missing, len(ai.RequiredAutonomyRuns(manifest))-2)
+		require.False(t, summary.Passed)
+		folderOptions := opts
+		folderOptions.JournalPath = filepath.Dir(opts.JournalPath)
+		folderSummary, err := m.AuditAIEvaluation(ctx, folderOptions, nil)
+		require.NoError(t, err, "the full corpus should not require one command-line argument per journal")
+		require.Equal(t, summary, folderSummary)
+
+		second.Origin.IdentitySHA256 = strings.Repeat("f", 64)
+		require.NoError(t, atomicJSON(otherPath, second))
+		_, err = m.AuditAIEvaluation(ctx, opts, []string{otherPath})
+		require.ErrorIs(t, err, ErrInstanceChanged)
+	})
 	t.Run("native scope follows the original save across restart", func(t *testing.T) {
 		if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
 			t.Skip("native acceptance requires macOS or Windows")

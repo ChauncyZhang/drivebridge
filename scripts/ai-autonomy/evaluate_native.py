@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--manifest", required=True)
-    parser.add_argument("--resume", required=True)
+    parser.add_argument("--resume", required=True, help="Journal path, or a journal directory with --audit")
     parser.add_argument("--executable", type=Path, default=default_executable())
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--prepare")
@@ -36,7 +36,11 @@ def main():
     request.add_argument("--submit-file", action="store_true")
     request.add_argument("--attach-task")
     request.add_argument("--verify-file", action="store_true")
+    request.add_argument("--audit", action="store_true", help="Validate saved journals without resuming work")
+    parser.add_argument("--audit-journal", action="append", default=[], help="Additional journal or directory")
     args = parser.parse_args()
+    if args.audit_journal and not args.audit:
+        parser.error("--audit-journal requires --audit")
     if args.executable is None:
         parser.error("DriveBridge executable not found; provide --executable")
     command = [
@@ -55,6 +59,10 @@ def main():
         command.extend(["--attach-task", args.attach_task])
     if args.verify_file:
         command.append("--verify-file")
+    if args.audit:
+        command.append("--audit")
+        for journal in args.audit_journal:
+            command.extend(["--audit-journal", absolute(journal)])
     try:
         timeout = 50 if args.submit_file or args.provision_file or args.prepare_file else 25
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=timeout)

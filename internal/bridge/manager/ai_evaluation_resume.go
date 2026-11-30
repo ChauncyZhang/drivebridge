@@ -86,6 +86,7 @@ type aiEvaluationHeader struct {
 }
 
 type aiEvaluationJournal struct {
+	Origin        *evaluationJournalOrigin        `json:"origin,omitempty"`
 	Header        aiEvaluationHeader              `json:"header"`
 	Preparation   *AIEvaluationPreparation        `json:"preparation,omitempty"`
 	Original      *AIEvaluationOriginal           `json:"original,omitempty"`
@@ -116,20 +117,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if err != nil {
 		return out, err
 	}
-	core, err := m.LoadConfig(ctx)
+	account, err := m.evaluationAccount(ctx)
 	if err != nil {
 		return out, err
-	}
-	mountID := uniqueAIAccountMount(core)
-	if mountID == "" {
-		return out, ErrConfig
-	}
-	account, err := m.spec(ctx, mountID)
-	if err != nil {
-		return out, err
-	}
-	if !account.Remote.AccountRoot || !evaluationHash(account.Profile.IdentityHash, 32) {
-		return out, model.ErrIdentityChanged
 	}
 	header := aiEvaluationHeader{1, manifestHash, options.SourceCommit, hashConfig(m.ConfigFile()), evaluationAccountSHA256(account)}
 	lock, err := privateLock(options.JournalPath + ".lock")
@@ -147,6 +137,13 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	j, err := readAIEvaluationJournal(options.JournalPath, header)
 	if err != nil {
 		return out, err
+	}
+	origin := evaluationOrigin(account)
+	if j.Origin != nil && *j.Origin != origin {
+		return out, ErrInstanceChanged
+	}
+	if j.Origin == nil && j.RunEvidence == nil {
+		j.Origin = &origin
 	}
 	if j.Preparation != nil && !validEvaluationPreparation(manifest, account, *j.Preparation) {
 		return out, ErrInstanceChanged
@@ -354,32 +351,54 @@ func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state
 
 func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluationJournal, error) {
 	j := aiEvaluationJournal{Header: header}
-	if err := platform.CheckNoSymlinks(path); err != nil {
-		return j, err
-	}
-	f, err := os.Open(path)
+	stored, err := decodeAIEvaluationJournal(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return j, nil
 	}
 	if err != nil {
 		return j, err
 	}
+	if stored.Header != header {
+		return j, ErrInstanceChanged
+	}
+	return validateAIEvaluationJournal(stored)
+}
+
+func decodeAIEvaluationJournal(path string) (aiEvaluationJournal, error) {
+	var stored aiEvaluationJournal
+	if !filepath.IsAbs(path) {
+		return stored, ErrConfig
+	}
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return stored, err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return stored, err
+	}
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
-		return j, err
+		return stored, err
 	}
 	if !info.Mode().IsRegular() || info.Size() > 64<<10 {
-		return j, ErrConfig
+		return stored, ErrConfig
 	}
-	var stored aiEvaluationJournal
 	d := json.NewDecoder(io.LimitReader(f, 64<<10))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&stored); err != nil {
-		return j, err
+		return stored, err
 	}
-	if err := d.Decode(new(any)); err != io.EOF || stored.Header != header ||
-		(stored.Original == nil) != (stored.Observation == nil) || stored.Preparation == nil && stored.Original != nil {
+	if err := d.Decode(new(any)); err != io.EOF {
+		return stored, ErrInstanceChanged
+	}
+	return stored, nil
+}
+
+func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJournal, error) {
+	header := stored.Header
+	j := aiEvaluationJournal{Header: header}
+	if (stored.Original == nil) != (stored.Observation == nil) || stored.Preparation == nil && stored.Original != nil {
 		return j, ErrInstanceChanged
 	}
 	if stored.Failure != nil && (stored.Preparation == nil || !evaluationFailureMatches(*stored.Preparation, *stored.Failure) ||
