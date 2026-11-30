@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "e1fac83f8a1cfeb9192d66adcc684af1ce2e6591",
+  "source_commit": "3be152f2b1c3941eebef7e74a3889bdc32010f47",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -13,7 +13,7 @@
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T10": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
+    "T10": "partial: settings save binds the sole nonarchived account drive automatically; runner passive-to-active publication uses the current configured capacity atomically; shared cause diagnosis, fairness, queue age/priority, costs and other manager admission gates pending",
     "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
@@ -21,9 +21,9 @@
     "T04/T06: complete original global Store+AI source/root/account roster, AI-only historical StateDirs/probes/orphan counters/attempts, alias/epoch/scope evolution and explicit retirement; preserve original genesis/archive/binding hashes and budgets.",
     "T06: compose protected3 native Run/Ensure/startup with original old-owner drain and manager policy/cancel/credential/endpoint restoration before readiness; original Task/intake/episode/wait owner and global quota adoption before dispatch, full typed/raw references and fresh short all-root publication coordinator. Readonly bootstrap is not this integration.",
     "T04/T05 mkdir source chain locally verified at e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: ResultID/protected ownership/original readonly completion/legacy budget/parent/successor/cancel/crash/concurrency. Installed0.2.43 unchanged; current cloud/native acceptance remains T11/T12. T10 queued-file age/priority diagnostics remain pending. Evidence: evidence/mkdir-ai-observation.md",
-    "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI and atomic every-passive-to-active configured QueueSize. Prior readiness jitter still needs native/performance verification.",
+    "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI and current QueueSize admission for IPC/intake/wake beyond runner publication. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "User authorized current verified main integration and remote push. Latest actual shared CI46222234935: macOS passed; Windows1994 mainPASS/68skip/4FAIL, including one required AI wake parent. Preserve original timeout bounds; runtime parity remains unverified. Evidence: evidence/ci-cross-platform.md and summary/audit records."
+    "Paired CI46353629735 at ea7c48805 was confirmed live at 04:31 UTC. Observe its actual result after 04:59:58 UTC per user preference; historical Windows run46222234935 failed four manager timing gates. Preserve original bounds while measuring failure phases. Queue/account settings commit is locally verified on the development branch."
   ],
   "remaining_tasks": [
     "T04",
@@ -46,6 +46,7 @@
     "V06/V07": "T05 controlled original executor and unknown-dispatch/policy closure complete: evidence/t05-recovery-matrix.md; whole-goal model/cloud/native acceptance remains pending",
     "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending",
     "Windows_shared_CI": "Actual run46222234935 failed four manager timing gates; source729a7f5d. macOS shared suite passed. Native drivers/GUI and full-plan acceptance remain pending.",
-    "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim."
+    "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim.",
+    "single_account_and_queue_admission": "3be152f2b1c3941eebef7e74a3889bdc32010f47: AI/config/manager/UI/integration Go1518 test/subtest PASS/59skip; Node47PASS; 3 named regressions and subtests race x5 (30PASS); Windows amd64 AI/manager/UI test executables compile. Windows execution and native app acceptance pending."
   }
 }
