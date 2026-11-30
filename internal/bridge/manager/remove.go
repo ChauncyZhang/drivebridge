@@ -272,6 +272,9 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
 	if err := s.Validate(ctx); err != nil {
 		return err
 	}
+	if err := s.ResolveLocalAIRetirementReceipts(ctx, time.Now().UTC()); err != nil {
+		return err
+	}
 	evidence, err := s.AIRetirementEvidence(ctx)
 	if err != nil {
 		return err
