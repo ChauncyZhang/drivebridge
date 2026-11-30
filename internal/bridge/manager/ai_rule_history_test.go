@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/history"
 	"github.com/rclone/rclone/internal/bridge/markdown"
@@ -121,7 +122,7 @@ func TestConfirmedRuleReadbackKeepsOriginalInputThroughCacheAndRemoval(t *testin
 }
 
 func TestMountRemovalSealsConfirmedRuleBeforeAIReadsIt(t *testing.T) {
-	for _, mode := range []string{"completed", "unconfirmed", "interrupted_after_seal"} {
+	for _, mode := range []string{"completed", "unconfirmed", "interrupted_after_seal", "original_task", "original_canceled", "original_bound", "original_retained", "original_interrupted", "original_generation_changed"} {
 		t.Run(mode, func(t *testing.T) { testRuleRetirementBeforeReadback(t, mode) })
 	}
 }
@@ -148,6 +149,54 @@ func testRuleRetirementBeforeReadback(t *testing.T, mode string) {
 	_, _, err = s.Prepare(ctx, job.ID)
 	require.NoError(t, err)
 	require.NoError(t, s.PauseJob(ctx, job.ID, model.StatusBlocked, "unsupported_content"))
+	var aiRoot string
+	var task ai.Task
+	var budgetBefore ai.BudgetUsage
+	now := time.Now().UTC()
+	dailyLimit := config.DefaultAISettings().Budgets.DailyCalls
+	if strings.HasPrefix(mode, "original_") {
+		root, err := m.aiRoot(ctx)
+		require.NoError(t, err)
+		require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+		require.NoError(t, m.activateNativeChargeRoots(ctx))
+		aiRoot = root
+		repo := offlineCoordinatedChargeRepository(t, m, root)
+		defer repo.Close()
+		scope := ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, IdentityHash: owner.Scope.IdentityHash}
+		failures, err := s.AIFailuresPage(ctx, model.AIFailurePageRequest{MountID: scope.MountID})
+		require.NoError(t, err)
+		require.Len(t, failures.Items, 1)
+		_, err = repo.AcceptFailurePage(ctx, scope, failures, 0)
+		require.NoError(t, err)
+		tasks, err := repo.Tasks(ctx)
+		require.NoError(t, err)
+		require.Len(t, tasks, 1)
+		task = tasks[0]
+		require.NotEmpty(t, task.OwnerKey)
+		require.Equal(t, "waiting_slot", task.State)
+		if mode == "original_canceled" {
+			task, err = repo.Cancel(ctx, task.ID)
+			require.NoError(t, err)
+			require.Equal(t, "canceled", task.State)
+		}
+		if mode == "original_bound" {
+			require.NoError(t, s.Close())
+			task, err = m.bindAIHistoricalTarget(ctx, repo, task.ID, task.Revision, owner)
+			require.NoError(t, err)
+			require.NotEmpty(t, task.TargetBinding)
+			s, err = m.openHistoryStore(ctx, owner, store.Options{}, false)
+			require.NoError(t, err)
+			defer s.Close()
+		}
+		if mode == "original_generation_changed" {
+			task.OriginalFailure.Generation++
+			task, err = repo.SaveTask(ctx, task)
+			require.NoError(t, err)
+		}
+		budgetBefore, err = repo.BudgetUsage(ctx, dailyLimit, now)
+		require.NoError(t, err)
+		require.NoError(t, repo.Close())
+	}
 	modified := old.Bundle()
 	modified.ID = ""
 	rule := model.AILearnedRule{ID: "verified-retry-rule", Version: 1, Kind: "format", MountID: owner.Scope.MountID,
@@ -180,7 +229,7 @@ func testRuleRetirementBeforeReadback(t *testing.T, mode string) {
 	require.NoError(t, err)
 	require.Len(t, verified, 1)
 	require.NoError(t, s.Close())
-	if mode == "interrupted_after_seal" {
+	if mode == "interrupted_after_seal" || mode == "original_interrupted" {
 		spec, err := m.spec(ctx, owner.Scope.MountID)
 		require.NoError(t, err)
 		projection, err := m.prepareRemovalAIProjection(ctx, owner, []ownership{owner})
@@ -193,6 +242,18 @@ func testRuleRetirementBeforeReadback(t *testing.T, mode string) {
 			return nil
 		}))
 		require.NoError(t, m.retireRemovedHistoryRoot(ctx, owner))
+		if mode == "original_interrupted" {
+			repo := offlineCoordinatedChargeRepository(t, m, aiRoot)
+			defer repo.Close()
+			require.FileExists(t, filepath.Join(owner.Root, "store.db"))
+			ids, err := m.reconcileRetiredRuleReadback(ctx, repo)
+			require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+			require.Empty(t, ids)
+			stillPending, err := repo.Task(ctx, task.ID)
+			require.NoError(t, err)
+			require.Equal(t, task, stillPending)
+			require.NoError(t, repo.Close())
+		}
 	}
 
 	require.NoError(t, m.DeleteMount(ctx, owner.Scope.MountID))
@@ -219,4 +280,51 @@ func testRuleRetirementBeforeReadback(t *testing.T, mode string) {
 		require.NoError(t, err)
 		require.Equal(t, body, readback)
 	}
+	if aiRoot == "" {
+		return
+	}
+	if mode == "original_retained" {
+		parent, err := filepath.EvalSymlinks(t.TempDir())
+		require.NoError(t, err)
+		newState := filepath.Join(parent, "moved-state")
+		require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+			c.StateDir = newState
+			return nil
+		}))
+		current, err := m.aiRoot(ctx)
+		require.NoError(t, err)
+		require.NotEqual(t, current, aiRoot)
+		var cursor string
+		require.NoError(t, m.reconcileRetainedHistoricalAI(ctx, current, &cursor))
+	}
+	repo := offlineCoordinatedChargeRepository(t, m, aiRoot)
+	defer repo.Close()
+	if mode != "original_retained" {
+		require.NoError(t, m.pollAIFailures(ctx, repo))
+	}
+	finished, err := repo.Task(ctx, task.ID)
+	require.NoError(t, err)
+	budgetAfter, err := repo.BudgetUsage(ctx, dailyLimit, now)
+	require.NoError(t, err)
+	require.Equal(t, budgetBefore, budgetAfter)
+	if mode == "original_canceled" || mode == "original_generation_changed" {
+		require.Equal(t, task, finished)
+		return
+	}
+	require.Equal(t, "resolved_by_rule", finished.State)
+	require.Equal(t, &verified[0], finished.RuleResolution)
+	require.Equal(t, task.State, finished.RuleResolvedFrom)
+	require.Equal(t, task.CycleID, finished.CycleID)
+	require.Equal(t, task.Failures, finished.Failures)
+	require.Equal(t, task.TargetBinding, finished.TargetBinding)
+	require.Equal(t, task.EvidenceArchive, finished.EvidenceArchive)
+	if task.Wait != nil {
+		require.Nil(t, finished.Wait)
+		require.Len(t, finished.WaitHistory, len(task.WaitHistory)+1)
+		require.False(t, finished.WaitHistory[len(task.WaitHistory)].ResumedAt.IsZero())
+	}
+	require.NoError(t, m.pollAIFailures(ctx, repo))
+	again, err := repo.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, finished, again)
 }

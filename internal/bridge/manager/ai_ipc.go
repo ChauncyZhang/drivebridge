@@ -574,7 +574,10 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 			return err
 		}
 	}
-	return m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners)
+	idleErr := m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners)
+	ids, retiredErr := m.reconcileRetiredRuleReadback(ctx, repo)
+	cancelAIPlanning(runners, ids)
+	return errors.Join(idleErr, retiredErr)
 }
 
 // The original Worker owns the confirmed journal and its bodies. Keep that

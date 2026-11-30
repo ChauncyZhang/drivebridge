@@ -161,9 +161,10 @@ func (m *Manager) openOfflineRetainedAI(ctx context.Context, original AIRootInve
 // the original task inventory. A live historical owner still reconciles itself.
 func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot string, after *string) error {
 	return m.withRetainedHistoricalAI(ctx, currentRoot, after, func(original AIRootInventoryState, repo, coordinated *ai.Repository) error {
+		_, ruleErr := m.reconcileRetiredRuleReadback(ctx, repo)
 		passiveErr := m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
 		_, wakeErr := m.reconcileRetainedAIWaits(ctx, coordinated, original.Root)
-		return errors.Join(passiveErr, wakeErr)
+		return errors.Join(ruleErr, passiveErr, wakeErr)
 	})
 }
 
