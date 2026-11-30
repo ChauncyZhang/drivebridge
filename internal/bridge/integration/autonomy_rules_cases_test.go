@@ -32,8 +32,8 @@ type autonomyRuleFixture struct {
 
 const requestsPerFormatRepair = 2 // initial diagnosis and the first verified format proposal
 
-func runAutonomyLearnedRuleCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "rules", 20, func(t *testing.T, id string, c autonomyRuleFixture) {
+func runAutonomyLearnedRuleCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "rules", 20, plan, func(t *testing.T, id string, c autonomyRuleFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.FirstInput == "" || c.FirstExpected == "" {
 			t.Fatal("invalid independently labeled format-rule fixture", id)
 		}

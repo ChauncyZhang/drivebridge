@@ -16,6 +16,7 @@ import (
 const autonomyManifestLimit = 8 << 20
 
 var autonomyCaseID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,79}$`)
+var autonomyTestPath = regexp.MustCompile(`^(ai|integration|manager|sync)\.Test[A-Za-z0-9_]+(/[A-Za-z0-9_-]+)*$`)
 
 type AutonomyManifest struct {
 	SchemaVersion int            `json:"schema_version"`
@@ -45,6 +46,7 @@ type AutonomyCase struct {
 type AutonomyScenarioCheck struct {
 	ScenarioID string `json:"scenario_id"`
 	Polarity   string `json:"polarity"`
+	TestPath   string `json:"test_path"`
 	Assertion  string `json:"assertion"`
 }
 
@@ -227,7 +229,7 @@ func validateAutonomyCase(c AutonomyCase, scenarios map[string]uint8) error {
 	asserted := map[string]bool{}
 	for _, check := range c.ScenarioChecks {
 		identity := check.ScenarioID + "/" + check.Polarity
-		if !tags[check.ScenarioID] || asserted[identity] || strings.TrimSpace(check.Assertion) == "" {
+		if !tags[check.ScenarioID] || asserted[identity] || !autonomyTestPath.MatchString(check.TestPath) || strings.TrimSpace(check.Assertion) == "" {
 			return errors.New("invalid or repeated scenario assertion")
 		}
 		asserted[identity] = true

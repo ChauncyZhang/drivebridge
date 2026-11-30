@@ -23,8 +23,8 @@ type autonomyMergeFixture struct {
 	Guard     string   `json:"guard"`
 }
 
-func runAutonomyMergeCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "merge", 30, func(t *testing.T, id string, c autonomyMergeFixture) {
+func runAutonomyMergeCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "merge", 30, plan, func(t *testing.T, id string, c autonomyMergeFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Expected == "" {
 			t.Fatal("invalid independently labeled merge fixture", id)
 		}

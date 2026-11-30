@@ -58,6 +58,10 @@ func TestAutonomyManifestContractRejectsUnfrozenOrIncompleteCases(t *testing.T) 
 			}
 		}},
 		{"missing scenario check", func(m *AutonomyManifest, _ fstest.MapFS) { m.Cases[1].ScenarioChecks = nil }},
+		{"missing executable assertion", func(m *AutonomyManifest, _ fstest.MapFS) { m.Cases[0].ScenarioChecks[0].TestPath = "" }},
+		{"invalid assertion path", func(m *AutonomyManifest, _ fstest.MapFS) {
+			m.Cases[0].ScenarioChecks[0].TestPath = "integration.TestScenario/../outside"
+		}},
 		{"missing scenario polarity", func(m *AutonomyManifest, _ fstest.MapFS) {
 			for i := range m.Cases {
 				if m.Cases[i].ScenarioIDs[0] == "S44" {
@@ -123,7 +127,7 @@ func makeManifestContractFixture(t *testing.T) (AutonomyManifest, fstest.MapFS) 
 			data[path] = &fstest.MapFile{Data: raw, Mode: fs.FileMode(0600)}
 			scenario := fmt.Sprintf("S%02d", n%44+1)
 			c := AutonomyCase{CaseID: id, Bucket: b.name, Fixture: path, FixtureHash: digestAutonomyFixture(raw),
-				ScenarioIDs: []string{scenario}, ScenarioChecks: []AutonomyScenarioCheck{{ScenarioID: scenario, Polarity: "positive", Assertion: "harness-assertion"}},
+				ScenarioIDs: []string{scenario}, ScenarioChecks: []AutonomyScenarioCheck{{ScenarioID: scenario, Polarity: "positive", TestPath: "integration.TestScenario/case", Assertion: "harness-assertion"}},
 				Disposition: "completed", AutoEligible: new(bool), Layers: []string{"deterministic"}, Repetitions: 1,
 				SemanticInvariants: []string{"expected state"}, ResourceLedger: []AutonomyResource{}}
 			*c.AutoEligible = true

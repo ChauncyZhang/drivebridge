@@ -21,8 +21,8 @@ type autonomyFormatFixture struct {
 	Rejection string   `json:"rejection"`
 }
 
-func runAutonomyFormatCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "format", 25, func(t *testing.T, id string, c autonomyFormatFixture) {
+func runAutonomyFormatCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "format", 25, plan, func(t *testing.T, id string, c autonomyFormatFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Expected == "" {
 			t.Fatal("invalid independently labeled format fixture", id)
 		}

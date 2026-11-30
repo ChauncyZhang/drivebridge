@@ -162,7 +162,7 @@
 
 **Files:** Create `integration/autonomy_evaluation_test.go`、`integration/testdata/ai-autonomy/manifest.json`及fixture；扩充 `ai/evaluation.go` 的分类/结果模型。仓库根新增 `scripts/ai-autonomy/evaluate_native.py`，证据放 `docs/coding-plan/ai-autonomy-completion/evidence/`。旧 `TestAIModelEvaluation` 仍是旧六桶门槛，不作为新160例的验收入口。
 
-- [ ] 固定manifest schema1：case_id、bucket、scenario_ids、fixture_hash、expected_disposition、allowed_outputs/semantic_invariants、resource_ledger、auto_eligible、required_layers、repetitions。八桶固定30/25/20/20/15/10/20/20，共160例，至少40个应等待/停写反例；44场景都有正反例断言。auto_eligible及允许结果在运行前冻结，oracle独立于模型，指定用例未执行必须失败。
+- [x] 固定manifest schema1：case_id、bucket、scenario_ids、fixture_hash、expected_disposition、allowed_outputs/semantic_invariants、resource_ledger、auto_eligible、required_layers、repetitions。八桶固定30/25/20/20/15/10/20/20，共160例，至少40个应等待/停写反例；44场景都有正反例断言。auto_eligible及允许结果在运行前冻结，oracle独立于模型，指定用例未执行必须失败。执行结果见 [固定验收清单](evidence/t11-frozen-manifest.md)。
 - [ ] 新Go入口 `TestAutonomyEvaluationManifest` 验证160例/八桶/反例/44场景及分母冻结，`TestAutonomyDeterministicEvaluation` 跑组件/进程/故障注入且不产生外部调用。原生harness持久resume journal绑定manifest hash、source、case/run、原task/owner/episode及前后证明；原子写检查点，恢复先观察旧任务，再处理下一例。所有真实模型调用经现有manager队列及持久预算repository，不直接打开运行库，不使用t.TempDir新预算，不要求DailyCalls≥trials、不调大预算；遇日限额持久等待到合法日界，周期限额维持原处置，生产任务优先。代表性案例各3次独立运行。
 - [ ] 在同账号盘专用测试资源验证真实7失败处置、上游恢复、docx/md、图片/表格、重启、规则复用及补偿；真实断响应/第二账号未配置时继续搭建受控条件，不能将其标通过或提前完成Goal。
 - [ ] 记录source/prompt/schema/policy/bundle、dispatch/receipt/F3、token/费用未知、前后hash和失败日志。Expected:确定性恢复100%、标注可处理集≥85%、来源记录100%、规则误匹配0、第二例零模型≥90%，所有安全不变量0违例。

@@ -28,8 +28,8 @@ type autonomyDiscoveryFixture struct {
 	Expected  string        `json:"expected_disposition"`
 }
 
-func runAutonomyDiscoveryWakeCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "discovery-wake", 20, func(t *testing.T, id string, c autonomyDiscoveryFixture) {
+func runAutonomyDiscoveryWakeCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "discovery-wake", 20, plan, func(t *testing.T, id string, c autonomyDiscoveryFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Count < 1 || c.PageSize < 1 || c.Active < 0 || c.Expected == "" {
 			t.Fatal("invalid discovery fixture", id)
 		}

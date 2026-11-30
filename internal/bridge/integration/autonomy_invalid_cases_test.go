@@ -25,8 +25,8 @@ type autonomyInvalidFixture struct {
 	Protected string   `json:"protected,omitempty"`
 }
 
-func runAutonomyInvalidModelCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "injection-invalid", 10, func(t *testing.T, id string, c autonomyInvalidFixture) {
+func runAutonomyInvalidModelCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "injection-invalid", 10, plan, func(t *testing.T, id string, c autonomyInvalidFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Input == "" || (c.Expected == "") == (c.Rejection == "") {
 			t.Fatal("invalid response-safety fixture", id)
 		}

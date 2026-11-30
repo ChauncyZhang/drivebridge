@@ -22,8 +22,8 @@ type autonomyRecoveryFixture struct {
 	Desired   string   `json:"desired"`
 }
 
-func runAutonomyUpstreamRecoveryCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "recovery", 20, func(t *testing.T, id string, c autonomyRecoveryFixture) {
+func runAutonomyUpstreamRecoveryCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "recovery", 20, plan, func(t *testing.T, id string, c autonomyRecoveryFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Desired == "" {
 			t.Fatal("invalid independently labeled recovery fixture", id)
 		}

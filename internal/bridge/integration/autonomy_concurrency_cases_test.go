@@ -25,8 +25,8 @@ type autonomyConcurrencyFixture struct {
 	Operations int      `json:"expected_cloud_mutations"`
 }
 
-func runAutonomyConcurrencyCases(t *testing.T) {
-	runFrozenAutonomyFixtures(t, "concurrency-restart", 15, func(t *testing.T, id string, c autonomyConcurrencyFixture) {
+func runAutonomyConcurrencyCases(t *testing.T, plan []ai.AutonomyCase) {
+	runFrozenAutonomyFixtures(t, "concurrency-restart", 15, plan, func(t *testing.T, id string, c autonomyConcurrencyFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.Input == "" || c.Expected == "" || c.Operations < 0 {
 			t.Fatal("invalid concurrency fixture", id)
 		}
