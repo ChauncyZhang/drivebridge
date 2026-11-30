@@ -11,7 +11,7 @@ import (
 
 func configureCommand(*exec.Cmd) {}
 
-func runBusinessCommand(cmd *exec.Cmd) (bool, error) {
+func runBusinessCommand(cmd *exec.Cmd, admit func(func() error) error) (bool, error) {
 	// The CLI may spawn helpers which inherit pipes or credentials. Keep them in
 	// one process group and terminate that group before releasing credential locks.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -24,8 +24,19 @@ func runBusinessCommand(cmd *exec.Cmd) (bool, error) {
 	}
 	cmd.Cancel = stop
 	cmd.WaitDelay = 250 * time.Millisecond
-	if err := cmd.Start(); err != nil {
-		return false, &Error{Type: "process", Subtype: "start"}
+	started := false
+	if err := admit(func() error {
+		if err := cmd.Start(); err != nil {
+			return &Error{Type: "process", Subtype: "start"}
+		}
+		started = true
+		return nil
+	}); err != nil {
+		if started {
+			_ = stop()
+			_ = cmd.Wait()
+		}
+		return started, err
 	}
 	err := cmd.Wait()
 	_ = stop()

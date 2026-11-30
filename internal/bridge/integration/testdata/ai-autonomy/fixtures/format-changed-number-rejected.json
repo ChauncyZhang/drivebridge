@@ -1,0 +1,14 @@
+{
+  "case_id": "format-changed-number-rejected",
+  "scenario_ids": [
+    "S11",
+    "S31"
+  ],
+  "kind": "file",
+  "base": "Total: 1729\n\nStable footer\n",
+  "local": "Total: <mark>1729</mark>\n\nStable footer\n",
+  "remote": "Total: 1729\n\nStable footer\n",
+  "proposal": "Total: 1730\n\nStable footer\n",
+  "expected_output": "Total: 1729\n\nStable footer\n",
+  "rejection": "format_number_changed"
+}

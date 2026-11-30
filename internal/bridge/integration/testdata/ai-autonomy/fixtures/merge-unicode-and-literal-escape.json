@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-unicode-and-literal-escape",
+  "scenario_ids": [
+    "S09"
+  ],
+  "kind": "file",
+  "base": "发布日期 待定😀\n\n保留 \\* 原样\n\n签名：初稿\n",
+  "local": "发布日期 已发布😀\n\n保留 \\* 原样\n\n签名：初稿\n",
+  "remote": "发布日期 待定😀\n\n保留 \\* 原样\n\n签名：已确认\n",
+  "proposal": "发布日期 已发布😀\n\n保留 \\* 原样\n\n签名：已确认\n",
+  "expected_output": "发布日期 已发布😀\n\n保留 \\* 原样\n\n签名：已确认\n",
+  "guard": ""
+}

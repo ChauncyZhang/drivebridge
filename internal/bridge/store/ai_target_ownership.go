@@ -2,9 +2,6 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
@@ -104,15 +101,7 @@ func (s *Store) AITargetOwnership(ctx context.Context, req model.AITargetOwnersh
 				return e
 			}
 		}
-		resource := ""
-		if en.Token != "" {
-			raw, e := json.Marshal([]any{"drivebridge/ai-resource/v1", p.scope.IdentityHash, en.Kind, en.Token})
-			if e != nil {
-				return e
-			}
-			h := sha256.Sum256(raw)
-			resource = hex.EncodeToString(h[:])
-		}
+		resource := model.AIResourceHash(p.scope.IdentityHash, en.Kind, en.Token)
 		if e := ctx.Err(); e != nil {
 			return e
 		}

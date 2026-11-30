@@ -26,6 +26,7 @@ type RetentionPolicy struct {
 	Now             time.Time
 	Keep            time.Duration
 	MinimumVersions int
+	MaxBytes        int64
 	Acknowledged    map[string]uint64
 }
 type CompactResult struct {
@@ -234,7 +235,7 @@ func (r *Repository) allVersions(ctx context.Context) (out []Version, err error)
 	return
 }
 func cloneRepository(r *Repository) *Repository {
-	return &Repository{dir: r.dir, gitDir: r.gitDir, executable: r.executable, profile: r.profile, identity: r.identity, protectionDomain: r.protectionDomain}
+	return &Repository{dir: r.dir, gitDir: r.gitDir, executable: r.executable, profile: r.profile, identity: r.identity, protectionDomain: r.protectionDomain, availableSpace: r.availableSpace}
 }
 func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[string]bool) []Version {
 	keep := map[string]bool{}
@@ -592,6 +593,30 @@ func (r *Repository) Clean(ctx context.Context, now time.Time) (removed int, err
 			p := filepath.Join(r.dir, filepath.FromSlash(epoch.Git))
 			if e = platform.CheckNoSymlinks(p); e != nil {
 				return e
+			}
+			// A reader registered against the old Git directory may still
+			// need its objects after the same version moved to the active
+			// epoch. Keep that directory until the version lease drains.
+			if _, statErr := os.Stat(p); statErr == nil {
+				old := cloneRepository(r)
+				old.gitDir = p
+				if e = old.syncIndex(ctx); e != nil {
+					return e
+				}
+				versions, listErr := old.allVersions(ctx)
+				if listErr != nil {
+					return listErr
+				}
+				leases, leaseErr := r.activeLeases(versions)
+				if leaseErr != nil {
+					return leaseErr
+				}
+				if len(leases) > 0 {
+					remaining = append(remaining, epoch)
+					continue
+				}
+			} else if !os.IsNotExist(statErr) {
+				return statErr
 			}
 			if e = os.RemoveAll(p); e != nil {
 				return e

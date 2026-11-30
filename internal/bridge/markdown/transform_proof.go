@@ -55,8 +55,7 @@ func (c *Codec) CheckTransform(before, after []byte) (proof TransformProof, err 
 	if err != nil {
 		// Unsupported opaque nodes can remain only when the entire result is
 		// reproduced byte-for-byte by fixed content-preserving DSL operators.
-		normalized, er := applyRuleSet(before, formatProofRules())
-		if er != nil || bytes.Equal(before, after) || !bytes.Equal(normalized, after) {
+		if !matchesProvenFormatReplay(before, after) {
 			return proof, errors.New("format conversion cannot prove opaque content unchanged")
 		}
 		proof.Valid = true
@@ -76,6 +75,12 @@ func (c *Codec) CheckTransform(before, after []byte) (proof TransformProof, err 
 		beforeHash, beforeErr = c.formatSignature(normalized)
 		proof.Losses = append(proof.Losses, "unsupported presentation converted to native representation")
 	}
+	if beforeErr == nil && beforeHash != afterHash && matchesProvenFormatReplay(before, after) {
+		// Custom bullets may encode as literal paragraph text. An exact
+		// replay of fixed operators establishes their intended structure.
+		beforeHash = afterHash
+		proof.Losses = append(proof.Losses, "fixed presentation operators replayed byte-exact")
+	}
 	if beforeErr != nil || beforeHash != afterHash {
 		return proof, errors.New("format conversion changed content or structure")
 	}
@@ -90,6 +95,31 @@ func (c *Codec) CheckTransform(before, after []byte) (proof TransformProof, err 
 	proof.BeforeHash = beforeHash
 	proof.AfterHash = afterHash
 	return proof, nil
+}
+
+func matchesProvenFormatReplay(before, after []byte) bool {
+	if bytes.Equal(before, after) {
+		return false
+	}
+	fixed := formatProofRules()
+	if normalized, err := applyRuleSet(before, fixed); err == nil && bytes.Equal(normalized, after) {
+		return true
+	}
+	steps, err := ChangedFormatOperators(before, after)
+	if err != nil || len(steps) == 0 {
+		return false
+	}
+	// For byte-exact opaque replay infer only the changed operators, so
+	// a supported presentation elsewhere may remain intact.
+	var changed []model.AILearnedRule
+	for _, step := range steps {
+		changed = append(changed, model.AILearnedRule{
+			Opcode: step.Opcode, Source: step.Source, Context: "paragraph",
+			NegativeContexts: compoundProtectedContexts,
+		})
+	}
+	normalized, err := applyRuleSet(before, changed)
+	return err == nil && bytes.Equal(normalized, after)
 }
 
 func formatProofRules() []model.AILearnedRule {

@@ -116,19 +116,23 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		op = &created
 		var token, revision string
 		if en.Kind == model.KindDocx {
-			d, createErr := e.source.CreateDoc(ctx, op.ParentToken, op.TemporaryName, body)
-			err = createErr
-			token = d.Token
-			revision = d.Revision
+			err = e.dispatchMutation(ctx, j, func(ctx context.Context) error {
+				d, err := e.source.CreateDoc(ctx, op.ParentToken, op.TemporaryName, body)
+				token, revision = d.Token, d.Revision
+				return err
+			})
 		} else {
 			r, openErr := e.store.ReadBlob(ctx, j.Local)
 			if openErr != nil {
 				resetErr := e.store.RejectUndispatchedCreate(context.WithoutCancel(ctx), op.ID)
 				return en, errors.Join(e.pause(ctx, j, openErr), resetErr)
 			}
-			result, uploadErr := e.source.UploadFile(ctx, op.ParentToken, "", op.TemporaryName, r)
+			uploadErr := e.dispatchMutation(ctx, j, func(ctx context.Context) error {
+				result, err := e.source.UploadFile(ctx, op.ParentToken, "", op.TemporaryName, r)
+				token = result.FileToken
+				return err
+			})
 			err = errors.Join(uploadErr, r.Close())
-			token = result.FileToken
 		}
 		if errors.Is(err, cloud.ErrNotDispatched) {
 			if resetErr := e.store.RejectUndispatchedCreate(context.WithoutCancel(ctx), op.ID); resetErr != nil {
@@ -225,10 +229,15 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		if err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.MarkCreateRenaming(ctx, op.ID) }); err != nil {
 			return en, err
 		}
-		renameErr := e.source.Rename(ctx, op.Token, en.Kind, op.FinalName)
+		renameErr := e.dispatchMutation(ctx, j, func(ctx context.Context) error {
+			return e.source.Rename(ctx, op.Token, en.Kind, op.FinalName)
+		})
 		if errors.Is(renameErr, cloud.ErrNotDispatched) {
 			if resetErr := e.store.RejectCreateRename(context.WithoutCancel(ctx), op.ID); resetErr != nil {
 				return en, errors.Join(renameErr, resetErr)
+			}
+			if e.pauseDeniedAIMutation(ctx, j, renameErr) {
+				return en, renameErr
 			}
 			saveErr := e.store.MarkCreateUncertain(context.WithoutCancel(ctx), op.ID, "", "", creationFailureCode(renameErr), e.now())
 			return en, errors.Join(saveErr, e.failedCreateCheck(ctx, *op, creationCheckReason(renameErr), renameErr))

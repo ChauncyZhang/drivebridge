@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-docx-restart-before-apply",
+  "scenario_ids": [
+    "S01",
+    "S28"
+  ],
+  "kind": "docx",
+  "base": "Note: draft\n\nA fixed anchor\n\nTail message\n",
+  "local": "Note: accepted\n\nA fixed anchor\n\nTail message\n",
+  "remote": "Note: draft\n\nA fixed anchor\n\nTail updated\n",
+  "proposal": "Note: accepted\n\nA fixed anchor\n\nTail updated\n",
+  "expected_output": "Note: accepted\n\nA fixed anchor\n\nTail updated\n",
+  "guard": "restart_before_apply"
+}

@@ -31,11 +31,12 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
-	ruleResolutionsAI     func(context.Context) ([]model.AIRuleResolution, error)
-	recoveryProgressAI    func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
-	recoveryReceiptAI     func(context.Context, string) (model.AICompletedRecovery, error)
-	readRecoveryRecheckAI func(context.Context, model.AIRecoveryRequest) (model.AIReadRecoveryObservation, error)
-	undoAI                func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
+	ruleResolutionsAI         func(context.Context) ([]model.AIRuleResolution, error)
+	recoveryProgressAI        func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
+	recoveryReceiptAI         func(context.Context, string) (model.AICompletedRecovery, error)
+	resumeOriginalNamespaceAI func(context.Context, model.AIRecoveryRequest) (model.AICompletedRecovery, error)
+	readRecoveryRecheckAI     func(context.Context, model.AIRecoveryRequest) (model.AIReadRecoveryObservation, error)
+	undoAI                    func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
 
 	learnAI      func(context.Context, model.AILearningEvidence) ([]model.AIRuleRecord, error)
 	quarantineAI func(context.Context, string, string) error

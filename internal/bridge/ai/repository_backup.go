@@ -234,7 +234,7 @@ func verifyRepositorySnapshot(ctx context.Context, dir string, scope RepositoryS
 		}
 		return ctx.Err()
 	}
-	if u.BeforeSchema != "1" && u.BeforeSchema != "2" && !(protected && (u.BeforeSchema == "3" || u.BeforeSchema == "4")) {
+	if u.BeforeSchema != "1" && u.BeforeSchema != "2" && !(protected && isProtectedRepositoryFloor(u.BeforeSchema)) {
 		return ErrEvidenceIntegrity
 	}
 	parts := strings.Split(u.Manifest, "/")

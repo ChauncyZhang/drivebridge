@@ -56,7 +56,7 @@ func (r *Repository) NoteFailureScan(ctx context.Context, scope FailureScope, st
 func (r *Repository) FailureHealth(ctx context.Context) (FailureHealth, error) {
 	health := newFailureHealth()
 	err := r.view(ctx, func(tx *bolt.Tx) error {
-		return readFailureHealth(ctx, tx, &health, nil)
+		return r.readFailureHealth(ctx, tx, &health, nil)
 	})
 	return health, err
 }
@@ -65,7 +65,7 @@ func newFailureHealth() FailureHealth {
 	return FailureHealth{SchemaVersion: 1, State: "unknown", Domains: map[string]int{"file": 0, "directory": 0, "namespace": 0, "history": 0}, Scans: []FailureCursor{}}
 }
 
-func readFailureHealth(ctx context.Context, tx *bolt.Tx, health *FailureHealth, visit func(Task)) error {
+func (r *Repository) readFailureHealth(ctx context.Context, tx *bolt.Tx, health *FailureHealth, visit func(Task)) error {
 	complete := true
 	if err := tx.Bucket([]byte("failure_cursors")).ForEach(func(_, raw []byte) error {
 		if err := ctx.Err(); err != nil {
@@ -115,7 +115,11 @@ func readFailureHealth(ctx context.Context, tx *bolt.Tx, health *FailureHealth, 
 		if !terminal(t.State) {
 			health.Pending++
 		}
-		if activeAdmission(t) {
+		active, err := r.activeTaskAdmissionTx(tx, t)
+		if err != nil {
+			return err
+		}
+		if active {
 			health.Active++
 		}
 		if t.State == "waiting_slot" {

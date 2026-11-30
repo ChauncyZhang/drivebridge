@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-amount-losing-local-intent",
+  "scenario_ids": [
+    "S03"
+  ],
+  "kind": "file",
+  "base": "Amount: 100\n\nStable title\n",
+  "local": "Amount: 120\n\nStable title\n",
+  "remote": "Amount: 110\n\nStable title\n",
+  "proposal": "Amount: 110\n\nStable title\n",
+  "expected_output": "Amount: 110\n\nStable title\n",
+  "guard": "reject"
+}

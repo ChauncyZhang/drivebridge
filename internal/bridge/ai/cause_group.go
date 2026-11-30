@@ -153,20 +153,21 @@ func (r *Repository) reserveTechnicalDiagnosis(ctx context.Context, key, cycle s
 		return record, false, ErrBudget
 	}
 	now = now.UTC()
-	err = r.update(ctx, func(tx *bolt.Tx) error {
+	var reservation string
+	err = r.updateWithBudgetAdmission(ctx, now, []string{cycle}, &reservation, func(tx *bolt.Tx, external CoordinatedBudgetUsage) error {
 		record, err = readTechnicalDiagnosis(tx, key)
 		if !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		day, c, active, err := callBudgetTx(tx, cycle, "diagnose", limits, now)
+		day, c, active, err := callBudgetTx(tx, cycle, "diagnose", limits, now, external)
 		if err != nil {
 			return err
 		}
-		id, err := reserveCallTx(tx, cycle, "diagnose", now, day, c, active)
+		reservation, err = reserveCallTx(tx, cycle, "diagnose", now, day, c, active)
 		if err != nil {
 			return err
 		}
-		record = technicalDiagnosis{AttemptID: id, Deadline: now.Add(min(90*time.Second, 5*time.Minute-active))}
+		record = technicalDiagnosis{AttemptID: reservation, Deadline: now.Add(min(90*time.Second, 5*time.Minute-active))}
 		reserved = true
 		return aiPut(tx, technicalDiagnosesBucket, key, record)
 	})
@@ -186,7 +187,7 @@ func (r *Repository) finishTechnicalDiagnosis(ctx context.Context, key, id strin
 		if record.Finished {
 			return nil
 		}
-		if err := finishCallTx(tx, id, usage, now); err != nil {
+		if err := r.finishCallTx(tx, id, usage, now); err != nil {
 			return err
 		}
 		// The caller checks only local witnesses. Recheck after waiting for

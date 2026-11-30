@@ -126,6 +126,20 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 			if !terminal(task.State) || now.Sub(task.UpdatedAt) <= 7*24*time.Hour {
 				return nil
 			}
+			// Leave unreached originals unchanged until their raw evidence has
+			// an inventory owner. Verified new tasks use ordinary retention.
+			if r.protection != nil && r.protection.chargeFence != nil {
+				origin, err := r.nativeTaskOriginTx(tx, task.ID)
+				if err != nil {
+					return err
+				}
+				if origin != nativeTaskCreated {
+					inventory := tx.Bucket([]byte(historicalTaskInventoryBucket))
+					if inventory == nil || inventory.Get(key) == nil {
+						return nil
+					}
+				}
+			}
 			keep := referenced.tasks[task.ID] || referenced.cycles[task.CycleID] || durableTaskEvidence(task)
 			if keep && !needsTaskEvidenceArchive(task) {
 				return nil
@@ -179,6 +193,18 @@ func (r *Repository) Prune(ctx context.Context, now time.Time) error {
 			// task remains unchanged; a later pass can prepare that new handoff.
 			if referenced.tasks[c.task.ID] || referenced.cycles[c.task.CycleID] {
 				continue
+			}
+			if r.protection != nil && r.protection.chargeFence != nil {
+				origin, err := r.nativeTaskOriginTx(tx, c.task.ID)
+				if err != nil {
+					return err
+				}
+				if origin != nativeTaskCreated {
+					continue
+				}
+				if err := tx.Bucket([]byte(nativeTaskAdmissionBucket)).Delete([]byte(c.task.ID)); err != nil {
+					return err
+				}
 			}
 			remove[c.task.ID] = true
 			if err := tx.Bucket([]byte("due_tasks")).Delete([]byte(dueKey(c.task))); err != nil {

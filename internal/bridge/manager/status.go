@@ -5,15 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/rclone/rclone/internal/bridge/ai"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/history"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -26,6 +28,10 @@ func errorCode(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, history.ErrMaintenanceLowSpace):
+		return "history_low_space"
+	case errors.Is(err, history.ErrMaintenanceProtectedBudget):
+		return "over_budget_protected"
 	case errors.Is(err, ErrHistoryProtectionSnapshot):
 		return "waiting_protection_snapshot"
 	case errors.Is(err, ErrLinkUnsupported):
@@ -76,6 +82,10 @@ func errorCode(err error) string {
 }
 func errorFromCode(code string) error {
 	switch code {
+	case "history_low_space":
+		return history.ErrMaintenanceLowSpace
+	case "over_budget_protected":
+		return history.ErrMaintenanceProtectedBudget
 	case "waiting_protection_snapshot":
 		return ErrHistoryProtectionSnapshot
 	case "link_unsupported":
@@ -154,6 +164,20 @@ func ErrorInfo(err error) *Error {
 		}
 	}
 	switch code {
+	case "history_low_space":
+		message = "磁盘可用空间不足，历史整理已暂停，空间恢复后会自动重试。"
+		var detail *history.MaintenanceSpaceError
+		if errors.As(err, &detail) {
+			message = fmt.Sprintf("历史整理需要 %.2f GiB 可用空间，当前有 %.2f GiB。空间恢复后会自动重试。",
+				float64(detail.Storage.RequiredFreeBytes)/(1<<30), float64(detail.Storage.AvailableBytes)/(1<<30))
+		}
+	case "over_budget_protected":
+		message = "受保护的历史超过预算，已保留受保护版本。可调整保留策略或软预算。"
+		var detail *history.MaintenanceSpaceError
+		if errors.As(err, &detail) {
+			message = fmt.Sprintf("受保护的历史占用 %.2f GiB，预算为 %.2f GiB。可调整保留策略或软预算。",
+				float64(detail.Storage.ProtectedBytes)/(1<<30), float64(detail.Storage.BudgetBytes)/(1<<30))
+		}
 	case "waiting_protection_snapshot":
 		message = "等待同步服务提供完整的历史保护快照，稍后自动重试。"
 	case "link_unsupported":
@@ -171,7 +195,7 @@ func ErrorInfo(err error) *Error {
 	case "cleanup_pending":
 		message = "挂载已删除，缓存清理待完成；后台将自动重试。"
 	}
-	return &Error{Online: facts, Code: code, Message: message, Retryable: code == "waiting_protection_snapshot" || code == "link_lookup_timeout" || code == "network" || code == "credential_unavailable" || code == "worker_unavailable" || code == "history_pending" || code == "cleanup_pending"}
+	return &Error{Online: facts, Code: code, Message: message, Retryable: code == "waiting_protection_snapshot" || code == "history_low_space" || code == "link_lookup_timeout" || code == "network" || code == "credential_unavailable" || code == "worker_unavailable" || code == "history_pending" || code == "cleanup_pending"}
 }
 func ExitCode(err error) int {
 	switch errorCode(err) {
@@ -185,7 +209,7 @@ func ExitCode(err error) int {
 		return 4
 	case "network", "link_lookup_timeout", "credential_unavailable", "worker_unavailable":
 		return 5
-	case "pending", "mount_unsynced", "history_pending", "cleanup_pending", "waiting_protection_snapshot":
+	case "pending", "mount_unsynced", "history_pending", "cleanup_pending", "waiting_protection_snapshot", "history_low_space", "over_budget_protected":
 		return 6
 	case "identity_changed", "version_changed":
 		return 7
@@ -322,6 +346,10 @@ func storeStatus(ctx context.Context, id model.MountID, s *store.Store) (model.M
 			name, code, message := op.Src, "namespace_result_unconfirmed", "先前的目录操作结果尚未确认，后台将继续核验；无关文件可以继续同步。"
 			if op.Kind == "mkdir" {
 				name = op.Dst
+				if journal.Step == "rename" && journal.Completed["create_folder"] && journal.Online != nil && journal.Online.Last != nil &&
+					journal.Online.Last.Cause == "mkdir_still_temporary" {
+					message = online.Message(journal.Online.Last.Cause)
+				}
 			}
 			if op.Kind == "delete" {
 				code = "delete_result_unconfirmed"

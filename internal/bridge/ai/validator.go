@@ -121,7 +121,19 @@ func ValidateProposal(c model.AICapture, r model.AIResponse, policy config.AISet
 		return candidate, ErrInvalidProposal
 	}
 	if !factsHaveSources(result, sources) {
-		return candidate, ErrInvalidProposal
+		if r.Kind != "convert" {
+			return candidate, ErrInvalidProposal
+		}
+		// Raw syntax keys change for valid presentation-only conversions.
+		// The worker still repeats the proof against unmasked content with
+		// the exact captured rule bundle before it can store the proposal.
+		codec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+		if err != nil {
+			return candidate, err
+		}
+		if _, err := codec.CheckTransform(source.Body, result); err != nil {
+			return candidate, FormatPreservationError(source.Body, result, err)
+		}
 	}
 	for i, d := range r.Decisions {
 		if d.Choice != "selected_local" && d.Choice != "selected_remote" {
@@ -278,6 +290,7 @@ func lineEdits(base, changed []string) ([]sourceEdit, error) {
 	}
 	matcher := difflib.NewMatcherWithJunk(base[prefix:a], changed[prefix:b], false, nil)
 	var out []sourceEdit
+	var baseFields, changedFields documentFields
 	for _, op := range matcher.GetOpCodes() {
 		if op.Tag != 'e' {
 			// Equal-length replacements still contain independent line edits.
@@ -288,6 +301,16 @@ func lineEdits(base, changed []string) ([]sourceEdit, error) {
 					out = append(out, sourceEdit{prefix + op.I1 + offset, prefix + op.I1 + offset + 1, changed[prefix+op.J1+offset], prefix + op.J1 + offset, prefix + op.J1 + offset + 1})
 				}
 				continue
+			}
+			if op.Tag == 'r' && op.I2-op.I1 > 1 && op.J2-op.J1 > 1 {
+				if baseFields.keys == nil {
+					baseFields, changedFields = scanDocumentFields(base), scanDocumentFields(changed)
+				}
+				if refined, ok := labeledReplacementEdits(base, changed, baseFields, changedFields,
+					prefix+op.I1, prefix+op.I2, prefix+op.J1, prefix+op.J2); ok {
+					out = append(out, refined...)
+					continue
+				}
 			}
 			out = append(out, sourceEdit{prefix + op.I1, prefix + op.I2, strings.Join(changed[prefix+op.J1:prefix+op.J2], ""), prefix + op.J1, prefix + op.J2})
 		}
@@ -332,23 +355,58 @@ func preserveIndependent(sources map[string]model.AISource, result []byte) error
 	if err != nil {
 		return err
 	}
+	available := map[string]int{}
+	for _, line := range strings.Split(string(result), "\n") {
+		available[line]++
+	}
+	preserve := func(part string) bool {
+		if !bytes.Contains(result, []byte(part)) {
+			return false
+		}
+		for _, line := range strings.Split(part, "\n") {
+			if strings.TrimSpace(line) == "" {
+				continue
+			}
+			available[line]--
+			if available[line] < 0 {
+				return false
+			}
+		}
+		return true
+	}
+	type baseChange struct {
+		start, end int
+		text       string
+	}
+	preservedEdits := map[baseChange]bool{}
+	preserveEdit := func(edit sourceEdit) bool {
+		// The same change on both sides at the same original range is one
+		// occurrence. The same text at another range is a separate edit.
+		key := baseChange{edit.start, edit.end, edit.text}
+		if preservedEdits[key] {
+			return true
+		}
+		preservedEdits[key] = true
+		return preserve(edit.text)
+	}
 	for _, pair := range [][2][]sourceEdit{{left, right}, {right, left}} {
 		for _, edit := range pair[0] {
 			conflict := false
 			for _, other := range pair[1] {
-				if editsOverlap(edit, other) {
-					if edit.text == "" && other.text != "" && !bytes.Contains(result, []byte(other.text)) {
-						return ErrInvalidProposal
-					}
-					conflict = true
-					break
+				if !editsOverlap(edit, other) || edit.start == other.start && edit.end == other.end && edit.text == other.text {
+					continue
 				}
+				if edit.text == "" && other.text != "" && !preserveEdit(other) {
+					return ErrInvalidProposal
+				}
+				conflict = true
+				break
 			}
 			if conflict {
 				continue
 			}
 			if edit.text != "" {
-				if !bytes.Contains(result, []byte(edit.text)) {
+				if !preserveEdit(edit) {
 					return ErrInvalidProposal
 				}
 			} else {
@@ -359,14 +417,15 @@ func preserveIndependent(sources map[string]model.AISource, result []byte) error
 			}
 		}
 	}
-	// Outside all changed source hunks, preserve the exact original context.
+	// Count unchanged source occurrences separately, so a single occurrence
+	// cannot satisfy both the original and a later independent addition.
 	all := append(append([]sourceEdit(nil), left...), right...)
 	sort.Slice(all, func(i, j int) bool { return all[i].start < all[j].start })
 	position := 0
 	for _, edit := range all {
 		if edit.start > position {
 			unchanged := strings.Join(lines[position:edit.start], "")
-			if strings.TrimSpace(unchanged) != "" && !bytes.Contains(result, []byte(unchanged)) {
+			if strings.TrimSpace(unchanged) != "" && !preserve(unchanged) {
 				return ErrInvalidProposal
 			}
 		}
@@ -376,7 +435,7 @@ func preserveIndependent(sources map[string]model.AISource, result []byte) error
 	}
 	if position < len(lines) {
 		unchanged := strings.Join(lines[position:], "")
-		if strings.TrimSpace(unchanged) != "" && !bytes.Contains(result, []byte(unchanged)) {
+		if strings.TrimSpace(unchanged) != "" && !preserve(unchanged) {
 			return ErrInvalidProposal
 		}
 	}

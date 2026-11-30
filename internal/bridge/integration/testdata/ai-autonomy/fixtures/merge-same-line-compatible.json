@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-same-line-compatible",
+  "scenario_ids": [
+    "S02"
+  ],
+  "kind": "file",
+  "base": "Release notes pending\n\nStable footer\n",
+  "local": "Release notes drafted\n\nStable footer\n",
+  "remote": "Release notes under review\n\nStable footer\n",
+  "proposal": "Release notes drafted and under review\n\nStable footer\n",
+  "expected_output": "Release notes drafted and under review\n\nStable footer\n",
+  "guard": ""
+}

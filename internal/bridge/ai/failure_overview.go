@@ -50,7 +50,7 @@ func (r *Repository) FailureOverview(ctx context.Context, scopes map[model.Mount
 			recentByID[task.ID] = i
 		}
 		groups := map[string]ActionableWaitGroup{}
-		err = readFailureHealth(ctx, tx, &out.Health, func(t Task) {
+		err = r.readFailureHealth(ctx, tx, &out.Health, func(t Task) {
 			group := r.actionableWaitGroup(tx, t, scopes[t.Target.MountID], configID, modelEpoch)
 			if group.ID == "" {
 				return

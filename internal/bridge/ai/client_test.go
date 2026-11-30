@@ -109,6 +109,7 @@ func TestAIEndpointAndCapabilityBinding(t *testing.T) {
 
 func TestAIContextUsesReadableText(t *testing.T) {
 	privateScope := strings.Repeat("a", 64)
+	resourceKey := strings.Repeat("b", 64)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {
 			Input []struct {
@@ -119,6 +120,9 @@ func TestAIContextUsesReadableText(t *testing.T) {
 		}
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 			t.Error(err)
+		}
+		if strings.Contains(payload.Input[0].Content[0].Text, resourceKey) || strings.Contains(payload.Input[0].Content[0].Text, "resource_hash") {
+			t.Error("local quota resource key leaked to model")
 		}
 		var input struct {
 			Capture struct {
@@ -148,7 +152,7 @@ func TestAIContextUsesReadableText(t *testing.T) {
 	}
 	failure := model.OnlineFailure{Cause: "rate_limited", RetryAfterSeconds: 9, ProviderRetryAfterSeconds: 7,
 		ProviderRequestStartedUnixNano: time.Now().Add(-time.Second).UnixNano(), ProviderRequestScope: privateScope}
-	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{
+	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{ResourceHash: resourceKey,
 		Failure: failure, Sources: []model.AISource{{Ref: "local", Body: []byte("请保留原文")}},
 	}})
 	if err != nil {

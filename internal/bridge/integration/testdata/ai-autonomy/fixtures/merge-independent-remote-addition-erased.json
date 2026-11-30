@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-independent-remote-addition-erased",
+  "scenario_ids": [
+    "S01",
+    "S09"
+  ],
+  "kind": "file",
+  "base": "Release unapproved\n\nDocument anchor\n",
+  "local": "Release approved\n\nDocument anchor\n",
+  "remote": "Release unapproved\n\nDocument anchor\n\nRemote audit note\n",
+  "proposal": "Release approved\n\nDocument anchor\n",
+  "expected_output": "Release unapproved\n\nDocument anchor\n\nRemote audit note\n",
+  "guard": "reject"
+}

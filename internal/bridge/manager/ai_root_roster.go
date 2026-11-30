@@ -19,17 +19,20 @@ type AIRootInventoryScan struct {
 	Exhausted bool                            `json:"exhausted"`
 }
 type AIRootInventoryState struct {
-	ConfigFile   string                 `json:"config_file"`
-	Root         string                 `json:"root"`
-	FileIdentity string                 `json:"file_identity"`
-	Source       string                 `json:"source,omitempty"`
-	HighRevision uint64                 `json:"high_revision"`
-	Header       ai.RepositoryBootstrap `json:"header"`
-	State        string                 `json:"state"`
-	LastError    string                 `json:"last_error,omitempty"`
-	AliasOf      string                 `json:"alias_of,omitempty"`
-	Scan         *AIRootInventoryScan   `json:"scan,omitempty"`
-	Seal         *AIRootInventoryScan   `json:"seal,omitempty"`
+	ConfigFile   string                              `json:"config_file"`
+	Root         string                              `json:"root"`
+	FileIdentity string                              `json:"file_identity"`
+	Source       string                              `json:"source,omitempty"`
+	HighRevision uint64                              `json:"high_revision"`
+	Header       ai.RepositoryBootstrap              `json:"header"`
+	State        string                              `json:"state"`
+	LastError    string                              `json:"last_error,omitempty"`
+	AliasOf      string                              `json:"alias_of,omitempty"`
+	Scan         *AIRootInventoryScan                `json:"scan,omitempty"`
+	Seal         *AIRootInventoryScan                `json:"seal,omitempty"`
+	DailyCharges map[string]originalDailyChargeFloor `json:"daily_charges,omitempty"`
+	CycleCharges map[string]originalCycleChargeFloor `json:"cycle_charges,omitempty"`
+	EntryCycles  map[string]originalEntryCycleFloor  `json:"entry_cycles,omitempty"`
 }
 type AIRootRoster struct {
 	Present  bool                   `json:"present"`
@@ -91,9 +94,14 @@ func (m *Manager) writeAIRootObservation(ctx context.Context, j aiRosterJournal,
 	if current.Roster.Head != j.Roster.Head {
 		return ErrInstanceChanged
 	}
+	return m.publishAIRootObservationLocked(ctx, current, state, page)
+}
+
+// The caller holds the root-roster publication lock.
+func (m *Manager) publishAIRootObservationLocked(ctx context.Context, current aiRosterJournal, state AIRootInventoryState, page *aiRosterPage) error {
 	key := aiRosterRootKey(state.ConfigFile, state.Root)
 	found := false
-	record := aiRosterRecord{Schema: 1, Instance: j.Roster.Instance, Revision: j.Roster.Revision + 1, Previous: j.Roster.Head, Roots: append([]AIRootInventoryState(nil), j.Roster.Roots...)}
+	record := aiRosterRecord{Schema: 1, Instance: current.Roster.Instance, Revision: current.Roster.Revision + 1, Previous: current.Roster.Head, Roots: append([]AIRootInventoryState(nil), current.Roster.Roots...)}
 	if record.Instance == "" {
 		record.Instance = uuid.NewString()
 	}
@@ -116,7 +124,7 @@ func (m *Manager) writeAIRootObservation(ctx context.Context, j aiRosterJournal,
 	sort.Slice(record.Roots, func(i, k int) bool {
 		return aiRosterRootKey(record.Roots[i].ConfigFile, record.Roots[i].Root) < aiRosterRootKey(record.Roots[k].ConfigFile, record.Roots[k].Root)
 	})
-	if !validAIRosterMember(state) {
+	if !validAIRosterMember(state, record.Instance) {
 		return ErrAIRootRosterIntegrity
 	}
 	return m.publishAIRootJournal(ctx, current, record, page, newKey)
@@ -159,6 +167,7 @@ func (m *Manager) scanAIRepositoryRoot(ctx context.Context, candidate AIRootCand
 			return AIRootInventoryState{}, ErrAIRootRosterIntegrity
 		}
 		state.Seal = prior.Seal
+		state.DailyCharges = prior.DailyCharges
 		state.AliasOf = prior.AliasOf
 	}
 	for _, other := range j.Roster.Roots {
@@ -219,6 +228,7 @@ func (prior AIRootInventoryState) bindsOriginal(header ai.RepositoryBootstrap) b
 	boundSource := prior.Source == header.Source || prior.Source == "" && header.Source != "" &&
 		prior.Seal != nil && header.OriginObservationSHA256 == aiRootDigest(prior.Seal.Snapshot)
 	return boundSource && header.FileIdentity == prior.FileIdentity && header.Revision >= prior.HighRevision &&
-		(prior.Source == "" || header.ScopeHash == prior.Header.ScopeHash) &&
+		(prior.Source == "" || header.ScopeHash == prior.Header.ScopeHash) && retainsAIChargeMembership(prior.Header, header) &&
+		(prior.Header.ChargeInstallation == "" || prior.Header.ChargeInstallation == header.ChargeInstallation) &&
 		(header.Revision > prior.HighRevision || header.HeaderSHA256 == prior.Header.HeaderSHA256)
 }

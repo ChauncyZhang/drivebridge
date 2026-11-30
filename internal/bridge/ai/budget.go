@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -47,8 +49,8 @@ func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits
 	if cycle == "" || !validKind(kind) {
 		return "", ErrBudget
 	}
-	err = r.update(ctx, func(tx *bolt.Tx) error {
-		day, c, active, err := callBudgetTx(tx, cycle, kind, limits, now)
+	err = r.updateWithBudgetAdmission(ctx, now, []string{cycle}, &id, func(tx *bolt.Tx, external CoordinatedBudgetUsage) error {
+		day, c, active, err := callBudgetTx(tx, cycle, kind, limits, now, external)
 		if err != nil {
 			return err
 		}
@@ -79,14 +81,14 @@ func reserveCallTx(tx *bolt.Tx, cycle, kind string, now time.Time, day, c budget
 
 // Shared read-only admission check: waking a task cannot charge a model call or
 // use a different interpretation of its original durable budget.
-func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now time.Time, aliases ...string) (day, c budgetCount, active time.Duration, err error) {
+func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now time.Time, external CoordinatedBudgetUsage, aliases ...string) (day, c budgetCount, active time.Duration, err error) {
 	for key, dst := range map[string]*budgetCount{"day:" + now.UTC().Format("2006-01-02"): &day, "cycle:" + cycle: &c} {
 		if e := aiGet(tx, "budgets", key, dst); e != nil && !errors.Is(e, ErrNotFound) {
 			return day, c, active, e
 		}
 	}
 	valid := func(v budgetCount) bool { return v.Calls >= 0 && v.Learning >= 0 && v.Active >= 0 }
-	if !valid(day) || !valid(c) {
+	if !valid(day) || !valid(c) || external.DailyCalls < 0 || external.DailyCalls > math.MaxInt-day.Calls {
 		return day, c, active, ErrEvidenceIntegrity
 	}
 	total := c
@@ -108,14 +110,24 @@ func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now 
 		total.Learning += prior.Learning
 		total.Active += prior.Active
 	}
-	active = total.Active
+	if external.CycleCalls < 0 || external.CycleCalls > math.MaxInt-total.Calls ||
+		external.LearningCalls < 0 || external.LearningCalls > math.MaxInt-total.Learning ||
+		external.CycleActive < 0 || external.CycleActive > time.Duration(math.MaxInt64)-total.Active {
+		return day, c, active, ErrEvidenceIntegrity
+	}
+	total.Calls += external.CycleCalls
+	total.Learning += external.LearningCalls
+	active = total.Active + external.CycleActive
 	if err = tx.Bucket([]byte("attempts")).ForEach(func(_, raw []byte) error {
 		var a attempt
 		if err := json.Unmarshal(raw, &a); err != nil {
 			return err
 		}
 		if cycles[a.Cycle] && !a.Finished {
-			elapsed := max(time.Duration(0), min(90*time.Second, now.Sub(a.Started)))
+			elapsed, err := outstandingAttemptTime(a, now, external.coordinated)
+			if err != nil {
+				return err
+			}
 			if elapsed > time.Duration(1<<63-1)-active {
 				return ErrEvidenceIntegrity
 			}
@@ -126,8 +138,8 @@ func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now 
 		return
 	}
 	switch {
-	case day.Calls >= limits.DailyCalls:
-		err = budgetLimit("daily_calls", int64(day.Calls), int64(limits.DailyCalls))
+	case day.Calls+external.DailyCalls >= limits.DailyCalls:
+		err = budgetLimit("daily_calls", int64(day.Calls+external.DailyCalls), int64(limits.DailyCalls))
 	case active >= 5*time.Minute:
 		err = budgetLimit("cycle_active_seconds", int64(active/time.Second), 300)
 	case kind != "learn_rule" && total.Calls >= limits.CycleCalls:
@@ -137,16 +149,29 @@ func callBudgetTx(tx *bolt.Tx, cycle, kind string, limits config.AIBudgets, now 
 	}
 	return
 }
+
+// A native process reserves the outstanding model deadline so two original
+// sources cannot both spend the last part of the same cycle's active time.
+func outstandingAttemptTime(a attempt, now time.Time, coordinated bool) (time.Duration, error) {
+	if !coordinated {
+		return max(0, min(90*time.Second, now.Sub(a.Started))), nil
+	}
+	if a.Budget <= 0 || a.Budget > 90*time.Second {
+		return 0, ErrEvidenceIntegrity
+	}
+	return a.Budget, nil
+}
+
 func (r *Repository) FinishCall(ctx context.Context, id string, usage Usage, now time.Time) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	return r.update(ctx, func(tx *bolt.Tx) error {
-		return finishCallTx(tx, id, usage, now)
+		return r.finishCallTx(tx, id, usage, now)
 	})
 }
 
-func finishCallTx(tx *bolt.Tx, id string, usage Usage, now time.Time) error {
+func (r *Repository) finishCallTx(tx *bolt.Tx, id string, usage Usage, now time.Time) error {
 	var a attempt
 	if err := aiGet(tx, "attempts", id, &a); err != nil {
 		return err
@@ -158,7 +183,18 @@ func finishCallTx(tx *bolt.Tx, id string, usage Usage, now time.Time) error {
 	if err := aiGet(tx, "budgets", "cycle:"+a.Cycle, &count); err != nil {
 		return err
 	}
-	count.Active += max(0, min(90*time.Second, now.Sub(a.Started)))
+	maximum := 90 * time.Second
+	if r.protection != nil && r.protection.chargeFence != nil {
+		if a.Budget <= 0 || a.Budget > maximum {
+			return ErrEvidenceIntegrity
+		}
+		maximum = a.Budget
+	}
+	elapsed := max(0, min(maximum, now.Sub(a.Started)))
+	if count.Active < 0 || elapsed > time.Duration(math.MaxInt64)-count.Active {
+		return ErrEvidenceIntegrity
+	}
+	count.Active += elapsed
 	a.Finished = true
 	a.Usage = usage
 	if err := aiPut(tx, "budgets", "cycle:"+a.Cycle, count); err != nil {
@@ -173,36 +209,79 @@ func (r *Repository) CallContext(ctx context.Context, id string) (context.Contex
 	if err != nil {
 		return ctx, func() {}, err
 	}
-	remaining := a.Budget - time.Since(a.Started)
-	if remaining <= 0 {
+	now := time.Now()
+	deadline := a.Started.Add(a.Budget)
+	if r.budgetAdmission != nil {
+		start := a.Started.UTC().Truncate(24 * time.Hour)
+		next := start.Add(24 * time.Hour)
+		if now.Before(start) || !now.Before(next) {
+			return ctx, func() {}, model.ErrVersionChanged
+		}
+		if next.Before(deadline) {
+			deadline = next
+		}
+	}
+	if !now.Before(deadline) {
 		return ctx, func() {}, ErrBudget
 	}
-	call, cancel := context.WithTimeout(ctx, remaining)
+	call, cancel := context.WithDeadline(ctx, deadline)
 	return call, cancel, nil
 }
 func (r *Repository) ReservePlan(ctx context.Context, cycle, plan string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return r.update(ctx, func(tx *bolt.Tx) error {
-		var c budgetCount
-		key := "cycle:" + cycle
-		if er := aiGet(tx, "budgets", key, &c); er != nil && !errors.Is(er, ErrNotFound) {
-			return er
+	if r.protection != nil && r.protection.chargeFence != nil {
+		if r.budgetAdmission == nil {
+			return ErrRepositoryProtectionRequired
 		}
-		for _, id := range c.Plans {
-			if id == plan {
+		if cycle == "" || plan == "" {
+			return ErrBudget
+		}
+	}
+	request := coordinatedBudgetRequest(time.Now().UTC(), true, cycle)
+	return r.withBudgetAdmission(ctx, request, func(ctx context.Context, used CoordinatedBudgetUsage, seal func(context.Context, string) error) error {
+		created := false
+		err := r.update(ctx, func(tx *bolt.Tx) error {
+			var c budgetCount
+			key := "cycle:" + cycle
+			if er := aiGet(tx, "budgets", key, &c); er != nil && !errors.Is(er, ErrNotFound) {
+				return er
+			}
+			plans := make(map[string]bool, len(c.Plans)+len(used.CyclePlans))
+			for _, id := range c.Plans {
+				plans[id] = true
+			}
+			for _, id := range used.CyclePlans {
+				plans[id] = true
+			}
+			if plans[plan] {
 				return nil
 			}
+			if len(plans) >= 3 {
+				return budgetLimit("candidate_plans", int64(len(plans)), 3)
+			}
+			c.Plans = append(c.Plans, plan)
+			created = true
+			return aiPut(tx, "budgets", key, c)
+		})
+		if err != nil || !created || seal == nil {
+			return err
 		}
-		if len(c.Plans) >= 3 {
-			return budgetLimit("candidate_plans", int64(len(c.Plans)), 3)
-		}
-		c.Plans = append(c.Plans, plan)
-		return aiPut(tx, "budgets", key, c)
+		return seal(ctx, "")
 	})
 }
+
 func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string, now time.Time) error {
+	if r.protection != nil && r.protection.chargeFence != nil {
+		if r.budgetAdmission == nil {
+			return ErrRepositoryProtectionRequired
+		}
+		if entry == "" || cycle == "" || now.IsZero() {
+			return ErrBudget
+		}
+		return r.reserveCoordinatedEntryCycle(ctx, []string{entry}, cycle, now)
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -233,6 +312,40 @@ func (r *Repository) ReserveEntryCycle(ctx context.Context, entry, cycle string,
 // is same-repository lineage; global/cross-config quota adoption is separate.
 func (r *Repository) reserveTaskEntryCycle(ctx context.Context, task Task, now time.Time) error {
 	key := hashJSON([]any{task.Target.MountID, task.Target.EntryID})
+	if r.protection != nil && r.protection.chargeFence != nil {
+		if r.budgetAdmission == nil {
+			return ErrRepositoryProtectionRequired
+		}
+		var resource string
+		if task.TargetBinding != "" {
+			if task.targetBinding == nil || task.targetBinding.cycleID != task.CycleID {
+				return ErrEvidenceIntegrity
+			}
+			resource = task.targetBinding.Proof.ResourceHash
+		}
+		if task.Capture != nil && task.Capture.ResourceHash != "" {
+			captured, target := task.Capture.Expected.Target, task.ActionTarget()
+			if captured.EntryID != target.EntryID || captured.MountID != target.MountID ||
+				captured.ProfileID != "" && target.ProfileID != "" && captured.ProfileID != target.ProfileID {
+				return model.ErrIdentityChanged
+			}
+			if !repositoryHash(task.Capture.ResourceHash) {
+				return ErrEvidenceIntegrity
+			}
+			if resource != "" && resource != task.Capture.ResourceHash {
+				return model.ErrVersionChanged
+			}
+			resource = task.Capture.ResourceHash
+		}
+		keys := []string{key}
+		if task.Target.EntryID != "" {
+			keys = append(keys, string(task.Target.EntryID))
+		}
+		if resource != "" {
+			keys = append(keys, "provider:"+resource)
+		}
+		return r.reserveCoordinatedEntryCycle(ctx, keys, task.CycleID, now)
+	}
 	if task.TargetBinding == "" {
 		return r.ReserveEntryCycle(ctx, key, task.CycleID, now)
 	}

@@ -32,12 +32,16 @@ type Options struct {
 	Dir, GitExecutable string
 	ProfileID          model.ProfileID
 	IdentityHash       string
+	// AvailableSpace reports bytes available to this process on the history
+	// volume. The native platform probe is used when omitted.
+	AvailableSpace func(string) (uint64, error) `json:"-"`
 }
 type Repository struct {
 	dir, gitDir, executable string
 	protectionDomain        string
 	profile                 model.ProfileID
 	identity                string
+	availableSpace          func(string) (uint64, error)
 	mu                      sync.Mutex
 }
 type Source interface {
@@ -109,7 +113,7 @@ func Open(ctx context.Context, o Options) (*Repository, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Repository{dir: o.Dir, gitDir: filepath.Join(o.Dir, "history.git"), executable: executable, profile: o.ProfileID, identity: o.IdentityHash, protectionDomain: o.ProtectionDomain}
+	r := &Repository{dir: o.Dir, gitDir: filepath.Join(o.Dir, "history.git"), executable: executable, profile: o.ProfileID, identity: o.IdentityHash, protectionDomain: o.ProtectionDomain, availableSpace: o.AvailableSpace}
 	for _, dir := range []string{r.dir, filepath.Join(r.dir, "objects"), filepath.Join(r.dir, "leases")} {
 		if err = platform.EnsurePrivateDir(dir); err != nil {
 			return nil, err
@@ -446,11 +450,7 @@ func (r *Repository) syncIndex(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		for _, commit := range strings.Fields(string(commits)) {
-			raw, err := r.git(ctx, nil, "cat-file", "blob", commit+":last-event.json")
-			if err != nil {
-				return err
-			}
+		err = r.readHistoryIndexBatch(ctx, strings.Fields(string(commits)), func(commit string, raw []byte) error {
 			var v Version
 			if json.Unmarshal(raw, &v) != nil || !validVersion(v.ID) || v.Event.ProfileID != r.profile || v.Event.IdentityHash != r.identity {
 				return ErrIntegrity
@@ -473,6 +473,10 @@ func (r *Repository) syncIndex(ctx context.Context) error {
 			if err = tx.Bucket([]byte("order")).Put([]byte(fmt.Sprintf("%020d", v.Order)), []byte(v.ID)); err != nil {
 				return err
 			}
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 		return tx.Bucket([]byte("meta")).Put([]byte("head"), []byte(head))
 	})

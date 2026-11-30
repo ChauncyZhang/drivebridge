@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-save-invalidates-admission",
+  "scenario_ids": [
+    "S08",
+    "S28"
+  ],
+  "kind": "file",
+  "base": "Role: guest\n\nKnown anchor\n",
+  "local": "Role: reviewer\n\nKnown anchor\n",
+  "remote": "Role: admin\n\nKnown anchor\n",
+  "proposal": "Role: reviewer\n\nKnown anchor\n",
+  "expected_output": "Role: reviewer\n\nKnown anchor\n",
+  "guard": "save_during_plan"
+}

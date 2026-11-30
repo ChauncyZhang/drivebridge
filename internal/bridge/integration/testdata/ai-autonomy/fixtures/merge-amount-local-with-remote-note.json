@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-amount-local-with-remote-note",
+  "scenario_ids": [
+    "S03"
+  ],
+  "kind": "file",
+  "base": "Amount: 100\n\nStable invoice label\n\nNote: absent\n",
+  "local": "Amount: 120\n\nStable invoice label\n\nNote: absent\n",
+  "remote": "Amount: 110\n\nStable invoice label\n\nNote: vendor approved\n",
+  "proposal": "Amount: 120\n\nStable invoice label\n\nNote: vendor approved\n",
+  "expected_output": "Amount: 120\n\nStable invoice label\n\nNote: vendor approved\n",
+  "guard": ""
+}

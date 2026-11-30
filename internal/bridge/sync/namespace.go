@@ -556,6 +556,9 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 	}
 	if item.Name != proof.Name {
 		if work.Dispatched {
+			if work.Step == "rename" && work.TemporaryName != "" && item.Name == work.TemporaryName {
+				return online.AtPhase(errors.Join(model.ErrUnknownResult, online.ErrMkdirStillTemporary), "mkdir", "namespace_verify")
+			}
 			return model.ErrUnknownResult
 		}
 		if err = e.store.BeginNamespaceDispatch(ctx, work.Op.ID, "rename"); err != nil {

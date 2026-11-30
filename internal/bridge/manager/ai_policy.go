@@ -10,8 +10,8 @@ import (
 	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
-// Share the settings writer's lock only through local dispatch acceptance.
-// Neither model nor cloud calls run inside this critical section.
+// Share the settings writer's lock through local dispatch acceptance or the
+// guarded process start. Neither model calls nor provider responses are awaited here.
 func (m *Manager) withAIConfigAdmission(ctx context.Context, fn func() error) error {
 	path := config.AISettingsPath(m.options.ConfigFile) + ".lock"
 	if err := platform.CheckNoSymlinks(path); err != nil {

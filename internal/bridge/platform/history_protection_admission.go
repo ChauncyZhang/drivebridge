@@ -24,6 +24,23 @@ type historyProtectionAdmission struct {
 	release          func()
 }
 
+// CheckHistoryMaintenanceAdmission enforces the lock order for operations that
+// own a maintenance checkpoint before taking an account or config guard.
+func CheckHistoryMaintenanceAdmission(ctx context.Context) error {
+	for _, key := range []any{historyProtectionContextKey{}, aiRepositoryProtectionContextKey{}} {
+		owner, _ := ctx.Value(key).(*historyProtectionAdmission)
+		for p := owner; p != nil; p = p.parent {
+			p.mu.Lock()
+			held := p.refs > 0
+			p.mu.Unlock()
+			if held {
+				return ErrHistoryProtectionOrder
+			}
+		}
+	}
+	return ctx.Err()
+}
+
 // WithoutHistoryProtection preserves cancellation, deadlines and caller values,
 // while preventing a long-lived service from retaining an operation's account
 // ownership. Each later reference operation must acquire its own admission.

@@ -1,0 +1,14 @@
+{
+  "case_id": "format-lost-inline-code-rejected",
+  "scenario_ids": [
+    "S11",
+    "S31"
+  ],
+  "kind": "file",
+  "base": "Summary\n\nUse `code value`\n",
+  "local": "<mark>Summary</mark>\n\nUse `code value`\n",
+  "remote": "Summary\n\nUse `code value`\n",
+  "proposal": "Summary\n\nUse code value\n",
+  "expected_output": "Summary\n\nUse `code value`\n",
+  "rejection": "format_code_changed"
+}

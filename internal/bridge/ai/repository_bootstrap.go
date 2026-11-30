@@ -41,6 +41,8 @@ type RepositoryBootstrap struct {
 	HasAttempts             bool             `json:"has_attempts"`
 	Membership              *RepositoryScope `json:"membership,omitempty"`
 	MembershipHash          string           `json:"membership_hash,omitempty"`
+	ChargeInstallation      string           `json:"charge_installation,omitempty"`
+	ChargeBaseFloor         string           `json:"charge_base_floor,omitempty"`
 	MembershipRevision      uint64           `json:"membership_revision,omitempty"`
 }
 
@@ -141,6 +143,7 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 	var out RepositoryBootstrap
 	var upgrade repositoryUpgrade
 	var memberChain []repositoryMembership
+	var fence *repositoryChargeFence
 	err := r.db.View(func(tx *bolt.Tx) error {
 		if r.protection != nil {
 			if err := r.checkProtectionTx(tx); err != nil {
@@ -150,16 +153,22 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 		var err error
 		out, upgrade, err = bootstrapHeaderTx(ctx, tx, req)
 		out.FileIdentity = r.fileIdentity
-		if err == nil && out.Floor == "4" {
-			_, memberChain, err = readRepositoryMembershipTx(ctx, tx, *out.Scope, out.Source, out.Floor, upgrade)
+		if err == nil && out.membershipFloor() == "4" {
+			_, memberChain, err = readRepositoryMembershipTx(ctx, tx, *out.Scope, out.Source, out.membershipFloor(), upgrade)
+		}
+		if err == nil && out.Floor == chargeRepositoryFloor {
+			fence, err = readRepositoryChargeFence(tx)
 		}
 		return err
 	})
-	if err == nil && (out.Floor == "3" || out.Floor == "4") {
+	if err == nil && isProtectedRepositoryFloor(out.Floor) {
 		err = verifyRepositoryUpgrade(ctx, r.dir, *out.Scope, upgrade)
 	}
 	if err == nil {
 		err = verifyRepositoryMembership(ctx, r.dir, dereferenceScope(out.Scope), memberChain)
+	}
+	if err == nil && fence != nil {
+		err = verifyRepositoryChargeFence(ctx, r.dir, *out.Scope, upgrade, fence)
 	}
 	if err == nil {
 		err = r.db.View(func(tx *bolt.Tx) error {
@@ -201,6 +210,14 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 		fields[key] = append([]byte(nil), meta.Get([]byte(key))...)
 	}
 	out.Floor = string(fields["schema_version"])
+	fence, err := readRepositoryChargeFence(tx)
+	if err != nil {
+		return out, upgrade, err
+	}
+	if fence != nil {
+		out.ChargeInstallation, out.ChargeBaseFloor = fence.Installation, fence.BaseFloor
+		fields[repositoryChargeFenceKey] = append([]byte(nil), meta.Get([]byte(repositoryChargeFenceKey))...)
+	}
 	out.HeaderSHA256 = hashJSON(fields)
 	present := func(name string) bool {
 		b := tx.Bucket([]byte(name))
@@ -225,7 +242,7 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 			return out, upgrade, model.ErrVersionChanged
 		}
 		out.State = "legacy_unattributed"
-	case "3", "4":
+	case "3", "4", chargeRepositoryFloor:
 		var scope RepositoryScope
 		if json.Unmarshal(fields["protection_scope"], &scope) != nil || json.Unmarshal(fields["protection_upgrade"], &upgrade) != nil {
 			return out, upgrade, ErrEvidenceIntegrity
@@ -246,7 +263,7 @@ func bootstrapHeaderTx(ctx context.Context, tx *bolt.Tx, req RepositoryBootstrap
 		if req.ExpectedSource != "" && req.ExpectedSource != out.Source {
 			return out, upgrade, model.ErrVersionChanged
 		}
-		_, chain, err := readRepositoryMembershipTx(ctx, tx, scope, out.Source, out.Floor, upgrade)
+		_, chain, err := readRepositoryMembershipTx(ctx, tx, scope, out.Source, out.membershipFloor(), upgrade)
 		if err != nil {
 			return out, upgrade, err
 		}
@@ -273,17 +290,24 @@ func ValidRepositoryBootstrap(req RepositoryBootstrapRequest, out RepositoryBoot
 	if !validBootstrapRequest(req) || out.SchemaVersion != 1 || out.Root != req.Root || out.Fence != req.Fence || out.Revision == 0 || !repositoryHash(out.HeaderSHA256) {
 		return false
 	}
+	if out.Floor == chargeRepositoryFloor {
+		if !repositoryUUID(out.ChargeInstallation) || out.ChargeBaseFloor != "3" && out.ChargeBaseFloor != "4" {
+			return false
+		}
+	} else if out.ChargeInstallation != "" || out.ChargeBaseFloor != "" {
+		return false
+	}
 	if out.Floor == "1" || out.Floor == "2" {
 		return out.State == "legacy_unattributed" && req.ExpectedSource == "" && out.Scope == nil && out.Source == "" && out.Instance == "" && out.ScopeHash == "" && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0 && out.OriginObservationSHA256 == ""
 	}
-	if (out.Floor != "3" && out.Floor != "4") || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
+	if !isProtectedRepositoryFloor(out.Floor) || out.State != "protected_header" || out.Scope == nil || !repositoryUUID(out.Source) || !repositoryUUID(out.Instance) || out.Scope.ConfigID != req.ConfigID || out.ScopeHash != hashJSON(*out.Scope) || req.ExpectedSource != "" && req.ExpectedSource != out.Source {
 		return false
 	}
 	canonical, err := canonicalRepositoryScope(*out.Scope)
 	if err != nil || hashJSON(canonical) != hashJSON(*out.Scope) {
 		return false
 	}
-	if out.Floor == "3" {
+	if out.membershipFloor() == "3" {
 		return !scopeNeedsMembership(*out.Scope) && out.Membership == nil && out.MembershipHash == "" && out.MembershipRevision == 0
 	}
 	if out.Membership == nil || out.MembershipRevision == 0 || out.MembershipHash != hashJSON(*out.Membership) || !scopeContainsMembers(*out.Membership, *out.Scope) {
@@ -298,4 +322,11 @@ func dereferenceScope(scope *RepositoryScope) RepositoryScope {
 		return RepositoryScope{}
 	}
 	return *scope
+}
+
+func (out RepositoryBootstrap) membershipFloor() string {
+	if out.Floor == chargeRepositoryFloor {
+		return out.ChargeBaseFloor
+	}
+	return out.Floor
 }

@@ -19,6 +19,20 @@ func validKind(kind string) bool {
 	}
 	return false
 }
+
+// The provider uses a stable protocol even when a local persistence struct
+// grows program-owned fields. Keep both schema and parser on the same names.
+func decisionFieldName(field reflect.StructField) string {
+	if field.Tag.Get("ai_response") == "-" {
+		return ""
+	}
+	name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+	if name == "-" {
+		return ""
+	}
+	return name
+}
+
 func schemaFor(t reflect.Type) map[string]any {
 	if t.Kind() == reflect.Pointer {
 		return map[string]any{"anyOf": []any{schemaFor(t.Elem()), map[string]any{"type": "null"}}}
@@ -29,8 +43,8 @@ func schemaFor(t reflect.Type) map[string]any {
 		required := []string{}
 		for i := 0; i < t.NumField(); i++ {
 			f := t.Field(i)
-			name := strings.Split(f.Tag.Get("json"), ",")[0]
-			if name == "" || name == "-" {
+			name := decisionFieldName(f)
+			if name == "" {
 				continue
 			}
 			properties[name] = schemaFor(f.Type)
@@ -158,8 +172,8 @@ func decisionShape(raw json.RawMessage, t reflect.Type, path string) error {
 		var names []string
 		for i := 0; i < t.NumField(); i++ {
 			f := t.Field(i)
-			name := strings.Split(f.Tag.Get("json"), ",")[0]
-			if name == "" || name == "-" {
+			name := decisionFieldName(f)
+			if name == "" {
 				continue
 			}
 			known[name] = f.Type
@@ -215,15 +229,20 @@ func requiredJSON(raw json.RawMessage, t reflect.Type) bool {
 		if json.Unmarshal(raw, &object) != nil || object == nil {
 			return false
 		}
+		expected := 0
 		for i := 0; i < t.NumField(); i++ {
 			f := t.Field(i)
-			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			name := decisionFieldName(f)
+			if name == "" {
+				continue
+			}
+			expected++
 			r, ok := object[name]
 			if !ok || !requiredJSON(r, f.Type) {
 				return false
 			}
 		}
-		return len(object) == t.NumField()
+		return len(object) == expected
 	}
 	if t.Kind() == reflect.Slice {
 		var items []json.RawMessage

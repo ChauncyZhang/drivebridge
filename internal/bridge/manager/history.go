@@ -50,37 +50,46 @@ func (m *Manager) historyRepository(ctx context.Context, profile model.ProfileID
 	}
 	for _, p := range c.Profiles {
 		if p.ID == profile {
-			if p.IdentityHash == "" {
-				return nil, model.ErrIdentityChanged
-			}
-			dir := filepath.Join(paths.StateDir, "history", string(p.ID))
-			m.mu.Lock()
-			cached, ok := m.historyRepositories[p.ID]
-			m.mu.Unlock()
-			if ok && cached.Dir == dir && cached.Identity == p.IdentityHash && cached.Git == m.options.GitExecutable && cached.ProtectionDomain == m.domain {
-				return cached.Repo, nil
-			}
-			repo, e := history.Open(ctx, history.Options{ProtectionDomain: m.domain, Dir: dir, ProfileID: p.ID, IdentityHash: p.IdentityHash, GitExecutable: m.options.GitExecutable})
-			if e != nil {
-				return nil, e
-			}
-			m.mu.Lock()
-			if m.historyRepositories == nil {
-				m.historyRepositories = map[model.ProfileID]historyRepositoryCache{}
-			}
-			m.historyRepositories[p.ID] = historyRepositoryCache{Dir: dir, Identity: p.IdentityHash, Git: m.options.GitExecutable, ProtectionDomain: m.domain, Repo: repo}
-			m.mu.Unlock()
-			return repo, nil
+			return m.historyRepositoryAt(ctx, historyMaintenanceTarget{Profile: p.ID, Identity: p.IdentityHash, StateDir: paths.StateDir})
 		}
 	}
 	return nil, ErrConfig
 }
+
+func (m *Manager) historyRepositoryAt(ctx context.Context, target historyMaintenanceTarget) (*history.Repository, error) {
+	if target.Identity == "" {
+		return nil, model.ErrIdentityChanged
+	}
+	dir := filepath.Join(target.StateDir, "history", string(target.Profile))
+	m.mu.Lock()
+	cached, ok := m.historyRepositories[target.Profile]
+	m.mu.Unlock()
+	if ok && cached.Dir == dir && cached.Identity == target.Identity && cached.Git == m.options.GitExecutable && cached.ProtectionDomain == m.domain {
+		return cached.Repo, nil
+	}
+	repo, err := history.Open(ctx, history.Options{ProtectionDomain: m.domain, Dir: dir, ProfileID: target.Profile, IdentityHash: target.Identity, GitExecutable: m.options.GitExecutable})
+	if err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	if m.historyRepositories == nil {
+		m.historyRepositories = map[model.ProfileID]historyRepositoryCache{}
+	}
+	m.historyRepositories[target.Profile] = historyRepositoryCache{Dir: dir, Identity: target.Identity, Git: m.options.GitExecutable, ProtectionDomain: m.domain, Repo: repo}
+	m.mu.Unlock()
+	return repo, nil
+}
+
 func historyError(err error) string {
 	switch {
 	case err == nil:
 		return ""
 	case errors.Is(err, ErrHistoryProtectionSnapshot):
 		return "waiting_protection_snapshot"
+	case errors.Is(err, history.ErrMaintenanceLowSpace):
+		return "history_low_space"
+	case errors.Is(err, history.ErrMaintenanceProtectedBudget):
+		return "over_budget_protected"
 	case errors.Is(err, history.ErrGitUnavailable):
 		return "git_unavailable"
 	case errors.Is(err, history.ErrIntegrity):
@@ -120,6 +129,7 @@ func (w *worker) runHistory(ctx context.Context) {
 		previous := w.historyState
 		w.mu.Unlock()
 		state.Bytes, state.BudgetBytes, state.OverBudget, state.UsageAt = previous.Bytes, previous.BudgetBytes, previous.OverBudget, previous.UsageAt
+		state.MaintenanceStorage = previous.MaintenanceStorage
 		if err == nil && (previous.UsageAt.IsZero() || time.Since(previous.UsageAt) > time.Minute) {
 			used, e := w.manager.historyUsage(ctx, w.spec.Profile.ID)
 			if e == nil {
@@ -139,7 +149,14 @@ func (w *worker) runHistory(ctx context.Context) {
 		state.MaintenanceError = w.historyState.MaintenanceError
 		w.mu.Unlock()
 		if err == nil && state.Pending == 0 && ready {
-			state.MaintenanceError = w.maintainHistory(ctx)
+			var progressing bool
+			state.MaintenanceError, progressing = w.maintainHistory(ctx)
+			w.mu.Lock()
+			state.MaintenanceStorage = w.historyState.MaintenanceStorage
+			w.mu.Unlock()
+			if progressing {
+				delay = 100 * time.Millisecond
+			}
 		}
 		if err != nil {
 			state.State = "error"
@@ -147,7 +164,7 @@ func (w *worker) runHistory(ctx context.Context) {
 			delay = 5 * time.Second
 		}
 		w.mu.Lock()
-		stateChanged := w.historyState != state
+		stateChanged := previous != state
 		w.historyState = state
 		w.mu.Unlock()
 		if ctx.Err() != nil {

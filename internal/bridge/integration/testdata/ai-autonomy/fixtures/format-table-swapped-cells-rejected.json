@@ -1,0 +1,13 @@
+{
+  "case_id": "format-table-swapped-cells-rejected",
+  "scenario_ids": [
+    "S13"
+  ],
+  "kind": "file",
+  "base": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n",
+  "local": "<mark>Summary</mark>\n\n| Name | State |\n|---|---|\n| first | pending |\n",
+  "remote": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n",
+  "proposal": "Summary\n\n| Name | State |\n|---|---|\n| pending | first |\n",
+  "expected_output": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n",
+  "rejection": "format_table_changed"
+}

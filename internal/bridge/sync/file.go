@@ -62,7 +62,10 @@ func (e *Engine) syncFile(ctx context.Context, j model.Job, en model.Entry) erro
 	if name == "" {
 		name = path.Base(en.Remote)
 	}
-	_, uploadErr := e.source.UploadFile(ctx, "", en.Token, name, reader)
+	uploadErr := e.dispatchMutation(ctx, j, func(ctx context.Context) error {
+		_, err := e.source.UploadFile(ctx, "", en.Token, name, reader)
+		return err
+	})
 	closeErr := reader.Close()
 	if errors.Is(uploadErr, cloud.ErrNotDispatched) {
 		if err = e.store.ResetUndispatched(context.WithoutCancel(ctx), j.ID); err != nil {

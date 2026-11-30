@@ -18,6 +18,9 @@ import (
 	"github.com/rclone/rclone/lib/larkcli"
 )
 
+// ErrMkdirStillTemporary records a verified remote observation of the original folder.
+var ErrMkdirStillTemporary = errors.New("original folder still has its temporary name")
+
 type phaseError struct {
 	err              error
 	operation, phase string
@@ -136,6 +139,8 @@ func Cause(err error) string {
 		return "generation_changed"
 	case errors.Is(err, model.ErrVersionChanged):
 		return "version_changed"
+	case errors.Is(err, ErrMkdirStillTemporary):
+		return "mkdir_still_temporary"
 	}
 	if cause := nativeCause(err); cause != "" {
 		return cause

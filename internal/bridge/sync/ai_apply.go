@@ -11,9 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 type aiBundleContextKey struct{}
@@ -51,8 +53,12 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if err != nil {
 		return validation, err
 	}
+	input := mapping[candidate.TargetRef]
 	desired, err := mapping.Restore(candidate.TargetRef, candidate.Body)
 	if err != nil {
+		if req.Response.Kind == "convert" {
+			return validation, ai.FormatPreservationError(input.Masked, candidate.Body, err)
+		}
 		return validation, errors.Join(ai.ErrInvalidProposal, err)
 	}
 	entry, err := e.store.Entry(ctx, capture.Expected.Target.EntryID)
@@ -66,9 +72,9 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		if er != nil {
 			return validation, er
 		}
-		proof, er := codec.CheckTransform(mapping[candidate.TargetRef].Original, desired)
+		proof, er := codec.CheckTransform(input.Original, desired)
 		if er != nil {
-			return validation, &ai.ValidationError{Feedback: model.AIValidationFeedback{Code: "format_content_or_structure_not_preserved", Field: "patches[].replacement"}, Cause: errors.Join(ai.ErrInvalidProposal, er)}
+			return validation, ai.FormatPreservationError(input.Original, desired, er)
 		}
 		losses = append(losses, proof.Losses...)
 		converted, er = e.store.PutBlob(ctx, bytes.NewReader(desired))
@@ -245,7 +251,31 @@ func (e *Engine) withAIAdmission(ctx context.Context, fn func(context.Context) e
 	}
 	return fn(ctx)
 }
+
+type aiMutationDenied struct {
+	code  string
+	cause error
+}
+
+func (e *aiMutationDenied) Error() string { return e.cause.Error() }
+func (e *aiMutationDenied) Unwrap() error { return e.cause }
+
+func (e *Engine) pauseDeniedAIMutation(ctx context.Context, job model.Job, err error) bool {
+	var denied *aiMutationDenied
+	if !errors.As(err, &denied) {
+		return false
+	}
+	e.pauseAIAdmission(context.WithoutCancel(ctx), job, denied.code)
+	return true
+}
+
 func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func(context.Context) error) error {
+	err := e.withAIMutationAdmission(ctx, job, fn)
+	e.pauseDeniedAIMutation(ctx, job, err)
+	return err
+}
+
+func (e *Engine) withAIMutationAdmission(ctx context.Context, job model.Job, fn func(context.Context) error) error {
 	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
 	if err != nil {
 		return err
@@ -259,79 +289,104 @@ func (e *Engine) admitAIMutation(ctx context.Context, job model.Job, fn func(con
 		return fn(ctx)
 	}
 	return e.withAIAdmission(ctx, func(ctx context.Context) error {
-		request, canceled, er := e.store.AIJobRequest(ctx, job.ID)
-		if er != nil {
-			return er
-		}
-		if canceled {
-			e.pauseAIAdmission(ctx, job, "ai_canceled")
-			return model.ErrVersionChanged
-		}
-		if request != "" && e.deps.AIRequestAllowed != nil {
-			if er = e.deps.AIRequestAllowed(ctx, request); er != nil {
-				e.pauseAIAdmission(ctx, job, "ai_canceled")
-				return er
-			}
-		}
-		learned, er := e.checkAIBundle(ctx, job.Bundle)
-		if er != nil {
-			code := "ai_rule_unavailable"
-			if errors.Is(er, model.ErrUnsupportedContent) {
-				code = "ai_rule_quarantined"
-			}
-			e.pauseAIAdmission(ctx, job, code)
-			return er
-		}
-		current, er := e.store.Journal(ctx, job.ID)
-		if er != nil {
-			return er
-		}
-		if current.ResolutionOrigin == "learned_rule" {
-			if e.deps.AISettings == nil {
-				return model.ErrVersionChanged
-			}
-			settings, policyErr := e.deps.AISettings(ctx)
-			if policyErr != nil {
-				return policyErr
-			}
-			if !ruleRetryEnabled(settings, jobTargetMount(e.store, ctx)) {
-				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
-				return model.ErrVersionChanged
-			}
-		}
-		if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" {
-			s, er := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
-			if er != nil {
-				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
-				// Disabled AI is an admission change. Returning the capture
-				// capability error here misclassifies valid accepted bytes as
-				// unsupported content and incorrectly requests conversion.
-				if errors.Is(er, model.ErrUnsupportedContent) {
-					return model.ErrVersionChanged
-				}
-				return er
-			}
-			if s.Mode != "auto" || learned && !s.UseLearnedRules || current.PolicyRevision != 0 && s.PolicyRevision != current.PolicyRevision {
-				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
-				return model.ErrVersionChanged
-			}
-		}
-		if learned {
-			if e.deps.AISettings == nil {
-				return model.ErrVersionChanged
-			}
-			settings, er := e.deps.AISettings(ctx)
-			if er != nil {
-				return er
-			}
-			if !settings.UseLearnedRules {
-				e.pauseAIAdmission(ctx, job, "ai_policy_changed")
-				return model.ErrVersionChanged
-			}
+		if err := e.checkAIMutationAdmission(ctx, job); err != nil {
+			return err
 		}
 		return fn(ctx)
 	})
 }
+
+func (e *Engine) checkAIMutationAdmission(ctx context.Context, job model.Job) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	request, canceled, err := e.store.AIJobRequest(ctx, job.ID)
+	if err != nil {
+		return err
+	}
+	if canceled {
+		return &aiMutationDenied{"ai_canceled", model.ErrVersionChanged}
+	}
+	if request != "" && e.deps.AIRequestAllowed != nil {
+		if err = e.deps.AIRequestAllowed(ctx, request); err != nil {
+			return &aiMutationDenied{"ai_canceled", err}
+		}
+	}
+	learned, err := e.checkAIBundle(ctx, job.Bundle)
+	if err != nil {
+		code := "ai_rule_unavailable"
+		if errors.Is(err, model.ErrUnsupportedContent) {
+			code = "ai_rule_quarantined"
+		}
+		return &aiMutationDenied{code, err}
+	}
+	current, err := e.store.Journal(ctx, job.ID)
+	if err != nil {
+		return err
+	}
+	if current.ResolutionOrigin == "learned_rule" {
+		if e.deps.AISettings == nil {
+			return model.ErrVersionChanged
+		}
+		settings, err := e.deps.AISettings(ctx)
+		if err != nil {
+			return err
+		}
+		if !ruleRetryEnabled(settings, jobTargetMount(e.store, ctx)) {
+			return &aiMutationDenied{"ai_policy_changed", model.ErrVersionChanged}
+		}
+	}
+	if current.ResolutionOrigin == "ai" || current.ResolutionOrigin == "ai_undo" {
+		settings, err := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
+		if err != nil {
+			// Disabled AI is a change in admission, not a content failure.
+			if errors.Is(err, model.ErrUnsupportedContent) {
+				err = model.ErrVersionChanged
+			}
+			return &aiMutationDenied{"ai_policy_changed", err}
+		}
+		if settings.Mode != "auto" || learned && !settings.UseLearnedRules || current.PolicyRevision != 0 && settings.PolicyRevision != current.PolicyRevision {
+			return &aiMutationDenied{"ai_policy_changed", model.ErrVersionChanged}
+		}
+	}
+	if learned {
+		if e.deps.AISettings == nil {
+			return model.ErrVersionChanged
+		}
+		settings, err := e.deps.AISettings(ctx)
+		if err != nil {
+			return err
+		}
+		if !settings.UseLearnedRules {
+			return &aiMutationDenied{"ai_policy_changed", model.ErrVersionChanged}
+		}
+	}
+	return nil
+}
+
+// Managed sources take the AI policy lock only through CLI launch. Recovery
+// and response reads carry the original context without a launch rule.
+func (e *Engine) dispatchMutation(ctx context.Context, job model.Job, fn func(context.Context) error) error {
+	source := e.source
+	if phased, ok := source.(phasedSource); ok {
+		source = phased.Source
+	}
+	if _, managed := source.(cloudSource); managed {
+		return fn(larkcli.WithCommandLaunchAdmission(ctx, func(ctx context.Context, start func() error) error {
+			return e.withAIMutationAdmission(ctx, job, func(context.Context) error { return start() })
+		}))
+	}
+	invoked := false
+	err := e.withAIMutationAdmission(ctx, job, func(ctx context.Context) error {
+		invoked = true
+		return fn(ctx)
+	})
+	if !invoked && err != nil {
+		return errors.Join(cloud.ErrNotDispatched, err)
+	}
+	return err
+}
+
 func jobTargetMount(s *store.Store, ctx context.Context) model.MountID {
 	scope, err := s.Scope(ctx)
 	if err != nil {

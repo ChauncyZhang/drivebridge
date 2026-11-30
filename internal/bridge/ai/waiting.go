@@ -306,7 +306,7 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 		if event.Kind == SharedCooldownEvent && (event.VerifyCooldown == nil || !event.VerifyCooldown(ctx)) {
 			return nil
 		}
-		active, err := countActiveFailureTasks(tx)
+		active, err := r.countActiveFailureTasks(tx, "")
 		if err != nil {
 			return err
 		}
@@ -321,6 +321,13 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 				return err
 			}
 			if !waitMatches(t, event, now) {
+				return nil
+			}
+			admitted, err := r.nativeTaskAdmittedTx(tx, t)
+			if err != nil {
+				return err
+			}
+			if !admitted && !r.connectionProbeOwnedTx(tx, t) {
 				return nil
 			}
 			if event.Kind == SharedCooldownEvent {
@@ -344,7 +351,7 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 				if t.Wait.ResumeState == "learning" {
 					kind = "learn_rule"
 				}
-				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now); err != nil {
+				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now, CoordinatedBudgetUsage{}); err != nil {
 					if errors.Is(err, ErrBudget) {
 						var exhausted *BudgetError
 						if errors.As(err, &exhausted) && t.Wait.Reason != WaitDailyBudget && t.Wait.Reason != WaitCycleBudget {

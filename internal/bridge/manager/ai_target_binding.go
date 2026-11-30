@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"path/filepath"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
@@ -67,4 +68,57 @@ func (m *Manager) bindAIHistoricalTarget(ctx context.Context, repo *ai.Repositor
 		return out, err
 	}
 	return repo.BindTarget(ctx, id, revision, req, fact.Proof)
+}
+
+// reconcileAIHistoricalTargets reviews one durable page of original tasks. The
+// store must belong to the original state directory. Current UI mount settings
+// do not supply historical ownership, and publishing a binding never advances
+// the task's state or admits it to the model.
+func (m *Manager) reconcileAIHistoricalTargets(ctx context.Context, repo *ai.Repository, root string) error {
+	if !repo.MigratedLegacyState() {
+		return nil
+	}
+	owners, err := m.owners(ctx)
+	if err != nil {
+		return err
+	}
+	stateDir := filepath.Dir(filepath.Dir(root))
+	byMount := map[model.MountID][]ownership{}
+	for _, owner := range owners {
+		if sameAIPath(filepath.Dir(filepath.Dir(owner.Root)), stateDir) {
+			id := owner.Scope.MountID
+			byMount[id] = append(byMount[id], owner)
+		}
+	}
+	if len(byMount) == 0 {
+		return nil
+	}
+	page, err := repo.ScanHistoricalTasks(ctx, 25)
+	if err != nil {
+		return err
+	}
+	var result error
+	for _, task := range page.Observations {
+		if err = ctx.Err(); err != nil {
+			return errors.Join(result, err)
+		}
+		owners := byMount[task.Target.MountID]
+		if task.TargetBinding != "" {
+			result = errors.Join(result, repo.ReconcileBoundEntryQuotaAliases(ctx, task.TaskID, task.TaskRevision))
+			if (task.HasApply || task.HasRecovery) && len(owners) == 1 {
+				result = errors.Join(result, m.observeOriginalAIReceipt(ctx, repo, task, owners[0]))
+			}
+			continue
+		}
+		if len(owners) != 1 || (task.Disposition != "waiting_binding" && !task.HasApply && !task.HasRecovery) {
+			continue
+		}
+		bound, bindErr := m.bindAIHistoricalTarget(ctx, repo, task.TaskID, task.TaskRevision, owners[0])
+		if bindErr == nil && (task.HasApply || task.HasRecovery) {
+			task.TaskRevision = bound.Revision
+			bindErr = m.observeOriginalAIReceipt(ctx, repo, task, owners[0])
+		}
+		result = errors.Join(result, bindErr)
+	}
+	return result
 }

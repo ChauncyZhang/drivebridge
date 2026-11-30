@@ -13,6 +13,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
+	"github.com/rclone/rclone/lib/diskusage"
 )
 
 func (m *Manager) HistoryPolicy(ctx context.Context, id model.ProfileID) (model.HistoryPolicy, error) {
@@ -56,102 +57,216 @@ func (m *Manager) HistoryPin(ctx context.Context, profile model.ProfileID, id st
 	}
 	return r.Pin(ctx, id, pin)
 }
-func (m *Manager) historyProtections(ctx context.Context, profile model.ProfileID) (map[string]uint64, map[string]bool, error) {
-	c, err := m.LoadConfig(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	acks := map[string]uint64{}
-	versions := map[string]bool{}
-	remotes := map[model.RemoteID]model.ProfileID{}
-	for _, r := range c.Remotes {
-		remotes[r.ID] = r.ProfileID
-	}
-	for _, mount := range c.Mounts {
-		if remotes[mount.RemoteID] != profile {
-			continue
-		}
-		var p model.HistoryProtection
-		err = m.withStore(ctx, mount.ID, "/history/protection", nil, &p, func(ctx context.Context, s *store.Store) error {
-			var e error
-			p, e = s.HistoryProtection(ctx)
-			return e
-		})
-		if errors.Is(err, errNoState) {
-			continue
-		}
-		if err != nil {
-			return nil, nil, err
-		}
-		acks[p.Source] = p.Acknowledged
-		for _, id := range p.Versions {
-			versions[id] = true
-		}
-	}
-	return acks, versions, nil
-}
 func (m *Manager) HistoryCompact(ctx context.Context, profile model.ProfileID) (history.CompactResult, error) {
 	release, err := m.startLease(ctx)
 	if err != nil {
 		return history.CompactResult{}, err
 	}
 	defer release()
-	policy, err := m.HistoryPolicy(ctx, profile)
-	if err != nil {
-		return history.CompactResult{}, err
+	var published history.CompactResult
+	for {
+		result, working, err := m.advanceHistoryMaintenance(ctx, profile, nil)
+		if result.Epoch != "" {
+			published = result
+		}
+		if err != nil || !working {
+			if published.Epoch != "" {
+				return published, err
+			}
+			return result, err
+		}
 	}
-	acks, protected, err := m.historyProtections(ctx, profile)
-	if err != nil {
-		return history.CompactResult{}, err
-	}
-	r, err := m.historyRepository(ctx, profile)
-	if err != nil {
-		return history.CompactResult{}, err
-	}
-	result, err := r.Compact(ctx, history.RetentionPolicy{Now: time.Now().UTC(), Keep: time.Duration(policy.KeepDays) * 24 * time.Hour, MinimumVersions: policy.MinimumVersions, Acknowledged: acks, Protected: protected})
-	if err == nil {
-		_, err = r.Clean(ctx, time.Now().UTC())
-	}
-	return result, err
 }
-func (w *worker) maintainHistory(ctx context.Context) string {
+
+func (m *Manager) advanceHistoryMaintenance(ctx context.Context, profile model.ProfileID, report *model.HistoryMaintenanceStorage) (history.CompactResult, bool, error) {
+	c, err := m.LoadConfig(ctx)
+	if err != nil {
+		return history.CompactResult{}, false, err
+	}
+	target, settings, err := m.historyMaintenanceBinding(c, profile)
+	if err != nil {
+		return history.CompactResult{}, false, err
+	}
+	r, err := m.historyRepositoryAt(ctx, target)
+	if err != nil {
+		return history.CompactResult{}, false, err
+	}
+	policy := history.RetentionPolicy{Keep: time.Duration(settings.KeepDays) * 24 * time.Hour,
+		MinimumVersions: settings.MinimumVersions, MaxBytes: settings.MaxBytes}
+	job, err := r.ResumeMaintenance(ctx, policy)
+	if err != nil && !errors.Is(err, history.ErrMaintenancePolicyChanged) {
+		return history.CompactResult{}, false, err
+	}
+	if job.ID == "" {
+		initial, release, err := m.acquireHistoryMaintenanceSnapshot(ctx, target)
+		if err != nil {
+			return history.CompactResult{}, false, err
+		}
+		release()
+		job, err = r.StartMaintenance(ctx, initial)
+		if err != nil {
+			return m.recoverHistoryMaintenanceSpace(ctx, r, target, err)
+		}
+		if job.Phase == "unchanged" {
+			if report != nil {
+				*report = job.Storage
+			}
+			return m.finishHistoryMaintenance(ctx, r, target, history.CompactResult{Retained: job.PlannedVersions}, report)
+		}
+	}
+	if report != nil {
+		*report = job.Storage
+	}
+	budget := history.MaintenanceBudget{MaxVersions: 32, MaxBytes: 16 << 20}
+	next, err := r.StepMaintenance(ctx, job, budget)
+	if err != nil {
+		return m.recoverHistoryMaintenanceSpace(ctx, r, target, err)
+	}
+	if next.Phase != "ready_to_verify" {
+		return history.CompactResult{}, true, nil
+	}
+	var releaseSnapshot func()
+	defer func() {
+		if releaseSnapshot != nil {
+			releaseSnapshot()
+		}
+	}()
+	result, err := r.PublishMaintenance(ctx, next, func(owned context.Context) (history.RetentionPolicy, error) {
+		policy, release, err := m.acquireHistoryMaintenanceSnapshot(owned, target)
+		releaseSnapshot = release
+		return policy, err
+	})
+	hadSnapshot := releaseSnapshot != nil
+	if hadSnapshot {
+		releaseSnapshot()
+		releaseSnapshot = nil
+	}
+	if errors.Is(err, history.ErrMaintenancePolicyChanged) {
+		// The next step rereads settings and acquires a fresh protection
+		// snapshot before replacing the no-longer-authorized plan.
+		return history.CompactResult{}, true, nil
+	}
+	if expanded, changed, expandErr := r.ExpandMaintenance(ctx, err); changed {
+		if expandErr != nil {
+			return m.recoverHistoryMaintenanceSpace(ctx, r, target, expandErr)
+		}
+		if expanded.Phase == "unchanged" {
+			return m.finishHistoryMaintenance(ctx, r, target, history.CompactResult{Retained: expanded.PlannedVersions}, report)
+		}
+		return history.CompactResult{}, true, nil
+	}
+	if !hadSnapshot && errors.Is(err, history.ErrMaintenanceChanged) {
+		progress, stepErr := r.StepMaintenance(ctx, next, budget)
+		if stepErr == nil && progress.Phase != "ready_to_verify" {
+			return history.CompactResult{}, true, nil
+		}
+	}
+	if err != nil {
+		return m.recoverHistoryMaintenanceSpace(ctx, r, target, err)
+	}
+	return m.finishHistoryMaintenance(ctx, r, target, result, report)
+}
+
+func (m *Manager) recoverHistoryMaintenanceSpace(ctx context.Context, r *history.Repository, target historyMaintenanceTarget, err error) (history.CompactResult, bool, error) {
+	if errors.Is(err, history.ErrMaintenanceLowSpace) {
+		result, working, cleanupErr := m.finishHistoryMaintenance(ctx, r, target, history.CompactResult{}, nil)
+		if cleanupErr == nil && working {
+			return result, true, nil
+		}
+		err = errors.Join(err, cleanupErr)
+	}
+	return history.CompactResult{}, false, err
+}
+
+func (m *Manager) finishHistoryMaintenance(ctx context.Context, r *history.Repository, target historyMaintenanceTarget, result history.CompactResult, report *model.HistoryMaintenanceStorage) (history.CompactResult, bool, error) {
+	historyDir := filepath.Join(target.StateDir, "history", string(target.Profile))
+	var before diskusage.Info
+	var beforeErr error
+	if report != nil {
+		before, beforeErr = diskusage.New(historyDir)
+	}
+	removed, err := r.ReclaimRetiredHistory(ctx, time.Now().UTC(), func(owned context.Context) (history.RetentionPolicy, func(), error) {
+		return m.acquireHistoryMaintenanceSnapshot(owned, target)
+	})
+	if removed == 0 && err == nil {
+		removed, err = r.ReclaimAbandonedMaintenance(ctx)
+	}
+	if removed == 0 && err == nil {
+		removed, err = r.ReclaimUnreferencedAssets(ctx, time.Now().UTC())
+	}
+	if report != nil && removed > 0 && beforeErr == nil {
+		if after, measureErr := diskusage.New(historyDir); measureErr == nil {
+			report.RetirementMeasured = true
+			report.FreeBeforeRetirement, report.FreeAfterRetirement = before.Available, after.Available
+		}
+	}
+	return result, removed > 0 && err == nil, err
+}
+func (w *worker) maintainHistory(ctx context.Context) (string, bool) {
 	root := filepath.Join(filepath.Dir(filepath.Dir(w.spec.Paths.Root)), "history", string(w.spec.Profile.ID))
 	name := filepath.Join(root, "maintenance.json")
 	if platform.CheckNoSymlinks(name) != nil {
-		return "history_integrity"
+		return "history_integrity", false
 	}
 	policy, err := w.manager.HistoryPolicy(ctx, w.spec.Profile.ID)
 	if err != nil {
-		return historyError(err)
+		return historyError(err), false
 	}
 	var last struct {
-		At     time.Time           `json:"at"`
-		Policy model.HistoryPolicy `json:"policy"`
-		Error  string              `json:"error,omitempty"`
+		At      time.Time                       `json:"at"`
+		Policy  model.HistoryPolicy             `json:"policy"`
+		Error   string                          `json:"error,omitempty"`
+		Working bool                            `json:"working,omitempty"`
+		Storage model.HistoryMaintenanceStorage `json:"storage,omitzero"`
 	}
 	if b, e := os.ReadFile(name); e == nil && len(b) < 16384 {
 		if json.Unmarshal(b, &last) != nil {
-			return "history_integrity"
+			return "history_integrity", false
 		}
 		interval := 24 * time.Hour
 		if last.Error != "" {
 			interval = time.Hour
 		}
-		if time.Since(last.At) >= 0 && time.Since(last.At) < interval && last.Policy == policy {
-			return last.Error
+		if last.Error == "history_low_space" {
+			interval = time.Minute
+		}
+		if !last.Working && time.Since(last.At) >= 0 && time.Since(last.At) < interval && last.Policy == policy {
+			w.mu.Lock()
+			w.historyState.MaintenanceStorage = last.Storage
+			w.mu.Unlock()
+			return last.Error, false
 		}
 	}
-	_, err = w.manager.HistoryCompact(ctx, w.spec.Profile.ID)
+	release, err := w.manager.startLease(ctx)
+	if err != nil {
+		return historyError(err), false
+	}
+	defer release()
+	previousStorage := last.Storage
+	last.Storage = model.HistoryMaintenanceStorage{}
+	_, working, err := w.manager.advanceHistoryMaintenance(ctx, w.spec.Profile.ID, &last.Storage)
 	if ctx.Err() != nil {
-		return ""
+		return "", false
 	}
 	last.At = time.Now().UTC()
 	last.Policy = policy
 	last.Error = historyError(err)
-	if e := atomicJSON(name, last); e != nil {
-		return historyError(e)
+	last.Working = working
+	var space *history.MaintenanceSpaceError
+	if errors.As(err, &space) {
+		last.Storage = space.Storage
 	}
-	return last.Error
+	if !last.Storage.RetirementMeasured && previousStorage.RetirementMeasured {
+		last.Storage.RetirementMeasured = true
+		last.Storage.FreeBeforeRetirement, last.Storage.FreeAfterRetirement = previousStorage.FreeBeforeRetirement, previousStorage.FreeAfterRetirement
+	}
+	if e := atomicJSON(name, last); e != nil {
+		return historyError(e), false
+	}
+	w.mu.Lock()
+	w.historyState.MaintenanceStorage = last.Storage
+	w.mu.Unlock()
+	return last.Error, working
 }
 
 func (m *Manager) historyUsage(ctx context.Context, profile model.ProfileID) (bytes int64, err error) {

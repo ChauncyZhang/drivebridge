@@ -67,7 +67,10 @@ func (m *Manager) aiRosterPaths() []string {
 func (m *Manager) aiRosterOwners() string { return filepath.Join(m.domain, "ai-root-owners") }
 func aiRosterReceipt(root string) string  { return filepath.Join(root, "ai-root-source.json") }
 
-func validAIRosterMember(s AIRootInventoryState) bool {
+func validAIRosterMember(s AIRootInventoryState, installation string) bool {
+	if s.Header.ChargeInstallation != "" && s.Header.ChargeInstallation != installation {
+		return false
+	}
 	if !filepath.IsAbs(s.ConfigFile) || filepath.Clean(s.ConfigFile) != s.ConfigFile || !filepath.IsAbs(s.Root) || filepath.Clean(s.Root) != s.Root || filepath.Base(s.Root) != hashConfig(s.ConfigFile) || !aiRosterHash(s.FileIdentity) || s.HighRevision == 0 || s.Header.Root != s.Root || s.Header.FileIdentity != s.FileIdentity || s.Header.Revision != s.HighRevision || s.Source != s.Header.Source {
 		return false
 	}
@@ -85,11 +88,14 @@ func validAIRosterMember(s AIRootInventoryState) bool {
 		if scan == nil {
 			continue
 		}
+		if scan.Snapshot.ChargeInstallation != "" && scan.Snapshot.ChargeInstallation != installation {
+			return false
+		}
 		if !ai.ValidRepositoryBootstrap(scan.Request, scan.Snapshot) || scan.Snapshot.Root != s.Root || scan.Snapshot.FileIdentity != s.FileIdentity || !aiRosterHash(scan.PageHead) || !aiRosterHash(scan.Digest) || scan.Rows == 0 || scan.Exhausted != (scan.Next == nil) {
 			return false
 		}
 	}
-	return s.Seal == nil || s.Seal.Exhausted
+	return (s.Seal == nil || s.Seal.Exhausted) && validOriginalDailyChargeFloors(s.DailyCharges) && validOriginalCycleChargeFloors(s.CycleCharges) && validOriginalEntryCycleFloors(s.EntryCycles)
 }
 
 func validAIRosterSuccessor(before, after aiRosterRecord) bool {
@@ -111,7 +117,13 @@ func validAIRosterSuccessor(before, after aiRosterRecord) bool {
 		if old.Source == "" && n.Source != "" && (old.Seal == nil || n.Header.OriginObservationSHA256 != aiRootDigest(old.Seal.Snapshot)) {
 			return false
 		}
-		if old.Source != "" && n.Header.ScopeHash != old.Header.ScopeHash {
+		if !extendsOriginalDailyChargeFloors(old.DailyCharges, n.DailyCharges) || !extendsOriginalCycleChargeFloors(old.CycleCharges, n.CycleCharges) || !extendsOriginalEntryCycleFloors(old.EntryCycles, n.EntryCycles) {
+			return false
+		}
+		if old.Header.ChargeInstallation != "" && old.Header.ChargeInstallation != n.Header.ChargeInstallation {
+			return false
+		}
+		if old.Source != "" && n.Header.ScopeHash != old.Header.ScopeHash || !retainsAIChargeMembership(old.Header, n.Header) {
 			return false
 		}
 		if old.Seal != nil && (n.Seal == nil || n.Seal.Snapshot.Revision < old.Seal.Snapshot.Revision || n.Seal.Snapshot.Revision == old.Seal.Snapshot.Revision && n.Seal.Digest != old.Seal.Digest) {
@@ -333,7 +345,7 @@ func (m *Manager) loadAIRootJournal(ctx context.Context) (aiRosterJournal, error
 		keys := map[string]bool{}
 		for _, member := range record.Roots {
 			key := aiRosterRootKey(member.ConfigFile, member.Root)
-			if keys[key] || !validAIRosterMember(member) {
+			if keys[key] || !validAIRosterMember(member, record.Instance) {
 				return j, ErrAIRootRosterIntegrity
 			}
 			keys[key] = true

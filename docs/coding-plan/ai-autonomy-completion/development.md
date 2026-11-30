@@ -120,10 +120,12 @@
 
 **Interfaces:** `MaintenanceJob`绑定profile/identity/旧epoch/head/policy/candidate/checkpoint；`StepMaintenance(ctx,job,budget)`输出进度/等待/完成证明；T06屏障用于最终核验发布和延迟清理。
 
-- [ ] 写V10–V12 RED：至少20000版本/~6GiB受控仓库，中断3次；候选损坏、空间不足、保护集合变化和保护内容超过预算。
-- [ ] 实现分阶段测量、分块校验/检查点、尾部追赶、短排他发布与原宽限清理；补拷释放屏障，不占长全局锁；不删升级备份/用户原件。
-- [ ] 区分逻辑占用、峰值/物理空间、保护占用；合法超额返回over_budget_protected，不偷改30天/10版本/5GiB政策。
-- [ ] Run history/manager套件与受控大仓库验收。Expected:所有保护hash可读，恢复不从0开始，构建阻塞时读/归档能先完成；Commit。
+- [x] 写V10–V12 RED：至少20000版本/~6GiB受控仓库，中断3次；候选损坏、空间不足、保护集合变化和保护内容超过预算。
+- [x] 实现分阶段测量、分块校验/检查点、尾部追赶、短排他发布与原宽限清理；补拷释放屏障，不占长全局锁；不删升级备份/用户原件。
+- [x] 区分逻辑占用、峰值/物理空间、保护占用；合法超额返回over_budget_protected，不偷改30天/10版本/5GiB政策。
+- [x] Run history/manager套件与受控大仓库验收。Expected:所有保护hash可读，恢复不从0开始，构建阻塞时读/归档能先完成；Commit。
+
+本机集成和物理规模验收记录见 [T07 历史维护验证](evidence/t07-history-maintenance.md)。跨平台原生与发布门槛仍由 T11/T12 验收。
 
 ### Task 8: 复杂合并与安全补偿（T08）
 

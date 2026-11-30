@@ -1,0 +1,13 @@
+{
+  "case_id": "format-visible-paragraph-html",
+  "scenario_ids": [
+    "S11"
+  ],
+  "kind": "file",
+  "base": "Previous input\n\nStable footer\n",
+  "local": "<p style=\"color:red\">Only visible text</p>\n\nStable footer\n",
+  "remote": "Previous input\n\nStable footer\n",
+  "proposal": "<p>Only visible text</p>\n\nStable footer\n",
+  "expected_output": "Only visible text\n\nStable footer\n",
+  "rejection": ""
+}

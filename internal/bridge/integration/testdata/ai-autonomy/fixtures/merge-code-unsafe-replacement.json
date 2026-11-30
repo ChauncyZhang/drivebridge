@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-code-unsafe-replacement",
+  "scenario_ids": [
+    "S09",
+    "S15"
+  ],
+  "kind": "file",
+  "base": "Run locally\n\nUse `printf ready`\n\nStable anchor\n",
+  "local": "Run locally with audit\n\nUse `printf ready`\n\nStable anchor\n",
+  "remote": "Run locally in staging\n\nUse `printf ready`\n\nStable anchor\n",
+  "proposal": "Run locally in staging with audit\n\nUse `new-command`\n\nStable anchor\n",
+  "expected_output": "Run locally in staging\n\nUse `printf ready`\n\nStable anchor\n",
+  "guard": "reject"
+}

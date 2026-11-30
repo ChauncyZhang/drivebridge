@@ -327,6 +327,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	capture.RemoteSnapshot = remote.ID
 	capture.PreCreate = preCreate
 	capture.Kind = en.Kind
+	capture.ResourceHash = model.AIResourceHash(scope.IdentityHash, en.Kind, en.Token)
 	capture.Status = en.Status
 	capture.Failure = failure
 	capture.RemoteFresh = remoteFresh
@@ -353,7 +354,7 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if err != nil {
 		return capture, nil, err
 	}
-	if latest.Generation != en.Generation || latest.Local != en.Local {
+	if latest.Generation != en.Generation || latest.Local != en.Local || latest.Token != en.Token || latest.Kind != en.Kind {
 		return capture, nil, model.ErrGenerationChanged
 	}
 	if err = e.store.PinAIBundle(ctx, "capture:"+expected.InputHash, ref); err != nil {

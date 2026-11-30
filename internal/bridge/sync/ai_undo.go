@@ -77,7 +77,21 @@ func (e *Engine) UndoAIPlan(ctx context.Context, req model.AIUndoRequest) (model
 	if reason != "" {
 		return model.AIApplyReceipt{}, model.ErrVersionChanged
 	}
-	desired, reason, err := e.mergeText(ctx, after, before, combined)
+	// The confirmed output is the baseline for checking later edits. A
+	// conversion also has a narrower, pre-merge result that isolates the
+	// formatting delta from independent remote edits already reconciled.
+	deltaAfter := after
+	formatOutput, err := e.store.AIFormatOutput(ctx, req.OriginalRequestID)
+	if err != nil {
+		return model.AIApplyReceipt{}, err
+	}
+	if string(formatOutput) != proof.OutputHash {
+		deltaAfter, _, err = e.readMergeBody(ctx, formatOutput)
+		if err != nil {
+			return model.AIApplyReceipt{}, err
+		}
+	}
+	desired, reason, err := e.mergeText(ctx, deltaAfter, before, combined)
 	if err != nil {
 		return model.AIApplyReceipt{}, err
 	}

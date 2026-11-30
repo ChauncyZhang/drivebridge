@@ -1,0 +1,14 @@
+{
+  "case_id": "format-break-with-mark",
+  "scenario_ids": [
+    "S11",
+    "S12"
+  ],
+  "kind": "file",
+  "base": "Previous report\n\nKeep footer\n",
+  "local": "New <mark>report</mark><br>with continuation\n\nKeep footer\n",
+  "remote": "Previous report\n\nKeep footer\n",
+  "proposal": "New report<br/>with continuation\n\nKeep footer\n",
+  "expected_output": "New report<br/>with continuation\n\nKeep footer\n",
+  "rejection": ""
+}

@@ -10,11 +10,11 @@
     "T04": "partial integration: controlled waits/wake/accepted read and original mutable policy handoff verified; original legacy owner/cycle/budget adoption, native lifecycle and all passive-to-active admission remain pending",
     "T05": "complete: evidence/t05-recovery-matrix.md and t05-accepted-policy.md; original creation/read/unknown-dispatch/absent-apply/accepted-mutable policy handoff controlled closure verified; native full-goal acceptance remains T11/T12; controlled ResultID-bound mkdir target/protected ownership/readonly original completion and legacy/cancel/parent/successor/concurrency verified: evidence/mkdir-ai-observation.md",
     "T06": "in progress: original AI source roster, legacy Store quarantine and retained same-root native startup verified. Complete protected startup, cross-root original task and quota ownership, reference retirement and global coordination remain pending.",
-    "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
+    "T07": "complete: evidence/t07-history-maintenance.md and t07-history-maintenance.json; both physical scale runs, crash recovery, protected references and exact macOS full Go regression verified; native release acceptance remains T11/T12",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T10": "partial: sole-account settings, scoped queue publication, domain rotation, budget usage, upload queue age, one-call technical diagnosis, actionable wait grouping and provider cooldowns verified locally. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
-    "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
+    "T11": "in progress: frozen contract and controlled merge/format fixture sets; offline executors and independent readback verified per current evidence. Remaining fixture groups, native runner, real model/cloud/Windows and formal release totals remain pending",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
   "next": [
@@ -28,7 +28,6 @@
   "remaining_tasks": [
     "T04",
     "T06",
-    "T07",
     "T08",
     "T09",
     "T10",

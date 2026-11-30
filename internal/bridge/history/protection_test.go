@@ -301,7 +301,10 @@ func TestHistoryProtectionActualOpenedWorkerWaitsForPublisher(t *testing.T) {
 		Options history.Options
 		Version string
 	}{o, id}
-	raw, _ := json.Marshal(input)
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
 	name := filepath.Join(filepath.Dir(o.Dir), "protection-worker.json")
 	if err = os.WriteFile(name, raw, 0600); err != nil {
 		t.Fatal(err)

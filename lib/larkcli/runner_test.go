@@ -94,6 +94,21 @@ func TestCLIProcess(t *testing.T) {
 		b, _ := io.ReadAll(os.Stdin)
 		v, _ := json.Marshal(map[string]any{"args": args, "env": os.Environ(), "stdin": string(b)})
 		emit(string(v))
+	case "launch-admission-wait":
+		if len(args) == 0 {
+			os.Exit(96)
+		}
+		until := time.Now().Add(12 * time.Second)
+		for {
+			if _, err := os.Stat(args[0] + ".release"); err == nil {
+				break
+			}
+			if time.Now().After(until) {
+				os.Exit(97)
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		emit(`{}`)
 	case "cancel":
 		time.Sleep(time.Minute)
 	case "descendant":

@@ -127,7 +127,7 @@ test('legacy harness without online module still renders and does not infer miss
 });
 
 test('business observations and service failures retain precise safe causes',()=>{
-  for(const [cause,label] of [['resource_missing_unconfirmed',/未确认/],['multiple_candidates',/多个候选/],['content_mismatch',/内容.*不同/],['resource_location_changed',/位置/],['parent_pending',/上级/],['history_git_unavailable',/合并组件/],['local_state_corrupt',/本机.*状态/],['user_cancel_source_unknown',/取消来源未记录/],['quota_exceeded',/额度/],['service_unavailable',/服务.*不可用/]]) {
+  for(const [cause,label] of [['resource_missing_unconfirmed',/未确认/],['multiple_candidates',/多个候选/],['content_mismatch',/内容.*不同/],['resource_location_changed',/位置/],['mkdir_still_temporary',/云端目录已创建.*临时名称/],['parent_pending',/上级/],['history_git_unavailable',/合并组件/],['local_state_corrupt',/本机.*状态/],['user_cancel_source_unknown',/取消来源未记录/],['quota_exceeded',/额度/],['service_unavailable',/服务.*不可用/]]) {
     const input={online:{last:{...failure,cause}}};
     assert.equal(online.exportDiagnostic(input).online.last.cause,cause);
     assert.match(online.present(input).cause,label);

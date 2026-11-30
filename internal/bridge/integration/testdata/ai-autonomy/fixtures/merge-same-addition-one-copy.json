@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-same-addition-one-copy",
+  "scenario_ids": [
+    "S04"
+  ],
+  "kind": "file",
+  "base": "Item header\n\nStable footer\n",
+  "local": "Item header\n\nIdentical addition\n\nStable footer\n",
+  "remote": "Item header\n\nIdentical addition\n\nStable footer\n",
+  "proposal": "Item header\n\nIdentical addition\n\nStable footer\n",
+  "expected_output": "Item header\n\nIdentical addition\n\nStable footer\n",
+  "guard": ""
+}

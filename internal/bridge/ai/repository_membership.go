@@ -103,7 +103,7 @@ func readRepositoryMembershipTx(ctx context.Context, tx *bolt.Tx, genesis Reposi
 		if r.Revision != uint64(i+1) || !scopeContainsMembers(r.Scope, prior) || r.Snapshot.Source != source || r.Snapshot.ScopeHash != hashJSON(genesis) {
 			return "", nil, ErrEvidenceIntegrity
 		}
-		if r.Snapshot.BeforeSchema == "3" || r.Snapshot.BeforeSchema == "4" {
+		if isProtectedRepositoryFloor(r.Snapshot.BeforeSchema) {
 			if r.Snapshot.OriginalAbsent || !repositoryUUID(r.BeforeInstance) || r.Snapshot.BeforeSchema == "3" && i != 0 || r.Snapshot.BeforeSchema == "4" && i == 0 || hashJSON(r.Scope) == hashJSON(prior) {
 				return "", nil, ErrEvidenceIntegrity
 			}
@@ -120,7 +120,7 @@ func verifyRepositoryMembership(ctx context.Context, dir string, genesis Reposit
 		if err := verifyRepositorySnapshot(ctx, dir, genesis, r.Snapshot, true); err != nil {
 			return err
 		}
-		if r.Snapshot.BeforeSchema != "3" && r.Snapshot.BeforeSchema != "4" {
+		if !isProtectedRepositoryFloor(r.Snapshot.BeforeSchema) {
 			continue
 		}
 		backup := filepath.Join(dir, filepath.FromSlash(r.Snapshot.Manifest))
@@ -156,7 +156,7 @@ func (r *Repository) prepareMembership(ctx context.Context, version string, o Re
 		return ErrEvidenceIntegrity
 	}
 	record := repositoryMembership{SchemaVersion: 1, Source: p.source, GenesisScopeHash: hashJSON(p.scope), Revision: uint64(len(p.memberChain) + 1), Previous: p.memberHead, Scope: p.members, Snapshot: p.upgrade}
-	if version == "3" || version == "4" {
+	if isProtectedRepositoryFloor(version) {
 		err := r.db.View(func(tx *bolt.Tx) error {
 			record.Snapshot = repositoryUpgrade{SchemaVersion: 1, Source: p.source, BeforeSchema: version, BeforeRevision: uint64(tx.ID()), ScopeHash: hashJSON(p.scope), At: time.Now().UTC(), ObservationSHA256: r.observationHash()}
 			record.BeforeInstance = string(tx.Bucket([]byte("meta")).Get([]byte("protection_instance")))

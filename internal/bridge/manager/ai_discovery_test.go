@@ -181,6 +181,15 @@ func (s *aiDiscoverySource) List(context.Context, string) ([]larkcli.DriveItem, 
 // worker IPC and the normal Engine background executor without UI/Enqueue/Process
 // or direct SyncEntry calls. Process hosting and the upstream are synthetic.
 func TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI(t *testing.T) {
+	testAIFailureDiscoveredByRunnerAndWorker(t, false)
+}
+
+func TestAINativeAdoptsPersistedFailureTaskWithoutRequeue(t *testing.T) {
+	testAIFailureDiscoveredByRunnerAndWorker(t, true)
+}
+
+func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
+	t.Helper()
 	m, mount, _, stopWorker := fixture(t, nil)
 	defer stopWorker()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -299,12 +308,71 @@ func TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI(t *testing.T) {
 	settings.Endpoint = server.URL
 	settings.Model = "synthetic"
 	settings.AllowedMounts = []model.MountID{mount}
+	var originalTaskID, originalCycleID string
+	if retained {
+		if _, err := m.Start(ctx, mount, true); err != nil {
+			t.Fatal(err)
+		}
+		spec, err := m.spec(ctx, mount)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scope := ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+		root, err := m.aiRoot(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		original, err := ai.OpenRepository(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer original.Close()
+		deadline := time.Now().Add(10 * time.Second)
+		for originalTaskID == "" && time.Now().Before(deadline) {
+			cursor, err := original.FailureCursor(ctx, scope)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := model.AIFailurePageRequest{MountID: mount, After: cursor.After, Limit: 100}
+			if !cursor.Complete {
+				req.Through = cursor.Through
+			}
+			page, err := m.AIFailuresPage(ctx, mount, req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = original.AcceptFailurePage(ctx, scope, page, 1); err != nil {
+				t.Fatal(err)
+			}
+			tasks, err := original.Tasks(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, task := range tasks {
+				if task.Target.EntryID == entryID && task.OriginalFailure != nil {
+					originalTaskID, originalCycleID = task.ID, task.CycleID
+					break
+				}
+			}
+			if originalTaskID == "" {
+				time.Sleep(50 * time.Millisecond)
+			}
+		}
+		if originalTaskID == "" {
+			t.Fatal("the actual worker produced no original persisted failure")
+		}
+		if err := original.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	secret := "sk-synthetic-session"
 	if _, err := m.SaveAISettings(ctx, AISetupRequest{Settings: settings, Secret: &secret, SessionOnly: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Start(ctx, mount, true); err != nil {
-		t.Fatal(err)
+	if !retained {
+		if _, err := m.Start(ctx, mount, true); err != nil {
+			t.Fatal(err)
+		}
 	}
 	m.mu.Lock()
 	worker := m.workers[mount]
@@ -317,6 +385,9 @@ func TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI(t *testing.T) {
 		if er := m.callAI(ctx, "/tasks", nil, &tasks); er == nil {
 			for _, task := range tasks {
 				if task.Target.EntryID == entryID && task.Completed != nil {
+					if retained && (task.ID != originalTaskID || task.CycleID != originalCycleID) {
+						t.Fatal("rebound legacy episode did not retain original task and cycle")
+					}
 					source.mu.Lock()
 					body := string(source.body)
 					source.mu.Unlock()

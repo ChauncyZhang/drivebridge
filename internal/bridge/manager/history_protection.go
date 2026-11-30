@@ -56,8 +56,12 @@ func (m *Manager) lockHistoryRootAliases(ctx context.Context, owner ownership) (
 	if err != nil {
 		return nil, err
 	}
+	return m.lockHistoryAliases(ctx, owner, c.Roots)
+}
+
+func (m *Manager) lockHistoryAliases(ctx context.Context, owner ownership, roots []historyRoot) (func(), error) {
 	aliases := []ownership{}
-	for _, root := range c.Roots {
+	for _, root := range roots {
 		if root.Owner.Root == owner.Root && root.Owner.ConfigFile != owner.ConfigFile {
 			if root.Owner.Scope != owner.Scope {
 				return nil, model.ErrIdentityChanged
@@ -73,7 +77,7 @@ func (m *Manager) lockHistoryRootAliases(ctx context.Context, owner ownership) (
 		}
 	}
 	for _, alias := range aliases {
-		if err = ctx.Err(); err != nil {
+		if err := ctx.Err(); err != nil {
 			finish()
 			return nil, err
 		}

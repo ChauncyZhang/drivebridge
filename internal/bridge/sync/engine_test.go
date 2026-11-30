@@ -81,10 +81,17 @@ func (f *fixtureCloud) ApplyDoc(_ context.Context, token, revision string, ops [
 	before, _ := markdown.Decode([]byte(f.xml), strconv.Itoa(f.revision))
 	newXML := p.XML
 	if newXML != "" {
-		at := strings.IndexByte(newXML, '>')
+		start := 0
+		// List wrappers in the bridge XML are synthetic. Feishu gives the
+		// addressable item, rather than the wrapper, the new block identity.
+		if strings.HasPrefix(newXML, "<ul><li") || strings.HasPrefix(newXML, "<ol><li") {
+			start = len("<ul>")
+		}
+		at := strings.IndexByte(newXML[start:], '>')
 		if at < 0 {
 			return cloud.ApplyResult{}, model.ErrUnsupportedContent
 		}
+		at += start
 		newXML = newXML[:at] + ` id="new` + strconv.Itoa(f.writes) + `"` + newXML[at:]
 	}
 	switch op.Kind {

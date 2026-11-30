@@ -55,16 +55,35 @@ func (e HistoryEvent) Blobs() []BlobID {
 }
 
 type HistoryStatus struct {
-	MaintenanceError string    `json:"maintenance_error,omitempty"`
-	Bytes            int64     `json:"bytes"`
-	BudgetBytes      int64     `json:"budget_bytes"`
-	OverBudget       bool      `json:"over_budget"`
-	UsageAt          time.Time `json:"usage_at,omitempty"`
-	State            string    `json:"state"`
-	Pending          uint64    `json:"pending"`
-	Archived         uint64    `json:"archived"`
-	OldestAt         time.Time `json:"oldest_at,omitempty"`
-	LastError        string    `json:"last_error,omitempty"`
+	MaintenanceStorage HistoryMaintenanceStorage `json:"maintenance_storage,omitzero"`
+	MaintenanceError   string                    `json:"maintenance_error,omitempty"`
+	Bytes              int64                     `json:"bytes"`
+	BudgetBytes        int64                     `json:"budget_bytes"`
+	OverBudget         bool                      `json:"over_budget"`
+	UsageAt            time.Time                 `json:"usage_at,omitempty"`
+	State              string                    `json:"state"`
+	Pending            uint64                    `json:"pending"`
+	Archived           uint64                    `json:"archived"`
+	OldestAt           time.Time                 `json:"oldest_at,omitempty"`
+	LastError          string                    `json:"last_error,omitempty"`
+}
+
+type HistoryMaintenanceStorage struct {
+	LogicalBytes         uint64 `json:"logical_bytes"`
+	ProtectedBytes       uint64 `json:"protected_bytes"`
+	BudgetBytes          uint64 `json:"budget_bytes"`
+	RepositoryBytes      uint64 `json:"repository_file_bytes"`
+	ActiveBytes          uint64 `json:"active_file_bytes"`
+	RetiredBytes         uint64 `json:"retired_file_bytes"`
+	CandidateEstimate    uint64 `json:"candidate_estimate_bytes"`
+	SpoolEstimate        uint64 `json:"spool_estimate_bytes"`
+	PeakEstimate         uint64 `json:"peak_file_estimate_bytes"`
+	RequiredFreeBytes    uint64 `json:"required_free_bytes"`
+	AvailableBytes       uint64 `json:"available_bytes"`
+	ReserveBytes         uint64 `json:"reserve_bytes"`
+	RetirementMeasured   bool   `json:"retirement_measured,omitempty"`
+	FreeBeforeRetirement uint64 `json:"free_before_retirement_bytes,omitempty"`
+	FreeAfterRetirement  uint64 `json:"free_after_retirement_bytes,omitempty"`
 }
 
 type HistoryRestoreRequest struct {

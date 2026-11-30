@@ -21,8 +21,17 @@ func (codec *Codec) PlanMergedStepWithBase(desired []byte, baseline, current mod
 // This never grants explicit human authority or discards rich/opaque resources.
 func (codec *Codec) PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, error) {
 	result, err := codec.PlanStepWithBase(current.Markdown, desired, current, current)
-	if err != nil || result.ConflictReason != "ambiguous_mapping" {
+	if err != nil {
 		return result, err
+	}
+	if result.ConflictReason == "ambiguous_mapping" ||
+		(len(result.Operations) > 0 && result.Operations[0].Kind == model.OperationBlockDelete) {
+		if listPlan, found := codec.planIsolatedBulletRepair(desired, current); found {
+			return bindOperationContext(listPlan, current)
+		}
+	}
+	if result.ConflictReason != "ambiguous_mapping" {
+		return result, nil
 	}
 	fresh, err := codec.DecodeWithOptions(current.XML, current.Revision, Options{ProjectionVersion: current.ProjectionVersion, SourceURL: current.SourceURL, ReferenceMap: current.ReferenceMap})
 	if err != nil || !unchangedDocCheckpoint(current.Markdown, fresh, current) {

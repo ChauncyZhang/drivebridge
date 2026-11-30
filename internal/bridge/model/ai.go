@@ -60,6 +60,10 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
+	// ResourceHash identifies the captured remote object within its account.
+	// It is local quota evidence, excluded from the Responses payload.
+	ResourceHash string `json:"resource_hash,omitempty"`
+
 	// NamespaceObservation advertises only the worker's implemented, bound
 	// mkdir rename observation. Execution still rechecks the original journal.
 	NamespaceObservation bool               `json:"namespace_observation,omitempty"`
@@ -128,6 +132,11 @@ func (r AIRecoveryRequest) Digest() string {
 
 // Learned rules are declarative data. Opcodes are implemented by the codec;
 // no script, regular expression, or arbitrary remote payload is accepted.
+type AIFormatOperator struct {
+	Opcode string `json:"opcode"`
+	Source string `json:"source"`
+}
+
 type AILearnedRule struct {
 	ID               string             `json:"id"`
 	Version          uint32             `json:"version"`
@@ -139,6 +148,7 @@ type AILearnedRule struct {
 	Source           string             `json:"source"`
 	Opcode           string             `json:"opcode"`
 	NegativeContexts []string           `json:"negative_contexts"`
+	FormatSteps      []AIFormatOperator `json:"format_steps,omitempty" ai_response:"-"`
 	Actions          []AIRecoveryAction `json:"actions"`
 }
 type AIResponse struct {

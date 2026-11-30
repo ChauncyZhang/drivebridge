@@ -205,7 +205,10 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		if err != nil {
 			return err
 		}
-		_, applyErr := e.source.ApplyDoc(ctx, en.Token, current.Revision, []model.Operation{op})
+		applyErr := e.dispatchMutation(ctx, j, func(ctx context.Context) error {
+			_, err := e.source.ApplyDoc(ctx, en.Token, current.Revision, []model.Operation{op})
+			return err
+		})
 		if errors.Is(applyErr, cloud.ErrNotDispatched) {
 			result, _ := json.Marshal(stepResult{AfterSnapshot: sn.ID, NotDispatched: true})
 			if err = e.store.RecordOperation(context.WithoutCancel(ctx), j.ID, index, result); err != nil {

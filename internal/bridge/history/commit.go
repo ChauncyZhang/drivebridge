@@ -9,6 +9,17 @@ import (
 )
 
 func (r *Repository) commitVersion(ctx context.Context, head string, l ledger, v Version) (string, error) {
+	commit, err := r.makeVersionCommit(ctx, head, l, v)
+	if err != nil {
+		return "", err
+	}
+	if _, err := r.git(ctx, nil, "update-ref", "refs/heads/history", commit, head); err != nil {
+		return "", err
+	}
+	return commit, nil
+}
+
+func (r *Repository) makeVersionCommit(ctx context.Context, head string, l ledger, v Version) (string, error) {
 	v.Commit = ""
 	v.Pinned = false
 	var items []treeItem
@@ -70,10 +81,5 @@ func (r *Repository) commitVersion(ctx context.Context, head string, l ledger, v
 	if err != nil {
 		return "", err
 	}
-	commit := strings.TrimSpace(string(b))
-	if _, err = r.git(ctx, nil, "update-ref", "refs/heads/history", commit, head); err != nil {
-		return "", err
-	}
-
-	return commit, nil
+	return strings.TrimSpace(string(b)), nil
 }

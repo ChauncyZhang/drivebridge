@@ -157,14 +157,21 @@ func (r *Repository) FailureInventory(ctx context.Context, scope FailureScope) (
 	return
 }
 
-func countActiveFailureTasks(tx *bolt.Tx) (int, error) {
+func (r *Repository) countActiveFailureTasks(tx *bolt.Tx, excluded string) (int, error) {
 	n := 0
 	err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
 		var t Task
 		if err := json.Unmarshal(raw, &t); err != nil {
 			return err
 		}
-		if activeAdmission(t) {
+		if t.ID == excluded {
+			return nil
+		}
+		active, err := r.activeTaskAdmissionTx(tx, t)
+		if err != nil {
+			return err
+		}
+		if active {
 			n++
 		}
 		return nil
@@ -249,7 +256,7 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 			shared = map[string]sharedCooldownRecord{}
 		}
 		if limit > 0 {
-			active, e = countActiveFailureTasks(tx)
+			active, e = r.countActiveFailureTasks(tx, "")
 			if e != nil {
 				return e
 			}
@@ -287,7 +294,11 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 					continue
 				}
 				row.Current, row.Failure = false, f
-				wasActive := limit > 0 && activeAdmission(task)
+				wasActive, err := r.activeTaskAdmissionTx(tx, task)
+				if err != nil {
+					return err
+				}
+				wasActive = limit > 0 && wasActive
 				changed, err := parkFailureTaskTx(tx, &task, now)
 				if err != nil {
 					return err
@@ -313,7 +324,11 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 					if err := aiGet(tx, "tasks", prior.TaskID, &priorTask); err != nil {
 						return err
 					}
-					wasActive := limit > 0 && activeAdmission(priorTask)
+					wasActive, err := r.activeTaskAdmissionTx(tx, priorTask)
+					if err != nil {
+						return err
+					}
+					wasActive = limit > 0 && wasActive
 					changed, err := parkFailureTaskTx(tx, &priorTask, now)
 					if err != nil {
 						return err
@@ -344,6 +359,9 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 						return err
 					}
 					if err := aiPut(tx, "tasks", task.ID, task); err != nil {
+						return err
+					}
+					if err := r.recordNativeTaskCreationTx(tx, task); err != nil {
 						return err
 					}
 					row.TaskID = task.ID
@@ -444,19 +462,32 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if activeAdmission(t) {
+			activeSlot, err := r.activeTaskAdmissionTx(tx, t)
+			if err != nil {
+				return err
+			}
+			if activeSlot {
 				if legacyCoolingFailure(t, now) {
 					legacyCooling = append(legacyCooling, t)
 				} else {
 					active++
 				}
 			}
-			if t.State == "waiting_slot" && !t.CancellationRequested && !t.NextAt.After(now) && t.OriginalFailure != nil &&
-				t.OwnerKey != "" && wakeOwner(scopes[t.Target.MountID], t.OriginalFailure.Target) == t.OwnerKey {
-				if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
-					waiting[i] = append(waiting[i], t)
-					remaining++
-				}
+			scope, observed := scopes[t.Target.MountID]
+			if !observed || t.CancellationRequested || t.NextAt.After(now) || t.OriginalFailure == nil ||
+				t.OwnerKey == "" || wakeOwner(scope, t.OriginalFailure.Target) != t.OwnerKey {
+				return nil
+			}
+			admitted, err := r.nativeTaskAdmittedTx(tx, t)
+			if err != nil {
+				return err
+			}
+			if admitted && t.State != "waiting_slot" || !admitted && !r.canReadmitOriginalIntakeTx(tx, t, scope) {
+				return nil
+			}
+			if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
+				waiting[i] = append(waiting[i], t)
+				remaining++
 			}
 			return nil
 		}); err != nil {
@@ -503,6 +534,15 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 			task := waiting[i][0]
 			waiting[i] = waiting[i][1:]
 			old := task
+			admitted, err := r.nativeTaskAdmittedTx(tx, task)
+			if err != nil {
+				return err
+			}
+			if !admitted {
+				if err := r.recordNativeTaskOriginTx(tx, task.ID, originalTaskAdopted); err != nil {
+					return err
+				}
+			}
 			task.State, task.Revision, task.UpdatedAt = "queued", task.Revision+1, now
 			if err := indexTaskTx(tx, task, &old); err != nil {
 				return err
@@ -525,4 +565,39 @@ func legacyCoolingFailure(t Task, now time.Time) bool {
 		t.Capture == nil && t.Response == nil && t.Apply == nil && t.Recovery == nil && t.Receipt == nil &&
 		t.Wait == nil && t.ResumeState == "" &&
 		t.NextAt.After(now) && t.NextAt.Equal(t.OriginalFailure.NotBefore)
+}
+
+func (r *Repository) activeTaskAdmissionTx(tx *bolt.Tx, task Task) (bool, error) {
+	if !activeAdmission(task) {
+		return false, nil
+	}
+	if r.protection == nil || r.protection.chargeFence == nil || r.connectionProbeOwnedTx(tx, task) {
+		return true, nil
+	}
+	return r.nativeTaskAdmittedTx(tx, task)
+}
+
+// canReadmitOriginalIntakeTx is used only after a current authenticated
+// producer completes its scan. Match the original task's durable source and
+// current episode before assigning a slot for fresh capture.
+func (r *Repository) canReadmitOriginalIntakeTx(tx *bolt.Tx, task Task, scope FailureScope) bool {
+	if r.protection == nil || r.protection.chargeFence == nil || !r.protection.boundTarget(task.Target) ||
+		task.CancellationRequested || task.State != "queued" && task.State != "waiting_slot" ||
+		task.OriginalFailure == nil || task.Capture != nil || task.Response != nil || task.Apply != nil ||
+		task.Recovery != nil || task.Receipt != nil || task.Wait != nil || len(task.Previous) != 0 ||
+		len(task.RecoveryHistory) != 0 {
+		return false
+	}
+	fresh, ok := currentTaskFailure(tx, task, scope)
+	if !ok || fresh.SourceBinding == "" || fresh.SourceBinding != task.OriginalFailure.SourceBinding ||
+		fresh.Generation != task.OriginalFailure.Generation || fresh.EvidenceHash != task.InputHash {
+		return false
+	}
+	var cursor FailureCursor
+	if aiGet(tx, "failure_cursors", scope.key(), &cursor) != nil || cursor.Scope != scope ||
+		!cursor.Complete || cursor.State != "ready" || cursor.After < fresh.Seq {
+		return false
+	}
+	source := tx.Bucket([]byte("failure_sources")).Get([]byte(failureSource(scope, fresh)))
+	return string(source) == failureIntakeKey(scope, task.OwnerKey, task.EpisodeID)
 }

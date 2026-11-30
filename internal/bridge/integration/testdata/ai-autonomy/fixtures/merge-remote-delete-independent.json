@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-remote-delete-independent",
+  "scenario_ids": [
+    "S05",
+    "S09"
+  ],
+  "kind": "file",
+  "base": "State: draft\n\nStable boundary\n\nOld followup\n\nFooter anchor\n",
+  "local": "State: reviewed\n\nStable boundary\n\nOld followup\n\nFooter anchor\n",
+  "remote": "State: draft\n\nStable boundary\n\nFooter anchor\n",
+  "proposal": "State: reviewed\n\nStable boundary\n\nFooter anchor\n",
+  "expected_output": "State: reviewed\n\nStable boundary\n\nFooter anchor\n",
+  "guard": ""
+}

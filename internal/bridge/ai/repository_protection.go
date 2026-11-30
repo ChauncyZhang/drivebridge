@@ -27,10 +27,11 @@ type RepositoryScope struct {
 	Accounts []RepositoryAccount `json:"accounts"`
 }
 type RepositoryOptions struct {
-	ExpectedSource    string
-	ExpectedBootstrap *RepositoryBootstrap
-	SpacePolicy       func(context.Context, string, int64) error
-	observedConfigID  string
+	ExpectedSource     string
+	ChargeInstallation string
+	ExpectedBootstrap  *RepositoryBootstrap
+	SpacePolicy        func(context.Context, string, int64) error
+	observedConfigID   string
 }
 type RepositoryIdentity struct {
 	Root               string           `json:"root"`
@@ -64,6 +65,7 @@ type repositoryProtection struct {
 	memberChain              []repositoryMembership
 	proposedMember           *repositoryMembership
 	proposedMemberRaw        []byte
+	chargeFence              *repositoryChargeFence
 }
 
 func (r *Repository) checkFailureScope(scope FailureScope) error {
@@ -145,7 +147,7 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 	if err != nil {
 		return nil, err
 	}
-	if !filepath.IsAbs(domain) || o.ExpectedSource != "" && !repositoryUUID(o.ExpectedSource) {
+	if !filepath.IsAbs(domain) || o.ExpectedSource != "" && !repositoryUUID(o.ExpectedSource) || o.ChargeInstallation != "" && !repositoryUUID(o.ChargeInstallation) {
 		return nil, model.ErrIdentityChanged
 	}
 	o, err = bindExpectedBootstrap(dir, scope.ConfigID, o)
@@ -239,9 +241,13 @@ func (r *Repository) checkProtectionTx(tx *bolt.Tx) error {
 		return ErrEvidenceIntegrity
 	}
 	v := string(m.Get([]byte("schema_version")))
+	fence, err := readRepositoryChargeFence(tx)
+	if err != nil {
+		return err
+	}
 	p := r.protection
 	if p == nil {
-		if v == "3" || v == "4" {
+		if isProtectedRepositoryFloor(v) {
 			return ErrRepositoryProtectionRequired
 		}
 		if v != "1" && v != "2" {
@@ -249,7 +255,11 @@ func (r *Repository) checkProtectionTx(tx *bolt.Tx) error {
 		}
 		return nil
 	}
-	if v != p.floor || string(m.Get([]byte("protection_source"))) != p.source || string(m.Get([]byte("protection_instance"))) != p.instance {
+	if fence != nil {
+		v = fence.BaseFloor
+	}
+	if (fence == nil) != (p.chargeFence == nil) || fence != nil && *fence != *p.chargeFence ||
+		v != p.floor || string(m.Get([]byte("protection_source"))) != p.source || string(m.Get([]byte("protection_instance"))) != p.instance {
 		return ErrEvidenceIntegrity
 	}
 	var scope RepositoryScope
@@ -403,10 +413,14 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			return nil
 		}
 		version = string(m.Get([]byte("schema_version")))
-		if (version == "3" || version == "4") && p == nil {
+		fence, err := readRepositoryChargeFence(tx)
+		if err != nil {
+			return err
+		}
+		if isProtectedRepositoryFloor(version) && p == nil {
 			return ErrRepositoryProtectionRequired
 		}
-		if version != "1" && version != "2" && version != "3" && version != "4" {
+		if version != "1" && version != "2" && !isProtectedRepositoryFloor(version) {
 			return ErrEvidenceIntegrity
 		}
 		if p == nil {
@@ -415,13 +429,24 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			}
 			return nil
 		}
-		if version != "3" && version != "4" && (m.Get([]byte("protection_upgrade")) != nil || m.Get([]byte("protection_source")) != nil || m.Get([]byte(repositoryMembershipHead)) != nil || tx.Bucket([]byte(repositoryMembershipBucket)) != nil) {
+		if !isProtectedRepositoryFloor(version) && (m.Get([]byte("protection_upgrade")) != nil || m.Get([]byte("protection_source")) != nil || m.Get([]byte(repositoryMembershipHead)) != nil || tx.Bucket([]byte(repositoryMembershipBucket)) != nil) {
 			return ErrEvidenceIntegrity
 		}
 		if p.source != "" && string(m.Get([]byte("protection_source"))) != p.source {
 			return model.ErrVersionChanged
 		}
-		if version == "3" || version == "4" {
+		if isProtectedRepositoryFloor(version) {
+			baseFloor := version
+			if fence != nil {
+				if o.ChargeInstallation == "" {
+					return ErrRepositoryProtectionRequired
+				}
+				if o.ChargeInstallation != fence.Installation {
+					return model.ErrIdentityChanged
+				}
+				p.chargeFence = fence
+				baseFloor = fence.BaseFloor
+			}
 			if !repositoryUUID(string(m.Get([]byte("protection_source")))) || !repositoryUUID(string(m.Get([]byte("protection_instance")))) {
 				return ErrEvidenceIntegrity
 			}
@@ -438,7 +463,7 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 			if p.upgrade.Source != p.source {
 				return ErrEvidenceIntegrity
 			}
-			if err := p.loadMembershipTx(ctx, tx, version, requested); err != nil {
+			if err := p.loadMembershipTx(ctx, tx, baseFloor, requested); err != nil {
 				return err
 			}
 		}
@@ -448,7 +473,7 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		return nil, err
 	}
 	if p != nil {
-		if version != "3" && version != "4" {
+		if !isProtectedRepositoryFloor(version) {
 			// Original floor3 writers reserialize the genesis upgrade and erase
 			// unknown proof fields. Existing floor4 excludes those writers.
 			if o.ExpectedBootstrap != nil {
@@ -472,6 +497,9 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		if err == nil {
 			err = r.prepareMembership(ctx, version, o)
 		}
+		if err == nil {
+			err = r.prepareChargeFence(ctx, version, o)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -486,8 +514,11 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		floor := "2"
 		if p != nil {
 			floor = p.floor
+			if p.chargeFence != nil {
+				floor = chargeRepositoryFloor
+			}
 		}
-		if p != nil && version != "3" && version != "4" && uint64(tx.ID()) != p.upgrade.BeforeRevision+1 {
+		if p != nil && !isProtectedRepositoryFloor(version) && uint64(tx.ID()) != p.upgrade.BeforeRevision+1 {
 			return model.ErrVersionChanged
 		}
 		if p != nil && p.proposedMember != nil && uint64(tx.ID()) != p.proposedMember.Snapshot.BeforeRevision+1 {
@@ -499,11 +530,22 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		if p == nil {
 			return nil
 		}
-		if version != "3" && version != "4" {
+		if !isProtectedRepositoryFloor(version) {
 			if err := aiPut(tx, "meta", "protection_scope", p.scope); err != nil {
 				return err
 			}
 			if err := aiPut(tx, "meta", "protection_upgrade", p.upgrade); err != nil {
+				return err
+			}
+		}
+		if p.chargeFence != nil {
+			if _, err := tx.CreateBucketIfNotExists([]byte(originalEntryAliasesBucket)); err != nil {
+				return err
+			}
+			if _, err := tx.CreateBucketIfNotExists([]byte(nativeTaskAdmissionBucket)); err != nil {
+				return err
+			}
+			if err := aiPut(tx, "meta", repositoryChargeFenceKey, *p.chargeFence); err != nil {
 				return err
 			}
 		}

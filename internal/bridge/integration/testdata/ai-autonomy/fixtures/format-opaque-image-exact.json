@@ -1,0 +1,14 @@
+{
+  "case_id": "format-opaque-image-exact",
+  "scenario_ids": [
+    "S14",
+    "S11"
+  ],
+  "kind": "file",
+  "base": "Previous report\n\n![diagram](https://example.invalid/asset.png)\n",
+  "local": "New <mark>report</mark>\n\n![diagram](https://example.invalid/asset.png)\n",
+  "remote": "Previous report\n\n![diagram](https://example.invalid/asset.png)\n",
+  "proposal": "New report\n\n![diagram](https://example.invalid/asset.png)\n",
+  "expected_output": "New report\n\n![diagram](https://example.invalid/asset.png)\n",
+  "rejection": ""
+}

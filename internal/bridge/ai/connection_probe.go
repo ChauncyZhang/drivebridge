@@ -195,7 +195,7 @@ func (r *Repository) WakeConnectionProbe(ctx context.Context, configID string, s
 		return nil, nil
 	}
 	woke := false
-	err = r.update(ctx, func(tx *bolt.Tx) error {
+	err = r.updateWithBudgetAdmission(ctx, now, append([]string{t.CycleID}, cycles...), nil, func(tx *bolt.Tx, external CoordinatedBudgetUsage) error {
 		var current Task
 		if err := aiGet(tx, "tasks", t.ID, &current); err != nil {
 			return err
@@ -203,23 +203,14 @@ func (r *Repository) WakeConnectionProbe(ctx context.Context, configID string, s
 		if hashJSON(current) != hashJSON(t) || !r.connectionProbeOwnedTx(tx, current) {
 			return ErrTaskChanged
 		}
-		if _, _, _, err := callBudgetTx(tx, t.CycleID, "diagnose", s.Budgets, now, cycles...); err != nil {
+		if _, _, _, err := callBudgetTx(tx, t.CycleID, "diagnose", s.Budgets, now, external, cycles...); err != nil {
 			if errors.Is(err, ErrBudget) {
 				return nil
 			}
 			return err
 		}
-		pending := 0
-		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
-			var other Task
-			if json.Unmarshal(raw, &other) != nil {
-				return ErrEvidenceIntegrity
-			}
-			if other.ID != t.ID && activeAdmission(other) {
-				pending++
-			}
-			return nil
-		}); err != nil {
+		pending, err := r.countActiveFailureTasks(tx, t.ID)
+		if err != nil {
 			return err
 		}
 		if s.Budgets.QueueSize < 1 || pending >= s.Budgets.QueueSize {
@@ -408,17 +399,8 @@ func (r *Repository) publishConnectionProbe(ctx context.Context, t Task, raw []b
 				return ErrTaskChanged
 			}
 		}
-		pending := 0
-		if err := b.ForEach(func(_, raw []byte) error {
-			var other Task
-			if json.Unmarshal(raw, &other) != nil {
-				return ErrEvidenceIntegrity
-			}
-			if other.ID != t.ID && activeAdmission(other) {
-				pending++
-			}
-			return nil
-		}); err != nil {
+		pending, err := r.countActiveFailureTasks(tx, t.ID)
+		if err != nil {
 			return err
 		}
 		if activeAdmission(next) && pending >= limit {
@@ -426,6 +408,11 @@ func (r *Repository) publishConnectionProbe(ctx context.Context, t Task, raw []b
 		}
 		if err := b.Put([]byte(t.ID), published); err != nil {
 			return err
+		}
+		if fresh && current == nil {
+			if err := r.recordNativeTaskCreationTx(tx, next); err != nil {
+				return err
+			}
 		}
 		var old *Task
 		if current != nil {
@@ -465,7 +452,7 @@ func (r *Repository) reserveConnectionProbeCall(ctx context.Context, t Task, kin
 		return "", ErrTaskChanged
 	}
 	var id string
-	err = r.update(ctx, func(tx *bolt.Tx) error {
+	err = r.updateWithBudgetAdmission(ctx, now, append([]string{t.CycleID}, cycles...), &id, func(tx *bolt.Tx, external CoordinatedBudgetUsage) error {
 		var current Task
 		if err := aiGet(tx, "tasks", t.ID, &current); err != nil {
 			return err
@@ -473,7 +460,7 @@ func (r *Repository) reserveConnectionProbeCall(ctx context.Context, t Task, kin
 		if hashJSON(current) != hashJSON(t) || !r.connectionProbeOwnedTx(tx, current) {
 			return ErrTaskChanged
 		}
-		day, c, active, err := callBudgetTx(tx, t.CycleID, kind, limits, now, cycles...)
+		day, c, active, err := callBudgetTx(tx, t.CycleID, kind, limits, now, external, cycles...)
 		if err != nil {
 			return err
 		}

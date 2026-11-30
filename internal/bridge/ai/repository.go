@@ -77,6 +77,7 @@ type Repository struct {
 	fileIdentity      string
 	fileInfo          os.FileInfo
 	expectedBootstrap *RepositoryBootstrap
+	budgetAdmission   BudgetAdmission
 }
 
 var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", technicalDiagnosesBucket, sharedCooldownBucket, "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
@@ -187,17 +188,7 @@ func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget
 		if id := index.Get([]byte(key)); id != nil {
 			return aiGet(tx, "tasks", string(id), &task)
 		}
-		pending := 0
-		err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
-			var t Task
-			if err := json.Unmarshal(raw, &t); err != nil {
-				return err
-			}
-			if activeAdmission(t) {
-				pending++
-			}
-			return nil
-		})
+		pending, err := r.countActiveFailureTasks(tx, "")
 		if err != nil {
 			return err
 		}
@@ -212,6 +203,9 @@ func (r *Repository) EnqueueWithLimit(ctx context.Context, target model.AITarget
 		}
 		if er := indexTaskTx(tx, task, nil); er != nil {
 			return er
+		}
+		if err := r.recordNativeTaskCreationTx(tx, task); err != nil {
+			return err
 		}
 		return index.Put([]byte(key), []byte(task.ID))
 	})
@@ -296,7 +290,7 @@ func (r *Repository) saveTask(ctx context.Context, t Task, queueLimit int) (Task
 			}
 			available := false
 			if queueLimit > 0 {
-				active, err := countActiveFailureTasks(tx)
+				active, err := r.countActiveFailureTasks(tx, "")
 				if err != nil {
 					return err
 				}
@@ -460,8 +454,21 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 			if er := aiGet(tx, "tasks", string(id), &t); er != nil {
 				return er
 			}
-			if !terminal(t.State) && (r.protection == nil || r.protection.boundTarget(t.Target) || r.connectionProbeOwnedTx(tx, t)) {
+			if terminal(t.State) {
+				continue
+			}
+			if r.protection == nil || r.connectionProbeOwnedTx(tx, t) {
 				out = append(out, t)
+				continue
+			}
+			if r.protection.boundTarget(t.Target) {
+				admitted, err := r.nativeTaskAdmittedTx(tx, t)
+				if err != nil {
+					return err
+				}
+				if admitted {
+					out = append(out, t)
+				}
 			}
 		}
 		return nil

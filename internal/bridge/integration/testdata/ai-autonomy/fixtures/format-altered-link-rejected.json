@@ -1,0 +1,13 @@
+{
+  "case_id": "format-altered-link-rejected",
+  "scenario_ids": [
+    "S15"
+  ],
+  "kind": "file",
+  "base": "Summary\n\n[details](https://example.invalid/project)\n",
+  "local": "<mark>Summary</mark>\n\n[details](https://example.invalid/project)\n",
+  "remote": "Summary\n\n[details](https://example.invalid/project)\n",
+  "proposal": "Summary\n\n[details](https://example.invalid/other)\n",
+  "expected_output": "Summary\n\n[details](https://example.invalid/project)\n",
+  "rejection": "format_link_target_changed"
+}

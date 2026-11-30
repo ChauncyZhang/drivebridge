@@ -1,0 +1,63 @@
+package ai
+
+import (
+	"context"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+// OriginalNamespaceObservation identifies an original readback intent and its protected Store.
+type OriginalNamespaceObservation struct {
+	TaskID         string
+	Revision       uint64
+	Owner          model.HistoryProtectionRequest
+	Target         model.AITarget
+	Request        model.AIRecoveryRequest
+	ObservePending bool
+}
+
+func (r *Repository) OriginalNamespaceReadback(ctx context.Context, id string, revision uint64) (*OriginalNamespaceObservation, error) {
+	_, original, err := r.originalNamespaceReadback(ctx, id, revision)
+	return original, err
+}
+
+func (r *Repository) originalNamespaceReadback(ctx context.Context, id string, revision uint64) (Task, *OriginalNamespaceObservation, error) {
+	if r.protection == nil || r.protection.chargeFence == nil {
+		return Task{}, nil, ErrRepositoryProtectionRequired
+	}
+	task, err := r.Task(ctx, id)
+	if err != nil {
+		return Task{}, nil, err
+	}
+	if task.Revision != revision {
+		return Task{}, nil, ErrTaskChanged
+	}
+	if task.targetBinding == nil || task.Apply != nil || task.CompletedRecovery != nil ||
+		!originalReceiptReadbackPhase(task, "executing_recovery", "verifying_recovery") ||
+		!originalNamespaceObservationIntent(task) {
+		return task, nil, nil
+	}
+	admitted, err := r.originalReadbackAdmitted(ctx, task)
+	if err != nil || admitted {
+		return task, nil, err
+	}
+	return task, &OriginalNamespaceObservation{TaskID: id, Revision: revision, Owner: task.targetBinding.Owner,
+		Target: task.Target, Request: *task.Recovery, ObservePending: !task.CancellationRequested}, nil
+}
+
+// ConfirmOriginalNamespaceReadback retains an exact original completion from
+// the original Store. It has no authority to run recovery or learn a rule.
+func (r *Repository) ConfirmOriginalNamespaceReadback(ctx context.Context, observation OriginalNamespaceObservation, proof model.AICompletedRecovery) error {
+	task, current, err := r.originalNamespaceReadback(ctx, observation.TaskID, observation.Revision)
+	if err != nil {
+		return err
+	}
+	if current == nil || *current != observation {
+		return ErrTaskChanged
+	}
+	if !RecoveryReceiptMatches(observation.Request, proof) {
+		return ErrEvidenceIntegrity
+	}
+	task.CompletedRecovery = &proof
+	return r.saveOriginalReadback(ctx, task)
+}

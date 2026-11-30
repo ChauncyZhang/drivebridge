@@ -112,8 +112,7 @@ func TestAIRunnerStartupFailureReleasesLifecycleAndOriginalRepository(t *testing
 	release, err := m.lifecycleLease(limited)
 	require.NoError(t, err)
 	release()
-	r, err := ai.OpenRepository(root)
-	require.NoError(t, err, "failed server publication must release original database ownership")
+	r := offlineCoordinatedChargeRepository(t, m, root)
 	require.NoError(t, r.Close())
 	_, err = os.Stat(filepath.Join(root, "endpoint.json"))
 	require.True(t, os.IsNotExist(err))
@@ -201,16 +200,18 @@ func TestAINativeStartupRefusesLostOriginalRepositoryBeforeDispatch(t *testing.T
 			require.Zero(t, spawns.Load(), "Ensure recognizes the original authenticated live runner")
 			stopRunner()
 			require.NoError(t, <-done)
-			repo, err := ai.OpenRepository(original.Root)
-			require.NoError(t, err)
+			repo := offlineCoordinatedChargeRepository(t, m, original.Root)
 			defer func() { require.NoError(t, repo.Close()) }()
 			got, err := repo.Task(context.Background(), task.ID)
 			require.NoError(t, err)
 			require.Equal(t, task, got)
 			limits := config.DefaultAISettings().Budgets
 			limits.DailyCalls, limits.CycleCalls = 1, 1
-			_, err = repo.ReserveCall(context.Background(), "cannot-renew-original-budget", "diagnose", limits, now)
-			require.ErrorIs(t, err, ai.ErrBudget)
+			usage, err := repo.BudgetUsage(context.Background(), limits.DailyCalls, now)
+			require.NoError(t, err)
+			require.Equal(t, 1, usage.Used)
+			_, err = repo.ReserveCall(context.Background(), "without-coordination", "diagnose", limits, now)
+			require.ErrorIs(t, err, ai.ErrRepositoryProtectionRequired)
 		})
 	}
 }

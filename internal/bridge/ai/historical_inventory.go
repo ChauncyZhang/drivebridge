@@ -209,23 +209,34 @@ func (r *Repository) scanHistoricalTasksTx(ctx context.Context, tx *bolt.Tx, lim
 	}
 	// Always allow one original row, even when it exceeds the byte allowance;
 	// retaining that row and advancing is preferable to skipping or starving it.
-	inspectedBytes := 0
-	for key != nil && bytes.Compare(key, s.Through) <= 0 && len(out.Observations) < limit && inspectedBytes < historicalTaskScanPageBytes {
-		if len(out.Observations) > 0 && len(raw) > historicalTaskScanPageBytes-inspectedBytes {
+	inspected, inspectedBytes := 0, 0
+	for key != nil && bytes.Compare(key, s.Through) <= 0 && inspected < limit && inspectedBytes < historicalTaskScanPageBytes {
+		if inspected > 0 && len(raw) > historicalTaskScanPageBytes-inspectedBytes {
 			break
 		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		row := observeHistoricalTask(s, key, raw)
-		encoded, err := json.Marshal(row)
+		origin, err := r.nativeTaskOriginTx(tx, string(key))
 		if err != nil {
 			return err
 		}
-		if err = inventory.Put(key, encoded); err != nil {
-			return err
+		if origin == nativeTaskCreated {
+			if err := inventory.Delete(key); err != nil {
+				return err
+			}
+		} else {
+			row := observeHistoricalTask(s, key, raw)
+			encoded, err := json.Marshal(row)
+			if err != nil {
+				return err
+			}
+			if err = inventory.Put(key, encoded); err != nil {
+				return err
+			}
+			out.Observations = append(out.Observations, row)
 		}
-		out.Observations = append(out.Observations, row)
+		inspected++
 		inspectedBytes += len(raw)
 		s.After = append([]byte(nil), key...)
 		key, raw = tasks.Next()
@@ -283,4 +294,10 @@ func (r *Repository) HistoricalTaskInventory(ctx context.Context, after []byte, 
 		return HistoricalTaskInventoryPage{}, err
 	}
 	return out, nil
+}
+
+// MigratedLegacyState reports whether this repository protects pre-upgrade
+// data. Fresh protected roots have no legacy task references to reconcile.
+func (r *Repository) MigratedLegacyState() bool {
+	return r.protection != nil && !r.protection.upgrade.OriginalAbsent
 }

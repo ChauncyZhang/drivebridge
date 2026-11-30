@@ -229,3 +229,26 @@ func (s *Store) AIRecoveryIntent(ctx context.Context, id string) (out model.AIRe
 	})
 	return
 }
+
+// ConfirmedAINamespaceReceipt reads only durable completion of this exact
+// namespace request. A missing or unfinished record conveys no new authority.
+func (s *Store) ConfirmedAINamespaceReceipt(ctx context.Context, request model.AIRecoveryRequest) (out model.AICompletedRecovery, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var record aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", request.ActionID, &record); err != nil {
+			if err == ErrNotFound {
+				return model.ErrAIReceiptAbsent
+			}
+			return err
+		}
+		if record.Request != request || record.NamespaceBinding == "" || record.Result.ActionID != request.ActionID {
+			return model.ErrVersionChanged
+		}
+		if record.Completed == nil {
+			return model.ErrUnknownResult
+		}
+		out = *record.Completed
+		return nil
+	})
+	return
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "format-underline",
+  "scenario_ids": [
+    "S11"
+  ],
+  "kind": "docx",
+  "base": "Original name\n\nKeep footer\n",
+  "local": "新文本 <u>valid name</u>\n\nKeep footer\n",
+  "remote": "Original name\n\nKeep footer\n",
+  "proposal": "新文本 valid name\n\nKeep footer\n",
+  "expected_output": "新文本 valid name\n\nKeep footer\n",
+  "rejection": ""
+}

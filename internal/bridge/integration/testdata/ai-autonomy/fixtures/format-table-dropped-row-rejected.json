@@ -1,0 +1,13 @@
+{
+  "case_id": "format-table-dropped-row-rejected",
+  "scenario_ids": [
+    "S13"
+  ],
+  "kind": "file",
+  "base": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n| second | active |\n",
+  "local": "<mark>Summary</mark>\n\n| Name | State |\n|---|---|\n| first | pending |\n| second | active |\n",
+  "remote": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n| second | active |\n",
+  "proposal": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n",
+  "expected_output": "Summary\n\n| Name | State |\n|---|---|\n| first | pending |\n| second | active |\n",
+  "rejection": "format_table_changed"
+}

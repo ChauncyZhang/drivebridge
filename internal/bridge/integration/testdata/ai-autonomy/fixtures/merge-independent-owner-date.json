@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-independent-owner-date",
+  "scenario_ids": [
+    "S01",
+    "S09"
+  ],
+  "kind": "file",
+  "base": "Owner: Lin\n\nMilestone anchor\n\nReview: June\n",
+  "local": "Owner: Xu\n\nMilestone anchor\n\nReview: June\n",
+  "remote": "Owner: Lin\n\nMilestone anchor\n\nReview: July\n",
+  "proposal": "Owner: Xu\n\nMilestone anchor\n\nReview: July\n",
+  "expected_output": "Owner: Xu\n\nMilestone anchor\n\nReview: July\n",
+  "guard": ""
+}

@@ -21,8 +21,10 @@ type Runner struct {
 	// transition, while holding settings admission through publication.
 	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
 	mu                 sync.Mutex
-	activeID           string
-	cancel             context.CancelFunc
+	StopBeforeNextTick func() bool
+
+	activeID string
+	cancel   context.CancelFunc
 }
 
 func (r *Runner) Cancel(id string) {
@@ -40,6 +42,9 @@ func (r *Runner) Run(ctx context.Context) error {
 	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	for {
+		if r.StopBeforeNextTick != nil && r.StopBeforeNextTick() {
+			return nil
+		}
 		if err := r.Tick(ctx); err != nil && ctx.Err() != nil {
 			return nil
 		}

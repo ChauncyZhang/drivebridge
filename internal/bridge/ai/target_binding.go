@@ -159,6 +159,10 @@ func (r *Repository) BindTarget(ctx context.Context, id string, revision uint64,
 		if !bytes.Equal(original, tx.Bucket([]byte("tasks")).Get([]byte(id))) {
 			return ErrTaskChanged
 		}
+		current.TargetBinding = artifact
+		if err := r.recordOriginalEntryQuotaAliasTx(tx, current, proof.ResourceHash); err != nil {
+			return err
+		}
 		return tx.Bucket([]byte("tasks")).Put([]byte(id), published)
 	})
 	if err != nil {

@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-draft-authority",
+  "scenario_ids": [
+    "S08"
+  ],
+  "kind": "file",
+  "base": "Title: draft\n\nBag anchor\n\nCloud: pending\n",
+  "local": "Title: local\n\nBag anchor\n\nCloud: pending\n",
+  "remote": "Title: draft\n\nBag anchor\n\nCloud: approved\n",
+  "proposal": "Title: reviewed by user\n\nBag anchor\n\nCloud: approved\n",
+  "expected_output": "Title: reviewed by user\n\nBag anchor\n\nCloud: approved\n",
+  "guard": "",
+  "draft": "Title: reviewed by user\n\nBag anchor\n\nCloud: pending\n"
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "format-inline-code-exact",
+  "scenario_ids": [
+    "S11",
+    "S15"
+  ],
+  "kind": "file",
+  "base": "Previous report\n\nKeep `literal token`\n",
+  "local": "New <mark>report</mark>\n\nKeep `literal token`\n",
+  "remote": "Previous report\n\nKeep `literal token`\n",
+  "proposal": "New report\n\nKeep `literal token`\n",
+  "expected_output": "New report\n\nKeep `literal token`\n",
+  "rejection": ""
+}

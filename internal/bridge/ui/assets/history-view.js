@@ -6,6 +6,27 @@
 })(typeof window === 'undefined' ? globalThis : window,() => {
   const advice={git_unavailable:'历史组件无法启动，请修复或更新应用',history_integrity:'历史校验失败，请保留原数据并检查日志',history_unavailable:'历史服务暂不可用，请稍后重试并检查日志',history_timeout:'历史任务超时，请稍后重试',identity_changed:'账号身份不一致，请核对账号绑定'};
   const labels = {discovered:'发现文件',local_saved:'本地保存',materialized:'取得正文',renamed:'改名或移动',deleted:'删除记录',remote_observed:'观察云端版本',upload_verified:'云端确认',restored:'恢复历史',conflict_opened:'需要合并',conflict_resolved:'合并已接受',draft_saved:'保存合并草稿',state_updated:'状态更新'};
+  const giB = bytes => (Number(bytes) / (1024 ** 3)).toFixed(3) + ' GiB';
+  function storageMessage(state) {
+    const storage = state.maintenance_storage;
+    if(state.maintenance_error==='history_low_space'){
+      return storage?.required_free_bytes
+        ? '整理需要 '+giB(storage.required_free_bytes)+' 可用空间，当前有 '+giB(storage.available_bytes)+'，空间恢复后会自动重试。'
+        : '磁盘可用空间不足，空间恢复后会自动重试。';
+    }
+    if(state.maintenance_error==='over_budget_protected'){
+      return storage?.budget_bytes
+        ? '受保护历史占用 '+giB(storage.protected_bytes)+'，预算为 '+giB(storage.budget_bytes)+'。可调整保留策略或软预算。'
+        : '受保护历史超过预算，可调整保留策略或软预算。';
+    }
+    return '';
+  }
+  function storageSummary(storage) {
+    if(!storage?.budget_bytes)return '';
+    const lines=['历史内容 '+giB(storage.logical_bytes),'受保护 '+giB(storage.protected_bytes),'旧仓库文件 '+giB(storage.retired_file_bytes)];
+    if(storage.retirement_measured)lines.push('清理前后磁盘可用空间 '+giB(storage.free_before_retirement_bytes)+' → '+giB(storage.free_after_retirement_bytes));
+    return lines.join(' · ');
+  }
   function defaultRole(v){if(v.event.kind==='draft_saved'&&v.bodies.draft)return 'draft';if(v.event.kind==='remote_observed'&&v.bodies.remote)return 'remote';return v.bodies.local?'local':v.bodies.remote?'remote':v.bodies.draft?'draft':'';}
   function restoreRequest(detail,requestID) {
     const v=detail?.version,c=detail?.current;
@@ -33,7 +54,25 @@
         await status(); await loadPolicy();
       }catch(error){if(ticket===generation)notice(error.message,true);}finally{if(ticket===generation){loading=false;$('history-load-more').disabled=false;}}
     }
-    async function status(){try{const states=await api('/api/history/status');let pending=0;const errors=[];let overBudget=false;for(const s of Object.values(states)){pending+=Number(s.pending||0);overBudget=overBudget||Boolean(s.over_budget);if(s.last_error)errors.push(advice[s.last_error]||s.last_error);if(s.maintenance_error)errors.push('后台整理暂未完成：'+(advice[s.maintenance_error]||s.maintenance_error));}$('history-state').textContent=overBudget?'历史占用已超过软预算；受保护的版本仍保留，可调整保留策略或释放其他空间。':errors.length?'历史归档异常：'+[...new Set(errors)].join('、')+'；本机保存和云端同步分别运行。':pending?'本地已保存，'+pending+' 条记录正在后台归档。':'历史归档就绪；云端确认请查看“文件与同步”。';}catch(_){$('history-state').textContent='暂时无法查询历史归档状态，已保存的本地内容仍保留。';}}
+    async function status(){
+      try{
+        const states=await api('/api/history/status');
+        let pending=0, overBudget=false;
+        const errors=new Set(), measurements=new Set();
+        for(const s of Object.values(states)){
+          pending+=Number(s.pending||0);
+          overBudget=overBudget||Boolean(s.over_budget);
+          if(s.last_error)errors.add(advice[s.last_error]||s.last_error);
+          if(s.maintenance_error)errors.add(storageMessage(s)||('后台整理暂未完成（'+(advice[s.maintenance_error]||s.maintenance_error)+'）'));
+          const measurement=storageSummary(s.maintenance_storage);
+          if(measurement)measurements.add(measurement);
+        }
+        const headline=errors.size?[...errors].join(' '):overBudget?'历史占用超过软预算，受保护版本仍会保留。':pending?'本地已保存，'+pending+' 条记录正在后台归档。':'历史归档就绪。';
+        $('history-state').textContent=[headline,...measurements].join(' ');
+      }catch(_){
+        $('history-state').textContent='暂时无法查询历史归档状态，已保存的本地内容仍保留。';
+      }
+    }
     async function openVersion(version){
       const ticket=++detailGeneration;pendingRestore=null;selected=null;$('history-detail').hidden=false;$('history-body').textContent='正在读取历史正文…';$('history-diff').textContent='';$('history-media').replaceChildren();$('history-restore').disabled=true;
       try{
@@ -70,5 +109,5 @@
     $('history-compare').addEventListener('click',()=>compare());$('history-restore').addEventListener('click',restore);
     return {load,status};
   }
-  return {create,restoreRequest,defaultRole,labels};
+  return {create,restoreRequest,defaultRole,labels,storageMessage,storageSummary};
 });

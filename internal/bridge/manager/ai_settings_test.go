@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
@@ -42,20 +43,28 @@ func TestAISettingsAutomaticallyBindUniqueAccountMount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root, err := m.aiRoot(ctx)
-	if err != nil {
-		t.Fatal(err)
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() { done <- m.RunAIRunner(runCtx) }()
+	defer func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("coordinated runner: %v", err)
+		}
+	}()
+	until := time.Now().Add(5 * time.Second)
+	for {
+		probe, stop := context.WithTimeout(runCtx, 200*time.Millisecond)
+		err := m.callAI(probe, "/status", nil, nil)
+		stop()
+		if err == nil {
+			break
+		}
+		if time.Now().After(until) {
+			t.Fatal("coordinated settings runner did not become ready", err)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
-	repo, err := ai.OpenRepository(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer repo.Close()
-	closeServer, err := m.serveAI(ctx, root, repo, nil, &ai.Runner{Repository: repo})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer closeServer()
 	s := config.DefaultAISettings()
 	s.Mode, s.Endpoint, s.Model = "auto", "https://example.invalid/v1/responses", "model"
 	view, err := m.SaveAISettings(ctx, AISetupRequest{Settings: s})

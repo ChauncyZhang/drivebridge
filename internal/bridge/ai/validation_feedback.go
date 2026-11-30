@@ -1,6 +1,11 @@
 package ai
 
-import "github.com/rclone/rclone/internal/bridge/model"
+import (
+	"errors"
+
+	"github.com/rclone/rclone/internal/bridge/markdown"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
 
 // Only program-generated fields and fixed codes cross IPC. Rejected document
 // values, model instructions and arbitrary error strings are never feedback.
@@ -17,6 +22,15 @@ func (e *ValidationError) Unwrap() error {
 	return ErrInvalidProposal
 }
 func (e *ValidationError) AIValidationFeedback() *model.AIValidationFeedback { return &e.Feedback }
+func FormatPreservationError(before, after []byte, cause error) *ValidationError {
+	return &ValidationError{
+		Feedback: model.AIValidationFeedback{
+			Code: markdown.FormatRejectionCode(before, after), Field: "patches[].replacement",
+		},
+		Cause: errors.Join(ErrInvalidProposal, cause),
+	}
+}
+
 func decisionChoices() []string {
 	return []string{"preserved", "combined", "selected_local", "selected_remote", "deduplicated", "deleted_by_policy"}
 }

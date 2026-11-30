@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-docx-independent-paragraphs",
+  "scenario_ids": [
+    "S01",
+    "S09"
+  ],
+  "kind": "docx",
+  "base": "First note draft\n\nAnchor prior content\n\nFinal note draft\n",
+  "local": "First note approved\n\nAnchor prior content\n\nFinal note draft\n",
+  "remote": "First note draft\n\nAnchor prior content\n\nFinal note confirmed\n",
+  "proposal": "First note approved\n\nAnchor prior content\n\nFinal note confirmed\n",
+  "expected_output": "First note approved\n\nAnchor prior content\n\nFinal note confirmed\n",
+  "guard": ""
+}

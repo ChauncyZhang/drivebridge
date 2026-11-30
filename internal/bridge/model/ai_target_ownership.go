@@ -1,7 +1,10 @@
 package model
 
 import (
+	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+
 	"github.com/google/uuid"
 )
 
@@ -101,4 +104,15 @@ func ValidAITargetOwnership(req AITargetOwnershipRequest, proof AITargetOwnershi
 func ownershipUUID(s string) bool {
 	id, err := uuid.Parse(s)
 	return err == nil && id != uuid.Nil && id.String() == s
+}
+
+// AIResourceHash provides a stable account and provider-object key for local
+// ownership and quota accounting. Uncreated resources have no provider key.
+func AIResourceHash(identity string, kind Kind, token string) string {
+	if identity == "" || kind == "" || token == "" {
+		return ""
+	}
+	raw, _ := json.Marshal([]any{"drivebridge/ai-resource/v1", identity, kind, token})
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }

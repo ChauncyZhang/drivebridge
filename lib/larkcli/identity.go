@@ -26,7 +26,7 @@ func (r *Runner) lifecycleJSON(ctx context.Context, args []string, out any) erro
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
 		var err error
-		started, err = runBusinessCommand(cmd)
+		started, err = runBusinessCommand(cmd, startCommand)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

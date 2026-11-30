@@ -46,6 +46,9 @@ func classify(err error) string {
 	}
 }
 func (e *Engine) pause(ctx context.Context, j model.Job, err error) error {
+	if e.pauseDeniedAIMutation(ctx, j, err) {
+		return err
+	}
 	e.deferRetry(ctx, j.ID, err)
 	code := pauseCode(ctx, err)
 	state := model.StatusPaused

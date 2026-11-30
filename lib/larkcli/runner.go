@@ -184,6 +184,17 @@ func businessArgs(args []string) ([]string, error) {
 	}
 	return out, nil
 }
+
+type commandLaunchAdmissionKey struct{}
+
+// WithCommandLaunchAdmission gates only the start of a business command.
+// The callback runs after credential admission; it must return after launch.
+func WithCommandLaunchAdmission(ctx context.Context, admit func(context.Context, func() error) error) context.Context {
+	return context.WithValue(ctx, commandLaunchAdmissionKey{}, admit)
+}
+
+func startCommand(start func() error) error { return start() }
+
 func (r *Runner) Run(ctx context.Context, req Request) (resp Response, err error) {
 	timeout := req.Timeout
 	if timeout <= 0 {
@@ -212,12 +223,38 @@ func (r *Runner) Run(ctx context.Context, req Request) (resp Response, err error
 		cmd.Stderr = &stderr
 		var runErr error
 		var providerScope string
-		if r.providerRequestScope != nil {
-			providerScope = r.providerRequestScope(ctx)
+		var requestStarted time.Time
+		admit, _ := ctx.Value(commandLaunchAdmissionKey{}).(func(context.Context, func() error) error)
+		started, runErr = runBusinessCommand(cmd, func(start func() error) error {
+			attempted := false
+			launch := func() error {
+				if attempted {
+					return ErrProtocol
+				}
+				attempted = true
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if r.providerRequestScope != nil {
+					providerScope = r.providerRequestScope(ctx)
+				}
+				requestStarted = time.Now().UTC()
+				return start()
+			}
+			if admit == nil {
+				return launch()
+			}
+			err := admit(ctx, launch)
+			if err == nil && !attempted {
+				return ErrProtocol
+			}
+			return err
+		})
+		if !started && admit != nil {
+			err = runErr
+		} else {
+			resp, err = decodeResponse(stdout.Bytes(), stderr.Bytes(), runErr)
 		}
-		requestStarted := time.Now().UTC()
-		started, runErr = runBusinessCommand(cmd)
-		resp, err = decodeResponse(stdout.Bytes(), stderr.Bytes(), runErr)
 		var provider *Error
 		if started && errors.As(err, &provider) && provider.RetryAfter > 0 {
 			provider.RequestStartedAt = requestStarted

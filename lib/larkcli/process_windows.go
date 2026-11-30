@@ -18,7 +18,7 @@ func configureCommand(cmd *exec.Cmd) {
 
 // Start suspended so no descendant can escape between process creation and job
 // assignment. Unsupported job admission fails closed before CLI code executes.
-func runBusinessCommand(cmd *exec.Cmd) (bool, error) {
+func runBusinessCommand(cmd *exec.Cmd, admit func(func() error) error) (bool, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return false, &Error{Type: "process", Subtype: "containment"}
@@ -36,25 +36,35 @@ func runBusinessCommand(cmd *exec.Cmd) (bool, error) {
 		canceled.Store(true)
 		return windows.TerminateJobObject(job, 1)
 	}
-	if err = cmd.Start(); err != nil {
-		return false, &Error{Type: "process", Subtype: "start"}
-	}
-	process, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(cmd.Process.Pid))
-	if err == nil {
-		err = windows.AssignProcessToJobObject(job, process)
-		windows.CloseHandle(process)
-	}
-	if err == nil {
-		if canceled.Load() {
-			err = windows.ERROR_OPERATION_ABORTED
-		} else {
-			err = resumeCLIThread(uint32(cmd.Process.Pid))
+	started := false
+	err = admit(func() error {
+		if err := cmd.Start(); err != nil {
+			return &Error{Type: "process", Subtype: "start"}
 		}
-	}
+		started = true
+		process, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(cmd.Process.Pid))
+		if err == nil {
+			err = windows.AssignProcessToJobObject(job, process)
+			windows.CloseHandle(process)
+		}
+		if err == nil {
+			if canceled.Load() {
+				err = windows.ERROR_OPERATION_ABORTED
+			} else {
+				err = resumeCLIThread(uint32(cmd.Process.Pid))
+			}
+		}
+		if err != nil {
+			return &Error{Type: "process", Subtype: "containment"}
+		}
+		return nil
+	})
 	if err != nil {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		return true, &Error{Type: "process", Subtype: "containment"}
+		if started {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
+		return started, err
 	}
 	err = cmd.Wait()
 	// Also terminate helpers after an otherwise successful parent exit.

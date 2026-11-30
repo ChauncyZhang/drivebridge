@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-different-month-local",
+  "scenario_ids": [
+    "S03"
+  ],
+  "kind": "file",
+  "base": "Date: 2026-01-05\n\nAudit trail\n",
+  "local": "Date: 2026-02-05\n\nAudit trail\n",
+  "remote": "Date: 2026-03-05\n\nAudit trail\n",
+  "proposal": "Date: 2026-02-05\n\nAudit trail\n",
+  "expected_output": "Date: 2026-02-05\n\nAudit trail\n",
+  "guard": ""
+}

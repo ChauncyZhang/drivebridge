@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -163,10 +164,13 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 			return err
 		}
 		if !snapshot.Offline {
+			if err := m.checkLiveChargeProtocol(probeCtx, snapshot); err != nil {
+				return err
+			}
 			return retainedAIRunnerStatus(probeCtx, *original, snapshot)
 		}
 	} else if err = m.callAI(probeCtx, "/status", nil, nil); err == nil {
-		return nil
+		return ai.ErrRepositoryProtectionRequired
 	}
 	probeCancel()
 	args := []string{"feishu", "--bridge-config", configFile}
@@ -180,8 +184,13 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
-		if err = m.retainedAIRunnerReady(readyCtx, original); err == nil {
-			return nil
+		retained, observeErr := m.retainedAIRoot(readyCtx, root)
+		if observeErr == nil && retained != nil {
+			snapshot, snapshotErr := m.observeRetainedAIRoot(readyCtx, *retained)
+			if snapshotErr == nil && !snapshot.Offline && m.checkLiveChargeProtocol(readyCtx, snapshot) == nil &&
+				retainedAIRunnerStatus(readyCtx, *retained, snapshot) == nil {
+				return nil
+			}
 		}
 		select {
 		case <-readyCtx.Done():
@@ -190,7 +199,24 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 		}
 	}
 }
+
+var errAIChargeMembershipChanged = errors.New("verified AI repository membership changed")
+
 func (m *Manager) RunAIRunner(ctx context.Context) error {
+	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
+	defer secrets.Close()
+	for {
+		err := m.runAIRunner(ctx, secrets)
+		if !errors.Is(err, errAIChargeMembershipChanged) {
+			return err
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+	}
+}
+
+func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) error {
 	serviceCtx := platform.WithoutHistoryProtection(ctx)
 	release, err := m.startLease(ctx)
 	if err != nil {
@@ -209,27 +235,55 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var repo *ai.Repository
 	if original == nil {
-		repo, err = ai.OpenRepository(root)
+		if err = m.enrollCurrentAIChargeRoot(ctx, root); err != nil {
+			return err
+		}
 	} else {
-		snapshot, observeErr := m.observeRetainedAIRoot(ctx, *original)
-		if observeErr != nil {
-			return observeErr
-		}
-		if !snapshot.Offline {
-			return ErrUnavailable
-		}
 		root = original.Root
-		repo, err = ai.OpenObservedLegacyRepository(ctx, root, hashConfig(original.ConfigFile), snapshot.Header)
 	}
+	if err = m.enrollHistoricalAIChargeRoots(ctx); err != nil {
+		return err
+	}
+	if err = m.activateNativeChargeRoots(ctx); err != nil {
+		return err
+	}
+	charging, err := m.retainedAIRoot(ctx, root)
+	if err != nil {
+		return err
+	}
+	if charging == nil {
+		return ErrAIRootRosterIntegrity
+	}
+	chargingRoot := *charging
+	current, err := m.observeRetainedAIRoot(ctx, chargingRoot)
+	if err != nil {
+		return err
+	}
+	if !current.Offline || current.Header.ChargeInstallation == "" || current.Header.Scope == nil {
+		return ai.ErrRepositoryProtectionRequired
+	}
+	scope, err := m.verifiedAIChargeScope(ctx, chargeScopeForOriginal(AIRootCandidate{ConfigFile: chargingRoot.ConfigFile}, current.Header))
+	if err != nil {
+		return err
+	}
+	repo, err := ai.OpenProtectedRepository(ctx, root, scope, m.domain,
+		ai.RepositoryOptions{ExpectedBootstrap: &current.Header, ChargeInstallation: current.Header.ChargeInstallation})
 	if err != nil {
 		return err
 	}
 	defer repo.Close()
-	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
-	defer secrets.Close()
-	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation}
+	chargingRoot, err = m.registerAIChargingRoot(ctx, root, repo)
+	if err != nil {
+		return err
+	}
+	originalRepo := repo
+	repo = repo.WithBudgetAdmission(func(ctx context.Context, request ai.CoordinatedBudgetRequest) (ai.CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		return m.admitOriginalBudgets(ctx, chargingRoot, originalRepo, request)
+	})
+	var refreshMembership atomic.Bool
+	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation,
+		StopBeforeNextTick: refreshMembership.Load}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
@@ -250,7 +304,16 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		defer tick.Stop()
 		for {
 			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
+			updated, scopeErr := m.verifiedAIChargeScope(callCtx, scope)
+			if scopeErr == nil && len(updated.Accounts) > len(scope.Accounts) {
+				// Let the current durable task settle before the repository
+				// writer drains and reopens on its expanded membership.
+				refreshMembership.Store(true)
+				cancel()
+				return
+			}
 			_ = m.pollAIFailures(callCtx, repo, runner)
+			_ = m.reconcileAIHistoricalTargets(callCtx, repo, root)
 			_ = repo.Prune(callCtx, time.Now())
 			cancel()
 			select {
@@ -261,7 +324,11 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 		}
 	}()
 	defer func() { stopScan(); scanWG.Wait() }()
-	return runner.Run(serviceCtx)
+	err = runner.Run(serviceCtx)
+	if err == nil && refreshMembership.Load() && ctx.Err() == nil {
+		return errAIChargeMembershipChanged
+	}
+	return err
 }
 
 func (m *Manager) aiRunnerQueueAdmission(repo *ai.Repository) func(context.Context, ai.Task, func(context.Context, int) error) error {
