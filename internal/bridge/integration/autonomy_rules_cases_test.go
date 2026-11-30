@@ -1,15 +1,10 @@
 package integration
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -37,47 +32,7 @@ type autonomyRuleFixture struct {
 
 const requestsPerFormatRepair = 2 // initial diagnosis and the first verified format proposal
 
-func runFrozenAutonomyFixtures[T any](t *testing.T, bucket string, count int, run func(*testing.T, string, T)) {
-	t.Helper()
-	const dir = "testdata/ai-autonomy"
-	raw, err := os.ReadFile(filepath.Join(dir, bucket+"-sha256.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var files map[string]string
-	if err := json.Unmarshal(raw, &files); err != nil || len(files) != count {
-		t.Fatalf("%s requires %d frozen fixtures: %v (%d)", bucket, count, err, len(files))
-	}
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		t.Run(strings.TrimSuffix(name, ".json"), func(t *testing.T) {
-			if filepath.Base(name) != name || !strings.HasPrefix(name, bucket+"-") || !strings.HasSuffix(name, ".json") {
-				t.Fatal("invalid fixture path", name)
-			}
-			payload, err := os.ReadFile(filepath.Join(dir, "fixtures", name))
-			if err != nil {
-				t.Fatal(err)
-			}
-			sum := sha256.Sum256(payload)
-			if hex.EncodeToString(sum[:]) != files[name] {
-				t.Fatal("fixture differs from the frozen hash")
-			}
-			var fixture T
-			parser := json.NewDecoder(bytes.NewReader(payload))
-			parser.DisallowUnknownFields()
-			if err := parser.Decode(&fixture); err != nil {
-				t.Fatal(err)
-			}
-			run(t, strings.TrimSuffix(name, ".json"), fixture)
-		})
-	}
-}
-
-func TestAutonomyLearnedRuleCases(t *testing.T) {
+func runAutonomyLearnedRuleCases(t *testing.T) {
 	runFrozenAutonomyFixtures(t, "rules", 20, func(t *testing.T, id string, c autonomyRuleFixture) {
 		if c.ID != id || len(c.Scenarios) == 0 || c.FirstInput == "" || c.FirstExpected == "" {
 			t.Fatal("invalid independently labeled format-rule fixture", id)

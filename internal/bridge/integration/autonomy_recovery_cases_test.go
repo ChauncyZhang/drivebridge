@@ -1,14 +1,7 @@
 package integration
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -29,47 +22,17 @@ type autonomyRecoveryFixture struct {
 	Desired   string   `json:"desired"`
 }
 
-func TestAutonomyUpstreamRecoveryCases(t *testing.T) {
-	const dir = "testdata/ai-autonomy"
-	raw, err := os.ReadFile(filepath.Join(dir, "recovery-sha256.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var files map[string]string
-	if err := json.Unmarshal(raw, &files); err != nil || len(files) != 20 {
-		t.Fatalf("expected 20 upstream fixtures: %v (%d)", err, len(files))
-	}
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		t.Run(strings.TrimSuffix(name, ".json"), func(t *testing.T) {
-			if filepath.Base(name) != name || !strings.HasPrefix(name, "recovery-") || !strings.HasSuffix(name, ".json") {
-				t.Fatal("invalid fixture path", name)
-			}
-			payload, err := os.ReadFile(filepath.Join(dir, "fixtures", name))
-			if err != nil {
-				t.Fatal(err)
-			}
-			sum := sha256.Sum256(payload)
-			if hex.EncodeToString(sum[:]) != files[name] {
-				t.Fatal("upstream fixture differs from frozen input")
-			}
-			var c autonomyRecoveryFixture
-			parser := json.NewDecoder(bytes.NewReader(payload))
-			parser.DisallowUnknownFields()
-			if err := parser.Decode(&c); err != nil || c.ID+".json" != name || len(c.Scenarios) == 0 || c.Desired == "" {
-				t.Fatalf("invalid fixture %q: %v", name, err)
-			}
-			if strings.HasPrefix(c.Setup, "namespace_") {
-				verifyAutonomyNamespaceRecovery(t, c)
-			} else {
-				verifyAutonomyRecoveryFixture(t, c)
-			}
-		})
-	}
+func runAutonomyUpstreamRecoveryCases(t *testing.T) {
+	runFrozenAutonomyFixtures(t, "recovery", 20, func(t *testing.T, id string, c autonomyRecoveryFixture) {
+		if c.ID != id || len(c.Scenarios) == 0 || c.Desired == "" {
+			t.Fatal("invalid independently labeled recovery fixture", id)
+		}
+		if strings.HasPrefix(c.Setup, "namespace_") {
+			verifyAutonomyNamespaceRecovery(t, c)
+		} else {
+			verifyAutonomyRecoveryFixture(t, c)
+		}
+	})
 }
 
 func newAutonomyAIHarness(t *testing.T) (*harness, *config.AISettings) {

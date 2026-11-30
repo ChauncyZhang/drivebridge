@@ -31,7 +31,7 @@ type autonomyMaintenanceFixture struct {
 	ExpectedUsed int      `json:"expected_calls,omitempty"`
 }
 
-func TestAutonomyMaintenanceObservabilityCases(t *testing.T) {
+func runAutonomyMaintenanceObservabilityCases(t *testing.T) {
 	runFrozenAutonomyFixtures(t, "maintenance-observability", 20, func(t *testing.T, id string, c autonomyMaintenanceFixture) {
 		require.Equal(t, id, c.ID)
 		require.NotEmpty(t, c.Scenarios)

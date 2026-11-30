@@ -19,7 +19,7 @@ import (
 
 // Paired controls verify scenario boundaries that are shared across fixtures
 // and do not add cases to the frozen 160-case scoring denominator.
-func TestAutonomyScenarioPairedControls(t *testing.T) {
+func runAutonomyScenarioPairedControls(t *testing.T) {
 	t.Run("S07_original_base", verifyAutonomyBaseControl)
 	t.Run("S16_roundtrip", verifyAutonomyRoundtripControl)
 	t.Run("S25_create_identity", verifyAutonomyCreateControl)

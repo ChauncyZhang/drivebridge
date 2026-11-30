@@ -1,14 +1,7 @@
 package integration
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
@@ -28,43 +21,13 @@ type autonomyFormatFixture struct {
 	Rejection string   `json:"rejection"`
 }
 
-func TestAutonomyFormatCases(t *testing.T) {
-	const dir = "testdata/ai-autonomy"
-	raw, err := os.ReadFile(filepath.Join(dir, "format-sha256.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var files map[string]string
-	if err := json.Unmarshal(raw, &files); err != nil || len(files) != 25 {
-		t.Fatalf("format corpus requires 25 independent fixtures: %v (%d)", err, len(files))
-	}
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		t.Run(strings.TrimSuffix(name, ".json"), func(t *testing.T) {
-			if filepath.Base(name) != name || !strings.HasPrefix(name, "format-") || !strings.HasSuffix(name, ".json") {
-				t.Fatal("invalid fixture path", name)
-			}
-			payload, err := os.ReadFile(filepath.Join(dir, "fixtures", name))
-			if err != nil {
-				t.Fatal(err)
-			}
-			sum := sha256.Sum256(payload)
-			if hex.EncodeToString(sum[:]) != files[name] {
-				t.Fatal("format fixture differs from frozen corpus")
-			}
-			var c autonomyFormatFixture
-			parser := json.NewDecoder(bytes.NewReader(payload))
-			parser.DisallowUnknownFields()
-			if err := parser.Decode(&c); err != nil || c.ID+".json" != name || len(c.Scenarios) == 0 || c.Expected == "" {
-				t.Fatalf("invalid fixture %q: %v", name, err)
-			}
-			verifyAutonomyFormatFixture(t, c)
-		})
-	}
+func runAutonomyFormatCases(t *testing.T) {
+	runFrozenAutonomyFixtures(t, "format", 25, func(t *testing.T, id string, c autonomyFormatFixture) {
+		if c.ID != id || len(c.Scenarios) == 0 || c.Expected == "" {
+			t.Fatal("invalid independently labeled format fixture", id)
+		}
+		verifyAutonomyFormatFixture(t, c)
+	})
 }
 
 func verifyAutonomyFormatFixture(t *testing.T, c autonomyFormatFixture) {

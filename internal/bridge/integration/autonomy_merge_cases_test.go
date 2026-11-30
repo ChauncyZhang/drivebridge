@@ -1,15 +1,8 @@
 package integration
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"encoding/xml"
 	"errors"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
@@ -30,43 +23,13 @@ type autonomyMergeFixture struct {
 	Guard     string   `json:"guard"`
 }
 
-func TestAutonomyMergeCases(t *testing.T) {
-	const dir = "testdata/ai-autonomy"
-	raw, err := os.ReadFile(filepath.Join(dir, "merge-sha256.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var fixtures map[string]string
-	if err := json.Unmarshal(raw, &fixtures); err != nil || len(fixtures) != 30 {
-		t.Fatalf("merge corpus requires 30 independent fixtures: %v (%d)", err, len(fixtures))
-	}
-	names := make([]string, 0, len(fixtures))
-	for name := range fixtures {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		t.Run(strings.TrimSuffix(name, ".json"), func(t *testing.T) {
-			if filepath.Base(name) != name || !strings.HasPrefix(name, "merge-") || !strings.HasSuffix(name, ".json") {
-				t.Fatal("invalid fixture path", name)
-			}
-			data, err := os.ReadFile(filepath.Join(dir, "fixtures", name))
-			if err != nil {
-				t.Fatal(err)
-			}
-			sum := sha256.Sum256(data)
-			if hex.EncodeToString(sum[:]) != fixtures[name] {
-				t.Fatal("fixture differs from frozen corpus")
-			}
-			var c autonomyMergeFixture
-			decoder := json.NewDecoder(bytes.NewReader(data))
-			decoder.DisallowUnknownFields()
-			if err := decoder.Decode(&c); err != nil || c.ID+".json" != name || len(c.Scenarios) == 0 || c.Expected == "" {
-				t.Fatalf("invalid fixture %q: %v", name, err)
-			}
-			executeAutonomyMergeFixture(t, c)
-		})
-	}
+func runAutonomyMergeCases(t *testing.T) {
+	runFrozenAutonomyFixtures(t, "merge", 30, func(t *testing.T, id string, c autonomyMergeFixture) {
+		if c.ID != id || len(c.Scenarios) == 0 || c.Expected == "" {
+			t.Fatal("invalid independently labeled merge fixture", id)
+		}
+		executeAutonomyMergeFixture(t, c)
+	})
 }
 
 func executeAutonomyMergeFixture(t *testing.T, c autonomyMergeFixture) {

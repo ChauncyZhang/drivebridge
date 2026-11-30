@@ -8,3 +8,11 @@
 - Windows amd64 已编译 integration 和 sync 测试程序。完整场景断言、使用原预算的真实服务验证和 Windows 原生运行仍待验收。
 
 历史维护通过日志的 SHA-256 为 `1b12630f46384d152ab7dc5ca2ccacf80d65ab1bc7c6046cb5eeaaaf0f71b3f9`。场景和关联回归测试日志的 SHA-256 为 `f3ddf14fbeca483eaeefd9155d17b49799560a6b7ad91c615960439aa2f42632`。
+
+统一入口已在 macOS 启用竞态检测执行。八组 160 个固定用例及附加场景断言全部通过。只选择 `merge` 组中一个不存在的用例时，命令以非零退出并明确报告执行数为零。Windows amd64 已编译该入口所在的 integration 测试程序。
+
+```sh
+go test -race ./internal/bridge/integration -run '^TestAutonomy(DeterministicEvaluation|FrozenFixtureInventory)$' -count=1 -timeout=15m -json
+```
+
+统一入口的通过日志 SHA-256 为 `bdf894c72a802146d1c5d2281a7267a83cdc3d80accd27b4e5ff52ff07b35ecf`。空选择的失败日志 SHA-256 为 `6d0f0146813da9ab14631ecf4c4b2408523e5af232f319503e513b0717d77a0a`。

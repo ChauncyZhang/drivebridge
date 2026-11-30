@@ -12,4 +12,6 @@
 go test -race ./internal/bridge/integration ./internal/bridge/sync -run '^TestAutonomyUpstreamRecoveryCases$|^TestAIMkdirUnknownRenameObservationConfirmsOnlyExactOriginalResult$' -count=1 -json
 ```
 
-合并、格式及上游恢复三组共 75 个受控用例通过。T11 仍须补齐其他用例、使用正式管理进程验证真实模型和飞书服务，以及在 Windows 原生运行。
+这条命令对应原始回归。当前分支从 `TestAutonomyDeterministicEvaluation` 统一运行 160 个固定用例，其中 `recovery` 分组执行上述 20 项。该入口会检查每个用例确实执行，执行筛选缺失时会报错。
+
+这次原始回归验证了合并、格式和上游恢复共 75 项。完整 160 项的统一测试结果见 [历史维护、状态与场景验证](t11-maintenance-and-scenario-controls.md)。真实模型、飞书服务和 Windows 原生验收仍待完成。
