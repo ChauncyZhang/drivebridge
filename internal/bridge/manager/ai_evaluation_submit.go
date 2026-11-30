@@ -95,17 +95,14 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 		freshDownload.StartedAt.Before(baseline.File.CompletedAt) {
 		return "", ErrInstanceChanged
 	}
-	file, err := openEvaluationMountedFile(account.Mount.Mountpoint, prepared.ExecutionID)
+	file, err := openEvaluationMountedFile(account.Mount.Mountpoint, prepared.ExecutionID, os.O_RDWR)
 	if err != nil {
 		return "", err
 	}
 	defer file.Close()
-	before, err := io.ReadAll(io.LimitReader(file, markdown.MaxMarkdownBytes+1))
+	beforeSize, err := readEvaluationMountedBase(file, baseline.BaseSHA256)
 	if err != nil {
 		return "", err
-	}
-	if len(before) > markdown.MaxMarkdownBytes || digestEvaluationBytes(before) != baseline.BaseSHA256 {
-		return "", model.ErrVersionChanged
 	}
 	idle, err = evaluationUploadQueueIdle(ctx, worker, workerKey)
 	if err != nil || !idle {
@@ -125,7 +122,7 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	}
 	// One save through the existing native filesystem. Once an intent exists,
 	// a lost reply or process restart resumes discovery instead of saving again.
-	if err = saveEvaluationMountedFile(file, len(before), body); err != nil {
+	if err = saveEvaluationMountedFile(file, beforeSize, body); err != nil {
 		return "fixture_save_unconfirmed", nil
 	}
 	j.Submission.SavedAt = time.Now().UTC()
@@ -158,7 +155,18 @@ func evaluationCanBeginSave(status model.MountStatus) bool {
 	return status.Running && status.LocalSaved && status.VFSPending == 0 && status.Queued == 0 && status.Inflight == 0
 }
 
-func openEvaluationMountedFile(mountpoint, executionID string) (*os.File, error) {
+func readEvaluationMountedBase(file *os.File, wantSHA string) (int, error) {
+	before, err := io.ReadAll(io.LimitReader(file, markdown.MaxMarkdownBytes+1))
+	if err != nil {
+		return 0, err
+	}
+	if len(before) > markdown.MaxMarkdownBytes || digestEvaluationBytes(before) != wantSHA {
+		return 0, model.ErrVersionChanged
+	}
+	return len(before), nil
+}
+
+func openEvaluationMountedFile(mountpoint, executionID string, access int) (*os.File, error) {
 	if isDrive(mountpoint) && len(mountpoint) == 2 {
 		mountpoint += string(filepath.Separator)
 	}
@@ -196,7 +204,7 @@ func openEvaluationMountedFile(mountpoint, executionID string) (*os.File, error)
 	if err != nil || !before.Mode().IsRegular() {
 		return nil, errors.Join(model.ErrIdentityChanged, err)
 	}
-	file, err := fixture.OpenFile(model.AIEvaluationFileName, os.O_RDWR, 0)
+	file, err := fixture.OpenFile(model.AIEvaluationFileName, access, 0)
 	if err != nil {
 		return nil, err
 	}

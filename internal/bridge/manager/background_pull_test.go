@@ -20,7 +20,7 @@ func TestBackgroundPullPolicyChangesWithoutRestart(t *testing.T) {
 	}
 	check := func(want bool) {
 		t.Helper()
-		got, err := backgroundPullAllowed(ctx, m.LoadConfig, lookup, id, "entry")
+		got, err := backgroundPullAllowed(ctx, m.LoadConfig, lookup, id, "entry", nil)
 		if err != nil || got != want {
 			t.Fatal(got, err)
 		}

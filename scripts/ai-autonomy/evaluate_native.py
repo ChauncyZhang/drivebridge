@@ -56,7 +56,8 @@ def main():
     if args.verify_file:
         command.append("--verify-file")
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=50 if args.submit_file or args.provision_file else 25)
+        timeout = 50 if args.submit_file or args.provision_file or args.prepare_file else 25
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"DriveBridge evaluation process unavailable: {type(error).__name__}\n")
     if result.returncode != 0:

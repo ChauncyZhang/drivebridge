@@ -74,7 +74,7 @@ func TestNativeAIEvaluationSubmitUsesMount(t *testing.T) {
 	}
 	visible := filepath.Join(root, "个人目录", dir, model.AIEvaluationFileName)
 	require.Eventually(t, func() bool { _, err := os.Stat(visible); return err == nil }, 10*time.Second, 20*time.Millisecond)
-	file, err := openEvaluationMountedFile(point, run)
+	file, err := openEvaluationMountedFile(point, run, os.O_RDWR)
 	require.NoError(t, err)
 	defer file.Close()
 	read, err := io.ReadAll(file)

@@ -49,7 +49,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 			}
 		}
 		timeout := 20 * time.Second
-		if request.SubmitFile || request.ProvisionFile != nil {
+		if request.SubmitFile || request.ProvisionFile != nil || request.PrepareFile != nil {
 			timeout = 45 * time.Second
 		}
 		ctx, cancel := context.WithTimeout(ctx, timeout)

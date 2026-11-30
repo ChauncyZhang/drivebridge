@@ -369,7 +369,9 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		if allowed, err := overlayFS.SyncEntryAllowed(ctx, id); err != nil || !allowed {
 			return allowed, err
 		}
-		return backgroundPullAllowed(ctx, m.LoadConfig, s.Entry, spec.Mount.ID, id)
+		return backgroundPullAllowed(ctx, m.LoadConfig, s.Entry, spec.Mount.ID, id, func(entry model.Entry) bool {
+			return spec.Remote.AccountRoot && evaluationRemoteRefreshHeld(spec.Paths.Root, entry, time.Now().UTC())
+		})
 	}, ShouldSync: overlayFS.ShouldSync, ShouldSyncPath: overlayFS.SyncPathAllowed, LocalOnly: overlayFS.LocalOnly, ActiveEntries: overlayFS.ActiveEntries}, syncer.Options{PollInterval: poll, DirectoryInterval: dirs})
 	if err != nil {
 		native.Unmount()
@@ -393,8 +395,16 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	provisionBase := func(ctx context.Context, path string, req evaluationProvisionIPCRequest, idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
 		return provisionAIEvaluationBase(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
 	}
+	stageRemote := func(ctx context.Context, path string, req evaluationRemoteEditIPCRequest, idle func(context.Context) (bool, error)) (out evaluationRemoteEditResult, err error) {
+		err = engine.WithAIEvaluationMountBaseline(ctx, req.Provision.Run.ExecutionID, req.Mounted, func(ctx context.Context) error {
+			var stageErr error
+			out, stageErr = stageAIEvaluationRemote(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
+			return stageErr
+		})
+		return
+	}
 	success = true
-	return &workerServices{readRecoveryRecheckAI: engine.RecheckAIReadRecovery, ruleResolutionsAI: engine.AIRuleResolutions, recoveryProgressAI: engine.AIRecoveryProgress, recoveryReceiptAI: engine.AIRecoveryReceipt, resumeOriginalNamespaceAI: engine.ResumeOriginalNamespaceReceipt, undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, observeEvaluationFile: engine.ObserveAIEvaluationFile, observeEvaluationBaseline: engine.ObserveAIEvaluationBaseline, provisionEvaluationBase: provisionBase, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
+	return &workerServices{readRecoveryRecheckAI: engine.RecheckAIReadRecovery, ruleResolutionsAI: engine.AIRuleResolutions, recoveryProgressAI: engine.AIRecoveryProgress, recoveryReceiptAI: engine.AIRecoveryReceipt, resumeOriginalNamespaceAI: engine.ResumeOriginalNamespaceReceipt, undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, observeEvaluationFile: engine.ObserveAIEvaluationFile, observeEvaluationBaseline: engine.ObserveAIEvaluationBaseline, provisionEvaluationBase: provisionBase, stageEvaluationRemote: stageRemote, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
 		allowed, e := overlayFS.SyncPathAllowed(ctx, req.ExpectedPath)
 		if e != nil {
 			return out, e

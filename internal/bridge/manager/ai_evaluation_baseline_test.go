@@ -85,7 +85,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	keyPath := filepath.Join(root, "control.key")
 	require.NoError(t, os.WriteFile(keyPath, []byte(strings.Repeat("e", 64)), 0600))
 	require.NoError(t, platform.SecurePrivate(keyPath, false))
-	var provisions, observations, discoveries atomic.Int32
+	var provisions, mountReads, observations, discoveries atomic.Int32
 	account := evaluationAccountSHA256(spec)
 	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
 	localHash := digestEvaluationBytes([]byte(*values.Local))
@@ -105,23 +105,41 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 				status.Queued = 1
 			}
 			return status, r.Method == http.MethodGet
+		case "/ai/evaluation-remote":
+			var in evaluationRemoteEditIPCRequest
+			wantProvision := evaluationProvisionIPCRequest{SourceCommit: commit, AccountSHA256: account,
+				ManifestSHA256: manifestHash, Run: request, Base: *values.Base}
+			if decodeInput(r, &in) != nil || in.Provision != wantProvision || !in.CanDispatch || in.Remote != *values.Remote ||
+				in.Mounted.EntryID != baseline.EntryID || in.Mounted.SnapshotID != baseline.SnapshotID ||
+				!validAIEvaluationMountBaseline(provisionedBase, in.Mounted) {
+				return nil, false
+			}
+			observations.Add(1)
+			remote := baseline
+			if wrongBytes.Load() {
+				remote.File.SHA256 = digestEvaluationBytes([]byte("unrelated provider bytes"))
+			}
+			if wrongObject.Load() {
+				remote.ObjectSHA256 = strings.Repeat("7", 64)
+			}
+			return evaluationRemoteEditResult{State: "fixture_remote_staged", Baseline: &remote}, true
 		case "/ai/evaluation-baseline":
 			var in evaluationBaselineIPCRequest
 			if decodeInput(r, &in) != nil || in.SourceCommit != commit || in.AccountSHA256 != account ||
-				in.Baseline != (model.AIEvaluationBaselineRequest{ExecutionID: request.ExecutionID, BaseSHA256: baseline.BaseSHA256, RemoteSHA256: baseline.File.SHA256}) {
+				in.Baseline.ExecutionID != request.ExecutionID || in.Baseline.BaseSHA256 != baseline.BaseSHA256 {
+				return nil, false
+			}
+			if in.Baseline.RemoteSHA256 == baseline.BaseSHA256 {
+				mountReads.Add(1)
+				mounted := baseline
+				mounted.File.SHA256, mounted.File.ObservationID = baseline.BaseSHA256, uuid.NewString()
+				mounted.File.StartedAt, mounted.File.CompletedAt = now.Add(-time.Millisecond), now.Add(-time.Millisecond)
+				return mounted, true
+			}
+			if in.Baseline.RemoteSHA256 != baseline.File.SHA256 {
 				return nil, false
 			}
 			read := observations.Add(1)
-			if wrongBytes.Load() {
-				wrong := baseline
-				wrong.File.SHA256 = digestEvaluationBytes([]byte("unrelated provider bytes"))
-				return wrong, true
-			}
-			if wrongObject.Load() {
-				wrong := baseline
-				wrong.ObjectSHA256 = strings.Repeat("7", 64)
-				return wrong, true
-			}
 			if read > 3 {
 				fresh := baseline
 				readAt := time.Now().UTC()
@@ -156,9 +174,19 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.Equal(t, "awaiting_fixture_base_mount", cloudBase.State)
 	require.Equal(t, &provisionedBase, cloudBase.Provision.Base)
 	require.Nil(t, cloudBase.Preparation)
+	require.NoError(t, os.WriteFile(mountedFixture, []byte("stale bytes on the mount\n"), 0600))
+	_, err = m.ResumeAIEvaluation(ctx, opts, provision)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.Zero(t, mountReads.Load())
+	require.NoError(t, os.WriteFile(mountedFixture, []byte(*values.Base), 0600))
+	mounted, err := m.ResumeAIEvaluation(ctx, opts, provision)
+	require.NoError(t, err)
+	require.Equal(t, "fixture_base_mounted", mounted.State)
+	require.EqualValues(t, 1, mountReads.Load())
 	retained, err := m.ResumeAIEvaluation(ctx, opts, provision)
 	require.NoError(t, err)
-	require.Equal(t, cloudBase, retained)
+	require.Equal(t, mounted, retained)
+	require.EqualValues(t, 1, mountReads.Load())
 	require.EqualValues(t, 1, provisions.Load())
 	_, err = m.ResumeAIEvaluation(ctx, opts, call)
 	require.ErrorIs(t, err, ErrInstanceChanged)

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/config"
@@ -33,6 +34,20 @@ func TestAIEvaluationBaselineSeparatesFrozenCheckpointFromProviderBytes(t *testi
 		{Token: entry.Token, Name: model.AIEvaluationFileName, Type: "file", ParentToken: parent.Token}}
 	baseSum, remoteSum := sha256.Sum256([]byte(base)), sha256.Sum256([]byte(changed))
 	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: hex.EncodeToString(baseSum[:]), RemoteSHA256: hex.EncodeToString(remoteSum[:])}
+	baseRequest := request
+	baseRequest.RemoteSHA256 = baseRequest.BaseSHA256
+	checkpoint, err := e.ObserveAIEvaluationBaseline(bg, baseRequest)
+	require.NoError(t, err)
+	readsBeforeEdit := cloud.observations
+	require.NoError(t, e.WithAIEvaluationMountBaseline(bg, run, checkpoint, func(ctx context.Context) error {
+		cloud.file = []byte(changed)
+		refresh, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
+		defer cancel()
+		require.ErrorIs(t, e.RefreshEntry(refresh, entry.ID), context.DeadlineExceeded)
+		require.Equal(t, readsBeforeEdit, cloud.observations, "the ordinary refresh must wait while the fixture edit establishes its hold")
+		cloud.file = []byte(base)
+		return nil
+	}))
 	_, err = e.ObserveAIEvaluationBaseline(bg, request)
 	require.ErrorIs(t, err, model.ErrUnknownResult)
 	cloud.file = []byte(changed)

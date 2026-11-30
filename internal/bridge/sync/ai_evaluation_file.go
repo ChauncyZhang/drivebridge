@@ -61,24 +61,67 @@ func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.
 	if err != nil {
 		return out, err
 	}
-	if request.BaseSHA256 == "" || request.RemoteSHA256 == "" || in.Status != model.StatusSynced ||
-		string(in.LocalCheckpoint) != request.BaseSHA256 || in.Local != in.LocalCheckpoint ||
-		in.Visible != in.LocalCheckpoint || in.RemoteCheckpoint == "" {
+	if request.RemoteSHA256 == "" {
 		return out, model.ErrVersionChanged
 	}
-	snapshot, err := e.store.VerifiedSnapshot(ctx, in.RemoteCheckpoint)
-	if err != nil {
+	if err := e.verifyEvaluationCheckpoint(ctx, in, request.BaseSHA256); err != nil {
 		return out, err
-	}
-	if snapshot.ID != in.RemoteCheckpoint || snapshot.Token != in.Token || string(snapshot.FileData) != request.BaseSHA256 {
-		return out, model.ErrVersionChanged
 	}
 	observed, err := e.readEvaluationFile(ctx, in, parent, request.RemoteSHA256)
 	if err != nil {
 		return out, err
 	}
-	return model.AIEvaluationFileBaseline{EntryID: in.ID, Generation: in.Generation, SnapshotID: snapshot.ID,
+	return model.AIEvaluationFileBaseline{EntryID: in.ID, Generation: in.Generation, SnapshotID: in.RemoteCheckpoint,
 		BaseSHA256: request.BaseSHA256, File: observed, ObjectSHA256: hashAIValue(in.Token), ParentSHA256: hashAIValue(parent.Token)}, nil
+}
+
+func (e *Engine) verifyEvaluationCheckpoint(ctx context.Context, in model.Entry, base string) error {
+	if base == "" || in.Status != model.StatusSynced || string(in.LocalCheckpoint) != base ||
+		in.Local != in.LocalCheckpoint || in.Visible != in.LocalCheckpoint || in.RemoteCheckpoint == "" {
+		return model.ErrVersionChanged
+	}
+	snapshot, err := e.store.VerifiedSnapshot(ctx, in.RemoteCheckpoint)
+	if err != nil {
+		return err
+	}
+	if snapshot.ID != in.RemoteCheckpoint || snapshot.Token != in.Token || string(snapshot.FileData) != base {
+		return model.ErrVersionChanged
+	}
+	return nil
+}
+
+// WithAIEvaluationMountBaseline serializes the scoped remote fixture update
+// with a normal background refresh of the same mounted entry.
+func (e *Engine) WithAIEvaluationMountBaseline(ctx context.Context, executionID string, baseline model.AIEvaluationFileBaseline, update func(context.Context) error) error {
+	if err := e.check(ctx); err != nil {
+		return err
+	}
+	ctx, release, err := e.entryLock(ctx, baseline.EntryID)
+	if err != nil {
+		return err
+	}
+	defer release()
+	check := func() error {
+		in, parent, err := e.evaluationFileEntries(ctx, executionID)
+		if err != nil {
+			return err
+		}
+		if in.ID != baseline.EntryID || in.Generation != baseline.Generation || in.RemoteCheckpoint != baseline.SnapshotID ||
+			hashAIValue(in.Token) != baseline.ObjectSHA256 || hashAIValue(parent.Token) != baseline.ParentSHA256 {
+			return model.ErrVersionChanged
+		}
+		return e.verifyEvaluationCheckpoint(ctx, in, baseline.BaseSHA256)
+	}
+	if err := check(); err != nil {
+		return err
+	}
+	if err := update(ctx); err != nil {
+		return err
+	}
+	if err := e.check(ctx); err != nil {
+		return err
+	}
+	return check()
 }
 
 func (e *Engine) evaluationFileEntries(ctx context.Context, executionID string) (model.Entry, model.Entry, error) {

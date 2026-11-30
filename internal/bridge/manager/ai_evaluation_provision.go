@@ -37,9 +37,10 @@ type evaluationProvisionResult struct {
 }
 
 type AIEvaluationFixtureProvision struct {
-	Run   AIEvaluationFilePreparation  `json:"run"`
-	State string                       `json:"state"`
-	Base  *AIEvaluationProvisionedBase `json:"base,omitempty"`
+	Run           AIEvaluationFilePreparation     `json:"run"`
+	State         string                          `json:"state"`
+	Base          *AIEvaluationProvisionedBase    `json:"base,omitempty"`
+	MountBaseline *model.AIEvaluationFileBaseline `json:"mount_baseline,omitempty"`
 }
 
 func (m *Manager) provisionAIEvaluationFile(ctx context.Context, options AIEvaluationResumeOptions, manifest ai.AutonomyManifest,
@@ -51,7 +52,10 @@ func (m *Manager) provisionAIEvaluationFile(ctx context.Context, options AIEvalu
 		return "", ErrPending
 	}
 	if j.Provision != nil && j.Provision.Base != nil {
-		return j.Provision.State, nil
+		if j.Provision.MountBaseline != nil {
+			return j.Provision.State, nil
+		}
+		return m.captureEvaluationMountedBase(ctx, options, account, j)
 	}
 	values, err := evaluationMountedInputs(manifest, options.ManifestPath, run.Slot.CaseID)
 	if err != nil {
@@ -113,6 +117,7 @@ type evaluationProviderJournal struct {
 	UploadSent    bool                         `json:"upload_sent"`
 	FileToken     string                       `json:"file_token,omitempty"`
 	Proof         *AIEvaluationProvisionedBase `json:"proof,omitempty"`
+	Remote        *evaluationProviderRemote    `json:"remote,omitempty"`
 }
 
 func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationProvisionIPCRequest, source evaluationProvisionSource,
@@ -223,13 +228,28 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 
 func readEvaluationProviderJournal(path, requestSHA, baseSHA string) (evaluationProviderJournal, error) {
 	j := evaluationProviderJournal{RequestSHA256: requestSHA}
+	stored, err := loadEvaluationProviderJournal(path)
+	if os.IsNotExist(err) {
+		return j, nil
+	}
+	if err != nil {
+		return j, err
+	}
+	if stored.RequestSHA256 != requestSHA ||
+		stored.FolderToken != "" && !stored.FolderSent || stored.UploadSent && stored.FolderToken == "" ||
+		stored.FileToken != "" && !stored.UploadSent || stored.Proof != nil && (stored.FileToken == "" ||
+		!validEvaluationProvisionedBase(*stored.Proof, baseSHA) || stored.Proof.ParentSHA256 != evaluationDigest(stored.FolderToken) ||
+		stored.Proof.ObjectSHA256 != evaluationDigest(stored.FileToken)) || stored.Remote != nil && !validEvaluationProviderRemote(stored) {
+		return j, ErrInstanceChanged
+	}
+	return stored, nil
+}
+
+func loadEvaluationProviderJournal(path string) (j evaluationProviderJournal, err error) {
 	if err := platform.CheckNoSymlinks(path); err != nil {
 		return j, err
 	}
 	f, err := os.Open(path)
-	if os.IsNotExist(err) {
-		return j, nil
-	}
 	if err != nil {
 		return j, err
 	}
@@ -240,11 +260,7 @@ func readEvaluationProviderJournal(path, requestSHA, baseSHA string) (evaluation
 	if err := d.Decode(&stored); err != nil {
 		return j, err
 	}
-	if err := d.Decode(new(any)); err != io.EOF || stored.RequestSHA256 != requestSHA ||
-		stored.FolderToken != "" && !stored.FolderSent || stored.UploadSent && stored.FolderToken == "" ||
-		stored.FileToken != "" && !stored.UploadSent || stored.Proof != nil && (stored.FileToken == "" ||
-		!validEvaluationProvisionedBase(*stored.Proof, baseSHA) || stored.Proof.ParentSHA256 != evaluationDigest(stored.FolderToken) ||
-		stored.Proof.ObjectSHA256 != evaluationDigest(stored.FileToken)) {
+	if err := d.Decode(new(any)); err != io.EOF {
 		return j, ErrInstanceChanged
 	}
 	return stored, nil
@@ -282,5 +298,19 @@ func validEvaluationProvisionResult(out evaluationProvisionResult, baseSHA strin
 		return out.Proof == nil
 	default:
 		return false
+	}
+}
+
+func validAIEvaluationFixtureProvision(p AIEvaluationFixtureProvision) bool {
+	if !validID(p.Run.ExecutionID) {
+		return false
+	}
+	switch p.State {
+	case "awaiting_fixture_provision":
+		return p.Base == nil && p.MountBaseline == nil
+	case "fixture_base_mounted":
+		return p.Base != nil && p.MountBaseline != nil && validEvaluationProvisionedBase(*p.Base, "") && validAIEvaluationMountBaseline(*p.Base, *p.MountBaseline)
+	default:
+		return p.MountBaseline == nil && validEvaluationProvisionResult(evaluationProvisionResult{State: p.State, Proof: p.Base}, "")
 	}
 }

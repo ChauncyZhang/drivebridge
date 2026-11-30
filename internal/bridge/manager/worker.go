@@ -50,6 +50,7 @@ type workerServices struct {
 	observeEvaluationFile     func(context.Context, model.AIEvaluationFileRequest) (model.AIEvaluationFileProof, error)
 	observeEvaluationBaseline func(context.Context, model.AIEvaluationBaselineRequest) (model.AIEvaluationFileBaseline, error)
 	provisionEvaluationBase   func(context.Context, string, evaluationProvisionIPCRequest, func(context.Context) (bool, error)) (evaluationProvisionResult, error)
+	stageEvaluationRemote     func(context.Context, string, evaluationRemoteEditIPCRequest, func(context.Context) (bool, error)) (evaluationRemoteEditResult, error)
 	captureAI                 func(context.Context, model.AITarget) (model.AICapture, error)
 	recoverCreation           func(context.Context, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
 	restoreHistory            func(context.Context, model.HistoryRestoreRequest, io.Reader, *store.HistoryRestoreBundle) (model.HistoryRestoreResult, error)

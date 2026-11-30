@@ -96,11 +96,75 @@ func TestAIEvaluationProvisionNeverReplaysAnUnconfirmedFolder(t *testing.T) {
 	require.Zero(t, provider.uploads)
 }
 
+func TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint(t *testing.T) {
+	ctx := t.Context()
+	req := evaluationProvisionIPCRequest{Run: AIEvaluationFilePreparation{ExecutionID: uuid.NewString()}, Base: "original base\n"}
+	dir, err := model.AIEvaluationDirectory(req.Run.ExecutionID)
+	require.NoError(t, err)
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	path := filepath.Join(root, "evaluation-fixtures", req.Run.ExecutionID+".json")
+	provider := &evaluationProvisionTestSource{t: t, dir: dir}
+	idle := func(context.Context) (bool, error) { return true, nil }
+	read := func(_ context.Context, execution, folder, file, expected string) (model.FileIdentity, error) {
+		require.Equal(t, req.Run.ExecutionID, execution)
+		require.Equal(t, "new-folder", folder)
+		require.Equal(t, "new-file", file)
+		if got := digestEvaluationBytes([]byte(provider.body)); got != expected || provider.hideRemote && provider.remoteUploads != 0 {
+			return model.FileIdentity{}, model.ErrUnknownResult
+		}
+		now := time.Now().UTC()
+		return model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(), SHA256: expected, StartedAt: now, CompletedAt: now}, nil
+	}
+	provisioned, err := provisionAIEvaluationBase(ctx, path, req, provider, read, idle)
+	require.NoError(t, err)
+	require.NotNil(t, provisioned.Proof)
+	base := provisioned.Proof.File.SHA256
+	observed, err := read(ctx, req.Run.ExecutionID, "new-folder", "new-file", base)
+	require.NoError(t, err)
+	mounted := model.AIEvaluationFileBaseline{EntryID: model.EntryID(uuid.NewString()), SnapshotID: model.SnapshotID(uuid.NewString()), Generation: 7,
+		BaseSHA256: base, File: observed, ObjectSHA256: provisioned.Proof.ObjectSHA256, ParentSHA256: provisioned.Proof.ParentSHA256}
+	request := evaluationRemoteEditIPCRequest{Provision: req, Mounted: mounted, Remote: "independent remote edit\n", CanDispatch: true}
+	projected, err := model.AIEvaluationMountedDirectory(req.Run.ExecutionID)
+	require.NoError(t, err)
+	entry := model.Entry{ID: mounted.EntryID, Kind: model.KindFile, Remote: projected + "/" + model.AIEvaluationFileName,
+		Token: "new-file", Generation: mounted.Generation, RemoteCheckpoint: mounted.SnapshotID}
+	provider.beforeRemote = func() {
+		require.True(t, evaluationRemoteRefreshHeld(root, entry, time.Now().UTC()), "the exact old checkpoint must be reserved before the upload starts")
+		other := entry
+		other.Generation++
+		require.False(t, evaluationRemoteRefreshHeld(root, other, time.Now().UTC()))
+	}
+	provider.hideRemote = true
+	first, err := stageAIEvaluationRemote(ctx, path, request, provider, read, idle)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_remote_readback", first.State)
+	require.Equal(t, 1, provider.remoteUploads)
+	provider.hideRemote = false
+	request.CanDispatch = false
+	second, err := stageAIEvaluationRemote(ctx, path, request, provider, read, idle)
+	require.NoError(t, err)
+	require.Equal(t, "fixture_remote_staged", second.State)
+	require.NotNil(t, second.Baseline)
+	require.True(t, evaluationBaselineFollowsMount(*second.Baseline, mounted))
+	require.Equal(t, digestEvaluationBytes([]byte(request.Remote)), second.Baseline.File.SHA256)
+	third, err := stageAIEvaluationRemote(ctx, path, request, provider, read, idle)
+	require.NoError(t, err)
+	require.Equal(t, second, third)
+	require.Equal(t, 1, provider.remoteUploads, "lost reply must be recovered by exact readback")
+	require.False(t, evaluationRemoteRefreshHeld(root, entry, time.Now().Add(24*time.Hour)))
+	entry.Remote = "个人目录/business.md"
+	require.False(t, evaluationRemoteRefreshHeld(root, entry, time.Now()))
+}
+
 type evaluationProvisionTestSource struct {
 	t                      *testing.T
 	dir, body              string
 	mkdirs, uploads, reads int
 	unknownFolder          bool
+	remoteUploads          int
+	hideRemote             bool
+	beforeRemote           func()
 }
 
 func (s *evaluationProvisionTestSource) List(_ context.Context, parent string) ([]larkcli.DriveItem, error) {
@@ -129,11 +193,18 @@ func (s *evaluationProvisionTestSource) CreateFolder(_ context.Context, parent, 
 
 func (s *evaluationProvisionTestSource) UploadFile(_ context.Context, parent, token, name string, r io.Reader) (larkcli.UploadResult, error) {
 	require.Equal(s.t, "new-folder", parent)
-	require.Empty(s.t, token)
 	require.Equal(s.t, model.AIEvaluationFileName, name)
 	body, err := io.ReadAll(r)
 	require.NoError(s.t, err)
+	if token == "" {
+		s.uploads++
+	} else {
+		require.Equal(s.t, "new-file", token)
+		if s.beforeRemote != nil {
+			s.beforeRemote()
+		}
+		s.remoteUploads++
+	}
 	s.body = string(body)
-	s.uploads++
 	return larkcli.UploadResult{FileToken: "new-file", Size: int64(len(body))}, model.ErrUnknownResult
 }

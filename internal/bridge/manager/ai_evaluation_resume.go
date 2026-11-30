@@ -170,8 +170,12 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 		}
 	}
 	if request.PrepareFile != nil {
-		if err := m.prepareAIEvaluationFile(ctx, options, manifest, account, *request.PrepareFile, &j); err != nil {
+		state, err := m.prepareAIEvaluationFile(ctx, options, manifest, account, *request.PrepareFile, &j)
+		if err != nil {
 			return out, err
+		}
+		if state != "" {
+			return evaluationStatus(out, j, state), nil
 		}
 	}
 	if request.AttachTaskID != "" && (j.Preparation == nil || !validID(request.AttachTaskID)) {
@@ -350,11 +354,9 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback)) {
 		return j, ErrInstanceChanged
 	}
-	if p := stored.Provision; p != nil && (!validID(p.Run.ExecutionID) ||
-		p.State != "awaiting_fixture_provision" && !validEvaluationProvisionResult(evaluationProvisionResult{State: p.State, Proof: p.Base}, "") ||
-		p.State == "awaiting_fixture_provision" && p.Base != nil ||
-		stored.Preparation != nil && (stored.Baseline == nil || p.Base == nil || p.Run.Slot != stored.Preparation.Slot ||
-			p.Run.ExecutionID != stored.Preparation.ExecutionID || !evaluationBaselineMatchesProvision(*stored.Baseline, *p.Base))) {
+	if p := stored.Provision; p != nil && (!validAIEvaluationFixtureProvision(*p) ||
+		stored.Preparation != nil && (stored.Baseline == nil || p.MountBaseline == nil || p.Run.Slot != stored.Preparation.Slot ||
+			p.Run.ExecutionID != stored.Preparation.ExecutionID || !evaluationBaselineFollowsMount(*stored.Baseline, *p.MountBaseline))) {
 		return j, ErrInstanceChanged
 	}
 	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||
