@@ -1710,7 +1710,7 @@ func TestAINativeMembershipReloadKeepsExistingSessionSecret(t *testing.T) {
 }
 
 func TestAINativeStartupReconcilesVerifiedHistoricalApplyWithoutReplayingIt(t *testing.T) {
-	for _, mode := range []string{"verified", "moved_state_verified", "accepted_with_equivalent_time", "canceled", "absent", "mismatched", "replaced"} {
+	for _, mode := range []string{"verified", "moved_state_verified", "moved_native_verified", "moved_native_canceled", "accepted_with_equivalent_time", "canceled", "absent", "mismatched", "replaced"} {
 		t.Run(mode, func(t *testing.T) { testNativeHistoricalApplyReadback(t, mode) })
 	}
 }
@@ -1732,24 +1732,36 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 
 	root, err := m.aiRoot(ctx)
 	require.NoError(t, err)
-	legacy, err := ai.OpenRepository(root)
-	require.NoError(t, err)
+	nativeMoved := mode == "moved_native_verified" || mode == "moved_native_canceled"
+	moved := mode == "moved_state_verified" || nativeMoved
+	canceled := mode == "canceled" || mode == "moved_native_canceled"
+	var original *ai.Repository
+	if nativeMoved {
+		original = newNativeRetainedReceiptRepository(t, ctx, m, root)
+		require.False(t, original.MigratedLegacyState())
+	} else {
+		original, err = ai.OpenRepository(root)
+		require.NoError(t, err)
+	}
 	target := model.AITarget{Type: "file_entry", MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, EntryID: entry.ID}
-	task, err := legacy.Enqueue(ctx, target, "format", "original-input")
+	task, err := original.Enqueue(ctx, target, "format", "original-input")
 	require.NoError(t, err)
 	apply := model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: uuid.NewString(), CandidateHash: strings.Repeat("a", 64),
 		Expected: model.AIExpected{Target: target, Generation: entry.Generation,
 			IdentityDigest: owner.Scope.IdentityHash, InputHash: strings.Repeat("b", 64)}}
 	task.Apply, task.State = &apply, "executing"
-	task, err = legacy.SaveTask(ctx, task)
+	task, err = original.SaveTask(ctx, task)
 	require.NoError(t, err)
-	if mode == "canceled" {
-		task, err = legacy.Cancel(ctx, task.ID)
+	if canceled {
+		task, err = original.Cancel(ctx, task.ID)
 		require.NoError(t, err)
 	}
-	if mode == "moved_state_verified" {
-		_, err = legacy.ReserveCall(ctx, task.CycleID, "diagnose", config.DefaultAISettings().Budgets, time.Now().UTC())
+	if moved {
+		_, err = original.ReserveCall(ctx, task.CycleID, "diagnose", config.DefaultAISettings().Budgets, time.Now().UTC())
 		require.NoError(t, err)
+	}
+	if nativeMoved {
+		require.NoError(t, original.ReserveEntryCycle(ctx, string(entry.ID), task.CycleID, time.Now().UTC()))
 	}
 	expected := model.AICompletedRepair{Receipt: model.AIApplyReceipt{RequestID: apply.RequestID, ValidationID: apply.ValidationID,
 		CandidateHash: apply.CandidateHash, EntryID: entry.ID, JobID: model.JobID(uuid.NewString()), Generation: entry.Generation + 1,
@@ -1760,10 +1772,10 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 		receipt.AcceptedAt = receipt.AcceptedAt.In(time.FixedZone("prior-offset", 6*60*60))
 		task.Receipt = &receipt
 		task.State = "verifying"
-		task, err = legacy.SaveTask(ctx, task)
+		task, err = original.SaveTask(ctx, task)
 		require.NoError(t, err)
 	}
-	require.NoError(t, legacy.Close())
+	require.NoError(t, original.Close())
 
 	spec, err := m.spec(ctx, target.MountID)
 	require.NoError(t, err)
@@ -1800,8 +1812,17 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	closeWorker, err := m.serveWorker(w)
 	require.NoError(t, err)
 	defer closeWorker()
-	if mode == "moved_state_verified" {
-		finishOriginalAIRosterScan(t, m, AIRootCandidate{ConfigFile: m.ConfigFile(), Root: root})
+	if moved {
+		prior, err := m.retainedAIRoot(ctx, root)
+		require.NoError(t, err)
+		scanned := finishOriginalAIRosterScan(t, m, AIRootCandidate{ConfigFile: m.ConfigFile(), Root: root})
+		if nativeMoved {
+			require.NotEmpty(t, prior.CycleCharges)
+			require.NotEmpty(t, prior.EntryCycles)
+			require.Equal(t, prior.DailyCharges, scanned.DailyCharges)
+			require.Equal(t, prior.CycleCharges, scanned.CycleCharges)
+			require.Equal(t, prior.EntryCycles, scanned.EntryCycles)
+		}
 		require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
 			c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-ai-with-original-mount")
 			return nil
@@ -1844,7 +1865,7 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 		}
 		check, stop := context.WithTimeout(ctx, 300*time.Millisecond)
 		defer stop()
-		if mode == "moved_state_verified" {
+		if moved {
 			if m.callAI(check, "/status", nil, nil) != nil || reads.Load() == 0 {
 				return false
 			}
@@ -1856,7 +1877,7 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	}, 6*time.Second, 30*time.Millisecond, "the retained executing request can finish by exact readback")
 	require.NoError(t, startup)
 	wantState := "completed"
-	if mode == "canceled" {
+	if canceled {
 		wantState = "canceled"
 		require.True(t, readback.CancellationRequested)
 	}
@@ -1864,7 +1885,7 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	require.NotNil(t, readback.Completed)
 	require.Equal(t, expected, *readback.Completed)
 	require.Equal(t, task.CycleID, readback.CycleID)
-	if mode == "moved_state_verified" {
+	if moved {
 		var usage ai.BudgetUsage
 		require.NoError(t, m.callAI(ctx, "/budget-usage", nil, &usage))
 		require.Equal(t, 1, usage.Used, "the original day's charge remains visible across the state move")
@@ -1874,6 +1895,19 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	require.Zero(t, writes.Load())
 	cancel()
 	require.NoError(t, <-done)
+}
+
+func newNativeRetainedReceiptRepository(t *testing.T, ctx context.Context, m *Manager, root string) *ai.Repository {
+	t.Helper()
+	require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+	require.NoError(t, m.activateNativeChargeRoots(ctx))
+	repo := offlineCoordinatedChargeRepository(t, m, root)
+	owner, err := m.retainedAIRoot(ctx, root)
+	require.NoError(t, err)
+	require.NotNil(t, owner)
+	return repo.WithBudgetAdmission(func(ctx context.Context, request ai.CoordinatedBudgetRequest) (ai.CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		return m.admitOriginalBudgets(ctx, *owner, repo, request)
+	})
 }
 
 func assertRetainedHistoricalAIRunnerTask(t *testing.T, ctx context.Context, m *Manager, root string, expected ai.Task) {

@@ -293,7 +293,7 @@ func TestHistoricalTaskScanCancellationRollsBackObservationsAndCursor(t *testing
 	// after two observations were written into the uncommitted transaction.
 	err = f.repo.update(ctx, func(tx *bolt.Tx) error {
 		var page HistoricalTaskScanPage
-		return f.repo.scanHistoricalTasksTx(limited, tx, 500, &page)
+		return f.repo.scanHistoricalTasksTx(limited, tx, 500, false, &page)
 	})
 	require.ErrorIs(t, err, context.Canceled)
 	require.Equal(t, 3, limited.checks)

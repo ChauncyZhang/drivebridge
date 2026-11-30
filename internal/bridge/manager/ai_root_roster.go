@@ -168,6 +168,8 @@ func (m *Manager) scanAIRepositoryRoot(ctx context.Context, candidate AIRootCand
 		}
 		state.Seal = prior.Seal
 		state.DailyCharges = prior.DailyCharges
+		state.CycleCharges = prior.CycleCharges
+		state.EntryCycles = prior.EntryCycles
 		state.AliasOf = prior.AliasOf
 	}
 	for _, other := range j.Roster.Roots {

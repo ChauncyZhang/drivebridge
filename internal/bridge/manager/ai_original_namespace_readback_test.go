@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ func (s namespaceReadbackSource) List(ctx context.Context, parent string) ([]lar
 }
 
 func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *testing.T) {
-	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup"} {
+	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup", "moved_native_startup"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			m, owner, stored := snapshotFixture(t)
@@ -123,18 +124,25 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 
 			root, err := m.aiRoot(ctx)
 			require.NoError(t, err)
-			legacy, err := ai.OpenRepository(root)
-			require.NoError(t, err)
-			task, err := legacy.Enqueue(ctx, target, "failure", "original-input")
-			require.NoError(t, err)
-			task.Capture, task.Recovery, task.State = &capture, &request, "executing_recovery"
-			task, err = legacy.SaveTask(ctx, task)
-			require.NoError(t, err)
-			if mode == "canceled" || mode == "canceled_pending" {
-				task, err = legacy.Cancel(ctx, task.ID)
+			moved := mode == "moved_native_startup"
+			var original *ai.Repository
+			if moved {
+				original = newNativeRetainedReceiptRepository(t, ctx, m, root)
+				require.False(t, original.MigratedLegacyState())
+			} else {
+				original, err = ai.OpenRepository(root)
 				require.NoError(t, err)
 			}
-			require.NoError(t, legacy.Close())
+			task, err := original.Enqueue(ctx, target, "failure", "original-input")
+			require.NoError(t, err)
+			task.Capture, task.Recovery, task.State = &capture, &request, "executing_recovery"
+			task, err = original.SaveTask(ctx, task)
+			require.NoError(t, err)
+			if mode == "canceled" || mode == "canceled_pending" {
+				task, err = original.Cancel(ctx, task.ID)
+				require.NoError(t, err)
+			}
+			require.NoError(t, original.Close())
 
 			if mode == "diagnosis_drift" {
 				require.NoError(t, stored.RecordNamespaceOnlineFailure(ctx, op.ID, model.OnlineFailure{
@@ -164,7 +172,13 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 			})
 			require.NoError(t, err)
 			defer closeWorker()
-			if mode == "startup" {
+			if moved {
+				require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+					c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-ai-with-original-namespace")
+					return nil
+				}))
+			}
+			if mode == "startup" || moved {
 				run, stop := context.WithCancel(ctx)
 				defer stop()
 				done := make(chan error, 1)

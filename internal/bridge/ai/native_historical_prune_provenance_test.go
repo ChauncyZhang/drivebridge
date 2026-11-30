@@ -13,7 +13,7 @@ import (
 )
 
 func TestNativeHistoricalScanAndPruneRespectTaskProvenance(t *testing.T) {
-	for _, mode := range []string{"unscanned_original_survives", "new_native_task_expires"} {
+	for _, mode := range []string{"unscanned_original_survives", "new_native_task_expires", "offline_native_receipt"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			root := pipelineDir(t)
@@ -50,6 +50,28 @@ func TestNativeHistoricalScanAndPruneRespectTaskProvenance(t *testing.T) {
 			target.EntryID = model.EntryID(uuid.NewString())
 			fresh, err := r.Enqueue(ctx, target, "diagnose", "fresh")
 			require.NoError(t, err)
+			if mode == "offline_native_receipt" {
+				fresh.State = "executing"
+				fresh.Apply = &model.AIApplyRequest{RequestID: uuid.NewString()}
+				fresh, err = r.SaveTask(ctx, fresh)
+				require.NoError(t, err)
+				active := r.WithBudgetAdmission(func(context.Context, CoordinatedBudgetRequest) (CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+					t.Fatal("receipt discovery cannot spend budget")
+					return CoordinatedBudgetUsage{}, nil, nil, nil
+				})
+				_, err = active.ScanRetainedTaskReceipts(ctx, 20)
+				require.ErrorIs(t, err, ErrRepositoryProtectionRequired)
+				page, err := r.ScanRetainedTaskReceipts(ctx, 20)
+				require.NoError(t, err)
+				require.True(t, page.Scan.Complete)
+				require.Len(t, page.Observations, 2)
+				require.Contains(t, []string{page.Observations[0].TaskID, page.Observations[1].TaskID}, fresh.ID)
+				inventory, err := r.HistoricalTaskInventory(ctx, nil, 20)
+				require.NoError(t, err)
+				require.Len(t, inventory.Observations, 1)
+				require.Equal(t, old.ID, inventory.Observations[0].TaskID)
+				return
+			}
 			fresh, err = r.Cancel(ctx, fresh.ID)
 			require.NoError(t, err)
 			page, err := r.ScanHistoricalTasks(ctx, 20)

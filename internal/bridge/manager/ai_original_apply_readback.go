@@ -14,9 +14,9 @@ type originalNamespaceReceiptRequest struct {
 	ObservePending bool                    `json:"observe_pending,omitempty"`
 }
 
-func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Repository, task ai.HistoricalTaskObservation, owner ownership) error {
+func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Repository, task ai.HistoricalTaskObservation, owner ownership, retained bool) error {
 	if task.HasApply {
-		original, err := repo.OriginalApplyReadback(ctx, task.TaskID, task.TaskRevision)
+		original, err := repo.OriginalApplyReadback(ctx, task.TaskID, task.TaskRevision, retained)
 		if err != nil || original == nil {
 			return err
 		}
@@ -29,7 +29,7 @@ func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Reposit
 		return repo.ConfirmOriginalApplyReadback(ctx, *original, proof)
 	}
 	if task.HasRecovery {
-		original, err := repo.OriginalNamespaceReadback(ctx, task.TaskID, task.TaskRevision)
+		original, err := repo.OriginalNamespaceReadback(ctx, task.TaskID, task.TaskRevision, retained)
 		if err != nil || original == nil {
 			return err
 		}

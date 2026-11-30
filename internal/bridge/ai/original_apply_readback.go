@@ -10,19 +10,20 @@ import (
 
 // OriginalApplyObservation identifies a retained request and its exact Store.
 type OriginalApplyObservation struct {
-	TaskID   string
-	Revision uint64
-	Owner    model.HistoryProtectionRequest
-	Target   model.AITarget
-	Apply    model.AIApplyRequest
+	TaskID         string
+	Revision       uint64
+	Owner          model.HistoryProtectionRequest
+	Target         model.AITarget
+	Apply          model.AIApplyRequest
+	RetainedSource bool
 }
 
-func (r *Repository) OriginalApplyReadback(ctx context.Context, id string, revision uint64) (*OriginalApplyObservation, error) {
-	_, original, err := r.originalApplyReadback(ctx, id, revision)
+func (r *Repository) OriginalApplyReadback(ctx context.Context, id string, revision uint64, retained bool) (*OriginalApplyObservation, error) {
+	_, original, err := r.originalApplyReadback(ctx, id, revision, retained)
 	return original, err
 }
 
-func (r *Repository) originalApplyReadback(ctx context.Context, id string, revision uint64) (Task, *OriginalApplyObservation, error) {
+func (r *Repository) originalApplyReadback(ctx context.Context, id string, revision uint64, retained bool) (Task, *OriginalApplyObservation, error) {
 	if r.protection == nil || r.protection.chargeFence == nil {
 		return Task{}, nil, ErrRepositoryProtectionRequired
 	}
@@ -45,15 +46,15 @@ func (r *Repository) originalApplyReadback(ctx context.Context, id string, revis
 		(target.JobID != "" && target.JobID != expected.JobID) || (target.ConflictID != "" && target.ConflictID != expected.ConflictID) {
 		return Task{}, nil, ErrEvidenceIntegrity
 	}
-	admitted, err := r.originalReadbackAdmitted(ctx, task)
-	if err != nil || admitted {
+	allowed, err := r.canReadOriginalReceipt(ctx, task, retained)
+	if err != nil || !allowed {
 		return task, nil, err
 	}
 	return task, &OriginalApplyObservation{TaskID: id, Revision: revision, Owner: task.targetBinding.Owner,
-		Target: task.Target, Apply: *apply}, nil
+		Target: task.Target, Apply: *apply, RetainedSource: retained}, nil
 }
 
-func (r *Repository) originalReadbackAdmitted(ctx context.Context, task Task) (bool, error) {
+func (r *Repository) canReadOriginalReceipt(ctx context.Context, task Task, retained bool) (bool, error) {
 	var admitted bool
 	err := r.view(ctx, func(tx *bolt.Tx) error {
 		var persisted Task
@@ -67,7 +68,9 @@ func (r *Repository) originalReadbackAdmitted(ctx context.Context, task Task) (b
 		admitted, err = r.nativeTaskAdmittedTx(tx, persisted)
 		return err
 	})
-	return admitted, err
+	// The manager only enables retained readback after it has opened the
+	// original offline writer. A running queue owns admission for native tasks.
+	return !admitted || retained && r.budgetAdmission == nil, err
 }
 
 func originalReceiptReadbackPhase(task Task, executing, verifying string) bool {
@@ -86,7 +89,7 @@ func originalReceiptReadbackPhase(task Task, executing, verifying string) bool {
 // ConfirmOriginalApplyReadback publishes final F3 evidence for the retained
 // request. The caller obtains it from the authenticated original Store.
 func (r *Repository) ConfirmOriginalApplyReadback(ctx context.Context, observation OriginalApplyObservation, proof model.AICompletedRepair) error {
-	task, current, err := r.originalApplyReadback(ctx, observation.TaskID, observation.Revision)
+	task, current, err := r.originalApplyReadback(ctx, observation.TaskID, observation.Revision, observation.RetainedSource)
 	if err != nil {
 		return err
 	}

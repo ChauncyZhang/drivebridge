@@ -129,6 +129,6 @@ func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot
 	}
 	release()
 	release = nil
-	err = m.reconcileAIHistoricalTargets(ctx, repo, original.Root)
+	err = m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
 	return errors.Join(err, repo.Close())
 }

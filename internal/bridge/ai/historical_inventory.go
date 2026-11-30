@@ -164,6 +164,19 @@ func (r *Repository) historicalTaskReferencesTx(ctx context.Context, tx *bolt.Tx
 // or budget data, and never authorizes dispatch. A lost reply is recovered from
 // the durable inventory; the next call continues rather than re-scanning row1.
 func (r *Repository) ScanHistoricalTasks(ctx context.Context, limit int) (out HistoricalTaskScanPage, err error) {
+	return r.scanHistoricalTasks(ctx, limit, false)
+}
+
+// ScanRetainedTaskReceipts also exposes in-flight native requests to the
+// manager holding the offline original writer, without pinning them in history.
+func (r *Repository) ScanRetainedTaskReceipts(ctx context.Context, limit int) (HistoricalTaskScanPage, error) {
+	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission != nil {
+		return HistoricalTaskScanPage{}, ErrRepositoryProtectionRequired
+	}
+	return r.scanHistoricalTasks(ctx, limit, true)
+}
+
+func (r *Repository) scanHistoricalTasks(ctx context.Context, limit int, retained bool) (out HistoricalTaskScanPage, err error) {
 	if r.protection == nil {
 		return out, ErrRepositoryProtectionRequired
 	}
@@ -171,7 +184,7 @@ func (r *Repository) ScanHistoricalTasks(ctx context.Context, limit int) (out Hi
 		return out, ErrFailurePage
 	}
 	err = r.update(ctx, func(tx *bolt.Tx) error {
-		return r.scanHistoricalTasksTx(ctx, tx, limit, &out)
+		return r.scanHistoricalTasksTx(ctx, tx, limit, retained, &out)
 	})
 	if err != nil {
 		return HistoricalTaskScanPage{}, err
@@ -179,7 +192,7 @@ func (r *Repository) ScanHistoricalTasks(ctx context.Context, limit int) (out Hi
 	return out, nil
 }
 
-func (r *Repository) scanHistoricalTasksTx(ctx context.Context, tx *bolt.Tx, limit int, out *HistoricalTaskScanPage) error {
+func (r *Repository) scanHistoricalTasksTx(ctx context.Context, tx *bolt.Tx, limit int, retained bool, out *HistoricalTaskScanPage) error {
 	s, err := r.historicalTaskScanTx(tx)
 	if err != nil {
 		return err
@@ -225,6 +238,12 @@ func (r *Repository) scanHistoricalTasksTx(ctx context.Context, tx *bolt.Tx, lim
 			if err := inventory.Delete(key); err != nil {
 				return err
 			}
+			if retained {
+				row := observeHistoricalTask(s, key, raw)
+				if row.awaitsOriginalReceipt() {
+					out.Observations = append(out.Observations, row)
+				}
+			}
 		} else {
 			row := observeHistoricalTask(s, key, raw)
 			encoded, err := json.Marshal(row)
@@ -249,6 +268,18 @@ func (r *Repository) scanHistoricalTasksTx(ctx context.Context, tx *bolt.Tx, lim
 	}
 	out.Scan = s
 	return aiPut(tx, "meta", historicalTaskScanKey, s)
+}
+
+func (row HistoricalTaskObservation) awaitsOriginalReceipt() bool {
+	switch row.State {
+	case "executing", "verifying":
+		return row.HasApply
+	case "executing_recovery", "verifying_recovery":
+		return row.HasRecovery
+	case "waiting_worker", "waiting_condition":
+		return row.HasApply || row.HasRecovery
+	}
+	return false
 }
 
 // Complete here describes only this inventory-page traversal. Scan.Complete is
