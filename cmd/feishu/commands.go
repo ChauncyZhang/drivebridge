@@ -478,6 +478,7 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 	aiRunner := &cobra.Command{Use: "_ai_runner", Hidden: true, Args: exactArgs(0)}
 	aiRunner.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, _ []string) (any, error) { return nil, m.RunAIRunner(ctx) })
 	root.AddCommand(aiRunner)
+	root.AddCommand(newAIEvaluationCommand(o))
 }
 func authorize(ctx context.Context, c *cobra.Command, a *auth.Service, id model.ProfileID, recovery bool) (any, error) {
 	for {

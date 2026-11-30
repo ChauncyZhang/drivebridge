@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Resume an autonomy evaluation using the configured DriveBridge runtime."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+def default_executable():
+    if sys.platform == "darwin":
+        packaged = Path("/Applications/DriveBridge.app/Contents/Resources/payload/bin/drivebridge")
+        if packaged.is_file():
+            return packaged
+    found = shutil.which("drivebridge")
+    return Path(found) if found else None
+
+
+def absolute(path):
+    return os.path.abspath(os.path.expanduser(path))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--resume", required=True)
+    parser.add_argument("--executable", type=Path, default=default_executable())
+    request = parser.add_mutually_exclusive_group()
+    request.add_argument("--prepare")
+    request.add_argument("--attach-task")
+    args = parser.parse_args()
+    if args.executable is None:
+        parser.error("DriveBridge executable not found; provide --executable")
+    command = [
+        absolute(args.executable), "feishu", "--json", "--bridge-config", absolute(args.config),
+        "_ai_evaluation", absolute(args.manifest), absolute(args.resume),
+    ]
+    if args.prepare:
+        command.extend(["--prepare", absolute(args.prepare)])
+    if args.attach_task:
+        command.extend(["--attach-task", args.attach_task])
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=25)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"DriveBridge evaluation process unavailable: {type(error).__name__}\n")
+    if result.returncode != 0:
+        parser.exit(1, "DriveBridge evaluation could not open the authenticated runtime or resume journal\n")
+    try:
+        report = json.loads(result.stdout)
+        if report.get("schema_version") != 1 or type(report.get("passed")) is not bool:
+            raise ValueError("unexpected report")
+    except (AttributeError, ValueError):
+        parser.exit(1, "Invalid DriveBridge evaluation report\n")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["passed"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
