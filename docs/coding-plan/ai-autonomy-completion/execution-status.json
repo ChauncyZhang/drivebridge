@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "95fd220dbb936e22b66154443e79f2c5c8d198bd",
+  "source_commit": "3064f2a2262ba095d24fbf184b96492d2f3abc6f",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -23,7 +23,7 @@
     "T04/T05 mkdir source chain locally verified at e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: ResultID/protected ownership/original readonly completion/legacy budget/parent/successor/cancel/crash/concurrency. Installed0.2.43 unchanged; current cloud/native acceptance remains T11/T12. T10 queued-file age/priority diagnostics remain pending. Evidence: evidence/mkdir-ai-observation.md",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "Paired CI46353629735 at ea7c48805 was checked after 04:59:58 UTC. Windows worker readiness failed in eight scenarios under the original two-second fixture limit, before their behavior assertions. Preserve time bounds and measure repeated startup filesystem work. Queue settings publication is locally verified on the development branch."
+    "Paired CI46353629735 at ea7c48805 reported eight Windows worker readiness failures. The unchanged readiness deadline and the Windows path-attribute optimization are included in the next shared CI candidate, which still requires an actual Windows run."
   ],
   "remaining_tasks": [
     "T04",
@@ -49,6 +49,7 @@
     "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim.",
     "waiting_failure_domain_rotation": "95fd220dbb936e22b66154443e79f2c5c8d198bd: reproduced starvation with 100 older file failures and a stale cooling deadline; authenticated intake is persisted before current-policy promotion; durable domain rotation, cooldown updates and the 10000+100 source case verified. Go1329 test/subtest PASS/59skip; named race x3 15PASS; Windows amd64 AI/manager compile. Windows execution pending.",
     "queue_publication_settings": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87: authenticated intake and condition observation regressions reproduced, current settings rechecked at the local publication boundary; affected Go1405 test/subtest PASS/59skip; named race suite x2 98PASS; Windows amd64 AI/manager tests compile. Native Windows execution pending.",
-    "single_account_and_queue_admission": "3be152f2b1c3941eebef7e74a3889bdc32010f47: AI/config/manager/UI/integration Go1518 test/subtest PASS/59skip; Node47PASS; 3 named regressions and subtests race x5 (30PASS); Windows amd64 AI/manager/UI test executables compile. Windows execution and native app acceptance pending."
+    "single_account_and_queue_admission": "3be152f2b1c3941eebef7e74a3889bdc32010f47: AI/config/manager/UI/integration Go1518 test/subtest PASS/59skip; Node47PASS; 3 named regressions and subtests race x5 (30PASS); Windows amd64 AI/manager/UI test executables compile. Windows execution and native app acceptance pending.",
+    "authenticated_queue_publication": "3064f2a2262ba095d24fbf184b96492d2f3abc6f: affected Go 1466 test/subtest PASS/60skip and selected race x2 52PASS, Node47PASS and four Windows cross-compiles. A macOS readiness case previously timed out under parallel load and passed three isolated runs at the original deadline. Re-reviewed locally. Managed worker instance and config races closed in controlled tests. A direct restart after a crash can briefly own the runtime lock before replacing its old descriptor; this local admission edge remains open. Hosted runtime and final installation pending."
   }
 }
