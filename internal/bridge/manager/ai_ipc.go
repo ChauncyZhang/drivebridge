@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/buildinfo"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -25,6 +26,11 @@ type aiEnqueueRequest struct {
 func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (any, error) {
 	ctx := r.Context()
 	switch r.URL.Path {
+	case "/evaluation-build":
+		if r.Method != http.MethodGet {
+			return nil, ErrConfig
+		}
+		return buildinfo.CleanSourceRevision(), nil
 	case "/bootstrap/inventory":
 		var in ai.RepositoryInventoryRequest
 		if decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.options.ConfigFile) {

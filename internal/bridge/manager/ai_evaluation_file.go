@@ -1,0 +1,118 @@
+package manager
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
+)
+
+type evaluationFileIPCRequest struct {
+	SourceCommit  string                        `json:"source_commit"`
+	AccountSHA256 string                        `json:"account_sha256"`
+	File          model.AIEvaluationFileRequest `json:"file"`
+}
+
+func evaluationAccountSHA256(account mountSpec) string {
+	return evaluationDigest([]string{string(account.Mount.ID), string(account.Remote.ID), string(account.Profile.ID), account.Profile.IdentityHash})
+}
+
+func (m *Manager) verifyAIEvaluationFile(ctx context.Context, options AIEvaluationResumeOptions, manifest ai.AutonomyManifest, prep AIEvaluationPreparation, task ai.Task, accountHash string, runner endpoint, key string) (model.AIEvaluationFileProof, error) {
+	var out model.AIEvaluationFileProof
+	if task.State != "completed" || task.Completed == nil || task.Receipt == nil {
+		return out, ErrPending
+	}
+	frozen, err := evaluationFileCase(manifest, options.ManifestPath, prep)
+	if err != nil {
+		return out, err
+	}
+	var source string
+	if err := callEndpoint(ctx, runner, key, "/evaluation-build", nil, &source); err != nil {
+		return out, err
+	}
+	if source != options.SourceCommit {
+		return out, ErrInstanceChanged
+	}
+	request := evaluationFileIPCRequest{
+		SourceCommit:  source,
+		AccountSHA256: accountHash,
+		File: model.AIEvaluationFileRequest{
+			ExecutionID: prep.ExecutionID, EntryID: prep.Target.EntryID, RequestID: task.Receipt.RequestID,
+		},
+	}
+	if err := m.call(ctx, prep.Target.MountID, "/ai/evaluation-file", request, &out); err != nil {
+		return out, err
+	}
+	if err := validateAIEvaluationFileResult(frozen, task, out); err != nil {
+		return model.AIEvaluationFileProof{}, err
+	}
+	return out, nil
+}
+
+func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep AIEvaluationPreparation) (ai.AutonomyCase, error) {
+	for _, c := range manifest.Cases {
+		if c.CaseID != prep.Slot.CaseID {
+			continue
+		}
+		if c.Disposition != "completed" || c.Proof != "f3" || len(c.AllowedOutputs) == 0 || prep.Target.EntryID == "" {
+			break
+		}
+		path := filepath.Join(filepath.Dir(manifestPath), filepath.FromSlash(c.Fixture))
+		if err := platform.CheckNoSymlinks(path); err != nil {
+			return ai.AutonomyCase{}, err
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return ai.AutonomyCase{}, err
+		}
+		if !info.Mode().IsRegular() || info.Size() > 8<<20 {
+			return ai.AutonomyCase{}, ErrConfig
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return ai.AutonomyCase{}, err
+		}
+		var input struct {
+			Kind   string  `json:"kind"`
+			Remote *string `json:"remote"`
+		}
+		if digestEvaluationBytes(raw) != c.FixtureHash || json.Unmarshal(raw, &input) != nil {
+			return ai.AutonomyCase{}, ErrInstanceChanged
+		}
+		if input.Kind != string(model.KindFile) || input.Remote == nil {
+			break
+		}
+		if digestEvaluationBytes([]byte(*input.Remote)) != prep.BeforeSHA256 {
+			return ai.AutonomyCase{}, ErrInstanceChanged
+		}
+		return c, nil
+	}
+	return ai.AutonomyCase{}, model.ErrUnsupportedContent
+}
+
+func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.AIEvaluationFileProof) error {
+	if task.Completed == nil || task.Receipt == nil || out.Completed != *task.Completed || out.Completed.Receipt != *task.Receipt ||
+		out.Completed.Receipt.EntryID != task.Target.EntryID || out.File.Kind != model.FileIdentityObservation ||
+		out.Completed.OutputHash != out.Completed.Receipt.CandidateHash ||
+		out.File.Validate() != nil || out.File.SHA256 != out.Completed.OutputHash || out.File.StartedAt.Before(task.Receipt.AcceptedAt) ||
+		!evaluationHash(out.ObjectSHA256, 32) || !evaluationHash(out.ParentSHA256, 32) {
+		return ErrInstanceChanged
+	}
+	for _, accepted := range c.AllowedOutputs {
+		if out.File.SHA256 == digestEvaluationBytes([]byte(accepted)) {
+			return nil
+		}
+	}
+	return model.ErrUnknownResult
+}
+
+func digestEvaluationBytes(data []byte) string {
+	digest := sha256.Sum256(data)
+	return hex.EncodeToString(digest[:])
+}

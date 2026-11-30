@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/buildinfo"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 )
@@ -282,7 +283,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/evaluation-file", "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -291,6 +292,22 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/ai/evaluation-file":
+		var in evaluationFileIPCRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || !validID(in.File.ExecutionID) ||
+			!validID(string(in.File.EntryID)) || !validID(in.File.RequestID) || !w.spec.Remote.AccountRoot {
+			return nil, ErrConfig
+		}
+		if in.SourceCommit == "" || in.SourceCommit != buildinfo.CleanSourceRevision() {
+			return nil, ErrInstanceChanged
+		}
+		if in.AccountSHA256 != evaluationAccountSHA256(w.spec) {
+			return nil, model.ErrIdentityChanged
+		}
+		if s.observeEvaluationFile == nil {
+			return nil, ErrUnavailable
+		}
+		return s.observeEvaluationFile(ctx, in.File)
 	case "/ai/target-owner":
 		var in model.AITargetOwnershipRequest
 		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Owner.MountID != w.spec.Mount.ID || in.Owner.ProfileID != w.spec.Profile.ID || in.Owner.IdentityHash != w.spec.Profile.IdentityHash || in.Owner.Root != w.spec.Paths.Root || !validID(in.Owner.Fence) || !validID(in.Owner.ExpectedSource) {

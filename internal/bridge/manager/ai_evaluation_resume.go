@@ -34,6 +34,7 @@ type AIEvaluationPreparation struct {
 type AIEvaluationResumeRequest struct {
 	Prepare      *AIEvaluationPreparation
 	AttachTaskID string
+	VerifyFile   bool
 }
 
 type AIEvaluationOriginal struct {
@@ -53,15 +54,16 @@ type AIEvaluationObservation struct {
 }
 
 type AIEvaluationResumeStatus struct {
-	SchemaVersion int                      `json:"schema_version"`
-	Platform      string                   `json:"platform"`
-	State         string                   `json:"state"`
-	Preparation   *AIEvaluationPreparation `json:"preparation,omitempty"`
-	Original      *AIEvaluationOriginal    `json:"original,omitempty"`
-	Observation   *AIEvaluationObservation `json:"observation,omitempty"`
-	Budget        *ai.BudgetUsage          `json:"budget,omitempty"`
-	VerifiedRuns  int                      `json:"verified_runs"`
-	Passed        bool                     `json:"passed"`
+	SchemaVersion int                          `json:"schema_version"`
+	Platform      string                       `json:"platform"`
+	State         string                       `json:"state"`
+	Preparation   *AIEvaluationPreparation     `json:"preparation,omitempty"`
+	Original      *AIEvaluationOriginal        `json:"original,omitempty"`
+	Observation   *AIEvaluationObservation     `json:"observation,omitempty"`
+	FileReadback  *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
+	Budget        *ai.BudgetUsage              `json:"budget,omitempty"`
+	VerifiedRuns  int                          `json:"verified_runs"`
+	Passed        bool                         `json:"passed"`
 }
 
 type aiEvaluationHeader struct {
@@ -73,11 +75,12 @@ type aiEvaluationHeader struct {
 }
 
 type aiEvaluationJournal struct {
-	Header      aiEvaluationHeader       `json:"header"`
-	Preparation *AIEvaluationPreparation `json:"preparation,omitempty"`
-	Original    *AIEvaluationOriginal    `json:"original,omitempty"`
-	Observation *AIEvaluationObservation `json:"observation,omitempty"`
-	Budget      *ai.BudgetUsage          `json:"budget,omitempty"`
+	Header       aiEvaluationHeader           `json:"header"`
+	Preparation  *AIEvaluationPreparation     `json:"preparation,omitempty"`
+	Original     *AIEvaluationOriginal        `json:"original,omitempty"`
+	Observation  *AIEvaluationObservation     `json:"observation,omitempty"`
+	FileReadback *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
+	Budget       *ai.BudgetUsage              `json:"budget,omitempty"`
 }
 
 // ResumeAIEvaluation observes a test slot through the authenticated existing
@@ -85,7 +88,8 @@ type aiEvaluationJournal struct {
 func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationResumeOptions, request AIEvaluationResumeRequest) (AIEvaluationResumeStatus, error) {
 	out := AIEvaluationResumeStatus{SchemaVersion: 1, Platform: runtime.GOOS}
 	if !filepath.IsAbs(options.JournalPath) || !evaluationHash(options.SourceCommit, 20) && !evaluationHash(options.SourceCommit, 32) ||
-		(request.Prepare != nil && request.AttachTaskID != "") {
+		(request.Prepare != nil && request.AttachTaskID != "") ||
+		request.VerifyFile && (request.Prepare != nil || request.AttachTaskID != "") {
 		return out, ErrConfig
 	}
 	manifest, manifestHash, err := loadEvaluationManifest(options.ManifestPath)
@@ -107,8 +111,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if !account.Remote.AccountRoot || !evaluationHash(account.Profile.IdentityHash, 32) {
 		return out, model.ErrIdentityChanged
 	}
-	header := aiEvaluationHeader{1, manifestHash, options.SourceCommit, hashConfig(m.ConfigFile()),
-		evaluationDigest([]string{string(mountID), string(account.Remote.ID), string(account.Profile.ID), account.Profile.IdentityHash})}
+	header := aiEvaluationHeader{1, manifestHash, options.SourceCommit, hashConfig(m.ConfigFile()), evaluationAccountSHA256(account)}
 	lock, err := privateLock(options.JournalPath + ".lock")
 	if err != nil {
 		return out, err
@@ -149,6 +152,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if j.Original != nil && request.AttachTaskID != "" && request.AttachTaskID != j.Original.TaskID {
 		return out, ErrInstanceChanged
 	}
+	if request.VerifyFile && j.Original == nil {
+		return out, ErrPending
+	}
 
 	// Always read the original task before considering day limits or new work.
 	taskID := request.AttachTaskID
@@ -161,9 +167,12 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	}
 	if taskID != "" {
 		var task ai.Task
-		err = m.callAI(ctx, "/task", struct {
-			ID string `json:"id"`
-		}{taskID}, &task)
+		ep, key, err := m.readAIEndpoint(ctx)
+		if err == nil {
+			err = callEndpoint(ctx, ep, key, "/task", struct {
+				ID string `json:"id"`
+			}{taskID}, &task)
+		}
 		if err != nil {
 			if j.Original == nil {
 				return out, err
@@ -178,6 +187,19 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 			return out, err
 		}
 		out.State = evaluationTaskState(task)
+		if request.VerifyFile && j.FileReadback == nil {
+			proof, proofErr := m.verifyAIEvaluationFile(ctx, options, manifest, *j.Preparation, task, j.Header.AccountSHA256, ep, key)
+			if proofErr != nil {
+				return out, proofErr
+			}
+			j.FileReadback = &proof
+			if err = atomicJSON(options.JournalPath, j); err != nil {
+				return out, err
+			}
+		}
+		if j.FileReadback != nil {
+			out.State = "awaiting_run_evidence"
+		}
 	}
 	var budget ai.BudgetUsage
 	if err = m.callAI(ctx, "/budget-usage", nil, &budget); err != nil {
@@ -197,7 +219,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 }
 
 func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state string) AIEvaluationResumeStatus {
-	out.State, out.Preparation, out.Original, out.Observation, out.Budget = state, j.Preparation, j.Original, j.Observation, j.Budget
+	out.State, out.Preparation, out.Original, out.Observation, out.FileReadback, out.Budget = state, j.Preparation, j.Original, j.Observation, j.FileReadback, j.Budget
 	return out
 }
 
@@ -233,6 +255,11 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 	}
 	if original := stored.Original; original != nil && (!validID(original.TaskID) || original.OwnerKey == "" ||
 		original.EpisodeID == "" || original.CycleID == "" || stored.Observation.TaskRevision == 0) {
+		return j, ErrInstanceChanged
+	}
+	if proof := stored.FileReadback; proof != nil && (stored.Observation == nil ||
+		proof.File.Validate() != nil || proof.File.SHA256 != stored.Observation.AfterSHA256 ||
+		evaluationDigest(proof.Completed) != stored.Observation.ReadbackProofSHA256) {
 		return j, ErrInstanceChanged
 	}
 	return stored, nil

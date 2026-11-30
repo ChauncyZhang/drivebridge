@@ -32,6 +32,7 @@ def main():
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--prepare")
     request.add_argument("--attach-task")
+    request.add_argument("--verify-file", action="store_true")
     args = parser.parse_args()
     if args.executable is None:
         parser.error("DriveBridge executable not found; provide --executable")
@@ -43,6 +44,8 @@ def main():
         command.extend(["--prepare", absolute(args.prepare)])
     if args.attach_task:
         command.extend(["--attach-task", args.attach_task])
+    if args.verify_file:
+        command.append("--verify-file")
     try:
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=25)
     except (OSError, subprocess.TimeoutExpired) as error:

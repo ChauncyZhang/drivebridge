@@ -44,24 +44,25 @@ type workerServices struct {
 	recoveryAI            func(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
 	recoveryDescriptorsAI func() []ai.ActionDescriptor
 
-	validateAI         func(context.Context, model.AIPlanRequest) (model.AIValidation, error)
-	applyAI            func(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
-	completeAI         func(context.Context, string) (model.AICompletedRepair, error)
-	captureAI          func(context.Context, model.AITarget) (model.AICapture, error)
-	recoverCreation    func(context.Context, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
-	restoreHistory     func(context.Context, model.HistoryRestoreRequest, io.Reader, *store.HistoryRestoreBundle) (model.HistoryRestoreResult, error)
-	directoryStatus    func(context.Context) (model.DirectoryIndexStatus, error)
-	cacheBytes         func() (int64, bool)
-	store              *store.Store
-	runtime            mountRuntime
-	run                func(context.Context) error
-	syncNow            func(context.Context) error
-	resolve            func(context.Context, model.ResolveRequest) error
-	retry              func(context.Context) error
-	refreshConflict    func(context.Context, model.ConflictID) (model.Conflict, error)
-	refreshDirectories func(context.Context) error
-	refreshDirectory   func(context.Context, string) error
-	resumeCredentials  func(context.Context) error
+	validateAI            func(context.Context, model.AIPlanRequest) (model.AIValidation, error)
+	applyAI               func(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
+	completeAI            func(context.Context, string) (model.AICompletedRepair, error)
+	observeEvaluationFile func(context.Context, model.AIEvaluationFileRequest) (model.AIEvaluationFileProof, error)
+	captureAI             func(context.Context, model.AITarget) (model.AICapture, error)
+	recoverCreation       func(context.Context, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
+	restoreHistory        func(context.Context, model.HistoryRestoreRequest, io.Reader, *store.HistoryRestoreBundle) (model.HistoryRestoreResult, error)
+	directoryStatus       func(context.Context) (model.DirectoryIndexStatus, error)
+	cacheBytes            func() (int64, bool)
+	store                 *store.Store
+	runtime               mountRuntime
+	run                   func(context.Context) error
+	syncNow               func(context.Context) error
+	resolve               func(context.Context, model.ResolveRequest) error
+	retry                 func(context.Context) error
+	refreshConflict       func(context.Context, model.ConflictID) (model.Conflict, error)
+	refreshDirectories    func(context.Context) error
+	refreshDirectory      func(context.Context, string) error
+	resumeCredentials     func(context.Context) error
 }
 type worker struct {
 	historyState model.HistoryStatus

@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/buildinfo"
 	"github.com/rclone/rclone/internal/bridge/manager"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/spf13/cobra"
@@ -18,12 +18,14 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
 	command.Flags().String("attach-task", "", "Observe the original authenticated runner task for the prepared slot")
+	command.Flags().Bool("verify-file", false, "Independently download the prepared evaluation file")
 	command.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
-		commit, err := aiEvaluationSource()
-		if err != nil {
-			return nil, err
+		commit := buildinfo.CleanSourceRevision()
+		if commit == "" {
+			return nil, manager.ErrConfig
 		}
-		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task")}
+		var err error
+		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"), VerifyFile: flagString(command, "verify-file") == "true"}
 		if path := flagString(command, "prepare"); path != "" {
 			request.Prepare, err = readAIEvaluationPreparation(path)
 			if err != nil {
@@ -35,26 +37,6 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		return m.ResumeAIEvaluation(ctx, manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}, request)
 	})
 	return command
-}
-
-func aiEvaluationSource() (string, error) {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return "", manager.ErrConfig
-	}
-	var revision, modified string
-	for _, s := range info.Settings {
-		switch s.Key {
-		case "vcs.revision":
-			revision = s.Value
-		case "vcs.modified":
-			modified = s.Value
-		}
-	}
-	if revision == "" || modified != "false" {
-		return "", manager.ErrConfig
-	}
-	return revision, nil
 }
 
 func readAIEvaluationPreparation(path string) (*manager.AIEvaluationPreparation, error) {
