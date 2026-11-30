@@ -197,6 +197,17 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	require.Equal(t, 1, report.VerifiedRuns)
 	require.False(t, report.Passed)
 	require.Len(t, report.Audit.Missing, len(ai.RequiredAutonomyRuns(manifest))-1)
+	doneDir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, atomicJSON(filepath.Join(doneDir, "already-verified.json"), journal))
+	batch := opts
+	batch.JournalPath = doneDir
+	next, err := m.AdvanceAIEvaluationFileBatch(ctx, batch)
+	require.NoError(t, err)
+	require.NotEqual(t, prepare.Slot, *next.Selected, "a certified original must never restart")
+	require.Equal(t, "waiting_daily_budget", next.State)
+	require.Equal(t, 1, next.VerifiedRuns)
+	require.Equal(t, 1, next.PendingJournals)
 	_, err = m.AuditAIEvaluation(ctx, opts, []string{opts.JournalPath})
 	require.Error(t, err)
 	t.Run("aggregate imports another native installation of the same account", func(t *testing.T) {

@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--manifest", required=True)
-    parser.add_argument("--resume", required=True, help="Journal path, or a journal directory with --audit")
+    parser.add_argument("--resume", required=True, help="Journal path, or a directory with --audit or --file-batch")
     parser.add_argument("--executable", type=Path, default=default_executable())
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--run-file", help="Select a frozen file slot from JSON")
@@ -37,6 +37,7 @@ def main():
     request.add_argument("--submit-file", action="store_true")
     request.add_argument("--attach-task")
     request.add_argument("--verify-file", action="store_true")
+    request.add_argument("--file-batch", action="store_true", help="Advance one frozen file run")
     request.add_argument("--audit", action="store_true", help="Validate saved journals without resuming work")
     parser.add_argument("--audit-journal", action="append", default=[], help="Additional journal or directory")
     args = parser.parse_args()
@@ -62,6 +63,8 @@ def main():
         command.extend(["--attach-task", args.attach_task])
     if args.verify_file:
         command.append("--verify-file")
+    if args.file_batch:
+        command.append("--file-batch")
     if args.audit:
         command.append("--audit")
         for journal in args.audit_journal:
