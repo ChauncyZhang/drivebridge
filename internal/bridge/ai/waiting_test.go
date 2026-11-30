@@ -65,7 +65,9 @@ func TestWaitingReadmitsOnlyWithOriginalInstallationDailyBudget(t *testing.T) {
 	coordinated := r.WithBudgetAdmission(func(_ context.Context, req CoordinatedBudgetRequest) (CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
 		checked++
 		require.False(t, req.Adopt, "wake must not register a reservation")
-		var used CoordinatedBudgetUsage
+		require.True(t, req.SeparateCycles)
+		require.Equal(t, []string{task.CycleID}, req.Cycles)
+		used := CoordinatedBudgetUsage{ByCycle: map[string]CoordinatedCycleBudgetUsage{task.CycleID: {}}}
 		if req.At.Before(nextDay) {
 			used.DailyCalls = 1 // A different retained StateDir used the remaining call.
 		}
@@ -95,6 +97,45 @@ func TestWaitingReadmitsOnlyWithOriginalInstallationDailyBudget(t *testing.T) {
 	usage, err := r.BudgetUsage(ctx, limits.DailyCalls, nextDay)
 	require.NoError(t, err)
 	require.Zero(t, usage.Used, "a wake cannot charge the new day")
+}
+
+func TestWaitingActiveTimeRecoversAfterPeerReservationSettles(t *testing.T) {
+	r, task, scope := waitingFixture(t)
+	ctx, now := context.Background(), time.Now().UTC()
+	limits := config.DefaultAISettings().Budgets
+	task = saveWaitingFixture(t, r, task, WaitAIConfiguration,
+		ResumeCondition{Event: "model_configuration_changed", Epoch: "old"}, now)
+	active := 5 * time.Minute
+	coordinated := r.WithBudgetAdmission(func(_ context.Context, req CoordinatedBudgetRequest) (CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		require.Equal(t, []string{task.CycleID}, req.Cycles)
+		used := CoordinatedBudgetUsage{ByCycle: map[string]CoordinatedCycleBudgetUsage{task.CycleID: {Active: active}}}
+		return used, nil, func() {}, nil
+	})
+	event := WakeEvent{Scope: scope, Kind: "model_configuration_changed", Mode: "auto", MountRunning: true,
+		ModelConfigured: true, Epoch: "corrected", Budgets: limits}
+	ids, err := coordinated.WakeEligible(ctx, event, now)
+	require.NoError(t, err)
+	require.Empty(t, ids)
+	parked, err := r.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, WaitCycleBudget, parked.Wait.Reason)
+	require.Equal(t, "cycle_active_seconds", parked.BudgetStop.Dimension)
+
+	event.Kind = "budget_changed"
+	ids, err = coordinated.WakeEligible(ctx, event, now.Add(time.Second))
+	require.NoError(t, err)
+	require.Empty(t, ids)
+	stillParked, err := r.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, parked.Revision, stillParked.Revision, "an unchanged check does not rewrite wait history")
+
+	active -= 30 * time.Second
+	ids, err = coordinated.WakeEligible(ctx, event, now.Add(2*time.Second))
+	require.NoError(t, err)
+	require.Equal(t, []string{task.ID}, ids, "the original reservation settled below the fixed time cap")
+	queued, err := r.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, task.CycleID, queued.CycleID)
 }
 
 func TestWaitingDailyBudgetUsesRealUTCBoundaryAndSurvivesRestart(t *testing.T) {

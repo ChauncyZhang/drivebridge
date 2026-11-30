@@ -157,6 +157,13 @@ func (m *Manager) originalBudgets(ctx context.Context, owner AIRootInventoryStat
 	knownOwner := false
 	seen := map[string]bool{}
 	plans := map[string]bool{}
+	var combined ai.CoordinatedCycleBudgetUsage
+	if selection.SeparateCycles {
+		total.ByCycle = make(map[string]ai.CoordinatedCycleBudgetUsage, len(selection.Cycles))
+		for _, id := range selection.Cycles {
+			total.ByCycle[id] = ai.CoordinatedCycleBudgetUsage{}
+		}
+	}
 	for _, original := range roster.Roots {
 		if original.Header.ChargeInstallation != roster.Instance || original.AliasOf != "" || seen[original.FileIdentity] {
 			return total, ErrAIRootRosterIntegrity
@@ -205,14 +212,23 @@ func (m *Manager) originalBudgets(ctx context.Context, owner AIRootInventoryStat
 				total.EntryCycles[id] = at
 			}
 		}
-		for _, cycle := range charge.Cycles {
-			if cycle.Calls > math.MaxInt-total.CycleCalls || cycle.Learning > math.MaxInt-total.LearningCalls ||
-				cycle.Active > time.Duration(math.MaxInt64)-total.CycleActive {
+		for id, cycle := range charge.Cycles {
+			used := combined
+			if selection.SeparateCycles {
+				used = total.ByCycle[id]
+			}
+			if cycle.Calls > math.MaxInt-used.Calls || cycle.Learning > math.MaxInt-used.LearningCalls ||
+				cycle.Active > time.Duration(math.MaxInt64)-used.Active {
 				return total, ai.ErrEvidenceIntegrity
 			}
-			total.CycleCalls += cycle.Calls
-			total.LearningCalls += cycle.Learning
-			total.CycleActive += cycle.Active
+			used.Calls += cycle.Calls
+			used.LearningCalls += cycle.Learning
+			used.Active += cycle.Active
+			if selection.SeparateCycles {
+				total.ByCycle[id] = used
+				continue
+			}
+			combined = used
 			for _, id := range cycle.Plans {
 				if !plans[id] {
 					total.CyclePlans = append(total.CyclePlans, id)
@@ -224,6 +240,7 @@ func (m *Manager) originalBudgets(ctx context.Context, owner AIRootInventoryStat
 	if !knownOwner {
 		return total, ErrAIRootRosterIntegrity
 	}
+	total.CycleCalls, total.LearningCalls, total.CycleActive = combined.Calls, combined.LearningCalls, combined.Active
 	return total, nil
 }
 

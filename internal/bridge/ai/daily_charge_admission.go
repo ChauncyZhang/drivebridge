@@ -2,16 +2,24 @@ package ai
 
 import (
 	"context"
+	"time"
+
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
-	"time"
 )
 
 type CoordinatedBudgetRequest struct {
-	At      time.Time
-	Cycles  []string
-	Entries []string
-	Adopt   bool
+	At             time.Time
+	Cycles         []string
+	Entries        []string
+	Adopt          bool
+	SeparateCycles bool
+}
+
+type CoordinatedCycleBudgetUsage struct {
+	Calls         int
+	LearningCalls int
+	Active        time.Duration
 }
 
 type CoordinatedBudgetUsage struct {
@@ -21,6 +29,7 @@ type CoordinatedBudgetUsage struct {
 	CycleActive   time.Duration
 	CyclePlans    []string
 	EntryCycles   map[string]time.Time
+	ByCycle       map[string]CoordinatedCycleBudgetUsage
 	coordinated   bool
 }
 
@@ -136,6 +145,16 @@ func (r *Repository) withBudgetAdmission(ctx context.Context, req CoordinatedBud
 	defer done()
 	if req.Adopt && seal == nil {
 		return ErrEvidenceIntegrity
+	}
+	if req.SeparateCycles {
+		if len(external.ByCycle) != len(req.Cycles) {
+			return ErrEvidenceIntegrity
+		}
+		for _, id := range req.Cycles {
+			if _, ok := external.ByCycle[id]; !ok {
+				return ErrEvidenceIntegrity
+			}
+		}
 	}
 	external.coordinated = len(req.Cycles) > 0
 	return run(ctx, external, seal)

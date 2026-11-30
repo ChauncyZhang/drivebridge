@@ -127,21 +127,7 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 		return false
 	}
 	if event.Kind == "budget_changed" && (w.Reason == WaitDailyBudget || w.Reason == WaitCycleBudget) {
-		if t.BudgetStop == nil {
-			return false
-		}
-		var limit int
-		switch t.BudgetStop.Dimension {
-		case "daily_calls":
-			limit = event.Budgets.DailyCalls
-		case "cycle_calls":
-			limit = event.Budgets.CycleCalls
-		case "learning_calls":
-			limit = event.Budgets.LearningCalls
-		default: // Candidate count and model-active time are fixed guards.
-			return false
-		}
-		if int64(limit) <= t.BudgetStop.Limit {
+		if !checkWaitingBudget(t.BudgetStop, event.Budgets) {
 			return false
 		}
 	} else if !shared && now.Before(w.Condition.NotBefore) {
@@ -151,6 +137,25 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 		return false
 	}
 	return true
+}
+
+func checkWaitingBudget(stop *BudgetLimit, limits config.AIBudgets) bool {
+	if stop == nil {
+		return false
+	}
+	switch stop.Dimension {
+	case "daily_calls":
+		return int64(limits.DailyCalls) > stop.Limit
+	case "cycle_calls":
+		return int64(limits.CycleCalls) > stop.Limit
+	case "learning_calls":
+		return int64(limits.LearningCalls) > stop.Limit
+	case "cycle_active_seconds":
+		// The cap is fixed, but a completed reservation can release unused time.
+		return true
+	default:
+		return false
+	}
 }
 
 // The opaque fingerprint identifies actual connection settings, never the key
@@ -316,16 +321,19 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 	if r.budgetAdmission == nil {
 		return r.wakeEligible(ctx, event, now, true, CoordinatedBudgetUsage{})
 	}
-	active, passive, err := r.wakeCandidates(ctx, event, now)
+	cycles, passive, err := r.wakeCandidates(ctx, event, now)
 	if err != nil {
 		return nil, err
 	}
-	if active {
+	if len(cycles) > 0 {
 		// Hold the original installation's ledger gate through queue publication,
 		// without reserving an attempt or charging a model call.
-		err = r.withBudgetAdmission(ctx, coordinatedBudgetRequest(now, false), func(ctx context.Context, used CoordinatedBudgetUsage, _ func(context.Context, string) error) error {
-			ids, err = r.wakeEligible(ctx, event, now, true, used)
-			return err
+		request := coordinatedBudgetRequest(now, false, cycles...)
+		request.SeparateCycles = true
+		err = r.withBudgetAdmission(ctx, request, func(ctx context.Context, used CoordinatedBudgetUsage, _ func(context.Context, string) error) error {
+			var wakeErr error
+			ids, wakeErr = r.wakeEligible(ctx, event, now, true, used)
+			return wakeErr
 		})
 		if err == nil || !passive {
 			return ids, err
@@ -338,7 +346,8 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 	return []string{}, nil
 }
 
-func (r *Repository) wakeCandidates(ctx context.Context, event WakeEvent, now time.Time) (active, passive bool, err error) {
+func (r *Repository) wakeCandidates(ctx context.Context, event WakeEvent, now time.Time) (cycles []string, passive bool, err error) {
+	seen := map[string]bool{}
 	err = r.view(ctx, func(tx *bolt.Tx) error {
 		cursor := tx.Bucket([]byte("tasks")).Cursor()
 		for _, raw := cursor.First(); raw != nil; _, raw = cursor.Next() {
@@ -352,12 +361,10 @@ func (r *Repository) wakeCandidates(ctx context.Context, event WakeEvent, now ti
 			if waitMatches(task, event, now) {
 				if passiveReceipt(task) {
 					passive = true
-				} else if event.Budgets.QueueSize > 0 {
-					active = true
+				} else if event.Budgets.QueueSize > 0 && task.CycleID != "" && !seen[task.CycleID] {
+					cycles = append(cycles, task.CycleID)
+					seen[task.CycleID] = true
 				}
-			}
-			if active && passive {
-				break
 			}
 		}
 		return nil
@@ -423,10 +430,18 @@ func (r *Repository) wakeEligible(ctx context.Context, event WakeEvent, now time
 				if t.Wait.ResumeState == "learning" {
 					kind = "learn_rule"
 				}
-				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now, used); err != nil {
+				budget := used
+				if used.coordinated {
+					cycle, covered := used.ByCycle[t.CycleID]
+					if !covered {
+						return nil
+					}
+					budget.CycleCalls, budget.LearningCalls, budget.CycleActive = cycle.Calls, cycle.LearningCalls, cycle.Active
+				}
+				if _, _, _, err := callBudgetTx(tx, t.CycleID, kind, event.Budgets, now, budget); err != nil {
 					if errors.Is(err, ErrBudget) {
 						var exhausted *BudgetError
-						if errors.As(err, &exhausted) && t.Wait.Reason != WaitDailyBudget && t.Wait.Reason != WaitCycleBudget {
+						if errors.As(err, &exhausted) && budgetWaitChanged(t, exhausted.BudgetLimit, now) {
 							old := t
 							t = waitForBudget(t, exhausted.BudgetLimit, now)
 							t.Revision++
@@ -475,4 +490,9 @@ func (r *Repository) wakeEligible(ctx context.Context, event WakeEvent, now time
 		return nil
 	})
 	return
+}
+
+func budgetWaitChanged(t Task, limit BudgetLimit, now time.Time) bool {
+	return t.BudgetStop == nil || t.BudgetStop.Dimension != limit.Dimension || t.BudgetStop.Limit != limit.Limit ||
+		t.Wait.Reason == WaitDailyBudget && !now.Before(t.Wait.Condition.NotBefore)
 }

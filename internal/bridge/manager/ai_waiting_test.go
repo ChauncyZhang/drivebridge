@@ -188,13 +188,19 @@ func TestAIBudgetWakeUsesRetainedStateDirCharges(t *testing.T) {
 	require.NoError(t, err)
 	failure := model.OnlineFailure{SchemaVersion: 1, ID: "original", Cause: "api_error_unknown", Outcome: "not_dispatched", At: now}
 	require.NoError(t, s.RecordDirectoryOnline(ctx, folder, &failure))
+	otherFolder, err := s.ObserveEntry(ctx, store.Observation{Remote: "independent-wake", Kind: model.KindFolder, Token: "other-token"})
+	require.NoError(t, err)
+	require.NoError(t, s.RecordDirectoryOnline(ctx, otherFolder, &failure))
 	repo := newNativeRetainedReceiptRepository(t, ctx, m, root)
 	defer repo.Close()
+	stopAI, err := m.serveAI(ctx, root, repo, nil, &ai.Runner{Repository: repo})
+	require.NoError(t, err)
+	defer stopAI()
 
 	settings := config.DefaultAISettings()
 	settings.Mode, settings.Endpoint, settings.Model, settings.SecretRef = "auto", "https://example.invalid/v1/responses", "controlled", "local:controlled-wake"
 	settings.AllowedMounts = []model.MountID{mount}
-	settings.Budgets.DailyCalls = 1
+	settings.Budgets.DailyCalls, settings.Budgets.CycleCalls = 1, 1
 	settingsFile := config.AISettingsPath(m.ConfigFile())
 	settings, err = config.SaveAISettings(ctx, settingsFile, 0, settings)
 	require.NoError(t, err)
@@ -204,13 +210,17 @@ func TestAIBudgetWakeUsesRetainedStateDirCharges(t *testing.T) {
 	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
 	tasks, err := repo.Tasks(ctx)
 	require.NoError(t, err)
-	require.Len(t, tasks, 1)
-	task := tasks[0]
-	task.State, task.ResumeState, task.LastError = "waiting_condition", "diagnosing", "unauthorized"
-	task.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: task.ID, CycleID: task.CycleID, OwnerKey: task.OwnerKey, EpisodeID: task.EpisodeID,
-		Target: task.Target, ResumeState: task.ResumeState, Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: "old-model"}}
-	_, err = repo.SaveTask(ctx, task)
-	require.NoError(t, err)
+	require.Len(t, tasks, 2)
+	byEntry := make(map[model.EntryID]ai.Task, len(tasks))
+	for _, task := range tasks {
+		task.State, task.ResumeState, task.LastError = "waiting_condition", "diagnosing", "unauthorized"
+		task.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: task.ID, CycleID: task.CycleID, OwnerKey: task.OwnerKey, EpisodeID: task.EpisodeID,
+			Target: task.Target, ResumeState: task.ResumeState, Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: "old-model"}}
+		_, err = repo.SaveTask(ctx, task)
+		require.NoError(t, err)
+		byEntry[task.Target.EntryID] = task
+	}
+	task, otherTask := byEntry[folder.ID], byEntry[otherFolder.ID]
 
 	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
 	parked, err := repo.Task(ctx, task.ID)
@@ -219,7 +229,34 @@ func TestAIBudgetWakeUsesRetainedStateDirCharges(t *testing.T) {
 	require.Equal(t, ai.WaitDailyBudget, parked.Wait.Reason)
 	require.EqualValues(t, 1, parked.BudgetStop.Used)
 
-	settings.Budgets.DailyCalls = 2
+	retained := offlineCoordinatedChargeRepository(t, m, original.Root)
+	retainedOwner, err := m.retainedAIRoot(ctx, original.Root)
+	require.NoError(t, err)
+	require.NotNil(t, retainedOwner)
+	admitted := retained.WithBudgetAdmission(func(ctx context.Context, req ai.CoordinatedBudgetRequest) (ai.CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		return m.admitOriginalBudgets(ctx, *retainedOwner, retained, req)
+	})
+	defer retained.Close()
+	allow := settings.Budgets
+	allow.DailyCalls = 3
+	_, err = admitted.ReserveCall(ctx, task.CycleID, "diagnose", allow, now)
+	require.NoError(t, err)
+	require.NoError(t, retained.Close())
+
+	settings.Budgets.DailyCalls = 3
+	settings, err = config.SaveAISettings(ctx, settingsFile, settings.Revision, settings)
+	require.NoError(t, err)
+	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
+	parked, err = repo.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_condition", parked.State, "the retained call still exhausts this original cycle")
+	require.Equal(t, ai.WaitCycleBudget, parked.Wait.Reason)
+	require.EqualValues(t, 1, parked.BudgetStop.Used)
+	independent, err := repo.Task(ctx, otherTask.ID)
+	require.NoError(t, err)
+	require.Equal(t, "queued", independent.State, "a different cycle can use the remaining daily allowance")
+
+	settings.Budgets.CycleCalls = 2
 	_, err = config.SaveAISettings(ctx, settingsFile, settings.Revision, settings)
 	require.NoError(t, err)
 	require.NoError(t, discoverAndObserveTestFailures(ctx, m, repo, scope))
@@ -227,7 +264,7 @@ func TestAIBudgetWakeUsesRetainedStateDirCharges(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "queued", woken.State)
 	require.Equal(t, task.CycleID, woken.CycleID)
-	usage, err := repo.BudgetUsage(ctx, 2, now)
+	usage, err := repo.BudgetUsage(ctx, 3, now)
 	require.NoError(t, err)
-	require.Equal(t, 1, usage.Used, "neither wake nor limit adjustment charges the model")
+	require.Equal(t, 2, usage.Used, "neither wake nor limit adjustment charges the model")
 }
