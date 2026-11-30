@@ -564,6 +564,9 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 				}
 			}
 			task.State, task.Revision, task.UpdatedAt = "queued", task.Revision+1, now
+			if isEvaluation && evaluationModelPhase(old.ResumeState) && old.Capture != nil && old.Apply == nil && old.Recovery == nil {
+				task.State, task.ResumeState = old.ResumeState, ""
+			}
 			if err := indexTaskTx(tx, task, &old); err != nil {
 				return err
 			}

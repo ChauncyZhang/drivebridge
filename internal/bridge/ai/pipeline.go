@@ -186,6 +186,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		}
 		t.LastError = ""
 	case "diagnosing", "planning", "recovering":
+		if evaluationTask(t) {
+			ctx = context.WithValue(ctx, evaluationChargeKey{}, evaluationChargeTask{ID: t.ID, Revision: t.Revision})
+		}
 		fresh, er := p.Worker.CaptureAI(ctx, t.ActionTarget())
 		if er != nil {
 			return p.workerError(t, er)
@@ -654,6 +657,13 @@ func (p *Pipeline) workerError(t Task, err error) (Task, error) {
 	return t, nil
 }
 func (p *Pipeline) modelError(t Task, err error, settings ...config.AISettings) (Task, error) {
+	if errors.Is(err, errEvaluationModelPriority) {
+		t.ResumeState, t.State = t.State, "waiting_slot"
+		return t, nil
+	}
+	if evaluationTask(t) && errors.Is(err, ErrTaskChanged) {
+		return t, err
+	}
 	var output *Error
 	if errors.As(err, &output) && output.Feedback != nil && (output.Code == "invalid_output" || output.Code == "incomplete_response") {
 		t.ValidationFeedback = output.Feedback

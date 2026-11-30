@@ -47,11 +47,19 @@ func coordinatedBudgetRequest(now time.Time, adopt bool, cycles ...string) Coord
 }
 
 func (r *Repository) updateWithBudgetAdmission(ctx context.Context, now time.Time, cycles []string, reservation *string, mutate func(*bolt.Tx, CoordinatedBudgetUsage) error) error {
+	apply := func(tx *bolt.Tx, usage CoordinatedBudgetUsage) error {
+		if evaluation, ok := ctx.Value(evaluationChargeKey{}).(evaluationChargeTask); ok && reservation != nil {
+			if err := r.checkEvaluationModelAdmissionTx(tx, evaluation, time.Now().UTC()); err != nil {
+				return err
+			}
+		}
+		return mutate(tx, usage)
+	}
 	if r.budgetAdmission == nil {
 		if r.protection != nil && r.protection.chargeFence != nil && reservation != nil {
 			return ErrRepositoryProtectionRequired
 		}
-		return r.update(ctx, func(tx *bolt.Tx) error { return mutate(tx, CoordinatedBudgetUsage{}) })
+		return r.update(ctx, func(tx *bolt.Tx) error { return apply(tx, CoordinatedBudgetUsage{}) })
 	}
 	return r.withBudgetAdmission(ctx, coordinatedBudgetRequest(now, reservation != nil, cycles...), func(ctx context.Context, external CoordinatedBudgetUsage, seal func(context.Context, string) error) error {
 		key := "day:" + now.UTC().Format(time.DateOnly)
@@ -71,7 +79,7 @@ func (r *Repository) updateWithBudgetAdmission(ctx context.Context, now time.Tim
 			if err != nil {
 				return err
 			}
-			if err := mutate(tx, external); err != nil {
+			if err := apply(tx, external); err != nil {
 				return err
 			}
 			after, err := count()

@@ -254,7 +254,7 @@ func (p *Pipeline) diagnoseTechnicalCause(ctx context.Context, t Task, s config.
 		}
 	}
 	if err != nil {
-		if errors.Is(err, ErrBudget) {
+		if errors.Is(err, ErrBudget) || errors.Is(err, errEvaluationModelPriority) {
 			return p.modelError(t, err, s)
 		}
 		return t, err
