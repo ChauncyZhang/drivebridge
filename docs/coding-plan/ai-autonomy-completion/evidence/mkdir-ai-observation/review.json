@@ -1,0 +1,86 @@
+{
+  "source_commit": "e1fac83f8a1cfeb9192d66adcc684af1ce2e6591",
+  "reviewer": "mkdir_observation_review",
+  "review_mode": "One independent read-only review, one Important fix pass, no re-review",
+  "assessment": "Controlled patch locally verified; no full-goal/native completion claim",
+  "critical": [],
+  "important": [
+    {
+      "id": "I1",
+      "finding": "Accepted rename and poisoned inventory",
+      "disposition": "Original ResultID and creation parent; preserve unresolved unavailable results; confirm original destination before ordered successor.",
+      "tests": [
+        "TestAIMkdirAcceptedSuccessorRenameDoesNotPoisonDiscovery",
+        "TestAIMkdirQueuedRenameAndAncestorRenameKeepOriginalIdentity",
+        "TestAIMkdirCrossParentQueuedRenameUsesOriginalCreationParent",
+        "TestNamespaceCreateParentLegacyHistoryKeepsOriginalUncreatedParent",
+        "TestAIMkdirUnavailableResultDoesNotBlockUnrelatedFailureInventory"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    },
+    {
+      "id": "I2",
+      "finding": "Protected namespace-only targets and generation-zero failure",
+      "disposition": "Narrow original mkdir enrichment, immutable archived targets, original failure/owner/cycle and exhausted budget survive protected worker/offline/repository binding.",
+      "tests": [
+        "TestAITargetOwnerNamespaceOnlyMkdirUsesOriginalProtectedResult",
+        "TestAIMkdirLegacyFailureResolvesWithoutRewritingOriginalTarget",
+        "TestNamespaceLegacyFailureKeepsOriginalResolutionAndBudgetAfterEnrichment"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    },
+    {
+      "id": "I3",
+      "finding": "Passive receipt missed durable cancellation",
+      "disposition": "New publication checks original request under config admission; AI-off observes only original executor completion.",
+      "tests": [
+        "TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    },
+    {
+      "id": "I4",
+      "finding": "Account admission retained during provider list",
+      "disposition": "Release account/config/entry protection during list; reacquire for short confirmation; release entry gate before passive fallback.",
+      "tests": [
+        "TestAIMkdirObservationReleasesAccountProtectionDuringNetwork",
+        "TestAIMkdirPublicationFallbackReleasesEntryGate"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    },
+    {
+      "id": "I5",
+      "finding": "AI-off completion loop and excluded original proof",
+      "disposition": "Exact original receipt terminates passively; supported read resolves through independent original journal; immutable identity survives cache/path and concurrent completion.",
+      "tests": [
+        "TestNamespaceOriginalReceiptTerminatesPassivelyWithoutAuto",
+        "TestNamespaceLegacyFailureKeepsOriginalResolutionAndBudgetAfterEnrichment",
+        "TestAIMkdirReceiptKeepsImmutableIdentityAfterOriginalCompletion",
+        "TestAIMkdirConcurrentCompletionReturnsOriginalReceipt"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    },
+    {
+      "id": "I6",
+      "finding": "Crash-only dispatch and mismatched capability",
+      "disposition": "Exact original proof closes crash-only dispatch without inventing a failure; paused/unproven-parent actions are not advertised.",
+      "tests": [
+        "TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure",
+        "TestAIMkdirCancellationPauseDoesNotAdvertiseObservation",
+        "TestAIMkdirDoesNotAdvertiseAnUnprovenParent"
+      ],
+      "verification": "RED to GREEN; final full/race suites passed"
+    }
+  ],
+  "minor": [
+    {
+      "finding": "Duplicate provenance boundary",
+      "disposition": "Clarified: identical raw provider rows coalesce; contradictory raw rows fail; normalized Source duplicates are rejected. No wrong-object completion found for fully identical raw repeats."
+    }
+  ],
+  "declined_to_judge": [
+    "Live cloud, real model, installed application and native runtime remain required T11/T12.",
+    "Historical four Windows failures and new hosted CI remain open; cross-compilation proves compilation only.",
+    "Full T04/T06-T12, global quota/roster/owner adoption and final installation remain required."
+  ]
+}
