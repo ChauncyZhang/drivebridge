@@ -1,0 +1,14 @@
+{
+  "case_id": "discovery-wake-updated-model-endpoint-wakes-original",
+  "scenario_ids": [
+    "S30"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "queued",
+  "condition": "model_configuration_changed",
+  "reason": "ai_configuration"
+}

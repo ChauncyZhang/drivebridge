@@ -1,0 +1,22 @@
+{
+  "discovery-wake-canceled-task-cannot-wake.json": "5d36d972796492ba7c7ff0cc4d8c37cd5705be5e6b44529d318b04e184247060",
+  "discovery-wake-changed-source-evidence-wakes-original.json": "ccf96da3a454d71d2283e34aaa0bfd23001a89ffeb1fe6714a6d4ceaf248a73e",
+  "discovery-wake-current-cooldown-expires.json": "9a05841486638702afa8f367b4b977e24e50129b029463ce6acc9350f4e1453e",
+  "discovery-wake-disabled-policy-cannot-wake.json": "ba9c6bc1c04851bf4326683b3317c1409c90d906d176515400c8bb0b57b2b9a4",
+  "discovery-wake-every-directory-even-across-pages.json": "feeda250ca4c62ba42a9ea4b92824742ed65d1dbbba33f2d15320072f6a6fbf6",
+  "discovery-wake-foreign-account-page-cannot-seed-work.json": "dea460705f5aca00627d763c2e558fb43f8c2414014df1f02e7bd2c55c97d59d",
+  "discovery-wake-foreign-identity-event-cannot-wake.json": "e9ce835e658fd4510936a4e3f7d955240bc262c97e14f2f08ac86429d35666dd",
+  "discovery-wake-future-provider-deadline-keeps-wait.json": "28ee563b7dfd359063ecbb95872eaf3407dbfe3f40272c028bfa9a7c37ef4684",
+  "discovery-wake-lost-task-revision-cannot-wake.json": "92a51cc0c36d77c8799fea35a6a100bc2031c64d23a6b5a3d302ecdd0f37fa1e",
+  "discovery-wake-lost-upload-discovered-by-original-job-id.json": "c3fdfe179bcb26171ab80568ff274b066bf0cec48c08e8750c792f2cb53abee2",
+  "discovery-wake-missing-model-connection-keeps-wait.json": "1ad0cf16d991887760ad690ca27cd2b73694d62abf6b66aac08c5a2875418389",
+  "discovery-wake-overflow-keeps-every-original-source.json": "2cbbf10d6fe24b666a5a52cf35bdb282e6392daadfca5accccf35f6072224ad4",
+  "discovery-wake-removed-directory-keeps-durable-audit.json": "5425b6a082a9496230b32c8846c0a70927d27749086396391565ec763e5f9250",
+  "discovery-wake-replayed-page-preserves-spent-allowance.json": "8460982f4468303309c95d462b29fa707b67db51f27526eaa6e845a9d08107e2",
+  "discovery-wake-same-source-evidence-keeps-wait.json": "38a030516b201336355d381ffd8edc19eeb65d7ebcb38165ca8611ffdb552547",
+  "discovery-wake-stopped-worker-cannot-wake.json": "4b205511e2009d76871bebb1c11441e1a71d43e46b59736229134339422b4c7e",
+  "discovery-wake-unchanged-credentials-keep-wait.json": "206ef9ebe5d56a6f552e30c002abb2760510b31ea140ea0239ede1e41b6cb789",
+  "discovery-wake-unknown-rename-discovered-by-original-result-id.json": "388390d84e17c2814389f848ec46cd2ce7585470c3729a071ee801e4d68b08e3",
+  "discovery-wake-updated-model-endpoint-wakes-original.json": "c7cf2a601e83ae98e650c34d42dd5993dd9b36873812978545523792baa58027",
+  "discovery-wake-verified-new-credentials-can-wake.json": "467a895ed2f694830bfff815ea555c6f035dc9555ebcb6f3eb1ecf51396fff53"
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "discovery-wake-lost-upload-discovered-by-original-job-id",
+  "scenario_ids": [
+    "S22",
+    "S35"
+  ],
+  "mode": "installed_unknown",
+  "source": "file",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_slot"
+}

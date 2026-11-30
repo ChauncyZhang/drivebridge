@@ -1,0 +1,15 @@
+{
+  "case_id": "discovery-wake-future-provider-deadline-keeps-wait",
+  "scenario_ids": [
+    "S18"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_condition",
+  "condition": "cooldown_elapsed",
+  "reason": "observation",
+  "change": "future"
+}

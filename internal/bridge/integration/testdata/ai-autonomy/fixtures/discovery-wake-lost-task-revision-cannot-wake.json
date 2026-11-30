@@ -1,0 +1,16 @@
+{
+  "case_id": "discovery-wake-lost-task-revision-cannot-wake",
+  "scenario_ids": [
+    "S28",
+    "S43"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_condition",
+  "condition": "capture_changed",
+  "reason": "observation",
+  "change": "stale_revision"
+}

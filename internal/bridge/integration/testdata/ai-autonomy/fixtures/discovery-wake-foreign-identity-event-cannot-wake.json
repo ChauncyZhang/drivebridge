@@ -1,0 +1,15 @@
+{
+  "case_id": "discovery-wake-foreign-identity-event-cannot-wake",
+  "scenario_ids": [
+    "S21"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_condition",
+  "condition": "capture_changed",
+  "reason": "observation",
+  "change": "foreign_scope"
+}
