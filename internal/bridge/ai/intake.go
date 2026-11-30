@@ -215,9 +215,12 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 			result.Cursor = cursor
 			return aiPut(tx, "failure_cursors", scope.key(), cursor)
 		}
-		active, e := countActiveFailureTasks(tx)
-		if e != nil {
-			return e
+		active := 0
+		if limit > 0 {
+			active, e = countActiveFailureTasks(tx)
+			if e != nil {
+				return e
+			}
 		}
 		for _, item := range events {
 			if err := ctx.Err(); err != nil {
@@ -252,7 +255,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 					continue
 				}
 				row.Current, row.Failure = false, f
-				wasActive := activeAdmission(task)
+				wasActive := limit > 0 && activeAdmission(task)
 				changed, err := parkFailureTaskTx(tx, &task, now)
 				if err != nil {
 					return err
@@ -275,7 +278,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 					if err := aiGet(tx, "tasks", prior.TaskID, &priorTask); err != nil {
 						return err
 					}
-					wasActive := activeAdmission(priorTask)
+					wasActive := limit > 0 && activeAdmission(priorTask)
 					changed, err := parkFailureTaskTx(tx, &priorTask, now)
 					if err != nil {
 						return err
@@ -317,6 +320,9 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 						task.Target = f.Target
 					}
 					task.Failure, task.InputHash = failureTaskClass(f), f.EvidenceHash
+					if task.State == "waiting_slot" || task.State == "waiting_recheck" {
+						task.NextAt = f.NotBefore
+					}
 					if task.State == "waiting_recheck" {
 						task.State = "waiting_slot"
 						if active < limit {
@@ -377,38 +383,62 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allow
 		return ErrQueueFull
 	}
 	return r.update(ctx, func(tx *bolt.Tx) error {
-		active, err := countActiveFailureTasks(tx)
-		if err != nil {
-			return err
-		}
-		if active >= limit {
-			return nil
-		}
-		var waiting []Task
+		const nextDomainKey = "failure_admission_next_domain_v1"
+		domains := [...]string{"file_entry", "directory_entry", "namespace_op"}
+		waiting := [len(domains)][]Task{}
+		now := time.Now().UTC()
+		active, remaining := 0, 0
 		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			var t Task
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if t.State == "waiting_slot" && !t.CancellationRequested && slices.Contains(allowedMounts, t.Target.MountID) {
-				waiting = append(waiting, t)
+			if activeAdmission(t) {
+				active++
+			}
+			if t.State == "waiting_slot" && !t.CancellationRequested && !t.NextAt.After(now) && slices.Contains(allowedMounts, t.Target.MountID) {
+				if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
+					waiting[i] = append(waiting[i], t)
+					remaining++
+				}
 			}
 			return nil
 		}); err != nil {
 			return err
 		}
-		sort.Slice(waiting, func(i, j int) bool {
-			if waiting[i].CreatedAt.Equal(waiting[j].CreatedAt) {
-				return waiting[i].ID < waiting[j].ID
+		if active >= limit || remaining == 0 {
+			return nil
+		}
+		var next int
+		if err := aiGet(tx, "meta", nextDomainKey, &next); err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		if next < 0 || next >= len(domains) {
+			return ErrFailurePage
+		}
+		for _, group := range waiting {
+			sort.Slice(group, func(i, j int) bool {
+				if group[i].CreatedAt.Equal(group[j].CreatedAt) {
+					return group[i].ID < group[j].ID
+				}
+				return group[i].CreatedAt.Before(group[j].CreatedAt)
+			})
+		}
+		// Record the next turn in the same transaction as admission. A
+		// single freed slot keeps rotating even across manager restarts.
+		for active < limit && remaining > 0 {
+			i := next
+			next = (next + 1) % len(domains)
+			if len(waiting[i]) == 0 {
+				continue
 			}
-			return waiting[i].CreatedAt.Before(waiting[j].CreatedAt)
-		})
-		for _, task := range waiting {
-			if active >= limit {
-				break
-			}
+			task := waiting[i][0]
+			waiting[i] = waiting[i][1:]
 			old := task
-			task.State, task.Revision, task.UpdatedAt = "queued", task.Revision+1, time.Now().UTC()
+			task.State, task.Revision, task.UpdatedAt = "queued", task.Revision+1, now
 			if err := indexTaskTx(tx, task, &old); err != nil {
 				return err
 			}
@@ -416,7 +446,11 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allow
 				return err
 			}
 			active++
+			remaining--
 		}
-		return ctx.Err()
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return aiPut(tx, "meta", nextDomainKey, next)
 	})
 }

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
-	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -87,16 +86,9 @@ func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Reposito
 			}
 			return noteAIFailureScan(ctx, repo, scope, state, code)
 		}
-		var result ai.IntakeResult
-		err = m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
-			limit := 0
-			if s.Mode != "off" && aiMountAllowed(s, scope.MountID) {
-				limit = s.Budgets.QueueSize
-			}
-			var err error
-			result, err = repo.AcceptFailurePage(ctx, scope, page, limit)
-			return err
-		})
+		// Admit this scan's failures together after traversing the mounts,
+		// so the first page cannot take all slots before other domains arrive.
+		result, err := repo.AcceptFailurePage(ctx, scope, page, 0)
 		if err != nil {
 			if errors.Is(err, ai.ErrFailurePage) {
 				return noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")

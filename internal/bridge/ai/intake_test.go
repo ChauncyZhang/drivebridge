@@ -63,6 +63,71 @@ func TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens(t *testing.T) {
 	}
 }
 
+func TestFailurePromotionRotatesDomainsAcrossRestart(t *testing.T) {
+	ctx := context.Background()
+	dir := pipelineDir(t)
+	r, err := OpenRepository(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	scope := FailureScope{ConfigID: "config", IdentityHash: "identity", ProfileID: "profile", MountID: "mount"}
+	if _, err := r.AcceptFailurePage(ctx, scope, intakeFixturePage(scope, 100), 0); err != nil {
+		t.Fatal(err)
+	}
+	p := intakeFixturePage(scope, 4)
+	p.After, p.Through, p.Next = 100, 104, 104
+	for i := range p.Items {
+		f := &p.Items[i]
+		f.Seq += 100
+		f.Target.JobID = ""
+		f.Target.EntryID = model.EntryID(fmt.Sprintf("second-%d", i))
+		f.Domain, f.Target.Type = "directory", "directory_entry"
+		if i >= 2 {
+			f.Domain, f.Target.Type, f.Target.NamespaceID = "namespace", "namespace_op", fmt.Sprintf("operation-%d", i)
+		}
+	}
+	p.Items[0].NotBefore = time.Now().Add(time.Hour)
+	if _, err := r.AcceptFailurePage(ctx, scope, p, 0); err != nil {
+		t.Fatal(err)
+	}
+	updated := p.Items[0]
+	updated.Seq, updated.EvidenceHash = 105, "updated-deadline"
+	updated.NotBefore = p.Items[0].NotBefore.Add(time.Hour)
+	update := model.AIFailurePage{SchemaVersion: 1, MountID: scope.MountID, ProfileID: scope.ProfileID, IdentityHash: scope.IdentityHash, After: 104, Through: 105, Next: 105, Done: true, Items: []model.AIFailure{updated}}
+	if _, err := r.AcceptFailurePage(ctx, scope, update, 0); err != nil {
+		t.Fatal(err)
+	}
+	for i, domain := range []string{"file", "directory", "namespace", "file", "namespace"} {
+		if i > 0 {
+			if err := r.Close(); err != nil {
+				t.Fatal(err)
+			}
+			r, err = OpenRepository(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := r.PromoteFailureWaiting(ctx, 1, []model.MountID{scope.MountID}); err != nil {
+			t.Fatal(err)
+		}
+		due, err := r.DueTasks(ctx, time.Now(), 2)
+		if err != nil || len(due) != 1 || due[0].OriginalFailure.Domain != domain {
+			var got string
+			if len(due) == 1 {
+				got = due[0].OriginalFailure.Domain
+			}
+			t.Fatalf("slot %d: got %q (%d due), want %q: %v", i, got, len(due), domain, err)
+		}
+		if _, err := r.Cancel(ctx, due[0].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := intakeTask(t, r, "second-0"); got.State != "waiting_slot" || !got.NextAt.Equal(updated.NotBefore) {
+		t.Fatal("cooldown consumed a slot or lost its updated deadline")
+	}
+}
+
 // Every source receives a durable disposition even with only20 active slots.
 // Replaying a delivered page after restart must preserve cancellation and all
 // prior model usage; no temporary repository or new episode is a retry.

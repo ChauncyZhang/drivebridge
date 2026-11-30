@@ -260,7 +260,9 @@ func TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue(t *testing.T) {
 				t.Fatal(err)
 			}
 			code := fmt.Sprintf("upstream-%d", i)
-			f := model.OnlineFailure{SchemaVersion: 1, ID: code, Cause: "api_error_unknown", APICode: code, At: time.Now()}
+			// V01 measures discovery and capacity after normal directory
+			// retry backoff has elapsed. Cooling tasks have a separate test.
+			f := model.OnlineFailure{SchemaVersion: 1, ID: code, Cause: "api_error_unknown", APICode: code, At: time.Now().Add(-time.Minute)}
 			if err := s.RecordDirectoryOnline(ctx, en, &f); err != nil {
 				t.Fatal(err)
 			}
