@@ -205,5 +205,8 @@ func evaluationJournalRun(j aiEvaluationJournal) (AIEvaluationFilePreparation, b
 	if p := j.Provision; p != nil {
 		return p.Run, true
 	}
+	if j.RunFile != nil {
+		return *j.RunFile, true
+	}
 	return AIEvaluationFilePreparation{}, false
 }

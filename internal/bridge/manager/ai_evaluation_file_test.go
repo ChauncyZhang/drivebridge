@@ -184,6 +184,10 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	restarted, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{VerifyFile: true})
 	require.NoError(t, err)
 	require.Equal(t, verified, restarted)
+	sameRun := AIEvaluationFilePreparation{Slot: prepare.Slot, ExecutionID: prepare.ExecutionID}
+	same, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{RunFile: &sameRun})
+	require.NoError(t, err)
+	require.Equal(t, verified, same, "terminal runs are reused through the automatic entrypoint")
 	require.EqualValues(t, 2, reads.Load(), "resume automatically reads once and reuses the terminal outcome")
 	journal, err = readAIEvaluationJournal(opts.JournalPath, header)
 	require.NoError(t, err)

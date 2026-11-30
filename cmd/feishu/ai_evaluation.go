@@ -16,6 +16,7 @@ import (
 
 func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
+	command.Flags().String("run-file", "", "Select a frozen file evaluation by JSON and preserve its execution across restarts")
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
 	command.Flags().String("provision-file", "", "Create and independently verify the dedicated cloud fixture base from this JSON file")
 	command.Flags().String("prepare-file", "", "Observe the baseline of the dedicated mounted fixture in this JSON file")
@@ -33,7 +34,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		audit, _ := command.Flags().GetBool("audit")
 		journals, _ := command.Flags().GetStringArray("audit-journal")
 		if audit {
-			for _, flag := range []string{"prepare", "prepare-file", "provision-file", "submit-file", "attach-task", "verify-file"} {
+			for _, flag := range []string{"run-file", "prepare", "prepare-file", "provision-file", "submit-file", "attach-task", "verify-file"} {
 				if command.Flags().Changed(flag) {
 					return nil, manager.ErrConfig
 				}
@@ -46,6 +47,12 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		var err error
 		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"),
 			VerifyFile: flagString(command, "verify-file") == "true", SubmitFile: flagString(command, "submit-file") == "true"}
+		if path := flagString(command, "run-file"); path != "" {
+			request.RunFile, err = readAIEvaluationInput[manager.AIEvaluationFilePreparation](path)
+			if err != nil {
+				return nil, err
+			}
+		}
 		if path := flagString(command, "prepare"); path != "" {
 			request.Prepare, err = readAIEvaluationInput[manager.AIEvaluationPreparation](path)
 			if err != nil {
@@ -64,10 +71,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 				return nil, err
 			}
 		}
-		timeout := 20 * time.Second
-		if request.SubmitFile || request.ProvisionFile != nil || request.PrepareFile != nil {
-			timeout = 45 * time.Second
-		}
+		timeout := 45 * time.Second
 		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		return m.ResumeAIEvaluation(ctx, options, request)

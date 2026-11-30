@@ -30,6 +30,7 @@ def main():
     parser.add_argument("--resume", required=True, help="Journal path, or a journal directory with --audit")
     parser.add_argument("--executable", type=Path, default=default_executable())
     request = parser.add_mutually_exclusive_group()
+    request.add_argument("--run-file", help="Select a frozen file slot from JSON")
     request.add_argument("--prepare")
     request.add_argument("--provision-file")
     request.add_argument("--prepare-file")
@@ -47,6 +48,8 @@ def main():
         absolute(args.executable), "feishu", "--json", "--bridge-config", absolute(args.config),
         "_ai_evaluation", absolute(args.manifest), absolute(args.resume),
     ]
+    if args.run_file:
+        command.extend(["--run-file", absolute(args.run_file)])
     if args.prepare:
         command.extend(["--prepare", absolute(args.prepare)])
     if args.provision_file:
@@ -64,7 +67,7 @@ def main():
         for journal in args.audit_journal:
             command.extend(["--audit-journal", absolute(journal)])
     try:
-        timeout = 50 if args.submit_file or args.provision_file or args.prepare_file else 25
+        timeout = 25 if args.audit else 50
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"DriveBridge evaluation process unavailable: {type(error).__name__}\n")

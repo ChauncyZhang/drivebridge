@@ -34,6 +34,7 @@ type AIEvaluationPreparation struct {
 }
 
 type AIEvaluationResumeRequest struct {
+	RunFile       *AIEvaluationFilePreparation
 	Prepare       *AIEvaluationPreparation
 	PrepareFile   *AIEvaluationFilePreparation
 	ProvisionFile *AIEvaluationFilePreparation
@@ -73,6 +74,7 @@ type AIEvaluationResumeStatus struct {
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
 	RunEvidence   *ai.AutonomyRunEvidence         `json:"run_evidence,omitempty"`
+	RunFile       *AIEvaluationFilePreparation    `json:"run_file,omitempty"`
 	VerifiedRuns  int                             `json:"verified_runs"`
 	Passed        bool                            `json:"passed"`
 }
@@ -99,12 +101,17 @@ type aiEvaluationJournal struct {
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
 	RunEvidence   *ai.AutonomyRunEvidence         `json:"run_evidence,omitempty"`
+	RunFile       *AIEvaluationFilePreparation    `json:"run_file,omitempty"`
 }
 
 // ResumeAIEvaluation observes a test slot through the authenticated existing
 // runner. An interrupted or unavailable original is kept in the journal.
 func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationResumeOptions, request AIEvaluationResumeRequest) (AIEvaluationResumeStatus, error) {
 	out := AIEvaluationResumeStatus{SchemaVersion: 1, Platform: runtime.GOOS}
+	manual := request.manualStep()
+	if request.RunFile != nil && manual {
+		return out, ErrConfig
+	}
 	if !filepath.IsAbs(options.JournalPath) || !evaluationHash(options.SourceCommit, 20) && !evaluationHash(options.SourceCommit, 32) ||
 		request.ProvisionFile != nil && (request.Prepare != nil || request.PrepareFile != nil || request.AttachTaskID != "" || request.VerifyFile || request.SubmitFile) ||
 		request.Prepare != nil && request.PrepareFile != nil ||
@@ -151,6 +158,20 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if j.Provision != nil && !eligibleAIEvaluationSlot(manifest, j.Provision.Run.Slot) {
 		return out, ErrInstanceChanged
 	}
+	if request.RunFile != nil {
+		if err := bindAutomaticEvaluationFile(options, manifest, &j, request.RunFile); err != nil {
+			return out, err
+		}
+	}
+	if j.RunFile != nil && (request.Prepare != nil ||
+		request.PrepareFile != nil && *request.PrepareFile != *j.RunFile ||
+		request.ProvisionFile != nil && *request.ProvisionFile != *j.RunFile) {
+		return out, ErrPending
+	}
+	automatic := j.RunFile != nil && !manual
+	if automatic && !eligibleAIEvaluationSlot(manifest, j.RunFile.Slot) {
+		return out, ErrInstanceChanged
+	}
 	if j.RunEvidence != nil {
 		proof, err := evaluationFileRunEvidence(manifest, options.ManifestPath, j)
 		if err != nil {
@@ -166,6 +187,10 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 			return out, ErrInstanceChanged
 		}
 		return evaluationStatus(out, j, "run_verified"), nil
+	}
+	if automatic && j.Preparation == nil {
+		state, err := m.prepareAutomaticEvaluationFile(ctx, options, manifest, account, &j)
+		return evaluationStatus(out, j, state), err
 	}
 	if request.ProvisionFile != nil {
 		state, err := m.provisionAIEvaluationFile(ctx, options, manifest, account, *request.ProvisionFile, &j)
@@ -207,30 +232,42 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if request.VerifyFile && j.Original == nil {
 		return out, ErrPending
 	}
-	if request.SubmitFile && (j.Submission == nil || j.Submission.SavedAt.IsZero() && j.Failure == nil && j.Original == nil) {
+	// After an interrupted automatic save, look for the original failure
+	// before considering an independently proven, pre-write deferral.
+	var discovered *ai.Task
+	checkedOriginal := automatic && j.Submission != nil && j.Submission.SavedAt.IsZero() && j.Failure == nil && j.Original == nil
+	if checkedOriginal {
+		discovered, err = m.discoverAIEvaluationTask(ctx, options, account, &j)
+		if err != nil {
+			return out, err
+		}
+	}
+	if (request.SubmitFile || automatic) && j.Failure == nil && j.Original == nil && (j.Submission == nil || j.Submission.SavedAt.IsZero()) {
 		state, err := m.submitAIEvaluationFile(ctx, options, manifest, account, &j)
 		if err != nil {
 			return out, err
 		}
-		if state != "" {
+		if state != "" && (!automatic || state != "fixture_save_unconfirmed") {
 			return evaluationStatus(out, j, state), nil
+		}
+		if j.Submission != nil && !j.Submission.SavedAt.IsZero() {
+			checkedOriginal = false
 		}
 	}
 
 	// Always read the original task before considering day limits or new work.
 	taskID := request.AttachTaskID
-	var discovered *ai.Task
 	if j.Original != nil {
 		taskID = j.Original.TaskID
 	}
-	if taskID == "" && j.Preparation != nil && j.Preparation.Generation != 0 {
+	if taskID == "" && j.Preparation != nil && j.Preparation.Generation != 0 && !checkedOriginal {
 		discovered, err = m.discoverAIEvaluationTask(ctx, options, account, &j)
 		if err != nil {
 			return out, err
 		}
-		if discovered != nil {
-			taskID = discovered.ID
-		}
+	}
+	if discovered != nil {
+		taskID = discovered.ID
 	}
 	out.State = "awaiting_fixture"
 	if j.Provision != nil {
@@ -342,7 +379,7 @@ func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
 	out.Baseline, out.Provision, out.Submission = j.Baseline, j.Provision, j.Submission
-	out.ModelEvidence, out.RunEvidence = j.ModelEvidence, j.RunEvidence
+	out.ModelEvidence, out.RunEvidence, out.RunFile = j.ModelEvidence, j.RunEvidence, j.RunFile
 	if out.RunEvidence != nil {
 		out.VerifiedRuns = 1
 	}
@@ -400,6 +437,12 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 	j := aiEvaluationJournal{Header: header}
 	if (stored.Original == nil) != (stored.Observation == nil) || stored.Preparation == nil && stored.Original != nil {
 		return j, ErrInstanceChanged
+	}
+	if run := stored.RunFile; run != nil {
+		original, _ := evaluationJournalRun(stored)
+		if !validID(run.ExecutionID) || *run != original || stored.Preparation != nil && stored.Baseline == nil {
+			return j, ErrInstanceChanged
+		}
 	}
 	if stored.Failure != nil && (stored.Preparation == nil || !evaluationFailureMatches(*stored.Preparation, *stored.Failure) ||
 		stored.Original != nil && stored.Original.EpisodeID != stored.Failure.EpisodeID) ||

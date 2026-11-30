@@ -61,7 +61,14 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	provisionedBase := AIEvaluationProvisionedBase{File: model.FileIdentity{Kind: model.FileIdentityObservation,
 		ObservationID: uuid.NewString(), SHA256: baseline.BaseSHA256, StartedAt: providerBaseRead, CompletedAt: providerBaseRead},
 		ObjectSHA256: baseline.ObjectSHA256, ParentSHA256: baseline.ParentSHA256}
-	var wrongBuild, wrongBytes, wrongObject, busy, lateBusy, exhausted atomic.Bool
+	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
+	conflicted := target
+	conflicted.ConflictID = model.ConflictID(uuid.NewString())
+	fact := model.AIFailure{SchemaVersion: 1, Seq: 1, Domain: "file", Generation: 9, Target: conflicted,
+		EvidenceHash: strings.Repeat("a", 64), SourceBinding: strings.Repeat("b", 64), EpisodeID: uuid.NewString(), Evaluation: true}
+	original := ai.Task{ID: uuid.NewString(), OwnerKey: strings.Repeat("c", 64), CycleID: strings.Repeat("d", 64),
+		Revision: 1, Target: conflicted, EpisodeID: fact.EpisodeID, OriginalFailure: &fact, State: "queued"}
+	var wrongBuild, wrongBytes, wrongObject, busy, lateBusy, exhausted, failureAvailable atomic.Bool
 	wrongBuild.Store(true)
 	wrongBytes.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -71,6 +78,9 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 				return strings.Repeat("f", 40), true
 			}
 			return commit, true
+		case "/evaluation-original":
+			var in evaluationOriginalIPCRequest
+			return original, failureAvailable.Load() && decodeInput(r, &in) == nil && in.Failure == fact
 		case "/budget-usage":
 			if exhausted.Load() {
 				spent := budget
@@ -88,7 +98,6 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	var provisions, mountReads, observations, discoveries atomic.Int32
 	account := evaluationAccountSHA256(spec)
 	submissionMarker := filepath.Join(root, "evaluation-submissions", account, request.ExecutionID+".json")
-	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
 	localHash := digestEvaluationBytes([]byte(*values.Local))
 	workerURL, workerInstance, workerPID := serveEvaluationTestEndpoint(t, m, mount, func(r *http.Request) (any, bool) {
 		switch r.URL.Path {
@@ -160,6 +169,9 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 				return nil, false
 			}
 			discoveries.Add(1)
+			if failureAvailable.Load() {
+				return fact, true
+			}
 			return nil, true
 		}
 		return nil, false
@@ -175,7 +187,41 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.Zero(t, observations.Load())
 	wrongBuild.Store(false)
 	provision := AIEvaluationResumeRequest{ProvisionFile: &request}
-	cloudBase, err := m.ResumeAIEvaluation(ctx, opts, provision)
+	automatic := AIEvaluationResumeRequest{RunFile: &request}
+	passive := AIEvaluationResumeRequest{}
+	quotaStart := opts
+	quotaStart.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "quota-start.json")
+	exhausted.Store(true)
+	initialWait, err := m.ResumeAIEvaluation(ctx, quotaStart, automatic)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_daily_budget", initialWait.State)
+	require.Equal(t, &request, initialWait.RunFile)
+	require.Nil(t, initialWait.Provision)
+	wrongRun := request
+	wrongRun.ExecutionID = uuid.NewString()
+	_, err = m.ResumeAIEvaluation(ctx, quotaStart, AIEvaluationResumeRequest{RunFile: &wrongRun})
+	require.ErrorIs(t, err, ErrPending)
+	_, err = m.ResumeAIEvaluation(ctx, quotaStart, AIEvaluationResumeRequest{ProvisionFile: &wrongRun})
+	require.ErrorIs(t, err, ErrPending)
+	initialWait, err = m.ResumeAIEvaluation(ctx, quotaStart, passive)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_daily_budget", initialWait.State)
+	require.Equal(t, &request, initialWait.RunFile)
+	require.Zero(t, provisions.Load())
+	generatedOptions := quotaStart
+	generatedOptions.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "auto-id.json")
+	selectedCase := AIEvaluationResumeRequest{RunFile: &AIEvaluationFilePreparation{Slot: slot}}
+	generated, err := m.ResumeAIEvaluation(ctx, generatedOptions, selectedCase)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_daily_budget", generated.State)
+	require.True(t, validID(generated.RunFile.ExecutionID))
+	require.NotEqual(t, request.ExecutionID, generated.RunFile.ExecutionID)
+	repeated, err := m.ResumeAIEvaluation(ctx, generatedOptions, selectedCase)
+	require.NoError(t, err)
+	require.Equal(t, generated.RunFile, repeated.RunFile)
+	require.Zero(t, provisions.Load())
+	exhausted.Store(false)
+	cloudBase, err := m.ResumeAIEvaluation(ctx, opts, automatic)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_base_mount", cloudBase.State)
 	require.Equal(t, &provisionedBase, cloudBase.Provision.Base)
@@ -185,7 +231,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.ErrorIs(t, err, model.ErrVersionChanged)
 	require.Zero(t, mountReads.Load())
 	require.NoError(t, os.WriteFile(mountedFixture, []byte(*values.Base), 0600))
-	mounted, err := m.ResumeAIEvaluation(ctx, opts, provision)
+	mounted, err := m.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "fixture_base_mounted", mounted.State)
 	require.EqualValues(t, 1, mountReads.Load())
@@ -203,7 +249,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.ErrorIs(t, err, ErrInstanceChanged)
 	require.Zero(t, discoveries.Load())
 	wrongObject.Store(false)
-	status, err := m.ResumeAIEvaluation(ctx, opts, call)
+	status, err := m.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_save", status.State)
 	require.Equal(t, &baseline, status.Baseline)
@@ -222,7 +268,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, status, after)
 	require.EqualValues(t, 3, observations.Load(), "restart must retain the original verified baseline")
-	require.EqualValues(t, 2, discoveries.Load())
+	require.EqualValues(t, 1, discoveries.Load())
 	other := request
 	other.ExecutionID = uuid.NewString()
 	_, err = reopened.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{PrepareFile: &other})
@@ -230,7 +276,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 
 	submit := AIEvaluationResumeRequest{SubmitFile: true}
 	busy.Store(true)
-	queued, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	queued, err := reopened.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "waiting_upload_queue", queued.State)
 	body, err := os.ReadFile(mountedFixture)
@@ -239,7 +285,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.Nil(t, queued.Submission)
 	busy.Store(false)
 	lateBusy.Store(true)
-	queued, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	queued, err = reopened.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "waiting_upload_queue", queued.State)
 	require.Nil(t, queued.Submission)
@@ -269,7 +315,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	interrupted.Submission = &deferred.AIEvaluationSubmission
 	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
 	lateBusy.Store(false)
-	saved, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	saved, err := reopened.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_result", saved.State)
 	body, err = os.ReadFile(mountedFixture)
@@ -281,7 +327,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 
 	const afterSave = "another local change after the submitted fixture\n"
 	require.NoError(t, os.WriteFile(mountedFixture, []byte(afterSave), 0600))
-	after, err = m.ResumeAIEvaluation(ctx, opts, submit)
+	after, err = m.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_result", after.State)
 	body, err = os.ReadFile(mountedFixture)
@@ -293,7 +339,9 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	interrupted.Submission.SavedAt = time.Time{}
 	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
-	resumed, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	beforeObservation := discoveries.Load()
+	resumed, err := reopened.ResumeAIEvaluation(ctx, opts, passive)
+	require.Greater(t, discoveries.Load(), beforeObservation, "the original save is observed even when its acknowledgement was lost")
 	require.NoError(t, err)
 	require.Equal(t, "fixture_save_unconfirmed", resumed.State)
 	body, err = os.ReadFile(mountedFixture)
@@ -305,7 +353,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	// cannot authorize another filesystem write.
 	interrupted.Submission = nil
 	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
-	resumed, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	resumed, err = reopened.ResumeAIEvaluation(ctx, opts, passive)
 	require.NoError(t, err)
 	require.Equal(t, "fixture_save_unconfirmed", resumed.State)
 	require.NotNil(t, resumed.Submission)
@@ -337,4 +385,17 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, afterSave, string(body), "a legacy marker grants no authority to replay a save")
+
+	failureAvailable.Store(true)
+	observed, err := reopened.ResumeAIEvaluation(ctx, opts, passive)
+	require.NoError(t, err)
+	require.Equal(t, "observing_original_task", observed.State)
+	require.Equal(t, original.ID, observed.Original.TaskID)
+	require.Equal(t, &fact, observed.Failure)
+	require.Equal(t, saved.Submission.StartedAt, observed.Submission.StartedAt)
+	require.EqualValues(t, 1, provisions.Load())
+	require.EqualValues(t, 6, observations.Load(), "an observed original task must not trigger another save")
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, afterSave, string(body))
 }
