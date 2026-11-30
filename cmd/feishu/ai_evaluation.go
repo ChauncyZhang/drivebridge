@@ -17,6 +17,7 @@ import (
 func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
+	command.Flags().String("prepare-file", "", "Observe the baseline of the dedicated mounted fixture in this JSON file")
 	command.Flags().String("attach-task", "", "Observe the original authenticated runner task for the prepared slot")
 	command.Flags().Bool("verify-file", false, "Independently download the prepared evaluation file")
 	command.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
@@ -27,7 +28,13 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		var err error
 		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"), VerifyFile: flagString(command, "verify-file") == "true"}
 		if path := flagString(command, "prepare"); path != "" {
-			request.Prepare, err = readAIEvaluationPreparation(path)
+			request.Prepare, err = readAIEvaluationInput[manager.AIEvaluationPreparation](path)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if path := flagString(command, "prepare-file"); path != "" {
+			request.PrepareFile, err = readAIEvaluationInput[manager.AIEvaluationFilePreparation](path)
 			if err != nil {
 				return nil, err
 			}
@@ -39,7 +46,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	return command
 }
 
-func readAIEvaluationPreparation(path string) (*manager.AIEvaluationPreparation, error) {
+func readAIEvaluationInput[T any](path string) (*T, error) {
 	if !filepath.IsAbs(path) {
 		return nil, manager.ErrConfig
 	}
@@ -51,7 +58,7 @@ func readAIEvaluationPreparation(path string) (*manager.AIEvaluationPreparation,
 		return nil, err
 	}
 	defer f.Close()
-	var prepare manager.AIEvaluationPreparation
+	var prepare T
 	d := json.NewDecoder(io.LimitReader(f, 8<<10))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&prepare); err != nil {

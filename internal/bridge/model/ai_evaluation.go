@@ -37,3 +37,19 @@ type AIEvaluationFailureRequest struct {
 	Generation      uint64   `json:"generation"`
 	RequireConflict bool     `json:"require_conflict,omitempty"`
 }
+
+type AIEvaluationBaselineRequest struct {
+	ExecutionID  string `json:"execution_id"`
+	BaseSHA256   string `json:"base_sha256"`
+	RemoteSHA256 string `json:"remote_sha256"`
+}
+
+type AIEvaluationFileBaseline struct {
+	EntryID      EntryID      `json:"entry_id"`
+	Generation   uint64       `json:"generation"`
+	SnapshotID   SnapshotID   `json:"snapshot_id"`
+	BaseSHA256   string       `json:"base_sha256"`
+	File         FileIdentity `json:"file"`
+	ObjectSHA256 string       `json:"object_sha256"`
+	ParentSHA256 string       `json:"parent_sha256"`
+}

@@ -63,27 +63,9 @@ func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep 
 		if c.Disposition != "completed" || c.Proof != "f3" || len(c.AllowedOutputs) == 0 || prep.Target.EntryID == "" {
 			break
 		}
-		path := filepath.Join(filepath.Dir(manifestPath), filepath.FromSlash(c.Fixture))
-		if err := platform.CheckNoSymlinks(path); err != nil {
-			return ai.AutonomyCase{}, err
-		}
-		info, err := os.Stat(path)
+		input, err := readAIEvaluationFileFixture(manifestPath, c)
 		if err != nil {
 			return ai.AutonomyCase{}, err
-		}
-		if !info.Mode().IsRegular() || info.Size() > 8<<20 {
-			return ai.AutonomyCase{}, ErrConfig
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return ai.AutonomyCase{}, err
-		}
-		var input struct {
-			Kind   string  `json:"kind"`
-			Remote *string `json:"remote"`
-		}
-		if digestEvaluationBytes(raw) != c.FixtureHash || json.Unmarshal(raw, &input) != nil {
-			return ai.AutonomyCase{}, ErrInstanceChanged
 		}
 		if input.Kind != string(model.KindFile) || input.Remote == nil {
 			break
@@ -94,6 +76,36 @@ func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep 
 		return c, nil
 	}
 	return ai.AutonomyCase{}, model.ErrUnsupportedContent
+}
+
+type evaluationFileFixture struct {
+	Kind   string  `json:"kind"`
+	Base   *string `json:"base"`
+	Local  *string `json:"local"`
+	Remote *string `json:"remote"`
+}
+
+func readAIEvaluationFileFixture(manifestPath string, c ai.AutonomyCase) (evaluationFileFixture, error) {
+	var input evaluationFileFixture
+	path := filepath.Join(filepath.Dir(manifestPath), filepath.FromSlash(c.Fixture))
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return input, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return input, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > 8<<20 {
+		return input, ErrConfig
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return input, err
+	}
+	if digestEvaluationBytes(raw) != c.FixtureHash || json.Unmarshal(raw, &input) != nil {
+		return input, ErrInstanceChanged
+	}
+	return input, nil
 }
 
 func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.AIEvaluationFileProof) error {

@@ -30,10 +30,12 @@ type AIEvaluationPreparation struct {
 	Target       model.AITarget     `json:"target"`
 	Generation   uint64             `json:"generation,omitempty"`
 	BeforeSHA256 string             `json:"before_sha256"`
+	LocalSHA256  string             `json:"local_sha256,omitempty"`
 }
 
 type AIEvaluationResumeRequest struct {
 	Prepare      *AIEvaluationPreparation
+	PrepareFile  *AIEvaluationFilePreparation
 	AttachTaskID string
 	VerifyFile   bool
 }
@@ -55,17 +57,18 @@ type AIEvaluationObservation struct {
 }
 
 type AIEvaluationResumeStatus struct {
-	SchemaVersion int                          `json:"schema_version"`
-	Platform      string                       `json:"platform"`
-	State         string                       `json:"state"`
-	Preparation   *AIEvaluationPreparation     `json:"preparation,omitempty"`
-	Original      *AIEvaluationOriginal        `json:"original,omitempty"`
-	Failure       *model.AIFailure             `json:"original_failure,omitempty"`
-	Observation   *AIEvaluationObservation     `json:"observation,omitempty"`
-	FileReadback  *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
-	Budget        *ai.BudgetUsage              `json:"budget,omitempty"`
-	VerifiedRuns  int                          `json:"verified_runs"`
-	Passed        bool                         `json:"passed"`
+	SchemaVersion int                             `json:"schema_version"`
+	Platform      string                          `json:"platform"`
+	State         string                          `json:"state"`
+	Preparation   *AIEvaluationPreparation        `json:"preparation,omitempty"`
+	Original      *AIEvaluationOriginal           `json:"original,omitempty"`
+	Failure       *model.AIFailure                `json:"original_failure,omitempty"`
+	Observation   *AIEvaluationObservation        `json:"observation,omitempty"`
+	FileReadback  *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
+	Baseline      *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
+	VerifiedRuns  int                             `json:"verified_runs"`
+	Passed        bool                            `json:"passed"`
 }
 
 type aiEvaluationHeader struct {
@@ -77,13 +80,14 @@ type aiEvaluationHeader struct {
 }
 
 type aiEvaluationJournal struct {
-	Header       aiEvaluationHeader           `json:"header"`
-	Preparation  *AIEvaluationPreparation     `json:"preparation,omitempty"`
-	Original     *AIEvaluationOriginal        `json:"original,omitempty"`
-	Failure      *model.AIFailure             `json:"original_failure,omitempty"`
-	Observation  *AIEvaluationObservation     `json:"observation,omitempty"`
-	FileReadback *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
-	Budget       *ai.BudgetUsage              `json:"budget,omitempty"`
+	Header       aiEvaluationHeader              `json:"header"`
+	Preparation  *AIEvaluationPreparation        `json:"preparation,omitempty"`
+	Original     *AIEvaluationOriginal           `json:"original,omitempty"`
+	Failure      *model.AIFailure                `json:"original_failure,omitempty"`
+	Observation  *AIEvaluationObservation        `json:"observation,omitempty"`
+	FileReadback *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
+	Baseline     *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Budget       *ai.BudgetUsage                 `json:"budget,omitempty"`
 }
 
 // ResumeAIEvaluation observes a test slot through the authenticated existing
@@ -91,8 +95,9 @@ type aiEvaluationJournal struct {
 func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationResumeOptions, request AIEvaluationResumeRequest) (AIEvaluationResumeStatus, error) {
 	out := AIEvaluationResumeStatus{SchemaVersion: 1, Platform: runtime.GOOS}
 	if !filepath.IsAbs(options.JournalPath) || !evaluationHash(options.SourceCommit, 20) && !evaluationHash(options.SourceCommit, 32) ||
-		(request.Prepare != nil && request.AttachTaskID != "") ||
-		request.VerifyFile && (request.Prepare != nil || request.AttachTaskID != "") {
+		request.Prepare != nil && request.PrepareFile != nil ||
+		(request.Prepare != nil || request.PrepareFile != nil) && (request.AttachTaskID != "" || request.VerifyFile) ||
+		request.VerifyFile && request.AttachTaskID != "" {
 		return out, ErrConfig
 	}
 	manifest, manifestHash, err := loadEvaluationManifest(options.ManifestPath)
@@ -135,7 +140,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 		return out, ErrInstanceChanged
 	}
 	if request.Prepare != nil {
-		if !validEvaluationPreparation(manifest, account, *request.Prepare) {
+		if request.Prepare.LocalSHA256 != "" || !validEvaluationPreparation(manifest, account, *request.Prepare) {
 			return out, ErrConfig
 		}
 		if j.Preparation != nil && *j.Preparation != *request.Prepare {
@@ -147,6 +152,11 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 			if err := atomicJSON(options.JournalPath, j); err != nil {
 				return out, err
 			}
+		}
+	}
+	if request.PrepareFile != nil {
+		if err := m.prepareAIEvaluationFile(ctx, options, manifest, account, *request.PrepareFile, &j); err != nil {
+			return out, err
 		}
 	}
 	if request.AttachTaskID != "" && (j.Preparation == nil || !validID(request.AttachTaskID)) {
@@ -181,6 +191,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if j.Preparation != nil {
 		out.State = "awaiting_original_task"
 	}
+	if j.Baseline != nil && j.Failure == nil {
+		out.State = "awaiting_fixture_save"
+	}
 	if taskID != "" {
 		var task ai.Task
 		var ep endpoint
@@ -214,6 +227,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 			if proofErr != nil {
 				return out, proofErr
 			}
+			if b := j.Baseline; b != nil && !evaluationFileFollowsBaseline(*b, proof) {
+				return out, ErrInstanceChanged
+			}
 			j.FileReadback = &proof
 			if err = atomicJSON(options.JournalPath, j); err != nil {
 				return out, err
@@ -243,6 +259,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state string) AIEvaluationResumeStatus {
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
+	out.Baseline = j.Baseline
 	return out
 }
 
@@ -290,22 +307,37 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		evaluationDigest(proof.Completed) != stored.Observation.ReadbackProofSHA256) {
 		return j, ErrInstanceChanged
 	}
+	if p := stored.Preparation; p != nil && (p.LocalSHA256 == "") != (stored.Baseline == nil) {
+		return j, ErrInstanceChanged
+	}
+	if b := stored.Baseline; b != nil && (stored.Preparation == nil || !validAIEvaluationBaseline(*b) ||
+		stored.Preparation.Target.EntryID != b.EntryID || stored.Preparation.Generation != b.Generation+1 ||
+		stored.Preparation.BeforeSHA256 != b.File.SHA256 || !evaluationHash(stored.Preparation.LocalSHA256, 32) ||
+		stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback)) {
+		return j, ErrInstanceChanged
+	}
 	return stored, nil
 }
 
 func validEvaluationPreparation(manifest ai.AutonomyManifest, account mountSpec, p AIEvaluationPreparation) bool {
 	if !validID(p.ExecutionID) || !evaluationHash(p.BeforeSHA256, 32) ||
 		p.Target.MountID != account.Mount.ID || p.Target.ProfileID != account.Profile.ID ||
-		p.Target.EntryID == "" && p.Target.NamespaceID == "" ||
-		p.Slot.Layer == "deterministic" || p.Slot.Layer == "native" && p.Slot.Platform != runtime.GOOS {
+		p.Target.EntryID == "" && p.Target.NamespaceID == "" {
 		return false
 	}
 	if p.Generation == 0 && p.Target.DiagnosticCycle == "" || p.Generation != 0 &&
 		(p.Target.Type != "file_entry" || !validID(string(p.Target.EntryID)) || p.Target.NamespaceID != "" || p.Target.RepositoryID != "") {
 		return false
 	}
+	return eligibleAIEvaluationSlot(manifest, p.Slot)
+}
+
+func eligibleAIEvaluationSlot(manifest ai.AutonomyManifest, slot ai.AutonomyRunSlot) bool {
+	if slot.Layer == "deterministic" || slot.Layer == "native" && slot.Platform != runtime.GOOS {
+		return false
+	}
 	for _, run := range ai.RequiredAutonomyRuns(manifest) {
-		if run.Slot == p.Slot {
+		if run.Slot == slot {
 			return true
 		}
 	}

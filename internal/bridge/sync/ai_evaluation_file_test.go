@@ -2,6 +2,8 @@ package syncer
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 
@@ -12,6 +14,47 @@ import (
 	"github.com/rclone/rclone/lib/larkcli"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAIEvaluationBaselineSeparatesFrozenCheckpointFromProviderBytes(t *testing.T) {
+	run := uuid.NewString()
+	dir, err := model.AIEvaluationDirectory(run)
+	require.NoError(t, err)
+	const base = "Owner: original\n"
+	const changed = "Owner: cloud\n"
+	path := dir + "/" + model.AIEvaluationFileName
+	s, e, cloud, entry := plainFileSetup(t, path, base)
+	defer s.Close()
+	entry, err = s.ObserveEntry(bg, store.Observation{Remote: path, CloudName: model.AIEvaluationFileName, Kind: model.KindFile, Token: entry.Token})
+	require.NoError(t, err)
+	parent, err := s.ObserveEntry(bg, store.Observation{Remote: dir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
+	require.NoError(t, err)
+	cloud.items = []larkcli.DriveItem{{Token: parent.Token, Name: dir, Type: "folder"},
+		{Token: entry.Token, Name: model.AIEvaluationFileName, Type: "file", ParentToken: parent.Token}}
+	baseSum, remoteSum := sha256.Sum256([]byte(base)), sha256.Sum256([]byte(changed))
+	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: hex.EncodeToString(baseSum[:]), RemoteSHA256: hex.EncodeToString(remoteSum[:])}
+	_, err = e.ObserveAIEvaluationBaseline(bg, request)
+	require.ErrorIs(t, err, model.ErrUnknownResult)
+	cloud.file = []byte(changed)
+	proof, err := e.ObserveAIEvaluationBaseline(bg, request)
+	require.NoError(t, err)
+	require.Equal(t, entry.ID, proof.EntryID)
+	require.Equal(t, entry.Generation, proof.Generation)
+	require.Equal(t, entry.RemoteCheckpoint, proof.SnapshotID)
+	require.Equal(t, request.BaseSHA256, proof.BaseSHA256)
+	require.Equal(t, request.RemoteSHA256, proof.File.SHA256)
+	require.NotEmpty(t, proof.File.ObservationID)
+	current, err := s.Entry(bg, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry, current, "independent observation must not adopt the cloud version")
+	require.Zero(t, cloud.writes)
+	_, _, err = s.Stage(bg, entry.ID, nil, strings.NewReader("Owner: local\n"))
+	require.NoError(t, err)
+	reads := cloud.observations
+	_, err = e.ObserveAIEvaluationBaseline(bg, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.Equal(t, reads, cloud.observations)
+	require.Zero(t, cloud.writes)
+}
 
 func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	run := uuid.NewString()
