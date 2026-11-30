@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
 type AIEvaluationSubmission struct {
@@ -18,11 +20,61 @@ type AIEvaluationSubmission struct {
 	SavedAt   time.Time `json:"saved_at,omitzero"`
 }
 
+type evaluationSubmissionMarker struct {
+	AIEvaluationSubmission
+	Binding  string `json:"binding,omitempty"`
+	Deferred bool   `json:"deferred,omitempty"`
+}
+
 func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluationResumeOptions, manifest ai.AutonomyManifest, account mountSpec, j *aiEvaluationJournal) (string, error) {
 	if j.Preparation == nil || j.Baseline == nil || j.Failure != nil || j.Original != nil {
 		return "", ErrPending
 	}
 	prepared, baseline := *j.Preparation, *j.Baseline
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		return "", err
+	}
+	marker := filepath.Join(root, "evaluation-submissions", j.Header.AccountSHA256, prepared.ExecutionID+".json")
+	lease, err := privateLock(marker + ".lock")
+	if err != nil {
+		return "", err
+	}
+	locked, err := lease.TryLockContext(ctx, 15*time.Millisecond)
+	if err != nil || !locked {
+		return "", errors.Join(ErrPending, err)
+	}
+	defer lease.Unlock()
+	prior, err := readEvaluationSubmissionMarker(marker)
+	if err != nil {
+		return "", err
+	}
+	binding := evaluationDigest([]any{filepath.Clean(options.JournalPath), j.Header, prepared, baseline})
+	if j.Submission != nil {
+		if prior == nil || prior.Binding == "" {
+			return "", nil
+		}
+		if prior.Binding != binding || !prior.StartedAt.Equal(j.Submission.StartedAt) {
+			return "", ErrInstanceChanged
+		}
+		if !prior.Deferred {
+			return "", nil
+		}
+		j.Submission = nil
+		if err := atomicJSON(options.JournalPath, j); err != nil {
+			return "", err
+		}
+	}
+	if prior != nil && prior.Binding == binding && !prior.Deferred {
+		// The original process may have reached the filesystem. Recover its
+		// intent if it did not finish publishing the caller's journal.
+		if j.Budget == nil {
+			return "", ErrInstanceChanged
+		}
+		j.Submission = &prior.AIEvaluationSubmission
+		return "fixture_save_unconfirmed", atomicJSON(options.JournalPath, j)
+	}
+
 	values, err := evaluationMountedInputs(manifest, options.ManifestPath, prepared.Slot.CaseID)
 	if err != nil {
 		return "", err
@@ -54,25 +106,8 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if budget.Remaining == 0 {
 		return "waiting_daily_budget", atomicJSON(options.JournalPath, j)
 	}
-	root, err := m.aiRoot(ctx)
-	if err != nil {
-		return "", err
-	}
-	marker := filepath.Join(root, "evaluation-submissions", j.Header.AccountSHA256, prepared.ExecutionID+".json")
-	lease, err := privateLock(marker + ".lock")
-	if err != nil {
-		return "", err
-	}
-	locked, err := lease.TryLockContext(ctx, 15*time.Millisecond)
-	if err != nil {
-		return "", err
-	}
-	if !locked {
+	if prior != nil && prior.Binding != binding {
 		return "", ErrPending
-	}
-	defer lease.Unlock()
-	if _, err := os.Lstat(marker); !errors.Is(err, os.ErrNotExist) {
-		return "", errors.Join(ErrPending, err)
 	}
 	worker, workerKey, err := m.readEndpoint(account.Mount.ID)
 	if err != nil {
@@ -111,22 +146,71 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if err = ctx.Err(); err != nil {
 		return "", err
 	}
-	j.Submission = &AIEvaluationSubmission{StartedAt: time.Now().UTC()}
+	intent := evaluationSubmissionMarker{AIEvaluationSubmission: AIEvaluationSubmission{StartedAt: time.Now().UTC()}, Binding: binding}
+	// Persist the account marker before the caller's journal. An interruption
+	// never grants another journal authority to dispatch the same execution.
+	if err = atomicJSON(marker, intent); err != nil {
+		return "", err
+	}
+	j.Submission = &intent.AIEvaluationSubmission
 	if err = atomicJSON(options.JournalPath, j); err != nil {
 		return "", err
 	}
-	// The account record blocks replay through a different journal. An
-	// interrupted record update always precedes the filesystem operation.
-	if err = atomicJSON(marker, j.Submission); err != nil {
-		return "", err
+	idle, err = evaluationUploadQueueIdle(ctx, worker, workerKey)
+	if err == nil && idle {
+		var live endpoint
+		var key string
+		live, key, err = m.readEndpoint(account.Mount.ID)
+		if err == nil && (live != worker || key != workerKey) {
+			err = ErrInstanceChanged
+		}
+		if err == nil {
+			err = ctx.Err()
+		}
 	}
-	// One save through the existing native filesystem. Once an intent exists,
-	// a lost reply or process restart resumes discovery instead of saving again.
+	if err != nil || !idle {
+		// A durable deferral is valid only here, before any filesystem write.
+		// If clearing the caller journal is interrupted, the same journal can
+		// recover this proof from the account marker under the same lock.
+		intent.Deferred = true
+		if saveErr := atomicJSON(marker, intent); saveErr != nil {
+			return "", errors.Join(err, saveErr)
+		}
+		j.Submission = nil
+		return "waiting_upload_queue", errors.Join(err, atomicJSON(options.JournalPath, j))
+	}
 	if err = saveEvaluationMountedFile(file, beforeSize, body); err != nil {
 		return "fixture_save_unconfirmed", nil
 	}
 	j.Submission.SavedAt = time.Now().UTC()
 	return "", atomicJSON(options.JournalPath, j)
+}
+
+func readEvaluationSubmissionMarker(path string) (*evaluationSubmissionMarker, error) {
+	if err := platform.CheckNoSymlinks(path); err != nil {
+		return nil, err
+	}
+	file, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	reader := json.NewDecoder(io.LimitReader(file, 4<<10))
+	reader.DisallowUnknownFields()
+	var out evaluationSubmissionMarker
+	if err := reader.Decode(&out); err != nil {
+		return nil, err
+	}
+	if reader.Decode(new(any)) != io.EOF || out.StartedAt.IsZero() ||
+		out.Binding != "" && !evaluationHash(out.Binding, 32) ||
+		out.Deferred && (out.Binding == "" || !out.SavedAt.IsZero()) ||
+		!out.SavedAt.IsZero() && out.SavedAt.Before(out.StartedAt) {
+		return nil, ErrInstanceChanged
+	}
+	return &out, nil
 }
 
 func saveEvaluationMountedFile(file *os.File, priorSize int, body []byte) error {

@@ -61,7 +61,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	provisionedBase := AIEvaluationProvisionedBase{File: model.FileIdentity{Kind: model.FileIdentityObservation,
 		ObservationID: uuid.NewString(), SHA256: baseline.BaseSHA256, StartedAt: providerBaseRead, CompletedAt: providerBaseRead},
 		ObjectSHA256: baseline.ObjectSHA256, ParentSHA256: baseline.ParentSHA256}
-	var wrongBuild, wrongBytes, wrongObject, busy, exhausted atomic.Bool
+	var wrongBuild, wrongBytes, wrongObject, busy, lateBusy, exhausted atomic.Bool
 	wrongBuild.Store(true)
 	wrongBytes.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -87,6 +87,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, platform.SecurePrivate(keyPath, false))
 	var provisions, mountReads, observations, discoveries atomic.Int32
 	account := evaluationAccountSHA256(spec)
+	submissionMarker := filepath.Join(root, "evaluation-submissions", account, request.ExecutionID+".json")
 	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
 	localHash := digestEvaluationBytes([]byte(*values.Local))
 	workerURL, workerInstance, workerPID := serveEvaluationTestEndpoint(t, m, mount, func(r *http.Request) (any, bool) {
@@ -103,6 +104,11 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 			status := model.MountStatus{SchemaVersion: 1, MountID: mount, Running: true, LocalSaved: true, CloudState: "synced"}
 			if busy.Load() {
 				status.Queued = 1
+			}
+			if lateBusy.Load() {
+				if _, err := os.Stat(submissionMarker); err == nil {
+					status.Queued = 1
+				}
 			}
 			return status, r.Method == http.MethodGet
 		case "/ai/evaluation-remote":
@@ -232,13 +238,44 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.Equal(t, *values.Base, string(body))
 	require.Nil(t, queued.Submission)
 	busy.Store(false)
+	lateBusy.Store(true)
+	queued, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_upload_queue", queued.State)
+	require.Nil(t, queued.Submission)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, *values.Base, string(body))
+	deferred, err := readEvaluationSubmissionMarker(submissionMarker)
+	require.NoError(t, err)
+	require.NotNil(t, deferred)
+	require.True(t, deferred.Deferred)
+	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), account}
+	interrupted, err := readAIEvaluationJournal(opts.JournalPath, header)
+	require.NoError(t, err)
+	otherJournal := opts
+	otherJournal.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "other-resume.json")
+	require.NoError(t, atomicJSON(otherJournal.JournalPath, interrupted))
+	_, err = reopened.ResumeAIEvaluation(ctx, otherJournal, submit)
+	require.ErrorIs(t, err, ErrPending, "a deferred account marker belongs to the original journal")
+	// Reproduce interruption after recording the deferral in the account
+	// marker and before clearing the original journal's dispatch intent.
+	stale := deferred.AIEvaluationSubmission
+	stale.StartedAt = stale.StartedAt.Add(time.Millisecond)
+	interrupted.Submission = &stale
+	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
+	_, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.ErrorIs(t, err, ErrInstanceChanged)
+	interrupted.Submission = &deferred.AIEvaluationSubmission
+	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
+	lateBusy.Store(false)
 	saved, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_result", saved.State)
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, *values.Local, string(body))
-	require.EqualValues(t, 4, observations.Load())
+	require.EqualValues(t, 5, observations.Load())
 	require.NotNil(t, saved.Submission)
 	require.False(t, saved.Submission.SavedAt.IsZero())
 
@@ -250,10 +287,9 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, afterSave, string(body), "a resumed invocation must not repeat the native save")
-	require.EqualValues(t, 4, observations.Load())
+	require.EqualValues(t, 5, observations.Load())
 
-	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), account}
-	interrupted, err := readAIEvaluationJournal(opts.JournalPath, header)
+	interrupted, err = readAIEvaluationJournal(opts.JournalPath, header)
 	require.NoError(t, err)
 	interrupted.Submission.SavedAt = time.Time{}
 	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
@@ -263,7 +299,21 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, afterSave, string(body), "a lost save acknowledgement must preserve later filesystem work")
-	require.EqualValues(t, 4, observations.Load())
+	require.EqualValues(t, 5, observations.Load())
+
+	// Without durable proof of a deferral, an account marker on its own
+	// cannot authorize another filesystem write.
+	interrupted.Submission = nil
+	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
+	resumed, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "fixture_save_unconfirmed", resumed.State)
+	require.NotNil(t, resumed.Submission)
+	require.Equal(t, saved.Submission.StartedAt, resumed.Submission.StartedAt)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, afterSave, string(body))
+	require.EqualValues(t, 5, observations.Load())
 
 	budgetOnly := opts
 	budgetOnly.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "quota-only.json")
@@ -276,5 +326,15 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, "waiting_daily_budget", quota.State)
 	require.Nil(t, quota.Submission)
-	require.EqualValues(t, 5, observations.Load(), "exhausted budget must stop before the submit baseline or native mutation")
+	require.EqualValues(t, 6, observations.Load(), "exhausted budget must stop before the submit baseline or native mutation")
+
+	exhausted.Store(false)
+	legacy := AIEvaluationSubmission{StartedAt: saved.Submission.StartedAt}
+	require.NoError(t, atomicJSON(submissionMarker, legacy))
+	resumed, err = reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "fixture_save_unconfirmed", resumed.State)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, afterSave, string(body), "a legacy marker grants no authority to replay a save")
 }

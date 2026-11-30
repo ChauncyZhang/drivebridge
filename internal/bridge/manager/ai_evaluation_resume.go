@@ -190,7 +190,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if request.VerifyFile && j.Original == nil {
 		return out, ErrPending
 	}
-	if request.SubmitFile && j.Submission == nil {
+	if request.SubmitFile && (j.Submission == nil || j.Submission.SavedAt.IsZero() && j.Failure == nil && j.Original == nil) {
 		state, err := m.submitAIEvaluationFile(ctx, options, manifest, account, &j)
 		if err != nil {
 			return out, err
