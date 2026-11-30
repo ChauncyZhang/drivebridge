@@ -415,6 +415,10 @@ type SyncIssue struct {
 }
 
 type MountStatus struct {
+	// OldestQueuedAt is the accepted local revision time of the oldest
+	// current queued file whose time is known.
+	OldestQueuedAt    time.Time             `json:"oldest_queued_at,omitzero"`
+	QueuedWithoutTime int                   `json:"queued_without_time,omitempty"`
 	WaitingForParent  int                   `json:"waiting_for_parent,omitempty"`
 	CloudSyncInterval string                `json:"cloud_sync_interval,omitempty"`
 	History           *HistoryStatus        `json:"history,omitempty"`

@@ -68,6 +68,7 @@ jobs:
               'TestResponsesUsageRequiresBothCountsAndRetainsIncompleteUsage',
               'TestAIBudgetUsageIPCExposesOnlyAggregateLedger',
               'TestAIBudgetUsageIsReadOnlyUIRoute',
+              'TestUploadQueueAgeUsesCurrentQueuedRevisions',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',

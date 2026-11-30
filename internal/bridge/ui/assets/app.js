@@ -301,6 +301,12 @@
     rows.forEach((row,index) => { if (parent.children[index] !== row) parent.insertBefore(row,parent.children[index] || null); });
   }
   function renderMounts(mounts = [], canRetry = false) {
+    const now = Date.now();
+    const queuedMinutes = mount => {
+      if (mount.archived || mount.status_warning) return null;
+      const at = Date.parse(mount.state?.oldest_queued_at || '');
+      return Number.isFinite(at) && at <= now ? Math.floor((now - at) / 60000) : null;
+    };
     $('mount-empty').hidden = mounts.some(m => !m.archived); $('mount-panel').classList.toggle('is-empty',!$('mount-empty').hidden);
     $('archived-mount-panel').hidden = !mounts.some(m => m.archived);
     const renderMount = mount => {
@@ -340,11 +346,19 @@
       }
       const counters = make('td',!known ? '暂不可读' : `${prefix}队列 ${state.queued || 0}，在途 ${state.inflight || 0}，冲突 ${state.conflicts || 0}`,'counters'); // NBSP: wrap only after "，"
       if(known && state.waiting_for_parent>0)counters.append(make('small',`${state.waiting_for_parent} 项等待上级文件夹`,'mount-path'));
+      if (known && !stale && !mount.archived) {
+        const age = queuedMinutes(mount);
+        if (age !== null) {
+          const duration = age === 0 ? '不足 1 分钟' : age < 60 ? `${age} 分钟` : `${Math.floor(age / 60)} 小时 ${age % 60} 分钟`;
+          counters.append(make('small',`排队最长 ${duration}`,'mount-path'));
+        }
+        if (state.queued_without_time > 0) counters.append(make('small',`${age === null ? '' : '另有 '}${state.queued_without_time} 项等待时长未知`,'mount-path'));
+      }
       const action = make('td'); action.append(mountActions(mount,state,stale,canRetry));
       for (const [cell,label] of [[local,'本机保存'],[cloud,mount.archived ? '状态' : '云端状态'],[counters,mount.archived ? '保留数据' : '待处理']]) cell.setAttribute('data-label',label);
       row.append(name, local, cloud, counters, action); return row;
     };
-    const signature = mount => JSON.stringify([{...mount,status_updated_at:mount.status_warning ? mount.status_updated_at : undefined},canRetry,canRefreshDirectories,mountAuthorization(mount)?.label,Boolean(mount.authorization?.state === 'waiting_authorization' && Date.now() - Date.parse(mount.authorization.started_at || '') >= 30000)]);
+    const signature = mount => JSON.stringify([{...mount,status_updated_at:mount.status_warning ? mount.status_updated_at : undefined},queuedMinutes(mount),canRetry,canRefreshDirectories,mountAuthorization(mount)?.label,Boolean(mount.authorization?.state === 'waiting_authorization' && Date.now() - Date.parse(mount.authorization.started_at || '') >= 30000)]);
     const transition = mount => { const auth = mountAuthorization(mount); return JSON.stringify([Boolean(mount.state?.running),Boolean(mount.status_warning),canRefreshDirectories,auth?.progress.flow_id,auth?.progress.state,auth?.label,auth?.url,auth?.reauthorize]); };
     reconcileRows('mount-rows',mounts.filter(m => !m.archived),renderMount,signature,transition);
     reconcileRows('archived-mount-rows',mounts.filter(m => m.archived),renderMount,signature);

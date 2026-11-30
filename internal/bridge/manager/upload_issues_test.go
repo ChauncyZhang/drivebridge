@@ -282,3 +282,57 @@ func TestPreparedCreationAttentionPermitsExplicitRecreation(t *testing.T) {
 		t.Fatalf("prepared creation cannot recover: %+v", status)
 	}
 }
+
+func TestUploadQueueAgeUsesCurrentQueuedRevisions(t *testing.T) {
+	m, id, _, cancel := fixture(t, nil)
+	defer cancel()
+	ctx := context.Background()
+	if _, err := m.Start(ctx, id, true); err != nil {
+		t.Fatal(err)
+	}
+	s := m.localWorker(id).services.store
+	older, err := s.EnsureEntry(ctx, "old.xlsx", model.KindFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, inflight, err := s.Stage(ctx, older.ID, nil, strings.NewReader("in flight"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.Prepare(ctx, inflight.ID); err != nil {
+		t.Fatal(err)
+	}
+	current, err := s.EnsureEntry(ctx, "current.xlsx", model.KindFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.Stage(ctx, current.ID, nil, strings.NewReader("superseded")); err != nil {
+		t.Fatal(err)
+	}
+	_, queued, err := s.Stage(ctx, current.ID, nil, strings.NewReader("current revision"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	journal, err := s.Journal(ctx, queued.ID)
+	if err != nil || journal.StagedAt.IsZero() {
+		t.Fatalf("queue fixture lacked an initial staging time: %v", err)
+	}
+	status, err := m.Status(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var observed struct {
+		OldestQueuedAt    time.Time `json:"oldest_queued_at"`
+		QueuedWithoutTime int       `json:"queued_without_time"`
+	}
+	if err := json.Unmarshal(raw, &observed); err != nil {
+		t.Fatal(err)
+	}
+	if !observed.OldestQueuedAt.Equal(journal.StagedAt) || observed.QueuedWithoutTime != 0 || status.Queued != 1 || status.Inflight != 1 {
+		t.Fatalf("queue age mixed work states or used the superseded revision: observed=%+v queue=%d inflight=%d want=%v", observed, status.Queued, status.Inflight, journal.StagedAt)
+	}
+}

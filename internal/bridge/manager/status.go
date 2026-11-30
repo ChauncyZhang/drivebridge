@@ -199,6 +199,7 @@ func storeStatus(ctx context.Context, id model.MountID, s *store.Store) (model.M
 	if err != nil {
 		return out, err
 	}
+	now := time.Now()
 	awaiting := 0
 	for _, j := range jobs {
 		journal, journalErr := s.Journal(ctx, j.ID)
@@ -219,6 +220,16 @@ func storeStatus(ctx context.Context, id model.MountID, s *store.Store) (model.M
 		case model.StatusAwaitingVerification:
 			out.Queued++
 			awaiting++
+		case model.StatusQueued:
+			out.Queued++
+			if !journal.Superseded && journal.Job.State == model.StatusQueued {
+				switch {
+				case journal.StagedAt.IsZero() || journal.StagedAt.After(now):
+					out.QueuedWithoutTime++
+				case out.OldestQueuedAt.IsZero() || journal.StagedAt.Before(out.OldestQueuedAt):
+					out.OldestQueuedAt = journal.StagedAt
+				}
+			}
 		default:
 			out.Queued++
 		}
