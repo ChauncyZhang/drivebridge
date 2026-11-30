@@ -302,6 +302,27 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 		var cooldown func(context.Context, ai.Task, config.AISettings, time.Time) (time.Time, error)
 		credentialEpoch := ai.CredentialEpochUnobserved
 		retainedWorker, retained := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker)
+		var retainedProgress *model.AIRecoveryProgress
+		if retained && len(t.RecoveryHistory) > 0 && !passive && t.CompletedRecovery == nil {
+			previous := t.RecoveryHistory[len(t.RecoveryHistory)-1]
+			progress, err := m.AIRecoveryProgress(ctx, previous.Expected)
+			if err != nil {
+				return t, err
+			}
+			if err := repo.VerifyRetainedRecoveryNext(ctx, t, progress, time.Now()); err != nil {
+				if errors.Is(err, model.ErrVersionChanged) {
+					t.LastError, t.NextAt = "retained_progress_unverified", time.Now().Add(10*time.Second)
+					return t, nil
+				}
+				return t, err
+			}
+			if progress.Done {
+				t.Recovery, t.Apply, t.CompletedRecovery = nil, nil, &previous
+				t.State, t.LastError, t.NextAt = "completed", "", time.Time{}
+				return t, nil
+			}
+			retainedProgress = &progress
+		}
 		if !passive {
 			if !probe && t.Target.MountID != "" {
 				spec, er := m.aiObservationSpec(ctx, t.Target.MountID)
@@ -397,7 +418,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 						!m.currentAIWorker(ctx, retainedAIWorkerScope(retainedWorker), retainedWorker.endpoint) {
 						return model.ErrVersionChanged
 					}
-					out, err = repo.IssueRetainedDispatch(ctx, task, s.PolicyRevision, time.Now())
+					out, err = repo.IssueRetainedDispatch(ctx, task, s.PolicyRevision, time.Now(), retainedProgress)
 					return err
 				})
 				return

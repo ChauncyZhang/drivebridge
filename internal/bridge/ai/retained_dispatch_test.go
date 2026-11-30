@@ -40,7 +40,7 @@ func TestOriginalRetainedApplyConsumesOnlyFreshIntentOnce(t *testing.T) {
 			require.NoError(t, err)
 			now := time.Now()
 			if mode == "unowned_intent" {
-				_, err = retained.IssueRetainedDispatch(ctx, task, 7, now)
+				_, err = retained.IssueRetainedDispatch(ctx, task, 7, now, nil)
 				require.ErrorIs(t, err, model.ErrVersionChanged)
 				return
 			}
@@ -48,20 +48,20 @@ func TestOriginalRetainedApplyConsumesOnlyFreshIntentOnce(t *testing.T) {
 				canceled, err := repo.CancelOriginalBeforeDispatch(ctx, task.ID, task.Revision)
 				require.NoError(t, err)
 				require.Equal(t, "canceled", canceled.State)
-				_, err = retained.IssueRetainedDispatch(ctx, task, 7, now)
+				_, err = retained.IssueRetainedDispatch(ctx, task, 7, now, nil)
 				require.ErrorIs(t, err, model.ErrVersionChanged)
 				return
 			}
 			foreign := retained.WithRetainedStore(RetainedStore{Scope: producer, Source: uuid.NewString()})
-			_, err = foreign.IssueRetainedDispatch(ctx, task, 7, now)
+			_, err = foreign.IssueRetainedDispatch(ctx, task, 7, now, nil)
 			require.ErrorIs(t, err, model.ErrVersionChanged)
-			_, err = retained.IssueRetainedDispatch(ctx, task, 8, now)
+			_, err = retained.IssueRetainedDispatch(ctx, task, 8, now, nil)
 			require.ErrorIs(t, err, model.ErrVersionChanged)
-			issued, err := retained.IssueRetainedDispatch(ctx, task, 7, now)
+			issued, err := retained.IssueRetainedDispatch(ctx, task, 7, now, nil)
 			require.NoError(t, err)
 			require.Equal(t, "verifying", issued.State)
 			require.Equal(t, task.Apply, issued.Apply)
-			_, err = retained.IssueRetainedDispatch(ctx, issued, 7, now)
+			_, err = retained.IssueRetainedDispatch(ctx, issued, 7, now, nil)
 			require.ErrorIs(t, err, model.ErrVersionChanged)
 			waiting, err := retained.RetainedDueTasks(ctx, now.Add(time.Second), 1, map[model.MountID]RetainedWork{producer.MountID: {Store: store}})
 			require.NoError(t, err)

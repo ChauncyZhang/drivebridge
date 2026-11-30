@@ -24,11 +24,12 @@ type RetainedWork struct {
 }
 
 type retainedDispatch struct {
-	Store         RetainedStore `json:"store"`
-	RequestDigest string        `json:"request_digest"`
-	Digest        string        `json:"digest"`
-	Issued        bool          `json:"issued,omitempty"`
-	Retired       bool          `json:"retired,omitempty"`
+	Store         RetainedStore         `json:"store"`
+	RequestDigest string                `json:"request_digest"`
+	Digest        string                `json:"digest"`
+	Issued        bool                  `json:"issued,omitempty"`
+	Retired       bool                  `json:"retired,omitempty"`
+	RecoveryNext  *retainedRecoveryNext `json:"recovery_next,omitempty"`
 }
 
 func (r *Repository) WithRetainedStore(store RetainedStore) *Repository {
@@ -49,8 +50,12 @@ func retainedRequest(task Task) (string, string, model.AIExpected) {
 }
 
 func (r *Repository) retainedDispatchDigest(task Task, requestID string, row retainedDispatch) string {
-	return hashJSON([]any{r.protection.chargeFence.Installation, r.protection.source, row.Store, task.ID,
+	digest := hashJSON([]any{r.protection.chargeFence.Installation, r.protection.source, row.Store, task.ID,
 		task.CycleID, task.OwnerKey, task.EpisodeID, task.OriginalFailure, requestID, row.RequestDigest, row.Issued, row.Retired})
+	if row.RecoveryNext != nil {
+		return hashJSON([]any{digest, row.RecoveryNext})
+	}
+	return digest
 }
 
 func (r *Repository) retainedDispatchTx(tx *bolt.Tx, task Task) (row retainedDispatch, present bool, err error) {
@@ -73,6 +78,7 @@ func (r *Repository) retainedDispatchRowTx(tx *bolt.Tx, task Task, id string) (r
 	}
 	if r.protection == nil || r.protection.chargeFence == nil || json.Unmarshal(raw, &row) != nil ||
 		!repositoryUUID(row.Store.Source) || !repositoryHash(row.RequestDigest) || row.Retired && !row.Issued ||
+		row.RecoveryNext != nil && (!row.Issued || row.Retired) ||
 		row.Digest != r.retainedDispatchDigest(task, id, row) {
 		return retainedDispatch{}, false, ErrEvidenceIntegrity
 	}
@@ -101,6 +107,11 @@ func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, n
 	if r.retainedStore == nil {
 		return nil
 	}
+	if after.retainedProgress != nil {
+		if err := r.recordRetainedRecoveryNextTx(tx, before, after); err != nil {
+			return err
+		}
+	}
 	if before.Apply != nil && after.Apply == nil && after.State == "validating" &&
 		len(after.Previous) == len(before.Previous)+1 && after.Previous[len(after.Previous)-1].Outcome == "retired_unaccepted" {
 		last := after.Previous[len(after.Previous)-1]
@@ -116,17 +127,28 @@ func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, n
 		row.Retired = true
 		return r.writeRetainedDispatchTx(tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(before.ID)), before, id, row)
 	}
-	if before.Apply != nil || before.Recovery != nil || (after.Apply == nil && after.Recovery == nil) {
+	if (before.Apply != nil || before.Recovery != nil) && after.retainedProgress == nil || after.Apply == nil && after.Recovery == nil {
 		return nil
 	}
 	store := *r.retainedStore
 	id, digest, expected := retainedRequest(after)
-	fresh, ok := r.originalIntakeObservationTx(tx, before, store.Scope)
-	if id == "" || !repositoryUUID(store.Source) || !ok || fresh.Target != before.Target ||
-		now.Before(fresh.NotBefore) || now.Before(RetryAfterDeadline(fresh.Failure)) ||
-		after.Capture == nil || after.Capture.Expected != expected ||
+	if id == "" || !repositoryUUID(store.Source) || after.Capture == nil || after.Capture.Expected != expected ||
 		after.CycleID != before.CycleID || (after.State != "executing" && after.State != "executing_recovery") {
 		return model.ErrVersionChanged
+	}
+	if len(after.RecoveryHistory) > 0 {
+		next, err := r.retainedRecoveryNextTx(tx, after, store)
+		if err != nil {
+			return err
+		}
+		if next == nil {
+			return model.ErrVersionChanged
+		}
+	} else {
+		fresh, ok := r.originalIntakeObservationTx(tx, before, store.Scope)
+		if !ok || fresh.Target != before.Target || now.Before(fresh.NotBefore) || now.Before(RetryAfterDeadline(fresh.Failure)) {
+			return model.ErrVersionChanged
+		}
 	}
 	parent, err := tx.CreateBucketIfNotExists([]byte(retainedDispatchBucket))
 	if err != nil {
@@ -169,7 +191,7 @@ func retiredApplyEvidence(result model.AIActionResult) bool {
 
 // IssueRetainedDispatch changes the durable phase to observation in the same
 // transaction that consumes the first-send authority. It precedes worker IPC.
-func (r *Repository) IssueRetainedDispatch(ctx context.Context, task Task, policy uint64, now time.Time) (out Task, err error) {
+func (r *Repository) IssueRetainedDispatch(ctx context.Context, task Task, policy uint64, now time.Time, progress *model.AIRecoveryProgress) (out Task, err error) {
 	if r.retainedStore == nil || r.budgetAdmission == nil {
 		return out, ErrRepositoryProtectionRequired
 	}
@@ -188,9 +210,15 @@ func (r *Repository) IssueRetainedDispatch(ctx context.Context, task Task, polic
 			row.Store != *r.retainedStore || expected.PolicyRevision != policy {
 			return model.ErrVersionChanged
 		}
-		fresh, ok := r.originalIntakeObservationTx(tx, old, row.Store.Scope)
-		if !ok || fresh.Target != old.Target || now.Before(fresh.NotBefore) || now.Before(RetryAfterDeadline(fresh.Failure)) {
-			return model.ErrVersionChanged
+		if len(old.RecoveryHistory) > 0 {
+			if err := r.verifyRetainedRecoveryNextTx(tx, old, row.Store, progress, now); err != nil {
+				return err
+			}
+		} else {
+			fresh, ok := r.originalIntakeObservationTx(tx, old, row.Store.Scope)
+			if !ok || fresh.Target != old.Target || now.Before(fresh.NotBefore) || now.Before(RetryAfterDeadline(fresh.Failure)) {
+				return model.ErrVersionChanged
+			}
 		}
 		out = old
 		switch old.State {

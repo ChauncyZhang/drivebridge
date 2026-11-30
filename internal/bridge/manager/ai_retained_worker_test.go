@@ -41,15 +41,22 @@ func TestAIRetainedFreshRecoveryPreservesOriginalUnknownDispatch(t *testing.T) {
 	}
 }
 
+func TestAIRetainedRecoveryContinuesAfterVerifiedPredecessor(t *testing.T) {
+	for _, mode := range []string{"multi", "multi_replaced", "multi_uncertain", "multi_late_replaced", "multi_already_done"} {
+		t.Run(mode, func(t *testing.T) { assertRetainedActiveWait(t, mode) })
+	}
+}
+
 func assertRetainedActiveWait(t *testing.T, mode string) {
 	t.Helper()
-	runRecovery := mode == "recover" || mode == "cancel_recovery"
+	runMulti := strings.HasPrefix(mode, "multi")
+	runRecovery := mode == "recover" || mode == "cancel_recovery" || runMulti
 	runNative := mode == "diagnose" || mode == "cancel" || runRecovery
 	var receiptReady atomic.Bool
 	var received atomic.Pointer[model.AIRecoveryRequest]
 	recovery := make(chan model.AIRecoveryRequest, 4)
-	var dispatchCalls atomic.Int32
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	var dispatchCalls, progressCalls atomic.Int32
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	m, mount, _, stopWorker := fixture(t, nil)
 	var captures atomic.Int32
@@ -67,12 +74,30 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 						capture.Failure = model.OnlineFailure{Cause: "api_error_unknown", Outcome: "not_dispatched"}
 						capture.Recipes = []model.AIRecoveryAction{{DescriptorID: "refresh_directory", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: incoming.EntryID}}}
 					}
+					if runMulti {
+						entry, readErr := sv.store.Entry(ctx, incoming.EntryID)
+						if readErr != nil {
+							return model.AICapture{}, readErr
+						}
+						capture.Kind, capture.RecoveryDomain = model.KindFile, "file"
+						capture.Expected.Generation, capture.Expected.IdentityDigest = entry.Generation, spec.Profile.IdentityHash
+						capture.Expected.InputHash = strings.Repeat("a", 64)
+						capture.Recipes[0].DescriptorID = "refresh_metadata"
+					}
 					return capture, err
 				}
 			}
 			if runRecovery {
-				sv.recoveryAI = func(_ context.Context, r model.AIRecoveryRequest) (model.AIActionResult, error) {
-					dispatchCalls.Add(1)
+				sv.recoveryAI = func(ctx context.Context, r model.AIRecoveryRequest) (model.AIActionResult, error) {
+					attempt := dispatchCalls.Add(1)
+					if runMulti && attempt == 1 {
+						if err := sv.store.RecordJobOnlineFailure(ctx, r.Expected.Target.JobID, model.OnlineFailure{SchemaVersion: 1, ID: "verified-read-changed-job-evidence",
+							Cause: "connection_error", Outcome: "not_dispatched", At: time.Now().Add(-2 * time.Minute)}); err != nil {
+							return model.AIActionResult{}, err
+						}
+					} else if runMulti {
+						receiptReady.Store(false)
+					}
 					received.Store(&r)
 					recovery <- r
 					return model.AIActionResult{}, model.ErrUnknownResult
@@ -89,7 +114,23 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 					proof.VerificationHash = hex.EncodeToString(sum[:])
 					return proof, nil
 				}
-				sv.recoveryProgressAI = func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error) {
+				sv.recoveryProgressAI = func(_ context.Context, expected model.AIExpected) (model.AIRecoveryProgress, error) {
+					if runMulti && dispatchCalls.Load() == 1 {
+						expected.InputHash = strings.Repeat("b", 64)
+						call := progressCalls.Add(1)
+						if mode == "multi_already_done" && call > 1 {
+							return model.AIRecoveryProgress{Done: true}, nil
+						}
+						if mode == "multi_replaced" || mode == "multi_late_replaced" && call > 1 {
+							expected.Target.JobID = model.JobID(uuid.NewString())
+						}
+						capture := model.AICapture{Expected: expected, Kind: model.KindFile, RemoteFresh: true,
+							Failure: model.OnlineFailure{Cause: "connection_error", Outcome: "not_dispatched"}}
+						if mode == "multi_uncertain" {
+							capture.Failure.Outcome = "dispatched_unconfirmed"
+						}
+						return model.AIRecoveryProgress{PlanKind: "recover", NextAction: "retry_not_dispatched", Capture: &capture}, nil
+					}
 					return model.AIRecoveryProgress{Done: true}, nil
 				}
 			}
@@ -100,14 +141,25 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	_, err := m.Start(ctx, mount, true)
 	require.NoError(t, err)
 	s := <-stores
-	e, err := s.ObserveEntry(ctx, store.Observation{Remote: "original-wait-target", Kind: model.KindFolder, Token: "controlled-original-token"})
+	kind := model.KindFolder
+	if runMulti {
+		kind = model.KindFile
+	}
+	e, err := s.ObserveEntry(ctx, store.Observation{Remote: "original-wait-target", Kind: kind, Token: "controlled-original-token"})
 	require.NoError(t, err)
 	now := time.Now().UTC()
 	failedAt := now.Add(-2 * time.Minute)
 	if mode == "cooldown" {
 		failedAt = now
 	}
-	require.NoError(t, s.RecordDirectoryOnline(ctx, e, &model.OnlineFailure{SchemaVersion: 1, ID: "original-failure", Cause: "api_error_unknown", Outcome: "not_dispatched", At: failedAt}))
+	failure := model.OnlineFailure{SchemaVersion: 1, ID: "original-failure", Cause: "api_error_unknown", Outcome: "not_dispatched", At: failedAt}
+	if runMulti {
+		_, job, err := s.Stage(ctx, e.ID, nil, strings.NewReader("original pending bytes"))
+		require.NoError(t, err)
+		require.NoError(t, s.RecordJobOnlineFailure(ctx, job.ID, failure))
+	} else {
+		require.NoError(t, s.RecordDirectoryOnline(ctx, e, &failure))
+	}
 	proof, err := s.HistoryProtection(ctx)
 	require.NoError(t, err)
 	spec, err := m.spec(ctx, mount)
@@ -243,7 +295,58 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 			require.Equal(t, request.Digest(), request.ActionHash)
 			require.Eventually(t, func() bool { return readTask() && got.State == "verifying_recovery" }, 3*time.Second, 40*time.Millisecond)
 			finish()
-			receiptReady.Store(true)
+			receiptReady.Store(mode != "cancel_recovery")
+			if runMulti {
+				secondCtx, stopSecond := context.WithCancel(ctx)
+				secondDone := make(chan error, 1)
+				go func() { secondDone <- m.RunAIRunner(secondCtx) }()
+				finishSecond := sync.OnceFunc(func() { stopSecond(); require.NoError(t, <-secondDone) })
+				defer finishSecond()
+				if mode == "multi_already_done" {
+					require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, 22*time.Second, 50*time.Millisecond)
+					require.Equal(t, originalTask.ID, got.ID)
+					require.Equal(t, originalTask.CycleID, got.CycleID)
+					require.NotNil(t, got.CompletedRecovery)
+					require.Equal(t, request.ActionID, got.CompletedRecovery.ActionID)
+					require.EqualValues(t, 1, dispatchCalls.Load())
+					return
+				}
+				if mode != "multi" {
+					require.Eventually(t, func() bool { return readTask() && got.LastError == "retained_progress_unverified" }, 22*time.Second, 50*time.Millisecond)
+					require.EqualValues(t, 1, dispatchCalls.Load())
+					if mode == "multi_late_replaced" {
+						require.Equal(t, "executing_recovery", got.State)
+						require.Len(t, got.RecoveryHistory, 1)
+					}
+					return
+				}
+				var next model.AIRecoveryRequest
+				select {
+				case next = <-recovery:
+				case <-time.After(22 * time.Second):
+					require.FailNow(t, "verified predecessor did not authorize the next exact action")
+				}
+				require.NotEqual(t, request.ActionID, next.ActionID)
+				require.Equal(t, request.Expected.Target, next.Expected.Target)
+				require.Equal(t, request.Expected.Generation, next.Expected.Generation)
+				require.Equal(t, "retry_not_dispatched", next.Action.DescriptorID)
+				require.Eventually(t, func() bool { return readTask() && got.State == "verifying_recovery" }, 3*time.Second, 40*time.Millisecond)
+				finishSecond()
+				receiptReady.Store(true)
+				lastCtx, stopLast := context.WithCancel(ctx)
+				lastDone := make(chan error, 1)
+				go func() { lastDone <- m.RunAIRunner(lastCtx) }()
+				defer func() { stopLast(); require.NoError(t, <-lastDone) }()
+				require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, 20*time.Second, 50*time.Millisecond)
+				require.Equal(t, originalTask.ID, got.ID)
+				require.Equal(t, originalTask.CycleID, got.CycleID)
+				require.Len(t, got.RecoveryHistory, 1)
+				require.Equal(t, request.ActionID, got.RecoveryHistory[0].ActionID)
+				require.NotNil(t, got.CompletedRecovery)
+				require.Equal(t, next.ActionID, got.CompletedRecovery.ActionID)
+				require.EqualValues(t, 2, dispatchCalls.Load())
+				return
+			}
 
 			// Turning AI off still permits checking a previously sent action.
 			saved, err := config.LoadAISettings(settingsFile)
@@ -264,6 +367,8 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 					defer cancel()
 					return m.callAI(cancelCtx, "/cancel", input, nil) == nil
 				}, 4*time.Second, 25*time.Millisecond)
+				require.Eventually(t, func() bool { return readTask() && got.CancellationRequested }, 4*time.Second, 40*time.Millisecond)
+				receiptReady.Store(true)
 			}
 			require.Eventually(t, func() bool { return readTask() && got.State == want && got.CompletedRecovery != nil },
 				20*time.Second, 50*time.Millisecond, "the restarted runner observes the exact original receipt")

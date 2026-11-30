@@ -579,6 +579,14 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		if !progress.Done {
+			if p.BeforeDispatch != nil {
+				if !currentReadProgress(t, progress, s, false) || !retainedProgressPermits(progress, progress.NextAction) ||
+					progress.NextAction == t.Recovery.Action.DescriptorID && CaptureEpoch(*progress.Capture) == CaptureEpoch(*t.Capture) {
+					t.LastError, t.NextAt = "retained_progress_unverified", time.Now().Add(10*time.Second)
+					return t, nil
+				}
+				t.retainedProgress = &progress
+			}
 			if s.LearnRules {
 				p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "recovery", Recovery: &proof})
 			}

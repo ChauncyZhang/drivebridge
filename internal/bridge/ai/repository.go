@@ -25,6 +25,7 @@ var ErrNotFound = errors.New("AI record not found")
 
 type Task struct {
 	connectionProbe       bool
+	retainedProgress      *model.AIRecoveryProgress
 	TargetBinding         string `json:"target_binding,omitempty"`
 	targetBinding         *taskTargetBinding
 	EvidenceArchive       string                      `json:"evidence_archive,omitempty"`
@@ -511,9 +512,9 @@ func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit 
 			if task.State != "executing" && task.State != "executing_recovery" {
 				return false, nil
 			}
-		} else if task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.RecoveryHistory) > 0 {
+		} else if task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil {
 			return false, nil
-		} else if len(task.Previous) > 0 {
+		} else if len(task.Previous) > 0 && len(task.RecoveryHistory) == 0 {
 			allowed, err := r.hasRetiredApplyProofTx(tx, task, work.Store)
 			if err != nil || !allowed {
 				return false, err
@@ -524,6 +525,10 @@ func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit 
 		}
 		switch task.State {
 		case "queued", "waiting_worker", "diagnosing", "planning", "recovering", "validating", "executing", "executing_recovery":
+			if len(task.RecoveryHistory) > 0 {
+				next, err := r.retainedRecoveryNextTx(tx, task, work.Store)
+				return next != nil, err
+			}
 			fresh, ok := r.originalIntakeObservationTx(tx, task, work.Store.Scope)
 			return ok && fresh.Target == task.Target && !now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure)), nil
 		}
