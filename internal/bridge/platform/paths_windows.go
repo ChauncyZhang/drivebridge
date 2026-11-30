@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -65,7 +66,14 @@ func ValidMountpoint(path string) bool {
 
 // All reparse points are excluded from private storage; ModeSymlink alone misses
 // junctions, which Go exposes as ModeIrregular. Inspect the Windows attribute.
-func privatePathAlias(path string, _ os.FileInfo) (bool, error) {
+func privatePathAlias(path string, info os.FileInfo) (bool, error) {
+	// Lstat already reads the original entry attributes for ordinary path
+	// components. With a final separator it may follow the last reparse point.
+	if !os.IsPathSeparator(path[len(path)-1]) {
+		if data, ok := info.Sys().(*syscall.Win32FileAttributeData); ok && data.FileAttributes != 0 {
+			return data.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0, nil
+		}
+	}
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return false, err

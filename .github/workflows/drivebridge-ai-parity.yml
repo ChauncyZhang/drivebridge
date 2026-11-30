@@ -99,6 +99,13 @@ jobs:
               'TestLegacyAIQuarantineDoesNotHidePresentBlobCorruption',
               'TestLegacyAIQuarantineOfflineReadAndBackupPreserveIncompleteProof',
           }
+          if platform.system() == 'Windows':
+              required.update({
+                  'TestWindowsPrivateJunctionAncestorRejected',
+                  'TestWindowsAuthJunctionEscapeRejected',
+                  'TestWindowsMountReparsePathRemainsStructural',
+                  'TestWindowsDriveMountpointsRemainStructural',
+              })
           passed = {event.get('Test') for event in events if event.get('Action') == 'pass'}
           skipped = {event.get('Test') for event in events if event.get('Action') == 'skip'}
           missing = sorted(required - passed)
