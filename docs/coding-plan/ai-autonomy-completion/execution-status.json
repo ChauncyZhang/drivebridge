@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "48ffe34f13fe109f333fdc43aa60343763837552",
+  "source_commit": "01ec1442dd8b557097b6108700f53f79cf443078",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -9,7 +9,7 @@
     "T03": "complete: evidence/t03-diagnostic-contract.md",
     "T04": "partial integration: controlled waits/wake/accepted read and original mutable policy handoff verified; original legacy owner/cycle/budget adoption, native lifecycle and all passive-to-active admission remain pending",
     "T05": "complete: evidence/t05-recovery-matrix.md and t05-accepted-policy.md; original creation/read/unknown-dispatch/absent-apply/accepted-mutable policy handoff controlled closure verified; native full-goal acceptance remains T11/T12; controlled ResultID-bound mkdir target/protected ownership/readonly original completion and legacy/cancel/parent/successor/concurrency verified: evidence/mkdir-ai-observation.md",
-    "T06": "in progress: retained legacy and admitted native requests can be verified across a same-configuration StateDir move, with original task, cancellation and the three coordinated quota ledgers preserved. Evidence: t06-retained-state-task-readback.md and t06-retained-native-requests.md. Remaining work includes native active cross-root admission, complete reference retirement and publication coordination, and real-service acceptance.",
+    "T06": "in progress: verified original legacy and admitted native receipt continuity across same-configuration StateDir changes, preserving original task, cancellation and the three coordinated quota ledgers. The current runner can also cancel the original task before dispatch with online or offline original owners. Evidence: t06-retained-state-task-readback.md and t06-retained-native-requests.md. Native active cross-root admission, complete reference retirement and publication coordination, and real-service acceptance remain pending.",
     "T07": "complete: evidence/t07-history-maintenance.md and t07-history-maintenance.json; both physical scale runs, crash recovery, protected references and exact macOS full Go regression verified; native release acceptance remains T11/T12",
     "T08": "complete: evidence/t08-merge-undo-validation.md; 30 labeled merge cases and latest 54 scoped race cases pass, including accepted compensation and both write/observe-only revocation orders; native release acceptance remains T11/T12",
     "T09": "complete: evidence/t09-t11-rules-and-responses-offline.md/json; first-use proof, verified zero-model reuse, resource preservation, promotion, quarantine and compensation verified; macOS five-package regression passed; native and real-service acceptance remains T11/T12",
@@ -62,6 +62,7 @@
     "parity_a736476b": "CI 46375256320 macOS Go 4467 PASS/144 skip, Windows Go 4431 PASS/172 skip, Node 48 PASS on both. Every required Go case ran and passed.",
     "parity_ec92dab0b": "CI 46377129902 macOS Go 4467 PASS/144 skip and Node 48 PASS. Windows Go 4414 PASS/172 skip, 16 failed leaves before m.Start returned, one required parent lacked a pass and UI was not reached. The two-second common test fixture deadline was shorter than the production default. The individual behavior deadlines remain explicitly tested. Hosted retest pending.",
     "original_observation_continuity": "Source a854dcda7. Same original live AI bootstrap retries only transient database revisions under the existing deadline and requires the same endpoint, key and original request. Historic Store proof requires the still-current worker and verified repository membership. Local whole manager 704 PASS/7 skip, targeted 360 PASS, selected race 160 PASS, and the exact Windows amd64 test package compiled. General test fixtures now use production readiness defaults without changing application behavior. Exact hosted rerun and full native acceptance are pending.",
-    "retained_native_request_readback": "Source 48ffe34f1. Three moved native cases verify exact original apply and namespace receipts and preserve the original cancellation and charge ledgers. AI/manager selected race: 84 pass events; CLI: 45 pass events; Windows amd64 manager test binary compiled. Live Windows and combined cloud/model acceptance remain pending."
+    "retained_native_request_readback": "Source 48ffe34f1. Three moved native cases verify exact original apply and namespace receipts and preserve the original cancellation and charge ledgers. AI/manager selected race: 84 pass events; CLI: 45 pass events; Windows amd64 manager test binary compiled. Live Windows and combined cloud/model acceptance remain pending.",
+    "retained_native_task_cancel": "Source 01ec1442d. The current live endpoint can cancel the original queued task from the exact protected live or offline repository and preserve the original ID, cycle and daily charge. The same request is idempotent. A stale online snapshot and a saved dispatch intent do not authorize changes. AI/manager scoped race 73 pass events, focused final repeat 9 pass events, CLI 45 pass events."
   }
 }
