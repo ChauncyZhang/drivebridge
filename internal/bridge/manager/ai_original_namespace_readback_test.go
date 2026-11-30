@@ -249,7 +249,10 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 					require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))
 					require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error { c.Mounts = nil; return nil }))
 				}
+				stopAI, err := m.serveAI(ctx, root, repo, nil, &ai.Runner{Repository: repo})
+				require.NoError(t, err)
 				err = m.DeleteMount(ctx, owner.Scope.MountID)
+				stopAI()
 				if mode == "retired_fenced" {
 					require.ErrorIs(t, err, model.ErrVersionChanged)
 					require.FileExists(t, filepath.Join(owner.Root, "store.db"))

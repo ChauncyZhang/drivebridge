@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -118,9 +119,11 @@ func TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker(t *testin
 	spec, err := m.spec(ctx, mount)
 	require.NoError(t, err)
 	require.NoError(t, m.recordAICredentialEpoch(ctx, spec.Profile.ID, spec.Profile.IdentityHash))
+	directories := map[model.EntryID]bool{}
 	for _, path := range []string{"north/pending", "south/pending", "west/pending"} {
 		entry, err := mountStore.ObserveEntry(ctx, store.Observation{Remote: path, Kind: model.KindFolder, Token: "controlled-provider-token:" + path})
 		require.NoError(t, err)
+		directories[entry.ID] = true
 		f := model.OnlineFailure{SchemaVersion: 1, ID: uuid.NewString(), Operation: "directory_list", Phase: "directory_observation", Cause: "service_unavailable", Outcome: "not_dispatched", Action: "wait_backoff", At: time.Now().Add(-time.Hour)}
 		require.NoError(t, mountStore.RecordDirectoryOnline(ctx, entry, &f))
 	}
@@ -132,11 +135,14 @@ func TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker(t *testin
 	require.NoError(t, m.pollAIFailures(ctx, repo))
 	tasks, err := repo.Tasks(ctx)
 	require.NoError(t, err)
+	tasks = slices.DeleteFunc(tasks, func(task ai.Task) bool { return task.Target.Type != "directory_entry" })
 	require.Len(t, tasks, 3)
 	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
 	defer secrets.Close()
 	process := m.aiProcessor(repo, secrets)
 	for i, task := range tasks {
+		require.True(t, directories[task.Target.EntryID])
+		delete(directories, task.Target.EntryID)
 		require.Equal(t, "queued", task.State)
 		queued, err := process(ctx, task)
 		require.NoError(t, err)
