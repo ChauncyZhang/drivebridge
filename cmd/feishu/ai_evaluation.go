@@ -15,7 +15,13 @@ import (
 )
 
 func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
-	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
+	command := &cobra.Command{Use: "_ai_evaluation MANIFEST [JOURNAL]", Hidden: true}
+	command.Args = func(c *cobra.Command, args []string) error {
+		if preflight, _ := c.Flags().GetBool("preflight"); preflight {
+			return exactArgs(1)(c, args)
+		}
+		return exactArgs(2)(c, args)
+	}
 	command.Flags().String("run-file", "", "Select a frozen file evaluation by JSON and preserve its execution across restarts")
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
 	command.Flags().String("provision-file", "", "Create and independently verify the dedicated cloud fixture base from this JSON file")
@@ -25,18 +31,19 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command.Flags().Bool("verify-file", false, "Independently download the prepared evaluation file")
 	command.Flags().Bool("file-batch", false, "Advance one frozen file run in the journal directory")
 	command.Flags().Bool("audit", false, "Audit saved evidence without resuming work")
+	command.Flags().Bool("preflight", false, "Check the live runner, original budget and native mount without writing a journal")
 	command.Flags().StringArray("audit-journal", nil, "Additional saved journals or journal directories to include in the audit")
 	command.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
 		commit := buildinfo.CleanSourceRevision()
 		if commit == "" {
 			return nil, manager.ErrConfig
 		}
-		options := manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}
 		audit, _ := command.Flags().GetBool("audit")
 		batch, _ := command.Flags().GetBool("file-batch")
+		preflight, _ := command.Flags().GetBool("preflight")
 		journals, _ := command.Flags().GetStringArray("audit-journal")
-		if audit || batch {
-			if audit && batch || batch && len(journals) != 0 {
+		if audit || batch || preflight {
+			if audit && batch || preflight && (audit || batch) || !audit && len(journals) != 0 {
 				return nil, manager.ErrConfig
 			}
 			for _, flag := range []string{"run-file", "prepare", "prepare-file", "provision-file", "submit-file", "attach-task", "verify-file"} {
@@ -44,6 +51,12 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 					return nil, manager.ErrConfig
 				}
 			}
+			if preflight {
+				ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+				defer cancel()
+				return m.PreflightAIEvaluation(ctx, args[0], commit)
+			}
+			options := manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}
 			if audit {
 				return m.AuditAIEvaluation(ctx, options, journals)
 			}
@@ -54,6 +67,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 		if len(journals) != 0 {
 			return nil, manager.ErrConfig
 		}
+		options := manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}
 		var err error
 		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"),
 			VerifyFile: flagString(command, "verify-file") == "true", SubmitFile: flagString(command, "submit-file") == "true"}

@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--manifest", required=True)
-    parser.add_argument("--resume", required=True, help="Journal path, or a directory with --audit or --file-batch")
+    parser.add_argument("--resume", help="Journal path, or a directory with --audit or --file-batch")
     parser.add_argument("--executable", type=Path, default=default_executable())
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--run-file", help="Select a frozen file slot from JSON")
@@ -39,16 +39,25 @@ def main():
     request.add_argument("--verify-file", action="store_true")
     request.add_argument("--file-batch", action="store_true", help="Advance one frozen file run")
     request.add_argument("--audit", action="store_true", help="Validate saved journals without resuming work")
+    request.add_argument("--preflight", action="store_true", help="Check the live runner, original budget and native mount without writing a journal")
     parser.add_argument("--audit-journal", action="append", default=[], help="Additional journal or directory")
     args = parser.parse_args()
     if args.audit_journal and not args.audit:
         parser.error("--audit-journal requires --audit")
+    if args.preflight and args.resume:
+        parser.error("--preflight does not take a --resume path")
+    if not args.preflight and not args.resume:
+        parser.error("--resume is required")
     if args.executable is None:
         parser.error("DriveBridge executable not found; provide --executable")
     command = [
         absolute(args.executable), "feishu", "--json", "--bridge-config", absolute(args.config),
-        "_ai_evaluation", absolute(args.manifest), absolute(args.resume),
+        "_ai_evaluation", absolute(args.manifest),
     ]
+    if args.preflight:
+        command.append("--preflight")
+    else:
+        command.append(absolute(args.resume))
     if args.run_file:
         command.extend(["--run-file", absolute(args.run_file)])
     if args.prepare:
@@ -78,12 +87,13 @@ def main():
         parser.exit(1, "DriveBridge evaluation could not open the authenticated runtime or resume journal\n")
     try:
         report = json.loads(result.stdout)
-        if report.get("schema_version") != 1 or type(report.get("passed")) is not bool:
+        result_field = "ready" if args.preflight else "passed"
+        if report.get("schema_version") != 1 or type(report.get(result_field)) is not bool:
             raise ValueError("unexpected report")
     except (AttributeError, ValueError):
         parser.exit(1, "Invalid DriveBridge evaluation report\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0 if report["passed"] else 2
+    return 0 if report[result_field] else 2
 
 
 if __name__ == "__main__":
