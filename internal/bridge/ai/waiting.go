@@ -55,6 +55,7 @@ type WaitState struct {
 // A changed epoch is evidence to recapture, not permission to dispatch a write.
 type WakeEvent struct {
 	ModelConfigured bool
+	OriginalOnly    bool
 	CredentialEpoch string
 	Scope           FailureScope
 	OwnerKey        string
@@ -318,6 +319,9 @@ func (r *Repository) canReadmitOriginalWaitTx(tx *bolt.Tx, t Task, scope Failure
 // WakeEligible never creates a task, cycle, request ID or model attempt. Active
 // work returns through fresh capture; admitted operations only resume readback.
 func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time.Time) (ids []string, err error) {
+	if event.OriginalOnly && (r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil) {
+		return nil, ErrRepositoryProtectionRequired
+	}
 	if r.budgetAdmission == nil {
 		return r.wakeEligible(ctx, event, now, true, CoordinatedBudgetUsage{})
 	}
@@ -407,7 +411,10 @@ func (r *Repository) wakeEligible(ctx context.Context, event WakeEvent, now time
 				return err
 			}
 			adopt := !admitted && !r.connectionProbeOwnedTx(tx, t)
-			if adopt && !r.canReadmitOriginalWaitTx(tx, t, event.Scope, now) {
+			if event.OriginalOnly && !passive && (t.OriginalFailure == nil || t.OriginalFailure.Target != t.Target) {
+				return nil
+			}
+			if (adopt || event.OriginalOnly && !passive) && !r.canReadmitOriginalWaitTx(tx, t, event.Scope, now) {
 				return nil
 			}
 			if event.Kind == SharedCooldownEvent {

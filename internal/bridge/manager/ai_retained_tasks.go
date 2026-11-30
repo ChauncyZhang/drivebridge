@@ -175,6 +175,10 @@ func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot
 	}
 	release()
 	release = nil
-	err = m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
-	return errors.Join(err, repo.Close())
+	passiveErr := m.reconcileOriginalAITargets(ctx, repo, original.Root, true)
+	coordinated := repo.WithBudgetAdmission(func(ctx context.Context, request ai.CoordinatedBudgetRequest) (ai.CoordinatedBudgetUsage, func(context.Context, string) error, func(), error) {
+		return m.admitOriginalBudgets(ctx, original, repo, request)
+	})
+	wakeErr := m.reconcileRetainedAIWaits(ctx, coordinated, original.Root)
+	return errors.Join(passiveErr, wakeErr, repo.Close())
 }

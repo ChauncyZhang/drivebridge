@@ -17,7 +17,8 @@ func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, sc
 		if settings.Mode == "off" || !aiMountAllowed(settings, scope.MountID) || !m.currentAIWorker(ctx, scope, worker) {
 			return nil
 		}
-		event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
+		_, original := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker)
+		event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, OriginalOnly: original, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
 		now := time.Now().UTC()
 		for _, kind := range []string{"day_boundary", "budget_changed", "model_retry_after"} {
 			event.Kind = kind
@@ -41,7 +42,7 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 	if err != nil {
 		return err
 	}
-	spec, err := m.spec(ctx, scope.MountID)
+	spec, err := m.aiObservationSpec(ctx, scope.MountID)
 	if err != nil {
 		return err
 	}
@@ -90,7 +91,8 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 		if err != nil {
 			continue
 		}
-		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, MountRunning: true}
+		_, original := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker)
+		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, MountRunning: true, OriginalOnly: original}
 		if !passive && (t.Wait.Reason == ai.WaitCredentials || t.Wait.Reason == ai.WaitPermission) && t.Wait.Condition.CredentialEpoch != "" {
 			current, err := m.aiCredentialEpoch(ctx, spec.Profile)
 			if err != nil {

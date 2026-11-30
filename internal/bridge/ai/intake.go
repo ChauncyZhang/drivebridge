@@ -183,7 +183,16 @@ func (r *Repository) countActiveFailureTasks(tx *bolt.Tx, excluded string) (int,
 // its source rows, so a lost acknowledgment can safely deliver the page again.
 // A zero limit records evidence without assigning active queue slots.
 func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int) (IntakeResult, error) {
-	return r.acceptFailurePage(ctx, scope, page, limit, nil)
+	return r.acceptFailurePage(ctx, scope, page, limit, nil, false)
+}
+
+// ObserveRetainedFailurePage advances the original cursor and invalidates
+// superseded owners without assigning new tasks to the retained repository.
+func (r *Repository) ObserveRetainedFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage) (IntakeResult, error) {
+	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
+		return IntakeResult{}, ErrRepositoryProtectionRequired
+	}
+	return r.acceptFailurePage(ctx, scope, page, 0, nil, true)
 }
 
 // Only the authenticated mount observer supplies a current scope and local
@@ -192,10 +201,10 @@ func (r *Repository) AcceptFailurePageWithCooldown(ctx context.Context, scope Fa
 	if confirm == nil || cooldown.failureScope != scope || observedAt.IsZero() {
 		return IntakeResult{}, ErrFailurePage
 	}
-	return r.acceptFailurePage(ctx, scope, page, 0, &sharedCooldownObservation{scope: cooldown, at: observedAt, confirm: confirm})
+	return r.acceptFailurePage(ctx, scope, page, 0, &sharedCooldownObservation{scope: cooldown, at: observedAt, confirm: confirm}, false)
 }
 
-func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int, observation *sharedCooldownObservation) (result IntakeResult, err error) {
+func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int, observation *sharedCooldownObservation, retained bool) (result IntakeResult, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -343,6 +352,9 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 						return err
 					}
 				}
+				if retained && task.ID == "" {
+					continue
+				}
 				row = FailureIntake{SchemaVersion: 1, ScopeKey: scope.key(), OwnerKey: item.owner, TaskID: task.ID, Current: true, Failure: f}
 				if task.ID == "" {
 					state := "waiting_slot"
@@ -365,7 +377,7 @@ func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, 
 						return err
 					}
 					row.TaskID = task.ID
-				} else if !terminal(task.State) && task.Capture == nil && task.Apply == nil && task.Recovery == nil {
+				} else if !retained && !terminal(task.State) && task.Capture == nil && task.Apply == nil && task.Recovery == nil {
 					old := task
 					// A bound task's raw target is part of its immutable evidence
 					// archive. Worker routing uses the authenticated ActionTarget.

@@ -83,13 +83,19 @@ func (m *Manager) currentAIWorker(ctx context.Context, scope ai.FailureScope, ob
 	if observed.InstanceID == "" || scope.MountID != observed.MountID {
 		return false
 	}
-	spec, err := m.spec(ctx, scope.MountID)
+	spec, err := m.aiObservationSpec(ctx, scope.MountID)
 	if err != nil || spec.Mount.Archived || spec.Profile.ID != scope.ProfileID || spec.Profile.IdentityHash != scope.IdentityHash {
 		return false
 	}
 	current, _, err := readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
 	if err != nil || current != observed {
 		return false
+	}
+	if original, ok := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker); ok {
+		state, err := m.readDesktopState()
+		if err != nil || original.endpoint != observed || state != nil && !state.Desired[scope.MountID] {
+			return false
+		}
 	}
 	return workerInstanceRunning(spec.Paths.Root, observed.InstanceID)
 }

@@ -60,6 +60,12 @@ func (m *Manager) currentSharedCooldown(ctx context.Context, observed observedSh
 }
 
 func (m *Manager) acceptAIMountFailurePage(ctx context.Context, repo *ai.Repository, spec mountSpec, scope ai.FailureScope, ep endpoint, key string, page model.AIFailurePage) (ai.IntakeResult, error) {
+	if original, ok := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker); ok {
+		if original.endpoint != ep || !m.currentAIWorker(ctx, scope, ep) {
+			return ai.IntakeResult{}, ErrInstanceChanged
+		}
+		return repo.ObserveRetainedFailurePage(ctx, scope, page)
+	}
 	now := time.Now().UTC()
 	for _, item := range page.Items {
 		if ai.ProviderCooldownDeadline(item.Failure, now).IsZero() {
@@ -131,8 +137,9 @@ func (m *Manager) wakeAISharedCooldowns(ctx context.Context, repo *ai.Repository
 			continue
 		}
 		err = m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, current config.AISettings) error {
+			_, original := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker)
 			event := ai.WakeEvent{Scope: scope, OwnerKey: task.OwnerKey, TaskID: task.ID, TaskRevision: task.Revision, Kind: ai.SharedCooldownEvent,
-				Mode: current.Mode, PolicyRevision: current.PolicyRevision, Budgets: current.Budgets, MountRunning: true, SharedCooldown: &observed.authority,
+				Mode: current.Mode, PolicyRevision: current.PolicyRevision, Budgets: current.Budgets, MountRunning: true, OriginalOnly: original, SharedCooldown: &observed.authority,
 				VerifyCooldown: func(ctx context.Context) bool { return m.currentSharedCooldown(ctx, observed, current) }}
 			_, err := repo.WakeEligible(ctx, event, now)
 			return err

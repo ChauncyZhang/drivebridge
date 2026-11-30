@@ -1,0 +1,111 @@
+package manager
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+type retainedAIWorkerKey struct{}
+
+type retainedAIWorker struct {
+	owner          ownership
+	configuredRoot string
+	endpoint       endpoint
+}
+
+func (m *Manager) aiObservationSpec(ctx context.Context, mount model.MountID) (mountSpec, error) {
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		return spec, err
+	}
+	if original, ok := ctx.Value(retainedAIWorkerKey{}).(retainedAIWorker); ok {
+		if spec.Mount.Archived || original.owner.Scope != ownershipFor(m.ConfigFile(), spec).Scope ||
+			!sameAIPath(spec.Paths.Root, original.configuredRoot) {
+			return spec, ErrInstanceChanged
+		}
+		spec.Paths.Root, spec.Paths.VFS = original.owner.Root, original.owner.VFSRoot
+	}
+	return spec, nil
+}
+
+// The retained StateDir identifies a candidate owner. The protected Store
+// source, current logical mount and worker's live instance establish authority.
+func (m *Manager) retainedAIWorkerObservation(ctx context.Context, owner ownership, spec mountSpec) (retainedAIWorker, bool, error) {
+	var out retainedAIWorker
+	if spec.Mount.Archived || owner.Scope != ownershipFor(m.ConfigFile(), spec).Scope || sameAIPath(owner.Root, spec.Paths.Root) {
+		return out, false, nil
+	}
+	ep, key, err := readEndpointAt(owner.Root, owner.Scope.MountID, owner.ConfigFile)
+	if err != nil || !workerInstanceRunning(owner.Root, ep.InstanceID) {
+		return out, false, nil
+	}
+	catalogue, err := m.historyRootSnapshot(ctx, owner.Scope.IdentityHash)
+	if err != nil {
+		return out, false, err
+	}
+	for _, root := range catalogue.Roots {
+		if root.Owner != owner || root.State != "ready" {
+			continue
+		}
+		req := historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source)
+		var proof model.HistoryProtectionSnapshot
+		if err := callEndpoint(ctx, ep, key, "/history/protection-snapshot", req, &proof); err != nil {
+			return out, false, err
+		}
+		if !validHistoryOwnerSnapshot(req, proof) || !workerInstanceRunning(owner.Root, ep.InstanceID) {
+			return out, false, ErrInstanceChanged
+		}
+		return retainedAIWorker{owner: owner, configuredRoot: spec.Paths.Root, endpoint: ep}, true, nil
+	}
+	return out, false, nil
+}
+
+func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Repository, root string) error {
+	owners, err := m.owners(ctx)
+	if err != nil {
+		return err
+	}
+	settings, err := m.loadAISettings(ctx)
+	if err != nil || settings.Mode == "off" {
+		return err
+	}
+	var result error
+	stateDir := filepath.Dir(filepath.Dir(root))
+	for _, owner := range owners {
+		mount := owner.Scope.MountID
+		if !aiMountAllowed(settings, mount) || !sameAIPath(filepath.Dir(filepath.Dir(owner.Root)), stateDir) {
+			continue
+		}
+		spec, err := m.spec(ctx, mount)
+		if err != nil {
+			result = errors.Join(result, err)
+			continue
+		}
+		original, ok, err := m.retainedAIWorkerObservation(ctx, owner, spec)
+		if err != nil || !ok {
+			result = errors.Join(result, err)
+			continue
+		}
+		observed := context.WithValue(ctx, retainedAIWorkerKey{}, original)
+		scope := ai.FailureScope{ConfigID: hashConfig(owner.ConfigFile), MountID: mount, ProfileID: owner.Scope.ProfileID, IdentityHash: owner.Scope.IdentityHash}
+		if !m.currentAIWorker(observed, scope, original.endpoint) {
+			continue
+		}
+		spec.Paths.Root, spec.Paths.VFS = owner.Root, owner.VFSRoot
+		worker, err := m.discoverAIMountFailures(observed, repo, spec, scope, nil)
+		if err == nil && worker == original.endpoint {
+			err = m.wakeAIBudgetTasks(observed, repo, scope, worker)
+			if err == nil {
+				err = m.wakeAIObservedTasks(observed, repo, scope, worker, time.Now().UTC())
+			}
+		}
+		result = errors.Join(result, err)
+	}
+	return result
+}
