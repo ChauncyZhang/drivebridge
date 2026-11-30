@@ -46,10 +46,13 @@ func (m *Manager) AISettings(ctx context.Context) (AISettingsView, error) {
 	if err != nil {
 		return AISettingsView{}, err
 	}
-	view := publicAISettings(s)
-	if core, err := m.LoadConfig(ctx); err == nil {
-		view.AutomaticMount = uniqueAIAccountMount(core)
+	core, err := m.LoadConfig(ctx)
+	if err != nil {
+		return AISettingsView{}, err
 	}
+	s, account := effectiveAISettings(s, core)
+	view := publicAISettings(s)
+	view.AutomaticMount = account
 	check, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 	defer cancel()
 	view.RunnerReady = m.callAI(check, "/status", nil, nil) == nil
@@ -74,6 +77,43 @@ func uniqueAIAccountMount(c config.Config) model.MountID {
 		account = mount.ID
 	}
 	return account
+}
+
+// Existing folder settings can follow the sole account drive for the same
+// profile. A stored mount on a different or unknown profile keeps its scope.
+func effectiveAISettings(s config.AISettings, c config.Config) (config.AISettings, model.MountID) {
+	account := uniqueAIAccountMount(c)
+	if account == "" || s.Mode == "off" {
+		return s, account
+	}
+	profiles := make(map[model.RemoteID]model.ProfileID, len(c.Remotes))
+	for _, remote := range c.Remotes {
+		profiles[remote.ID] = remote.ProfileID
+	}
+	mountProfiles := make(map[model.MountID]model.ProfileID, len(c.Mounts))
+	for _, mount := range c.Mounts {
+		mountProfiles[mount.ID] = profiles[mount.RemoteID]
+	}
+	for _, id := range s.AllowedMounts {
+		if mountProfiles[id] == "" || mountProfiles[id] != mountProfiles[account] {
+			return s, ""
+		}
+	}
+	s.AllowedMounts = []model.MountID{account}
+	return s, account
+}
+
+func (m *Manager) loadAISettings(ctx context.Context) (config.AISettings, error) {
+	s, err := config.LoadAISettings(config.AISettingsPath(m.ConfigFile()))
+	if err != nil || s.Mode == "off" {
+		return s, err
+	}
+	core, err := m.LoadConfig(ctx)
+	if err != nil {
+		return s, err
+	}
+	s, _ = effectiveAISettings(s, core)
+	return s, nil
 }
 
 func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view AISettingsView, err error) {
@@ -107,10 +147,7 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 	if err != nil {
 		return view, err
 	}
-	automaticMount := uniqueAIAccountMount(c)
-	if s.Mode != "off" && automaticMount != "" {
-		s.AllowedMounts = []model.MountID{automaticMount}
-	}
+	s, automaticMount := effectiveAISettings(s, c)
 	for _, id := range s.AllowedMounts {
 		known := false
 		for _, mount := range c.Mounts {

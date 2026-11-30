@@ -25,7 +25,16 @@ func (m *Manager) AIFailuresPage(ctx context.Context, mount model.MountID, req m
 	if err != nil {
 		return page, err
 	}
-	if err = m.call(ctx, mount, "/ai/failures", req, &page); err != nil {
+	ep, key, err := readEndpointAt(spec.Paths.Root, mount, m.ConfigFile())
+	if err != nil {
+		return page, err
+	}
+	return readAIFailurePage(ctx, spec, ep, key, req)
+}
+
+func readAIFailurePage(ctx context.Context, spec mountSpec, ep endpoint, key string, req model.AIFailurePageRequest) (page model.AIFailurePage, err error) {
+	mount := spec.Mount.ID
+	if err = callEndpoint(ctx, ep, key, "/ai/failures", req, &page); err != nil {
 		return page, err
 	}
 	if page.SchemaVersion != 1 {
@@ -59,55 +68,70 @@ func (m *Manager) AIFailuresPage(ctx context.Context, mount model.MountID, req m
 	return page, nil
 }
 
-func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, runners []*ai.Runner) error {
+func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Repository, spec mountSpec, scope ai.FailureScope, runners []*ai.Runner) (endpoint, error) {
 	cursor, err := repo.FailureCursor(ctx, scope)
 	if err != nil {
-		return err
+		return endpoint{}, err
+	}
+	ep, key, err := readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
+	if err != nil {
+		return endpoint{}, noteAIPageFailure(ctx, repo, scope, err)
 	}
 	// Bound one mount's work, while draining rebuild batches inside the scan
 	// rather than spending a ten-second interval per500 healthy directories.
-	until := time.Now().Add(2 * time.Second)
-	for batches := 0; batches < 500 && time.Now().Before(until); batches++ {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	for batches := 0; batches < 500; batches++ {
 		if err := ctx.Err(); err != nil {
-			return noteAIFailureScan(ctx, repo, scope, "waiting_worker", "scan_interrupted")
+			return endpoint{}, noteAIFailureScan(ctx, repo, scope, "waiting_worker", "scan_interrupted")
 		}
 		req := model.AIFailurePageRequest{MountID: scope.MountID, After: cursor.After, Limit: 100}
 		if !cursor.Complete {
 			req.Through = cursor.Through
 		}
-		page, err := m.AIFailuresPage(ctx, scope.MountID, req)
+		page, err := readAIFailurePage(ctx, spec, ep, key, req)
 		if err != nil {
-			state, code := "waiting_worker", errorCode(err)
-			if errors.Is(err, ErrAIFailureProtocol) || errors.Is(err, ErrConfig) {
-				state, code = "waiting_upgrade", "unsupported_protocol"
-			}
-			if errors.Is(err, ErrInstanceChanged) || errors.Is(err, model.ErrIdentityChanged) {
-				state = "waiting_identity"
-			}
-			return noteAIFailureScan(ctx, repo, scope, state, code)
+			return endpoint{}, noteAIPageFailure(ctx, repo, scope, err)
 		}
 		// Admit this scan's failures together after traversing the mounts,
 		// so the first page cannot take all slots before other domains arrive.
 		result, err := repo.AcceptFailurePage(ctx, scope, page, 0)
 		if err != nil {
 			if errors.Is(err, ai.ErrFailurePage) {
-				return noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")
+				return endpoint{}, noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")
 			}
-			return err
+			return endpoint{}, err
 		}
 		cancelAIPlanning(runners, result.ChangedTaskIDs)
 		cursor = result.Cursor
 		if page.Done {
-			if err := m.wakeAIObservedTasks(ctx, repo, scope, time.Now().UTC()); err != nil {
-				return err
-			}
-			if err := m.wakeAIBudgetTasks(ctx, repo, scope); err != nil {
-				return err
-			}
-			return m.reconcileAIFailureProofs(ctx, repo, scope, time.Now().UTC(), runners)
+			return ep, nil
 		}
 	}
-	return nil
+	return endpoint{}, nil
+}
+
+func noteAIPageFailure(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, err error) error {
+	state, code := "waiting_worker", errorCode(err)
+	if errors.Is(err, ErrAIFailureProtocol) || errors.Is(err, ErrConfig) {
+		state, code = "waiting_upgrade", "unsupported_protocol"
+	}
+	if errors.Is(err, ErrInstanceChanged) || errors.Is(err, model.ErrIdentityChanged) {
+		state = "waiting_identity"
+	}
+	return noteAIFailureScan(ctx, repo, scope, state, code)
+}
+
+func (m *Manager) observeAIMountFailures(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, worker endpoint, runners []*ai.Runner) error {
+	if err := m.wakeAIObservedTasks(ctx, repo, scope, worker, time.Now().UTC()); err != nil {
+		return err
+	}
+	if worker.InstanceID != "" {
+		if err := m.wakeAIBudgetTasks(ctx, repo, scope, worker); err != nil {
+			return err
+		}
+	}
+	return m.reconcileAIFailureProofs(ctx, repo, scope, time.Now().UTC(), runners)
 }
 
 // A scan's deadline must not prevent recording that coverage is now stale.

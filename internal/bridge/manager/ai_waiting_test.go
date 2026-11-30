@@ -12,7 +12,7 @@ import (
 )
 
 func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
-	for _, scenario := range []string{"running", "stopped"} {
+	for _, scenario := range []string{"running", "stopped", "stopped_after_scan"} {
 		t.Run(scenario, func(t *testing.T) {
 			m, mount, _, stop := fixture(t, nil)
 			defer stop()
@@ -59,7 +59,7 @@ func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
 				t.Fatal(err)
 			}
 			scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
-			if err := m.discoverAIMountFailures(ctx, repo, scope, nil); err != nil {
+			if err := discoverAndObserveTestFailures(ctx, m, repo, scope); err != nil {
 				t.Fatal(err)
 			}
 			tasks, err := repo.Tasks(ctx)
@@ -80,13 +80,26 @@ func TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan(t *testing.T) {
 			if _, err := repo.SaveTask(ctx, task); err != nil {
 				t.Fatal(err)
 			}
-			if scenario == "stopped" {
+			if scenario == "stopped_after_scan" {
+				worker, err := m.discoverAIMountFailures(ctx, repo, spec, scope, nil)
+				if err != nil || worker.InstanceID == "" {
+					t.Fatalf("could not authenticate the previously running worker: %v", err)
+				}
 				if err := m.Stop(ctx, mount, time.Second); err != nil {
 					t.Fatal(err)
 				}
-			}
-			if err := m.discoverAIMountFailures(ctx, repo, scope, nil); err != nil {
-				t.Fatal(err)
+				if err := m.observeAIMountFailures(ctx, repo, scope, worker, nil); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				if scenario == "stopped" {
+					if err := m.Stop(ctx, mount, time.Second); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := discoverAndObserveTestFailures(ctx, m, repo, scope); err != nil {
+					t.Fatal(err)
+				}
 			}
 			got, err := repo.Task(ctx, task.ID)
 			want := "waiting_condition"

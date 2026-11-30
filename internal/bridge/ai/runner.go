@@ -14,12 +14,12 @@ type Runner struct {
 	Repository   *Repository
 	Process      Processor
 	PollInterval time.Duration
-	// WithQueueLimit supplies the current capacity and holds settings
-	// admission only while a passive task claims a slot.
-	WithQueueLimit func(context.Context, func(int) error) error
-	mu             sync.Mutex
-	activeID       string
-	cancel         context.CancelFunc
+	// WithQueueAdmission supplies the current capacity, or zero to deny a
+	// transition, while holding settings admission through publication.
+	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
+	mu                 sync.Mutex
+	activeID           string
+	cancel             context.CancelFunc
 }
 
 func (r *Runner) Cancel(id string) {
@@ -96,16 +96,11 @@ func (r *Runner) Tick(ctx context.Context) error {
 }
 
 func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
-	if r.WithQueueLimit == nil || activeAdmission(before) || !activeAdmission(next) {
+	if r.WithQueueAdmission == nil || activeAdmission(before) || !activeAdmission(next) {
 		_, err := r.Repository.SaveTask(ctx, next)
 		return err
 	}
-	ctx, release, err := r.Repository.AdmitHistoryReferences(ctx)
-	if err != nil {
-		return err
-	}
-	defer release()
-	return r.WithQueueLimit(ctx, func(limit int) error {
+	return r.WithQueueAdmission(ctx, next, func(ctx context.Context, limit int) error {
 		_, err := r.Repository.saveTask(ctx, next, limit)
 		return err
 	})

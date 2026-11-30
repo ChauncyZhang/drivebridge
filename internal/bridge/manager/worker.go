@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/auth"
-	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -676,7 +675,7 @@ func (m *Manager) superviseAIRunner(ctx context.Context, id model.MountID, inter
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		if settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile)); er == nil && shouldSuperviseAIRunner(settings, id) {
+		if settings, er := m.loadAISettings(ctx); er == nil && shouldSuperviseAIRunner(settings, id) {
 			call, stop := context.WithTimeout(ctx, 10*time.Second)
 			_ = m.EnsureAIRunner(call)
 			stop()

@@ -178,7 +178,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	defer repo.Close()
 	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
 	defer secrets.Close()
-	runner := &ai.Runner{Repository: repo, WithQueueLimit: m.withCurrentAIQueueLimit}
+	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo)}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
@@ -213,10 +213,21 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	return runner.Run(serviceCtx)
 }
 
-func (m *Manager) withCurrentAIQueueLimit(ctx context.Context, fn func(int) error) error {
-	return m.withCurrentAISettings(ctx, func(s config.AISettings) error {
-		return fn(s.Budgets.QueueSize)
-	})
+func (m *Manager) aiRunnerQueueAdmission(repo *ai.Repository) func(context.Context, ai.Task, func(context.Context, int) error) error {
+	return func(ctx context.Context, task ai.Task, publish func(context.Context, int) error) error {
+		return m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			if s.Mode == "off" || !aiMountAllowed(s, task.Target.MountID) ||
+				task.Capture != nil && task.Capture.Expected.PolicyRevision != s.PolicyRevision ||
+				task.Apply != nil && (s.Mode != "auto" || task.Apply.Expected.PolicyRevision != s.PolicyRevision) ||
+				task.Recovery != nil && (s.Mode != "auto" || task.Recovery.Expected.PolicyRevision != s.PolicyRevision) {
+				return publish(ctx, 0)
+			}
+			if _, _, err := m.readEndpoint(task.Target.MountID); err != nil {
+				return publish(ctx, 0)
+			}
+			return publish(ctx, s.Budgets.QueueSize)
+		})
+	}
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {
@@ -288,7 +299,7 @@ func aiErrorInfo(err error) *Error {
 	return ErrorInfo(err)
 }
 func (m *Manager) AIEnqueue(ctx context.Context, target model.AITarget, failure, inputHash string) (task ai.Task, err error) {
-	s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	s, err := m.loadAISettings(ctx)
 	if err != nil {
 		return task, err
 	}

@@ -375,17 +375,25 @@ func parkFailureTaskTx(tx *bolt.Tx, task *Task, now time.Time) (bool, error) {
 	return true, nil
 }
 
-func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allowedMounts []model.MountID) error {
+func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, observedScopes []FailureScope) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if limit < 1 || limit > 1000 {
 		return ErrQueueFull
 	}
+	scopes := make(map[model.MountID]FailureScope, len(observedScopes))
+	for _, scope := range observedScopes {
+		if err := r.checkFailureScope(scope); err != nil {
+			return err
+		}
+		scopes[scope.MountID] = scope
+	}
 	return r.update(ctx, func(tx *bolt.Tx) error {
 		const nextDomainKey = "failure_admission_next_domain_v1"
 		domains := [...]string{"file_entry", "directory_entry", "namespace_op"}
 		waiting := [len(domains)][]Task{}
+		var legacyCooling []Task
 		now := time.Now().UTC()
 		active, remaining := 0, 0
 		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
@@ -397,9 +405,14 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allow
 				return err
 			}
 			if activeAdmission(t) {
-				active++
+				if legacyCoolingFailure(t, now) {
+					legacyCooling = append(legacyCooling, t)
+				} else {
+					active++
+				}
 			}
-			if t.State == "waiting_slot" && !t.CancellationRequested && !t.NextAt.After(now) && slices.Contains(allowedMounts, t.Target.MountID) {
+			if t.State == "waiting_slot" && !t.CancellationRequested && !t.NextAt.After(now) && t.OriginalFailure != nil &&
+				t.OwnerKey != "" && wakeOwner(scopes[t.Target.MountID], t.OriginalFailure.Target) == t.OwnerKey {
 				if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
 					waiting[i] = append(waiting[i], t)
 					remaining++
@@ -409,8 +422,20 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allow
 		}); err != nil {
 			return err
 		}
+		// Older versions assigned slots before the producer's cooldown elapsed.
+		// Release the slot only for an untouched original diagnostic.
+		for _, old := range legacyCooling {
+			task := old
+			task.State, task.Revision, task.UpdatedAt = "waiting_slot", task.Revision+1, now
+			if err := indexTaskTx(tx, task, &old); err != nil {
+				return err
+			}
+			if err := aiPut(tx, "tasks", task.ID, task); err != nil {
+				return err
+			}
+		}
 		if active >= limit || remaining == 0 {
-			return nil
+			return ctx.Err()
 		}
 		var next int
 		if err := aiGet(tx, "meta", nextDomainKey, &next); err != nil && !errors.Is(err, ErrNotFound) {
@@ -453,4 +478,11 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allow
 		}
 		return aiPut(tx, "meta", nextDomainKey, next)
 	})
+}
+
+func legacyCoolingFailure(t Task, now time.Time) bool {
+	return t.State == "queued" && !t.CancellationRequested && t.OwnerKey != "" && t.OriginalFailure != nil &&
+		t.Capture == nil && t.Response == nil && t.Apply == nil && t.Recovery == nil && t.Receipt == nil &&
+		t.Wait == nil && t.ResumeState == "" &&
+		t.NextAt.After(now) && t.NextAt.Equal(t.OriginalFailure.NotBefore)
 }

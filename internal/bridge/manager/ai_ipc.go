@@ -197,7 +197,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 		if err != nil {
 			return t, err
 		}
-		settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		settings, err := m.loadAISettings(ctx)
 		if err != nil {
 			return t, err
 		}
@@ -228,7 +228,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				if readErr != nil || !bytes.Equal(coreCurrent, corePolicy) {
 					return config.ErrAISettingsChanged
 				}
-				current, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+				current, er := m.loadAISettings(ctx)
 				if er != nil {
 					return er
 				}
@@ -250,8 +250,8 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				return t, err
 			}
 		}
-		pipeline := ai.Pipeline{CredentialEpoch: credentialEpoch, Repository: repo, Worker: m, Model: client, Settings: func(context.Context) (config.AISettings, error) {
-			current, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		pipeline := ai.Pipeline{CredentialEpoch: credentialEpoch, Repository: repo, Worker: m, Model: client, Settings: func(ctx context.Context) (config.AISettings, error) {
+			current, err := m.loadAISettings(ctx)
 			if !passive && err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
 				err = config.ErrAISettingsChanged
 			}
@@ -301,12 +301,24 @@ func (m *Manager) ReceiptAI(ctx context.Context, mount model.MountID, id string)
 	return
 }
 
+type aiFailureMountScan struct {
+	scope   ai.FailureScope
+	worker  endpoint
+	enabled bool
+}
+
 // pollAIFailures uses durable source pagination, independently of UI status.
+// Ready work is published before optional status and receipt observations.
 func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runners ...*ai.Runner) error {
-	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+	settings, err := config.LoadAISettings(config.AISettingsPath(m.ConfigFile()))
 	if err != nil {
 		return err
 	}
+	core, err := m.LoadConfig(ctx)
+	if err != nil {
+		return err
+	}
+	settings, _ = effectiveAISettings(settings, core)
 	if repo.SupportsConnectionProbes() {
 		if err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
 			_, err := repo.WakeConnectionProbe(ctx, hashConfig(m.ConfigFile()), s, time.Now().UTC())
@@ -315,36 +327,55 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 			return err
 		}
 	}
-	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
-	// Revocation prevents new work, but an already admitted operation still
-	// needs its original readback. Never start an unmounted worker here.
-	core, err := m.LoadConfig(ctx)
-	if err != nil {
-		return err
+	// Leave time for a short local commit even if the last worker RPC reaches
+	// its deadline. Explicit cancellation still applies to both phases.
+	scanCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		reserve := min(time.Second, time.Until(deadline)/3)
+		scanCtx, cancel = context.WithDeadline(ctx, deadline.Add(-reserve))
+		defer cancel()
 	}
-	mounts := append([]model.MountID(nil), settings.AllowedMounts...)
-	seen := map[model.MountID]bool{}
-	for _, id := range mounts {
-		seen[id] = true
-	}
+	scans := make([]aiFailureMountScan, 0, len(core.Mounts))
 	for _, mount := range core.Mounts {
-		if !seen[mount.ID] {
-			mounts = append(mounts, mount.ID)
-			seen[mount.ID] = true
+		if scanCtx.Err() != nil {
+			break
 		}
-	}
-	for _, id := range mounts {
-		spec, err := m.spec(ctx, id)
+		spec, err := m.spec(scanCtx, mount.ID)
 		if err != nil {
 			continue
 		}
-		scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: id, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+		scan := aiFailureMountScan{
+			scope:   ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: mount.ID, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash},
+			enabled: settings.Mode != "off" && aiMountAllowed(settings, mount.ID),
+		}
+		if scan.enabled {
+			scan.worker, err = m.discoverAIMountFailures(scanCtx, repo, spec, scan.scope, runners)
+			if err != nil {
+				if scanCtx.Err() != nil && ctx.Err() == nil {
+					break
+				}
+				return err
+			}
+		}
+		scans = append(scans, scan)
+	}
+	if err := m.promoteScannedAIFailures(ctx, repo, scans); err != nil {
+		return err
+	}
+
+	historyObservations := map[model.ProfileID]*aiHistoryObservation{}
+	for _, scan := range scans {
+		scope := scan.scope
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		// Confirmed rule receipts remain observable with model work switched off.
 		var resolutions []model.AIRuleResolution
-		if err := m.call(ctx, id, "/ai/rule-resolutions", nil, &resolutions); err == nil {
+		if err := m.call(ctx, scope.MountID, "/ai/rule-resolutions", nil, &resolutions); err == nil {
 			scoped := resolutions[:0]
 			for _, p := range resolutions {
-				if p.Candidate.MountID == id {
+				if p.Candidate.MountID == scope.MountID {
 					scoped = append(scoped, p)
 				}
 			}
@@ -352,37 +383,47 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 				cancelAIPlanning(runners, ids)
 			}
 		}
-		if settings.Mode == "off" || !aiMountAllowed(settings, id) {
-			if err := m.wakeAIObservedTasks(ctx, repo, scope, time.Now().UTC()); err != nil {
+		if !scan.enabled || scan.worker.InstanceID != "" {
+			if err := m.observeAIMountFailures(ctx, repo, scope, scan.worker, runners); err != nil {
 				return err
 			}
-			if err := m.reconcileAIFailureProofs(ctx, repo, scope, time.Now().UTC(), runners); err != nil {
-				return err
-			}
-			if err := repo.NoteFailureScan(ctx, scope, "disabled", ""); err != nil {
-				return err
-			}
-			continue
 		}
-		if err := m.discoverAIMountFailures(ctx, repo, scope, runners); err != nil {
-			return err
-		}
-		if err := m.collectAIHistoryObservation(ctx, repo, scope, historyObservations); err != nil {
+		if scan.enabled {
+			if err := m.collectAIHistoryObservation(ctx, repo, scope, historyObservations); err != nil {
+				return err
+			}
+		} else if err := repo.NoteFailureScan(ctx, scope, "disabled", ""); err != nil {
 			return err
 		}
 	}
-	if settings.Mode != "off" {
-		if err := m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners); err != nil {
-			return err
+	return m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners)
+}
+
+func (m *Manager) promoteScannedAIFailures(ctx context.Context, repo *ai.Repository, scans []aiFailureMountScan) error {
+	workers := make([]aiFailureMountScan, 0, len(scans))
+	for _, scan := range scans {
+		if scan.worker.InstanceID != "" {
+			workers = append(workers, scan)
 		}
-		return m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
-			if s.Mode == "off" {
-				return nil
-			}
-			return repo.PromoteFailureWaiting(ctx, s.Budgets.QueueSize, s.AllowedMounts)
-		})
 	}
-	return nil
+	if len(workers) == 0 {
+		return ctx.Err()
+	}
+	return m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+		if s.Mode == "off" {
+			return nil
+		}
+		scopes := make([]ai.FailureScope, 0, len(workers))
+		for _, scan := range workers {
+			if aiMountAllowed(s, scan.scope.MountID) && m.currentAIWorker(ctx, scan.scope, scan.worker) {
+				scopes = append(scopes, scan.scope)
+			}
+		}
+		if len(scopes) == 0 {
+			return ctx.Err()
+		}
+		return repo.PromoteFailureWaiting(ctx, s.Budgets.QueueSize, scopes)
+	})
 }
 
 func cancelAIPlanning(runners []*ai.Runner, ids []string) {

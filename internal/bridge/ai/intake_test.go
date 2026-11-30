@@ -48,7 +48,7 @@ func TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := r.PromoteFailureWaiting(ctx, 2, []model.MountID{"allowed"}); err != nil {
+	if err := r.PromoteFailureWaiting(ctx, 2, []FailureScope{{ConfigID: "config", IdentityHash: "identity", ProfileID: "profile", MountID: "allowed"}}); err != nil {
 		t.Fatal(err)
 	}
 	tasks, err := r.Tasks(ctx)
@@ -60,6 +60,31 @@ func TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens(t *testing.T) {
 		if q.State != want[q.Target.MountID] || q.OriginalFailure == nil {
 			t.Fatalf("unexpected admission for %s: %s", q.Target.MountID, q.State)
 		}
+	}
+}
+
+func TestFailurePromotionDoesNotCrossIdentityOnSameMount(t *testing.T) {
+	ctx := context.Background()
+	r, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	old := FailureScope{ConfigID: "config", IdentityHash: "old-identity", ProfileID: "profile", MountID: "mount"}
+	current := old
+	current.IdentityHash = "current-identity"
+	for _, scope := range []FailureScope{old, current} {
+		page := intakeFixturePage(scope, 1)
+		page.Items[0].Target.EntryID = model.EntryID(scope.IdentityHash)
+		if _, err := r.AcceptFailurePage(ctx, scope, page, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := r.PromoteFailureWaiting(ctx, 2, []FailureScope{current}); err != nil {
+		t.Fatal(err)
+	}
+	if oldTask, currentTask := intakeTask(t, r, "old-identity"), intakeTask(t, r, "current-identity"); oldTask.State != "waiting_slot" || currentTask.State != "queued" {
+		t.Fatalf("old and current scope dispositions: %q, %q", oldTask.State, currentTask.State)
 	}
 }
 
@@ -108,7 +133,7 @@ func TestFailurePromotionRotatesDomainsAcrossRestart(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if err := r.PromoteFailureWaiting(ctx, 1, []model.MountID{scope.MountID}); err != nil {
+		if err := r.PromoteFailureWaiting(ctx, 1, []FailureScope{scope}); err != nil {
 			t.Fatal(err)
 		}
 		due, err := r.DueTasks(ctx, time.Now(), 2)
@@ -125,6 +150,47 @@ func TestFailurePromotionRotatesDomainsAcrossRestart(t *testing.T) {
 	}
 	if got := intakeTask(t, r, "second-0"); got.State != "waiting_slot" || !got.NextAt.Equal(updated.NotBefore) {
 		t.Fatal("cooldown consumed a slot or lost its updated deadline")
+	}
+}
+
+func TestFailurePromotionReleasesLegacyCoolingQueueSlot(t *testing.T) {
+	ctx := context.Background()
+	dir := pipelineDir(t)
+	r, err := OpenRepository(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	scope := FailureScope{ConfigID: "config", IdentityHash: "identity", ProfileID: "profile", MountID: "mount"}
+	page := intakeFixturePage(scope, 1)
+	page.Items[0].NotBefore = time.Now().Add(time.Hour)
+	if _, err := r.AcceptFailurePage(ctx, scope, page, 1); err != nil {
+		t.Fatal(err)
+	}
+	original := intakeTask(t, r, page.Items[0].Target.EntryID)
+	if original.State != "queued" {
+		t.Fatal("fixture must have a legacy active slot")
+	}
+	later := intakeFixturePage(scope, 1)
+	later.After, later.Through, later.Next = 1, 2, 2
+	later.Items[0].Seq, later.Items[0].Target.EntryID = 2, "ready"
+	if _, err := r.AcceptFailurePage(ctx, scope, later, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	r, err = OpenRepository(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.PromoteFailureWaiting(ctx, 1, []FailureScope{scope}); err != nil {
+		t.Fatal(err)
+	}
+	cooled := intakeTask(t, r, page.Items[0].Target.EntryID)
+	ready := intakeTask(t, r, "ready")
+	if cooled.State != "waiting_slot" || !cooled.NextAt.Equal(original.NextAt) || cooled.ID != original.ID || cooled.CycleID != original.CycleID || ready.State != "queued" {
+		t.Fatalf("legacy slot did not move to the ready task: cooling=%s, ready=%s", cooled.State, ready.State)
 	}
 }
 
@@ -169,7 +235,7 @@ func TestFailureIntakeOverflowReplayRestartAndBudget(t *testing.T) {
 	if _, err := r.AcceptFailurePage(ctx, scope, page, 20); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.PromoteFailureWaiting(ctx, 20, []model.MountID{scope.MountID}); err != nil {
+	if err := r.PromoteFailureWaiting(ctx, 20, []FailureScope{scope}); err != nil {
 		t.Fatal(err)
 	}
 	assertIntakeCounts(t, r, 100, 20, 79)

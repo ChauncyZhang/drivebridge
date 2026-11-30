@@ -12,9 +12,9 @@ import (
 // Called only after accepting a complete, current authenticated worker page.
 // A stale cursor, failed IPC or user-stopped worker cannot produce this event.
 // Queue admission is followed by a fresh worker capture before any model/write.
-func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope) error {
-	return m.withAIQueueSettings(ctx, repo, func(ctx context.Context, settings config.AISettings) error {
-		if settings.Mode == "off" || !aiMountAllowed(settings, scope.MountID) {
+func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, worker endpoint) error {
+	return m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, settings config.AISettings) error {
+		if settings.Mode == "off" || !aiMountAllowed(settings, scope.MountID) || !m.currentAIWorker(ctx, scope, worker) {
 			return nil
 		}
 		event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
@@ -36,8 +36,8 @@ func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, sc
 
 // A complete authenticated inventory permits bounded observation, not a
 // mutation. Unchanged failures stay parked without another model invocation.
-func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, now time.Time) error {
-	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, worker endpoint, now time.Time) error {
+	settings, err := m.loadAISettings(ctx)
 	if err != nil {
 		return err
 	}
@@ -57,7 +57,7 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 			return nil
 		}
 		passive := ai.PassiveReceipt(t)
-		if !passive && (settings.Mode != "auto" && settings.Mode != "diagnose" || !aiMountAllowed(settings, scope.MountID)) {
+		if !passive && (settings.Mode != "auto" && settings.Mode != "diagnose" || !aiMountAllowed(settings, scope.MountID) || worker.InstanceID == "") {
 			continue
 		}
 		callCtx, cancel := context.WithTimeout(ctx, time.Second)
@@ -68,7 +68,15 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 			err = m.call(callCtx, scope.MountID, "/status", nil, nil)
 		} else {
 			var capture model.AICapture
-			capture, err = m.CaptureAI(callCtx, t.Target)
+			var current endpoint
+			var key string
+			current, key, err = readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
+			if err == nil && current != worker {
+				err = ErrInstanceChanged
+			}
+			if err == nil {
+				err = callEndpoint(callCtx, current, key, "/ai/capture", t.Target, &capture)
+			}
 			if err == nil && !sameAIObservationTarget(t.Target, capture.Expected.Target) {
 				err = ErrInstanceChanged
 			}
@@ -92,8 +100,12 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 				event.Kind, event.CredentialEpoch = "credentials_changed", current
 			}
 		}
-		if err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, current config.AISettings) error {
-			if !passive && (current.Mode == "off" || !aiMountAllowed(current, scope.MountID)) {
+		withAdmission := m.withAIQueueSettings
+		if !passive {
+			withAdmission = m.withAIWorkerQueueSettings
+		}
+		if err := withAdmission(ctx, repo, func(ctx context.Context, current config.AISettings) error {
+			if !passive && (current.Mode == "off" || !aiMountAllowed(current, scope.MountID) || !m.currentAIWorker(ctx, scope, worker)) {
 				return nil
 			}
 			event.Mode, event.PolicyRevision, event.Budgets = current.Mode, current.PolicyRevision, current.Budgets

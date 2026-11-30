@@ -343,9 +343,7 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 			return er
 		}
 		return overlayFS.RefreshDirectory(ctx, en.Remote)
-	}, AIRequestAllowed: m.allowedAIRequest, AIAllowedRules: m.allowedAIRules, AIAdmission: m.withAIConfigAdmission, AISettings: func(context.Context) (config.AISettings, error) {
-		return config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-	}, BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
+	}, AIRequestAllowed: m.allowedAIRequest, AIAllowedRules: m.allowedAIRules, AIAdmission: m.withAIConfigAdmission, AISettings: m.loadAISettings, BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
 		return m.archiveCreationRecovery(ctx, spec.Profile.ID, s, en)
 	}, DeletionCommit: deletionCommit, CheckIdentity: func(ctx context.Context) error {
 		binding, err := a.Resolve(ctx, spec.Profile.ID)

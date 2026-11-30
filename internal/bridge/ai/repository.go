@@ -291,14 +291,18 @@ func (r *Repository) saveTask(ctx context.Context, t Task, queueLimit int) (Task
 		}
 		now := time.Now().UTC()
 		if !activeAdmission(old) && activeAdmission(t) {
-			if queueLimit < 1 || queueLimit > 1000 {
+			if queueLimit < 0 || queueLimit > 1000 {
 				return ErrQueueFull
 			}
-			active, err := countActiveFailureTasks(tx)
-			if err != nil {
-				return err
+			available := false
+			if queueLimit > 0 {
+				active, err := countActiveFailureTasks(tx)
+				if err != nil {
+					return err
+				}
+				available = active < queueLimit
 			}
-			if active >= queueLimit {
+			if !available {
 				// Retain the original observation so the runner will check
 				// its receipt and current policy again when a slot opens.
 				t = old
