@@ -217,6 +217,8 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			return t, nil
 		}
 		var client *ai.Client
+		var technicalScope ai.FailureScope
+		var verifyTechnicalScope func(context.Context) bool
 		credentialEpoch := ai.CredentialEpochUnobserved
 		if !passive {
 			if !probe && t.Target.MountID != "" {
@@ -227,6 +229,20 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				credentialEpoch, er = m.aiCredentialEpoch(ctx, spec.Profile)
 				if er != nil {
 					return t, er
+				}
+				if t.State == "diagnosing" && credentialEpoch != ai.CredentialEpochUnobserved && !spec.Mount.Archived {
+					ep, _, er := readEndpointAt(spec.Paths.Root, t.Target.MountID, m.ConfigFile())
+					if er == nil {
+						technicalScope = ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: spec.Mount.ID,
+							ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
+						verifyTechnicalScope = func(ctx context.Context) bool {
+							if !m.currentAIWorker(ctx, technicalScope, ep) {
+								return false
+							}
+							current, er := m.aiCredentialEpoch(ctx, spec.Profile)
+							return er == nil && current == credentialEpoch
+						}
+					}
 				}
 			}
 			corePolicy, readErr := os.ReadFile(m.options.ConfigFile)
@@ -260,7 +276,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				return t, err
 			}
 		}
-		pipeline := ai.Pipeline{CredentialEpoch: credentialEpoch, Repository: repo, Worker: m, Model: client, Settings: func(ctx context.Context) (config.AISettings, error) {
+		pipeline := ai.Pipeline{CredentialEpoch: credentialEpoch, TechnicalScope: technicalScope, VerifyTechnicalScope: verifyTechnicalScope, Repository: repo, Worker: m, Model: client, Settings: func(ctx context.Context) (config.AISettings, error) {
 			current, err := m.loadAISettings(ctx)
 			if !passive && err == nil && (current.Revision != settings.Revision || current.Endpoint != settings.Endpoint || current.Model != settings.Model || current.SecretRef != settings.SecretRef) {
 				err = config.ErrAISettingsChanged

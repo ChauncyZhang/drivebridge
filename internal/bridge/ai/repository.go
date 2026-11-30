@@ -79,7 +79,7 @@ type Repository struct {
 	expectedBootstrap *RepositoryBootstrap
 }
 
-var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
+var aiBuckets = []string{"meta", "tasks", "task_keys", "budgets", "attempts", technicalDiagnosesBucket, "registry", "rule_candidates", "notifications", "pins", "due_tasks", "task_order", "failure_intake", "failure_cursors", "failure_sources", "failure_history_sources", "resolution_checks"}
 
 func OpenRepository(dir string) (*Repository, error) {
 	return openRepository(context.Background(), dir, nil, RepositoryOptions{})

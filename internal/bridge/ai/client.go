@@ -48,13 +48,15 @@ func (e *Error) Error() string                                     { return "AI 
 func (e *Error) AIValidationFeedback() *model.AIValidationFeedback { return e.Feedback }
 
 type DecisionRequest struct {
-	ValidationFeedback *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
-	probe              bool                        // application-owned only; never accepted from JSON
-	Kind               string                      `json:"task_kind"`
-	Capture            model.AICapture             `json:"capture"`
-	Previous           []model.AIActionResult      `json:"previous_results"`
-	AllowedActions     []ActionDescriptor          `json:"allowed_actions"`
-	Objective          string                      `json:"objective"`
+	ValidationFeedback  *model.AIValidationFeedback `json:"validation_feedback,omitempty"`
+	probe               bool                        // application-owned only; never accepted from JSON
+	checkTechnicalScope func(context.Context) bool
+	technicalCause      *technicalCauseEvidence // application-owned, stripped of object evidence
+	Kind                string                  `json:"task_kind"`
+	Capture             model.AICapture         `json:"capture"`
+	Previous            []model.AIActionResult  `json:"previous_results"`
+	AllowedActions      []ActionDescriptor      `json:"allowed_actions"`
+	Objective           string                  `json:"objective"`
 }
 
 // ActionDescriptor contains only advertised, implemented capabilities.
@@ -85,9 +87,21 @@ func NewClient(o ClientOptions) (*Client, error) {
 func (c *Client) Endpoint() string { return c.options.Endpoint }
 func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AIResponse, usage Usage, err error) {
 	usage.Unknown = true
+	checkPolicy := c.options.CheckPolicy
+	if r.technicalCause != nil {
+		checkPolicy = func(ctx context.Context) error {
+			if r.checkTechnicalScope == nil || !r.checkTechnicalScope(ctx) {
+				return config.ErrAISettingsChanged
+			}
+			if c.options.CheckPolicy != nil {
+				return c.options.CheckPolicy(ctx)
+			}
+			return nil
+		}
+	}
 	var policyDenied atomic.Bool
-	if c.options.CheckPolicy != nil {
-		if er := c.options.CheckPolicy(ctx); er != nil {
+	if checkPolicy != nil {
+		if er := checkPolicy(ctx); er != nil {
 			return result, usage, &Error{Code: "policy_revoked"}
 		}
 		callCtx, cancel := context.WithCancel(ctx)
@@ -101,7 +115,7 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					if c.options.CheckPolicy(ctx) != nil {
+					if checkPolicy(ctx) != nil {
 						policyDenied.Store(true)
 						cancel()
 						return
@@ -131,6 +145,8 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	instructions := promptFor(r.Kind)
 	if r.probe {
 		instructions = probePrompt
+	} else if r.technicalCause != nil {
+		instructions = technicalCausePrompt
 	}
 	payload := map[string]any{"model": c.options.Model, "store": false, "stream": false, "max_output_tokens": 4096, "instructions": instructions, "input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": string(input)}}}}, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "drivebridge_decision_v1", "strict": true, "schema": decisionSchema()}}}
 	body, err := json.Marshal(payload)
@@ -143,8 +159,8 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+string(key))
-	if c.options.CheckPolicy != nil {
-		if er := c.options.CheckPolicy(ctx); er != nil {
+	if checkPolicy != nil {
+		if er := checkPolicy(ctx); er != nil {
 			return result, usage, &Error{Code: "policy_revoked"}
 		}
 	}
@@ -240,8 +256,8 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	if policyDenied.Load() {
 		return model.AIResponse{}, usage, &Error{Code: "policy_revoked"}
 	}
-	if c.options.CheckPolicy != nil {
-		if er := c.options.CheckPolicy(ctx); er != nil {
+	if checkPolicy != nil {
+		if er := checkPolicy(ctx); er != nil {
 			result = model.AIResponse{}
 			err = &Error{Code: "policy_revoked"}
 		}
@@ -252,6 +268,12 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 // IPC/storage use []byte for exact UTF-8, but the model must see readable text,
 // not encoding/json's default base64 representation of byte slices.
 func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
+	if r.technicalCause != nil {
+		return json.Marshal(struct {
+			Kind  string                  `json:"task_kind"`
+			Facts *technicalCauseEvidence `json:"technical_evidence"`
+		}{r.Kind, r.technicalCause})
+	}
 	r.AllowedActions = AdmissibleRecoveryDescriptors(r.Capture, r.AllowedActions)
 	type source struct {
 		Ref           string `json:"ref"`

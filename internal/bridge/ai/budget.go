@@ -142,32 +142,29 @@ func (r *Repository) FinishCall(ctx context.Context, id string, usage Usage, now
 		return err
 	}
 	return r.update(ctx, func(tx *bolt.Tx) error {
-		var a attempt
-		if err := aiGet(tx, "attempts", id, &a); err != nil {
-			return err
-		}
-		if a.Finished {
-			return nil
-		}
-		var count budgetCount
-		if err := aiGet(tx, "budgets", "cycle:"+a.Cycle, &count); err != nil {
-			return err
-		}
-		elapsed := now.Sub(a.Started)
-		if elapsed < 0 {
-			elapsed = 0
-		}
-		if elapsed > 90*time.Second {
-			elapsed = 90 * time.Second
-		}
-		count.Active += elapsed
-		a.Finished = true
-		a.Usage = usage
-		if err := aiPut(tx, "budgets", "cycle:"+a.Cycle, count); err != nil {
-			return err
-		}
-		return aiPut(tx, "attempts", id, a)
+		return finishCallTx(tx, id, usage, now)
 	})
+}
+
+func finishCallTx(tx *bolt.Tx, id string, usage Usage, now time.Time) error {
+	var a attempt
+	if err := aiGet(tx, "attempts", id, &a); err != nil {
+		return err
+	}
+	if a.Finished {
+		return nil
+	}
+	var count budgetCount
+	if err := aiGet(tx, "budgets", "cycle:"+a.Cycle, &count); err != nil {
+		return err
+	}
+	count.Active += max(0, min(90*time.Second, now.Sub(a.Started)))
+	a.Finished = true
+	a.Usage = usage
+	if err := aiPut(tx, "budgets", "cycle:"+a.Cycle, count); err != nil {
+		return err
+	}
+	return aiPut(tx, "attempts", id, a)
 }
 
 func (r *Repository) CallContext(ctx context.Context, id string) (context.Context, context.CancelFunc, error) {

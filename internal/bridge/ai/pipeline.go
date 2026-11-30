@@ -39,12 +39,18 @@ type DecisionModel interface {
 	Decide(context.Context, DecisionRequest) (model.AIResponse, Usage, error)
 }
 type Pipeline struct {
-	CredentialEpoch string
-	Repository      *Repository
-	Worker          WorkerPort
-	Model           DecisionModel
-	Settings        func(context.Context) (config.AISettings, error)
-	Ready           func(context.Context, config.AISettings, string) error
+	CredentialEpoch      string
+	TechnicalScope       FailureScope
+	VerifyTechnicalScope func(context.Context) bool
+	Repository           *Repository
+	Worker               WorkerPort
+	Model                DecisionModel
+	Settings             func(context.Context) (config.AISettings, error)
+	Ready                func(context.Context, config.AISettings, string) error
+}
+
+func (p *Pipeline) technicalScopeCurrent(ctx context.Context) bool {
+	return p.VerifyTechnicalScope != nil && p.VerifyTechnicalScope(ctx)
 }
 
 // Each invocation advances one persisted phase. In particular Apply and action
@@ -176,27 +182,10 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
 			return waiting, nil
 		}
-		if p.Ready != nil {
-			if er := p.Ready(ctx, s, t.CycleID); er != nil {
-				return p.modelError(t, er, s)
-			}
-		}
-		current, policyErr := p.Settings(ctx)
-		if policyErr != nil {
-			return t, policyErr
-		}
-		if current.PolicyRevision != s.PolicyRevision || current.Revision != s.Revision || current.Mode != s.Mode {
-			return p.workerError(t, model.ErrVersionChanged)
-		}
-		stillAllowed := false
-		for _, id := range current.AllowedMounts {
-			stillAllowed = stillAllowed || id == t.Target.MountID
-		}
-		if !stillAllowed {
-			return p.workerError(t, model.ErrVersionChanged)
-		}
 		kind := "diagnose"
 		var actions []ActionDescriptor
+		var causeKey string
+		var causeFacts technicalCauseEvidence
 		if t.State == "diagnosing" || t.State == "recovering" {
 			port, ok := p.Worker.(RecoveryPort)
 			if !ok && t.State == "recovering" {
@@ -211,6 +200,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				}
 				if capabilityErr == nil {
 					actions = AdmissibleRecoveryDescriptors(*t.Capture, advertised)
+					causeKey, causeFacts = technicalCauseKey(t, s, p.TechnicalScope, p.CredentialEpoch, advertised, actions)
 				}
 			}
 			// Missing recovery capability is explicit evidence for diagnosis,
@@ -229,6 +219,24 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			if t.Failure == "unsupported_content" || t.Failure == "ai_rule_quarantined" {
 				kind = "convert"
 			}
+		}
+		if causeKey == "" && p.Ready != nil {
+			if er := p.Ready(ctx, s, t.CycleID); er != nil {
+				return p.modelError(t, er, s)
+			}
+		}
+		current, policyErr := p.Settings(ctx)
+		if policyErr != nil {
+			return t, policyErr
+		}
+		if !sameDecisionSettings(current, s, t.Target.MountID) {
+			return p.workerError(t, model.ErrVersionChanged)
+		}
+		if causeKey != "" {
+			if !p.technicalScopeCurrent(ctx) {
+				return p.workerError(t, model.ErrVersionChanged)
+			}
+			return p.diagnoseTechnicalCause(ctx, t, s, causeKey, causeFacts)
 		}
 		id, er := p.Repository.ReserveCall(ctx, t.CycleID, kind, s.Budgets, time.Now())
 		if er != nil {

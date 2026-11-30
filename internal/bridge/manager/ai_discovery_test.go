@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,9 +20,11 @@ import (
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
 	syncer "github.com/rclone/rclone/internal/bridge/sync"
 	"github.com/rclone/rclone/lib/larkcli"
+	"github.com/stretchr/testify/require"
 )
 
 type aiDiscoverySource struct {
@@ -29,6 +32,127 @@ type aiDiscoverySource struct {
 	mu     sync.Mutex
 	body   []byte
 	parent string
+}
+
+func TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	var probes, diagnoses atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Instructions string `json:"instructions"`
+			Input        []struct {
+				Content []struct{ Text string } `json:"content"`
+			} `json:"input"`
+		}
+		if json.NewDecoder(r.Body).Decode(&request) != nil || len(request.Input) != 1 || len(request.Input[0].Content) != 1 {
+			http.Error(w, "invalid fixture request", http.StatusBadRequest)
+			return
+		}
+		wire := request.Input[0].Content[0].Text
+		var in struct {
+			Kind      string                     `json:"task_kind"`
+			Objective string                     `json:"objective"`
+			Facts     map[string]json.RawMessage `json:"technical_evidence"`
+		}
+		if err := json.Unmarshal([]byte(wire), &in); err != nil || in.Kind != "diagnose" {
+			http.Error(w, "wrong fixture task", http.StatusBadRequest)
+			return
+		}
+		summary := "上游服务暂不可用，等待恢复。"
+		if _, marker, found := strings.Cut(in.Objective, "Set summary to exactly "); found {
+			probes.Add(1)
+			summary, _, _ = strings.Cut(marker, " and ")
+		} else {
+			diagnoses.Add(1)
+			if string(in.Facts["cause"]) != `"service_unavailable"` || !strings.Contains(request.Instructions, "facts common") ||
+				strings.Contains(wire, "controlled-provider-token") || strings.Contains(wire, string(mount)) || strings.Contains(wire, "capture") {
+				t.Errorf("expected only allowlisted technical facts")
+				http.Error(w, "invalid technical facts", http.StatusBadRequest)
+				return
+			}
+		}
+		response, _ := json.Marshal(map[string]any{"schema_version": "1", "task_kind": "diagnose", "assessment": "repairable", "summary": summary,
+			"evidence_refs": []any{}, "patches": []any{}, "decisions": []any{}, "recovery_actions": []any{}, "rule_proposal": nil, "missing_evidence": []any{}, "stop_reason": nil})
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "usage": map[string]int{"input_tokens": 5, "output_tokens": 7},
+			"output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": string(response)}}}}})
+	}))
+	defer server.Close()
+	s := config.DefaultAISettings()
+	s.Mode, s.Endpoint, s.Model, s.AllowedMounts = "diagnose", server.URL, "fixture-responses", []model.MountID{mount}
+	s.SecretRef = "local:" + uuid.NewString()
+	require.NoError(t, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), s.SecretRef, []byte("sk-synthetic-model-server")))
+	_, err := config.SaveAISettings(ctx, config.AISettingsPath(m.options.ConfigFile), 0, s)
+	require.NoError(t, err)
+	stores := make(chan *store.Store, 1)
+	original := m.factory
+	m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
+		worker, err := original(ctx, spec)
+		if err != nil {
+			return nil, err
+		}
+		engine, err := syncer.New(syncer.Dependencies{Store: worker.store, Source: &aiDiscoverySource{},
+			Publisher: syncer.PublisherFunc(func(context.Context, model.PublishCandidate) error {
+				return model.ErrUnsupportedContent
+			}), AIRefreshDirectory: func(context.Context, model.EntryID) error {
+				t.Error("diagnose mode dispatched a directory refresh")
+				return model.ErrUnsupportedContent
+			}, AISettings: func(context.Context) (config.AISettings, error) {
+				return config.LoadAISettings(config.AISettingsPath(m.ConfigFile()))
+			}, AIAdmission: m.withAIConfigAdmission, AIRequestAllowed: m.allowedAIRequest}, syncer.Options{})
+		if err != nil {
+			return nil, err
+		}
+		worker.captureAI, worker.recoveryDescriptorsAI = engine.CaptureAI, engine.AIRecoveryDescriptors
+		stores <- worker.store
+		return worker, nil
+	}
+	_, err = m.Start(ctx, mount, true)
+	require.NoError(t, err)
+	mountStore := <-stores
+	spec, err := m.spec(ctx, mount)
+	require.NoError(t, err)
+	require.NoError(t, m.recordAICredentialEpoch(ctx, spec.Profile.ID, spec.Profile.IdentityHash))
+	for _, path := range []string{"north/pending", "south/pending", "west/pending"} {
+		entry, err := mountStore.ObserveEntry(ctx, store.Observation{Remote: path, Kind: model.KindFolder, Token: "controlled-provider-token:" + path})
+		require.NoError(t, err)
+		f := model.OnlineFailure{SchemaVersion: 1, ID: uuid.NewString(), Operation: "directory_list", Phase: "directory_observation", Cause: "service_unavailable", Outcome: "not_dispatched", Action: "wait_backoff", At: time.Now().Add(-time.Hour)}
+		require.NoError(t, mountStore.RecordDirectoryOnline(ctx, entry, &f))
+	}
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	repo, err := ai.OpenRepository(root)
+	require.NoError(t, err)
+	defer repo.Close()
+	require.NoError(t, m.pollAIFailures(ctx, repo))
+	tasks, err := repo.Tasks(ctx)
+	require.NoError(t, err)
+	require.Len(t, tasks, 3)
+	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
+	defer secrets.Close()
+	process := m.aiProcessor(repo, secrets)
+	for i, task := range tasks {
+		require.Equal(t, "queued", task.State)
+		queued, err := process(ctx, task)
+		require.NoError(t, err)
+		require.Equal(t, "diagnosing", queued.State, queued.LastError)
+		if i == 2 {
+			require.NoError(t, m.recordAICredentialEpoch(ctx, spec.Profile.ID, spec.Profile.IdentityHash))
+		}
+		completed, err := process(ctx, queued)
+		require.NoError(t, err)
+		require.Equal(t, "completed", completed.State, completed.LastError)
+		require.Equal(t, "上游服务暂不可用，等待恢复。", completed.Summary)
+		require.Nil(t, completed.Recovery)
+	}
+	require.EqualValues(t, 1, probes.Load())
+	require.EqualValues(t, 2, diagnoses.Load())
+	usage, err := repo.BudgetUsage(ctx, s.Budgets.DailyCalls, time.Now())
+	require.NoError(t, err)
+	require.Equal(t, 3, usage.Used)
+	require.EqualValues(t, 15, usage.InputTokens)
+	require.EqualValues(t, 21, usage.OutputTokens)
 }
 
 func (s *aiDiscoverySource) ObserveFile(_ context.Context, token string) (syncer.ObservedFile, error) {
