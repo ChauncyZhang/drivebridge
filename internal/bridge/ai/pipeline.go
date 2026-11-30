@@ -604,17 +604,23 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if acceptedApplyContinuation(t) {
 			return p.finishApplyContinuation(ctx, t, proof)
 		}
-		t.State = "learning"
-		t.LastError = ""
+		t.State, t.LastError = "completed", ""
+		if s.LearnRules && proof.Expected.PolicyRevision == s.PolicyRevision {
+			t.State = "learning"
+		}
 	case "learning":
-		t.State = "completed"
-		t.LastError = ""
+		if t.Recovery != nil && (t.CompletedRecovery == nil || !RecoveryReceiptMatches(*t.Recovery, *t.CompletedRecovery)) {
+			t.CompletedRecovery = nil
+			t.State, t.LastError = "verifying_recovery", "recovery_receipt_mismatch"
+			return t, nil
+		}
+		t.State, t.LastError = "completed", ""
 		if s.LearnRules && s.Mode == "auto" && allowed && !t.CancellationRequested {
-			kind := "repair"
-			if t.CompletedRecovery != nil {
-				kind = "recovery"
+			if t.CompletedRecovery == nil {
+				p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "repair", Repair: t.Completed})
+			} else if t.CompletedRecovery.Expected.PolicyRevision == s.PolicyRevision {
+				p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: "recovery", Recovery: t.CompletedRecovery})
 			}
-			p.learnEvidence(ctx, &t, model.AILearningEvidence{Kind: kind, Repair: t.Completed, Recovery: t.CompletedRecovery})
 		}
 
 	case "awaiting_review":

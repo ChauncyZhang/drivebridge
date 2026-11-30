@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/stretchr/testify/require"
 )
 
 type recoveryProofWorker struct {
@@ -90,5 +91,78 @@ func TestRecoveryActionReceiptNeedsOriginalProgressCapability(t *testing.T) {
 	}
 	if got.Recovery == nil || got.Recovery.ActionID != task.Recovery.ActionID || got.CycleID != task.CycleID || w.applies != 0 || w.recoveries != 0 {
 		t.Fatal("waiting for original progress lost or replayed original request")
+	}
+}
+
+type recoveryLearningProofWorker struct {
+	deferredRecoveryWorker
+	learns int
+}
+
+func (w *recoveryLearningProofWorker) LearnAIResult(context.Context, model.MountID, model.AILearningEvidence) ([]model.AIRuleRecord, error) {
+	w.learns++
+	return nil, nil
+}
+
+func TestRecoveryCompletionDoesNotWaitForOptionalLearning(t *testing.T) {
+	for _, scenario := range []string{"learning_off", "enabled", "disabled_after_proof", "policy_changed_after_proof", "mismatched_saved_proof"} {
+		t.Run(scenario, func(t *testing.T) {
+			ctx := context.Background()
+			repo, task, _ := waitingFixture(t)
+			task.State, task.VerifyUntil = "verifying_recovery", time.Now().Add(time.Hour)
+			task.Recovery = &model.AIRecoveryRequest{
+				ActionID: uuid.NewString(), Expected: task.Capture.Expected,
+				Action: model.AIRecoveryAction{DescriptorID: "refresh_directory", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: task.Target.EntryID}},
+			}
+			task.Recovery.ActionHash = task.Recovery.Digest()
+			proof := model.AICompletedRecovery{
+				ActionID: task.Recovery.ActionID, DescriptorID: task.Recovery.Action.DescriptorID, DescriptorVersion: 1, Expected: task.Recovery.Expected,
+				BeforeEvidenceHash: task.Recovery.Expected.InputHash, AfterEvidenceHash: "verified-original-directory",
+				Outcome: "completed", CompletedAt: time.Now().UTC(),
+			}
+			proof.VerificationHash = hashJSON([]any{task.Recovery.ActionHash, proof.BeforeEvidenceHash, proof.AfterEvidenceHash})
+			worker := &recoveryLearningProofWorker{}
+			worker.proof = proof
+			settings := config.DefaultAISettings()
+			settings.Mode, settings.PolicyRevision, settings.AllowedMounts = "auto", 1, []model.MountID{task.Target.MountID}
+			settings.LearnRules = scenario != "learning_off"
+			pipeline := Pipeline{Repository: repo, Worker: worker, Settings: func(context.Context) (config.AISettings, error) { return settings, nil }}
+			got, err := pipeline.Process(ctx, task)
+			require.NoError(t, err)
+			require.Equal(t, &proof, got.CompletedRecovery)
+			if scenario == "learning_off" {
+				require.Equal(t, "completed", got.State)
+				require.Zero(t, worker.learns)
+				return
+			}
+
+			require.Equal(t, "learning", got.State)
+			switch scenario {
+			case "disabled_after_proof":
+				settings.Mode = "off"
+			case "policy_changed_after_proof":
+				settings.PolicyRevision++
+			case "mismatched_saved_proof":
+				got.CompletedRecovery.ActionID = uuid.NewString()
+			}
+			got, err = pipeline.Process(ctx, got)
+			require.NoError(t, err)
+			if scenario == "mismatched_saved_proof" {
+				require.Equal(t, "verifying_recovery", got.State)
+				require.Nil(t, got.CompletedRecovery)
+			} else {
+				require.Equal(t, "completed", got.State)
+				require.Equal(t, &proof, got.CompletedRecovery)
+			}
+			if scenario == "enabled" {
+				require.Equal(t, 1, worker.learns)
+			} else {
+				require.Zero(t, worker.learns)
+			}
+			require.Equal(t, task.CycleID, got.CycleID)
+			require.Equal(t, task.Recovery, got.Recovery)
+			require.Equal(t, 1, worker.reads)
+			require.Zero(t, worker.recoveries)
+		})
 	}
 }

@@ -444,7 +444,7 @@ func passiveReceipt(t Task) bool {
 		return t.Apply != nil && t.Wait.ResumeState == "verifying" || t.Recovery != nil && t.Wait.ResumeState == "verifying_recovery"
 	}
 	repair := t.Apply != nil && (t.State == "verifying" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying" || t.ResumeState == "learning" || t.ResumeState == "executing"))
-	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "waiting_worker" && (t.ResumeState == "verifying_recovery" || t.ResumeState == "executing_recovery"))
+	recovery := t.Recovery != nil && (t.State == "verifying_recovery" || t.State == "learning" || t.State == "waiting_worker" && (t.ResumeState == "verifying_recovery" || t.ResumeState == "learning" || t.ResumeState == "executing_recovery"))
 	return repair || recovery
 }
 

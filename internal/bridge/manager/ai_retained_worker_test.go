@@ -65,7 +65,14 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	var dispatchCalls, progressCalls atomic.Int32
 	var providerReads atomic.Int32
 	var lateRejected atomic.Bool
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	// A retained receipt can be due just after an idle scan. Allow the next
+	// scan and one further round during runner restart and concurrent IO.
+	const receiptObservationWindow = 35 * time.Second
+	fixtureTimeout := 60 * time.Second
+	if runRecovery {
+		fixtureTimeout = 3 * receiptObservationWindow
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), fixtureTimeout)
 	defer cancel()
 	m, mount, _, stopWorker := fixture(t, nil)
 	var captures atomic.Int32
@@ -321,10 +328,17 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 		defer finish()
 		var got ai.Task
 		input := struct{ ID string }{originalTask.ID}
+		var lastReadErr error
 		readTask := func() bool {
 			readCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 			defer cancel()
-			return m.callAI(readCtx, "/task", input, &got) == nil
+			var observed ai.Task
+			lastReadErr = m.callAI(readCtx, "/task", input, &observed)
+			if lastReadErr != nil {
+				return false
+			}
+			got = observed
+			return true
 		}
 		if runRecovery {
 			require.Eventually(t, func() bool {
@@ -332,7 +346,8 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 			}, 12*time.Second, 40*time.Millisecond, "verified original capture should prepare its new recovery intent")
 			require.Equal(t, originalTask.CycleID, got.CycleID)
 			defer func() {
-				t.Logf("last state %s, actual controlled original dispatch calls %d", got.State, dispatchCalls.Load())
+				t.Logf("last state %s (revision %d, status %q, updated %s, due %s), last status read %v, actual controlled original dispatch calls %d",
+					got.State, got.Revision, got.LastError, got.UpdatedAt.Format(time.RFC3339Nano), got.NextAt.Format(time.RFC3339Nano), lastReadErr, dispatchCalls.Load())
 			}()
 			var request model.AIRecoveryRequest
 			select {
@@ -347,13 +362,13 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				var replacement model.AIRecoveryRequest
 				select {
 				case replacement = <-recovery:
-				case <-time.After(29 * time.Second):
+				case <-time.After(receiptObservationWindow):
 					require.FailNow(t, "an original unaccepted recovery must be fenced and reissued")
 				}
 				require.NotEqual(t, request.ActionID, replacement.ActionID)
 				require.Equal(t, request.Expected, replacement.Expected)
 				require.True(t, lateRejected.Load())
-				require.Eventually(t, func() bool { return readTask() && got.State == "completed" && got.CompletedRecovery != nil }, 20*time.Second, 50*time.Millisecond)
+				require.Eventually(t, func() bool { return readTask() && got.State == "completed" && got.CompletedRecovery != nil }, receiptObservationWindow, 100*time.Millisecond)
 				require.Equal(t, originalTask.ID, got.ID)
 				require.Equal(t, originalTask.CycleID, got.CycleID)
 				require.Equal(t, replacement.ActionID, got.CompletedRecovery.ActionID)
@@ -372,7 +387,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				finishSecond := sync.OnceFunc(func() { stopSecond(); require.NoError(t, <-secondDone) })
 				defer finishSecond()
 				if mode == "multi_already_done" {
-					require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, 22*time.Second, 50*time.Millisecond)
+					require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, receiptObservationWindow, 100*time.Millisecond)
 					require.Equal(t, originalTask.ID, got.ID)
 					require.Equal(t, originalTask.CycleID, got.CycleID)
 					require.NotNil(t, got.CompletedRecovery)
@@ -381,7 +396,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 					return
 				}
 				if mode != "multi" {
-					require.Eventually(t, func() bool { return readTask() && got.LastError == "retained_progress_unverified" }, 22*time.Second, 50*time.Millisecond)
+					require.Eventually(t, func() bool { return readTask() && got.LastError == "retained_progress_unverified" }, receiptObservationWindow, 100*time.Millisecond)
 					require.EqualValues(t, 1, dispatchCalls.Load())
 					if mode == "multi_late_replaced" {
 						require.Equal(t, "executing_recovery", got.State)
@@ -392,7 +407,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				var next model.AIRecoveryRequest
 				select {
 				case next = <-recovery:
-				case <-time.After(22 * time.Second):
+				case <-time.After(receiptObservationWindow):
 					require.FailNow(t, "verified predecessor did not authorize the next exact action")
 				}
 				require.NotEqual(t, request.ActionID, next.ActionID)
@@ -406,7 +421,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				lastDone := make(chan error, 1)
 				go func() { lastDone <- m.RunAIRunner(lastCtx) }()
 				defer func() { stopLast(); require.NoError(t, <-lastDone) }()
-				require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, 20*time.Second, 50*time.Millisecond)
+				require.Eventually(t, func() bool { return readTask() && got.State == "completed" }, receiptObservationWindow, 100*time.Millisecond)
 				require.Equal(t, originalTask.ID, got.ID)
 				require.Equal(t, originalTask.CycleID, got.CycleID)
 				require.Len(t, got.RecoveryHistory, 1)
@@ -440,7 +455,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 				receiptReady.Store(true)
 			}
 			require.Eventually(t, func() bool { return readTask() && got.State == want && got.CompletedRecovery != nil },
-				20*time.Second, 50*time.Millisecond, "the restarted runner observes the exact original receipt")
+				receiptObservationWindow, 100*time.Millisecond, "the restarted runner observes the exact original receipt")
 			require.EqualValues(t, 1, dispatchCalls.Load())
 			finishResumed()
 			old := offlineCoordinatedChargeRepository(t, m, original)
