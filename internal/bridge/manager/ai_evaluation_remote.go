@@ -83,10 +83,16 @@ func stageAIEvaluationRemote(ctx context.Context, filename string, req evaluatio
 		if err := atomicJSON(filename, j); err != nil {
 			return evaluationRemoteEditResult{}, err
 		}
-		_, sendErr := source.UploadFile(ctx, j.FolderToken, j.FileToken, model.AIEvaluationFileName, strings.NewReader(req.Remote))
+		_, sendErr := source.UploadFile(evaluationProviderMutationContext(ctx, idle), j.FolderToken, j.FileToken, model.AIEvaluationFileName, strings.NewReader(req.Remote))
 		if errors.Is(sendErr, cloud.ErrNotDispatched) {
 			j.Remote = nil
-			return evaluationRemoteEditResult{}, errors.Join(sendErr, atomicJSON(filename, j))
+			if err := atomicJSON(filename, j); err != nil {
+				return evaluationRemoteEditResult{}, errors.Join(sendErr, err)
+			}
+			if errors.Is(sendErr, errEvaluationUploadBusy) {
+				return evaluationRemoteEditResult{State: "waiting_upload_queue"}, nil
+			}
+			return evaluationRemoteEditResult{}, sendErr
 		}
 	}
 	if j.Remote.Observed == nil {

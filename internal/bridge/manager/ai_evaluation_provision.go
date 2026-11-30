@@ -110,6 +110,23 @@ type evaluationProvisionSource interface {
 
 type evaluationProvisionObserve func(context.Context, string, string, string, string) (model.FileIdentity, error)
 
+var errEvaluationUploadBusy = errors.New("foreground upload queue is active")
+
+// Sample again after the credential lock is acquired and upload bytes are
+// prepared. The early queue check can become stale before the CLI starts.
+func evaluationProviderMutationContext(ctx context.Context, idle func(context.Context) (bool, error)) context.Context {
+	return larkcli.WithCommandLaunchAdmission(ctx, func(ctx context.Context, start func() error) error {
+		ready, err := idle(ctx)
+		if err != nil {
+			return err
+		}
+		if !ready {
+			return errEvaluationUploadBusy
+		}
+		return start()
+	})
+}
+
 type evaluationProviderJournal struct {
 	RequestSHA256 string                       `json:"request_sha256"`
 	FolderSent    bool                         `json:"folder_sent"`
@@ -162,13 +179,19 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		if err = atomicJSON(path, j); err != nil {
 			return evaluationProvisionResult{}, err
 		}
-		created, sendErr := source.CreateFolder(ctx, "", dir)
+		created, sendErr := source.CreateFolder(evaluationProviderMutationContext(ctx, idle), "", dir)
 		j.FolderToken = created
 		if created == "" && errors.Is(sendErr, cloud.ErrNotDispatched) {
 			j.FolderSent = false
 		}
-		if err = atomicJSON(path, j); err != nil || !j.FolderSent {
+		if err = atomicJSON(path, j); err != nil {
 			return evaluationProvisionResult{}, errors.Join(err, sendErr)
+		}
+		if !j.FolderSent {
+			if errors.Is(sendErr, errEvaluationUploadBusy) {
+				return evaluationProvisionResult{State: "waiting_upload_queue"}, nil
+			}
+			return evaluationProvisionResult{}, sendErr
 		}
 	}
 	if j.FolderToken == "" {
@@ -197,13 +220,19 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		if err = atomicJSON(path, j); err != nil {
 			return evaluationProvisionResult{}, err
 		}
-		result, sendErr := source.UploadFile(ctx, j.FolderToken, "", model.AIEvaluationFileName, strings.NewReader(req.Base))
+		result, sendErr := source.UploadFile(evaluationProviderMutationContext(ctx, idle), j.FolderToken, "", model.AIEvaluationFileName, strings.NewReader(req.Base))
 		j.FileToken = result.FileToken
 		if j.FileToken == "" && errors.Is(sendErr, cloud.ErrNotDispatched) {
 			j.UploadSent = false
 		}
-		if err = atomicJSON(path, j); err != nil || !j.UploadSent {
+		if err = atomicJSON(path, j); err != nil {
 			return evaluationProvisionResult{}, errors.Join(err, sendErr)
+		}
+		if !j.UploadSent {
+			if errors.Is(sendErr, errEvaluationUploadBusy) {
+				return evaluationProvisionResult{State: "waiting_upload_queue"}, nil
+			}
+			return evaluationProvisionResult{}, sendErr
 		}
 	}
 	if j.FileToken == "" {

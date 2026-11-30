@@ -46,7 +46,8 @@ func TestAIEvaluationProvisionResumesTheOriginalProviderFile(t *testing.T) {
 	require.Equal(t, 1, provider.mkdirs)
 	require.Equal(t, 1, provider.uploads)
 	require.Equal(t, request.Base, provider.body)
-	second, err := provisionAIEvaluationBase(ctx, path, request, provider, read, idle)
+	foregroundBusy := func(context.Context) (bool, error) { return false, nil }
+	second, err := provisionAIEvaluationBase(ctx, path, request, provider, read, foregroundBusy)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_base_mount", second.State)
 	require.NotNil(t, second.Proof)
@@ -142,7 +143,8 @@ func TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint(t *testing.T) {
 	require.Equal(t, 1, provider.remoteUploads)
 	provider.hideRemote = false
 	request.CanDispatch = false
-	second, err := stageAIEvaluationRemote(ctx, path, request, provider, read, idle)
+	foregroundBusy := func(context.Context) (bool, error) { return false, nil }
+	second, err := stageAIEvaluationRemote(ctx, path, request, provider, read, foregroundBusy)
 	require.NoError(t, err)
 	require.Equal(t, "fixture_remote_staged", second.State)
 	require.NotNil(t, second.Baseline)
