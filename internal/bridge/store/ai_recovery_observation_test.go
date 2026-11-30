@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/stretchr/testify/require"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -71,4 +72,64 @@ func TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence(t *testing.T)
 			}
 		})
 	}
+}
+
+func TestAIRecoveryRetirementFencesOnlyAnUnacceptedRequest(t *testing.T) {
+	s, _, scope, _ := protectionFixture(t)
+	en, err := s.ObserveEntry(ctx, Observation{Remote: "retired-recovery-folder", Kind: model.KindFolder, Token: "controlled-token"})
+	require.NoError(t, err)
+	failure := model.OnlineFailure{SchemaVersion: 1, ID: uuid.NewString(), Cause: "connection_error", Outcome: "not_dispatched", At: time.Now().Add(-time.Hour)}
+	require.NoError(t, s.RecordDirectoryOnline(ctx, en, &failure))
+	meta, err := s.Metadata(ctx, en.ID)
+	require.NoError(t, err)
+	request := model.AIRecoveryRequest{
+		ActionID: uuid.NewString(), FailureCause: failure.Cause,
+		Expected: model.AIExpected{
+			Target:     model.AITarget{Type: "directory_entry", ProfileID: scope.ProfileID, MountID: scope.MountID, EntryID: en.ID, DiagnosticCycle: meta.DirectoryOnline.CycleID},
+			Generation: en.Generation, IdentityDigest: hashAIFailure([]any{scope, en.ID, en.Token, en.Remote}), InputHash: strings.Repeat("a", 64),
+		},
+		Action: model.AIRecoveryAction{DescriptorID: "refresh_directory", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: en.ID}},
+	}
+	request.ActionHash = request.Digest()
+	protected, err := s.HistoryProtection(ctx)
+	require.NoError(t, err)
+
+	for _, change := range []func(*model.AIRecoveryRequest){
+		func(r *model.AIRecoveryRequest) { r.Expected.Target.DiagnosticCycle = uuid.NewString() },
+		func(r *model.AIRecoveryRequest) { r.Expected.Generation++ },
+		func(r *model.AIRecoveryRequest) { r.Expected.IdentityDigest = "different-identity" },
+	} {
+		stale := request
+		change(&stale)
+		stale.ActionHash = stale.Digest()
+		_, err = s.RetireUnacceptedAIRecovery(ctx, stale)
+		require.ErrorIs(t, err, model.ErrVersionChanged)
+	}
+	fenced, err := s.RetireUnacceptedAIRecovery(ctx, request)
+	require.NoError(t, err)
+	require.Equal(t, model.AIUnacceptedRecovery{Recovery: request, StoreSource: protected.Source}, fenced)
+	again, err := s.RetireUnacceptedAIRecovery(ctx, request)
+	require.NoError(t, err)
+	require.Equal(t, fenced, again)
+	_, started, err := s.BeginAIRecovery(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.False(t, started)
+	_, err = s.AIRecoveryReceipt(ctx, request.ActionID)
+	require.ErrorIs(t, err, ErrNotFound)
+
+	request.ActionID = uuid.NewString()
+	_, started, err = s.BeginAIRecovery(ctx, request)
+	require.NoError(t, err)
+	require.True(t, started)
+	_, err = s.RetireUnacceptedAIRecovery(ctx, request)
+	require.ErrorIs(t, err, model.ErrUnknownResult)
+	require.NoError(t, s.AdoptDirectory(ctx, en, nil))
+	require.NoError(t, s.RecordDirectoryOnline(ctx, en, nil))
+	completed, err := s.ResolveAIDirectoryRecovery(ctx, request.ActionID)
+	require.NoError(t, err)
+	_, err = s.RetireUnacceptedAIRecovery(ctx, request)
+	require.ErrorIs(t, err, model.ErrUnknownResult)
+	receipt, err := s.AIRecoveryReceipt(ctx, request.ActionID)
+	require.NoError(t, err)
+	require.Equal(t, completed, receipt)
 }

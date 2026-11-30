@@ -49,8 +49,9 @@ type Pipeline struct {
 	Ready                func(context.Context, config.AISettings, string) error
 	SharedCooldown       func(context.Context, Task, config.AISettings, time.Time) (time.Time, error)
 	// BeforeDispatch uses the retained repository's durable first-send guard.
-	BeforeDispatch    func(context.Context, Task) (Task, error)
-	RetireAbsentApply func(context.Context, model.AIApplyRequest) error
+	BeforeDispatch       func(context.Context, Task) (Task, error)
+	RetireAbsentApply    func(context.Context, model.AIApplyRequest) error
+	RetireAbsentRecovery func(context.Context, model.AIRecoveryRequest) error
 }
 
 func (p *Pipeline) technicalScopeCurrent(ctx context.Context) bool {
@@ -479,6 +480,11 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			er = model.ErrUnknownResult
 		}
 		if er != nil && p.BeforeDispatch != nil && !(t.CancellationRequested && errors.Is(er, model.ErrAIReceiptAbsent)) {
+			if errors.Is(er, model.ErrAIReceiptAbsent) && s.Mode == "auto" && allowed && p.RetireAbsentRecovery != nil {
+				if next, handled, err := p.recheckRetainedUnacceptedRecovery(ctx, t, s, port); handled || err != nil {
+					return next, err
+				}
+			}
 			return awaitRetainedReceipt(t), nil
 		}
 		if errors.Is(er, model.ErrAIReceiptAbsent) {

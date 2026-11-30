@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
+	syncer "github.com/rclone/rclone/internal/bridge/sync"
 	"github.com/stretchr/testify/require"
 )
 
@@ -47,15 +49,22 @@ func TestAIRetainedRecoveryContinuesAfterVerifiedPredecessor(t *testing.T) {
 	}
 }
 
+func TestAIRetainedRecoveryRetriesProvenUnacceptedOriginal(t *testing.T) {
+	assertRetainedActiveWait(t, "unaccepted")
+}
+
 func assertRetainedActiveWait(t *testing.T, mode string) {
 	t.Helper()
 	runMulti := strings.HasPrefix(mode, "multi")
-	runRecovery := mode == "recover" || mode == "cancel_recovery" || runMulti
+	runUnaccepted := mode == "unaccepted"
+	runRecovery := mode == "recover" || mode == "cancel_recovery" || runMulti || runUnaccepted
 	runNative := mode == "diagnose" || mode == "cancel" || runRecovery
 	var receiptReady atomic.Bool
 	var received atomic.Pointer[model.AIRecoveryRequest]
 	recovery := make(chan model.AIRecoveryRequest, 4)
 	var dispatchCalls, progressCalls atomic.Int32
+	var providerReads atomic.Int32
+	var lateRejected atomic.Bool
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	m, mount, _, stopWorker := fixture(t, nil)
@@ -132,6 +141,46 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 						return model.AIRecoveryProgress{PlanKind: "recover", NextAction: "retry_not_dispatched", Capture: &capture}, nil
 					}
 					return model.AIRecoveryProgress{Done: true}, nil
+				}
+			}
+			if runUnaccepted {
+				engine, setupErr := syncer.New(syncer.Dependencies{Store: sv.store, Source: &aiDiscoverySource{},
+					Publisher:  syncer.PublisherFunc(func(context.Context, model.PublishCandidate) error { return nil }),
+					AISettings: m.loadAISettings, AIAdmission: m.withAIConfigAdmission, AIRequestAllowed: m.allowedAIRequest,
+					AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
+						providerReads.Add(1)
+						entry, err := sv.store.Entry(ctx, id)
+						if err != nil {
+							return err
+						}
+						if err := sv.store.AdoptDirectory(ctx, entry, nil); err != nil {
+							return err
+						}
+						return sv.store.RecordDirectoryOnline(ctx, entry, nil)
+					}}, syncer.Options{})
+				if setupErr != nil {
+					return nil, setupErr
+				}
+				sv.captureAI = func(ctx context.Context, target model.AITarget) (model.AICapture, error) {
+					capture, err := engine.CaptureAI(ctx, target)
+					capture.Recipes = []model.AIRecoveryAction{{DescriptorID: "refresh_directory", DescriptorVersion: 1, Arguments: model.AIActionArgs{EntryID: target.EntryID}}}
+					return capture, err
+				}
+				sv.recoveryDescriptorsAI, sv.recoveryReceiptAI, sv.recoveryProgressAI = engine.AIRecoveryDescriptors, engine.AIRecoveryReceipt, engine.AIRecoveryProgress
+				sv.recoveryAI = func(ctx context.Context, req model.AIRecoveryRequest) (model.AIActionResult, error) {
+					if dispatchCalls.Add(1) == 1 {
+						received.Store(&req)
+						recovery <- req
+						return model.AIActionResult{}, model.ErrUnknownResult
+					}
+					_, err := engine.ExecuteAIRecovery(ctx, *received.Load())
+					lateRejected.Store(errors.Is(err, model.ErrVersionChanged))
+					result, err := engine.ExecuteAIRecovery(ctx, req)
+					if err != nil {
+						return result, err
+					}
+					recovery <- req
+					return model.AIActionResult{}, model.ErrUnknownResult
 				}
 			}
 			stores <- sv.store
@@ -294,6 +343,26 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 			require.Equal(t, originalTask.Target, request.Expected.Target)
 			require.Equal(t, request.Digest(), request.ActionHash)
 			require.Eventually(t, func() bool { return readTask() && got.State == "verifying_recovery" }, 3*time.Second, 40*time.Millisecond)
+			if runUnaccepted {
+				var replacement model.AIRecoveryRequest
+				select {
+				case replacement = <-recovery:
+				case <-time.After(29 * time.Second):
+					require.FailNow(t, "an original unaccepted recovery must be fenced and reissued")
+				}
+				require.NotEqual(t, request.ActionID, replacement.ActionID)
+				require.Equal(t, request.Expected, replacement.Expected)
+				require.True(t, lateRejected.Load())
+				require.Eventually(t, func() bool { return readTask() && got.State == "completed" && got.CompletedRecovery != nil }, 20*time.Second, 50*time.Millisecond)
+				require.Equal(t, originalTask.ID, got.ID)
+				require.Equal(t, originalTask.CycleID, got.CycleID)
+				require.Equal(t, replacement.ActionID, got.CompletedRecovery.ActionID)
+				require.EqualValues(t, 2, dispatchCalls.Load())
+				require.EqualValues(t, 1, providerReads.Load())
+				_, err := s.AIRecoveryIntent(ctx, request.ActionID)
+				require.ErrorIs(t, err, store.ErrNotFound)
+				return
+			}
 			finish()
 			receiptReady.Store(mode != "cancel_recovery")
 			if runMulti {

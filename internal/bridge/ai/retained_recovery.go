@@ -2,11 +2,61 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
 )
+
+const retiredUnacceptedRecovery = "retired_unaccepted_recovery"
+
+// An explicit absence can authorize another send only after fencing the old
+// action in the original Store and rechecking the exact input and descriptor.
+func (p *Pipeline) recheckRetainedUnacceptedRecovery(ctx context.Context, t Task, s config.AISettings, port RecoveryPort) (Task, bool, error) {
+	old := *t.Recovery
+	if id, _, _ := retainedRequest(t); id == "" || t.Capture == nil || t.Capture.Expected != old.Expected ||
+		old.FailureCause != t.Capture.Failure.Cause || old.Expected.PolicyRevision != s.PolicyRevision {
+		return t, false, nil
+	}
+	fresh, err := p.Worker.CaptureAI(ctx, old.Expected.Target)
+	if err != nil || fresh.Expected != old.Expected || fresh.Kind != t.Capture.Kind || fresh.Failure.Cause != old.FailureCause {
+		return t, false, nil
+	}
+	if until := RetryAfterDeadline(fresh.Failure); time.Now().Before(until) {
+		t.NextAt, t.LastError = until, "original_recovery_cooldown"
+		return t, true, nil
+	}
+	advertised, err := port.AIRecoveryActions(ctx, old.Expected.Target.MountID)
+	if err != nil {
+		return t, false, nil
+	}
+	for _, d := range AdmissibleRecoveryDescriptors(fresh, advertised) {
+		if d.ID != old.Action.DescriptorID || d.Version != old.Action.DescriptorVersion {
+			continue
+		}
+		if err := p.RetireAbsentRecovery(ctx, old); err != nil {
+			return t, false, nil
+		}
+		raw, err := json.Marshal(old)
+		if err != nil {
+			return t, true, err
+		}
+		artifact, err := p.Repository.PutArtifact(ctx, raw)
+		if err != nil {
+			return t, true, err
+		}
+		t.Previous = append(t.Previous, model.AIActionResult{ActionID: old.ActionID, Outcome: retiredUnacceptedRecovery, EvidenceRefs: []string{artifact}})
+		replacement := old
+		replacement.ActionID = uuid.NewString()
+		t.Capture, t.Recovery, t.CompletedRecovery = &fresh, &replacement, nil
+		t.State, t.LastError, t.VerifyUntil = "executing_recovery", "unaccepted_recovery_revalidated", time.Time{}
+		return t, true, nil
+	}
+	return t, false, nil
+}
 
 type retainedRecoveryNext struct {
 	ReceiptHash string           `json:"receipt_hash"`

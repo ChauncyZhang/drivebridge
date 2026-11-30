@@ -112,22 +112,34 @@ func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, n
 			return err
 		}
 	}
-	if before.Apply != nil && after.Apply == nil && after.State == "validating" &&
-		len(after.Previous) == len(before.Previous)+1 && after.Previous[len(after.Previous)-1].Outcome == "retired_unaccepted" {
+	retiredRecovery := false
+	if len(after.Previous) == len(before.Previous)+1 {
 		last := after.Previous[len(after.Previous)-1]
-		id, _, _ := retainedRequest(before)
-		row, present, err := r.retainedDispatchTx(tx, before)
-		if err != nil {
-			return err
+		switch {
+		case last.Outcome == "retired_unaccepted" && before.Apply != nil && after.Apply == nil && after.State == "validating":
+			if before.State != "verifying" {
+				return model.ErrVersionChanged
+			}
+			return r.retireRetainedDispatchTx(tx, before, last)
+		case last.Outcome == retiredUnacceptedRecovery:
+			if before.State != "verifying_recovery" || after.State != "executing_recovery" ||
+				before.Recovery == nil || after.Recovery == nil || before.Recovery.ActionID == after.Recovery.ActionID ||
+				before.CancellationRequested || after.CancellationRequested ||
+				hashJSON(before.RecoveryHistory) != hashJSON(after.RecoveryHistory) {
+				return model.ErrVersionChanged
+			}
+			replacement := *after.Recovery
+			replacement.ActionID = before.Recovery.ActionID
+			if replacement != *before.Recovery {
+				return model.ErrVersionChanged
+			}
+			if err := r.retireRetainedDispatchTx(tx, before, last); err != nil {
+				return err
+			}
+			retiredRecovery = true
 		}
-		if before.State != "verifying" || id == "" || id != last.ActionID || !retiredApplyEvidence(last) ||
-			!present || !row.Issued || row.Retired || row.Store != *r.retainedStore {
-			return model.ErrVersionChanged
-		}
-		row.Retired = true
-		return r.writeRetainedDispatchTx(tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(before.ID)), before, id, row)
 	}
-	if (before.Apply != nil || before.Recovery != nil) && after.retainedProgress == nil || after.Apply == nil && after.Recovery == nil {
+	if (before.Apply != nil || before.Recovery != nil) && after.retainedProgress == nil && !retiredRecovery || after.Apply == nil && after.Recovery == nil {
 		return nil
 	}
 	store := *r.retainedStore
@@ -162,6 +174,20 @@ func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, n
 		return ErrEvidenceIntegrity
 	}
 	return r.writeRetainedDispatchTx(b, after, id, retainedDispatch{Store: store, RequestDigest: digest})
+}
+
+func (r *Repository) retireRetainedDispatchTx(tx *bolt.Tx, task Task, result model.AIActionResult) error {
+	id, digest, _ := retainedRequest(task)
+	row, present, err := r.retainedDispatchTx(tx, task)
+	if err != nil {
+		return err
+	}
+	if id == "" || id != result.ActionID || len(result.EvidenceRefs) != 1 || result.EvidenceRefs[0] != digest ||
+		!present || !row.Issued || row.Retired || row.RecoveryNext != nil || row.Store != *r.retainedStore {
+		return model.ErrVersionChanged
+	}
+	row.Retired = true
+	return r.writeRetainedDispatchTx(tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(task.ID)), task, id, row)
 }
 
 func (r *Repository) writeRetainedDispatchTx(b *bolt.Bucket, task Task, id string, row retainedDispatch) error {

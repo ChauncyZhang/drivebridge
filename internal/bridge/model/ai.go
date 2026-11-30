@@ -198,6 +198,10 @@ type AIUnacceptedApply struct {
 	Apply       AIApplyRequest `json:"apply"`
 	StoreSource string         `json:"store_source"`
 }
+type AIUnacceptedRecovery struct {
+	Recovery    AIRecoveryRequest `json:"recovery"`
+	StoreSource string            `json:"store_source"`
+}
 type AIApplyReceipt struct {
 	OriginalRequestID string    `json:"original_request_id,omitempty"`
 	ValidationID      string    `json:"validation_id"`

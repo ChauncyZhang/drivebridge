@@ -402,6 +402,16 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			return err
 		}}
 		if retained {
+			pipeline.RetireAbsentRecovery = func(ctx context.Context, recovery model.AIRecoveryRequest) error {
+				var proof model.AIUnacceptedRecovery
+				if err := m.callAIWorker(ctx, recovery.Expected.Target.MountID, "/ai/retire-unaccepted-recovery", recovery, &proof); err != nil {
+					return err
+				}
+				if proof.Recovery != recovery || proof.StoreSource != retainedWorker.storeSource {
+					return ErrInstanceChanged
+				}
+				return nil
+			}
 			pipeline.RetireAbsentApply = func(ctx context.Context, apply model.AIApplyRequest) error {
 				var proof model.AIUnacceptedApply
 				if err := m.callAIWorker(ctx, apply.Expected.Target.MountID, "/ai/retire-unaccepted-apply", apply, &proof); err != nil {

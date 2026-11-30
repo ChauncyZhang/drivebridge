@@ -5,10 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
-	"time"
 )
 
 type aiRecoveryRecord struct {
@@ -98,15 +100,9 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 		}
 		if req.Expected.Target.NamespaceID != "" {
 			var proof AINamespaceObservation
-			proof, err = aiNamespaceObservationTx(tx, req)
+			proof, err = aiPendingNamespaceRecoveryTx(tx, req)
 			if err != nil {
 				return err
-			}
-			if !proof.work.ActionPending || !proof.work.Dispatched || proof.work.Step != "rename" {
-				return model.ErrUnknownResult
-			}
-			if aiNamespaceInputHash(req.Expected, proof.work) != req.Expected.InputHash {
-				return model.ErrVersionChanged
 			}
 			record.NamespaceBinding = proof.binding
 		} else if aiJobRecoveryDescriptor(req.Action.DescriptorID) {
@@ -123,6 +119,119 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 		started, result = true, record.Result
 		return put(tx, "ai_recovery_receipts", req.ActionID, record)
 	})
+	return
+}
+
+// RetireUnacceptedAIRecovery confirms absence and prevents later admission in
+// the same Store transaction. An existing receipt may still own an effect.
+func (s *Store) RetireUnacceptedAIRecovery(ctx context.Context, req model.AIRecoveryRequest) (proof model.AIUnacceptedRecovery, err error) {
+	target, action := req.Expected.Target, req.Action
+	args := action.Arguments
+	input, err := hex.DecodeString(req.Expected.InputHash)
+	if !canonicalUUID(req.ActionID) || req.ActionHash != req.Digest() || err != nil || len(input) != sha256.Size ||
+		req.Expected.IdentityDigest == "" || action.DescriptorVersion != 1 || args.EntryID != target.EntryID ||
+		args.Remote != "" || args.OperationID != "" || args.DiagnosticCycle != "" && args.DiagnosticCycle != target.DiagnosticCycle {
+		return proof, ErrIntegrity
+	}
+	if s.protection == nil {
+		return proof, ErrHistoryProtectionRequired
+	}
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		if target.MountID != s.scope.MountID || target.ProfileID != "" && target.ProfileID != s.scope.ProfileID {
+			return model.ErrIdentityChanged
+		}
+		if present, err := aiInventoryTx(tx); err != nil || !present {
+			return errors.Join(ErrIntegrity, err)
+		}
+		var existing aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", req.ActionID, &existing); !errors.Is(err, ErrNotFound) {
+			if err != nil {
+				return err
+			}
+			if existing.Request != req || existing.Result.ActionID != req.ActionID {
+				return model.ErrVersionChanged
+			}
+			return model.ErrUnknownResult
+		}
+		if tx.Bucket([]byte("ai_receipts")).Get([]byte(req.ActionID)) != nil {
+			return model.ErrVersionChanged
+		}
+		if err := s.verifyUnacceptedRecoveryTargetTx(tx, req); err != nil {
+			return err
+		}
+		meta := tx.Bucket([]byte("meta"))
+		source := string(meta.Get([]byte("history_source")))
+		if !canonicalUUID(source) {
+			return ErrIntegrity
+		}
+		if err := meta.Put([]byte("ai_canceled:"+req.ActionID), []byte("1")); err != nil {
+			return err
+		}
+		proof = model.AIUnacceptedRecovery{Recovery: req, StoreSource: source}
+		return nil
+	})
+	return
+}
+
+func (s *Store) verifyUnacceptedRecoveryTargetTx(tx *bolt.Tx, req model.AIRecoveryRequest) error {
+	id, target := req.Action.DescriptorID, req.Expected.Target
+	switch {
+	case target.NamespaceID != "":
+		if id != "observe_pending_operation" {
+			return model.ErrUnsupportedContent
+		}
+		_, err := aiPendingNamespaceRecoveryTx(tx, req)
+		return err
+	case aiReadDescriptor(id):
+		_, _, err := aiReadBindingTx(tx, req)
+		return err
+	case aiJobRecoveryDescriptor(id):
+		_, err := aiJobRecoveryBindingTx(tx, req)
+		return err
+	case id == "refresh_directory":
+		en, metadata, err := aiDirectoryRecoveryTargetTx(tx, s.scope, req.Expected)
+		if err != nil {
+			return err
+		}
+		cycle := string(en.ID)
+		if metadata.DirectoryOnline != nil {
+			cycle = metadata.DirectoryOnline.CycleID
+		}
+		if cycle == "" || cycle != target.DiagnosticCycle {
+			return model.ErrVersionChanged
+		}
+		return nil
+	default:
+		return model.ErrUnsupportedContent
+	}
+}
+
+func aiPendingNamespaceRecoveryTx(tx *bolt.Tx, req model.AIRecoveryRequest) (proof AINamespaceObservation, err error) {
+	proof, err = aiNamespaceObservationTx(tx, req)
+	if err != nil {
+		return proof, err
+	}
+	if !proof.work.ActionPending || !proof.work.Dispatched || proof.work.Step != "rename" {
+		return proof, model.ErrUnknownResult
+	}
+	if aiNamespaceInputHash(req.Expected, proof.work) != req.Expected.InputHash {
+		return proof, model.ErrVersionChanged
+	}
+	return proof, nil
+}
+
+func aiDirectoryRecoveryTargetTx(tx *bolt.Tx, scope Scope, expected model.AIExpected) (en model.Entry, metadata Metadata, err error) {
+	en, err = entryTx(tx, expected.Target.EntryID)
+	if err != nil {
+		return
+	}
+	if err = get(tx, "metadata", string(en.ID), &metadata); err != nil {
+		return
+	}
+	if en.Kind != model.KindFolder || en.Generation != expected.Generation || en.FrozenBy != "" ||
+		metadata.Tombstone || hashAIFailure([]any{scope, en.ID, en.Token, en.Remote}) != expected.IdentityDigest {
+		err = model.ErrVersionChanged
+	}
 	return
 }
 
@@ -153,16 +262,9 @@ func (s *Store) ResolveAIDirectoryRecovery(ctx context.Context, id string) (out 
 		if scope.MountID != r.Expected.Target.MountID || r.Expected.Target.ProfileID != "" && r.Expected.Target.ProfileID != scope.ProfileID {
 			return model.ErrIdentityChanged
 		}
-		en, err := entryTx(tx, r.Expected.Target.EntryID)
+		en, metadata, err := aiDirectoryRecoveryTargetTx(tx, scope, r.Expected)
 		if err != nil {
 			return err
-		}
-		var metadata Metadata
-		if err = get(tx, "metadata", string(en.ID), &metadata); err != nil {
-			return err
-		}
-		if en.Kind != model.KindFolder || en.Generation != r.Expected.Generation || en.FrozenBy != "" || metadata.Tombstone || hashAIFailure([]any{scope, en.ID, en.Token, en.Remote}) != r.Expected.IdentityDigest {
-			return model.ErrVersionChanged
 		}
 		if !metadata.DirectoryVerifiedAt.After(record.StartedAt) || !metadata.DirectoryVerifiedAt.After(record.BeforeDirectoryVerifiedAt) {
 			return model.ErrUnknownResult
