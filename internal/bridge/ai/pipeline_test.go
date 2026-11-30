@@ -311,3 +311,52 @@ func TestModelTimeoutRetriesOnceWithoutRetryingUserCancel(t *testing.T) {
 		t.Fatal("explicit cancel was retried", canceled, err)
 	}
 }
+
+type learnedCreatePipelineWorker struct {
+	pipelineWorker
+	capture model.AICapture
+}
+
+func (w *learnedCreatePipelineWorker) CaptureAI(context.Context, model.AITarget) (model.AICapture, error) {
+	return w.capture, nil
+}
+
+func TestLearnedCreateFormatUsesNormalValidationWithoutModel(t *testing.T) {
+	ctx := context.Background()
+	repo, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	target := model.AITarget{MountID: "mount", EntryID: "entry"}
+	s := config.DefaultAISettings()
+	s.Mode, s.AllowedMounts = "auto", []model.MountID{target.MountID}
+	const original = "3. First\n\n   ```text\n   exact\n   ```\n\n   Continued.\n3. Next\n"
+	const repaired = "3. First\n\n   ```text\n   exact\n   ```\n\nContinued.\n\n4. Next\n"
+	w := &learnedCreatePipelineWorker{capture: model.AICapture{
+		PreCreate: true, CreateFormatRuleID: "published",
+		Expected: model.AIExpected{Target: target},
+		Failure:  model.OnlineFailure{Cause: "unsupported_content", Outcome: "not_dispatched"},
+		Sources:  []model.AISource{{Ref: "local", Complete: true, Body: []byte(original), SHA256: hashBytes([]byte(original))}},
+	}}
+	m := &pipelineModel{}
+	p := Pipeline{Repository: repo, Worker: w, Model: m, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	task, err := repo.Enqueue(ctx, target, "unsupported_content", "input")
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := p.Process(ctx, task)
+	if err != nil || next.State != "validating" || next.Response == nil || len(next.Response.Patches) != 1 ||
+		next.Response.Patches[0].Replacement != repaired || m.calls != 0 || w.applies != 0 {
+		t.Fatal("confirmed creation rule did not produce a bounded local plan", next.State, m.calls, w.applies, err)
+	}
+	checked, err := p.Process(ctx, next)
+	if err != nil || checked.State != "executing" || checked.Apply == nil || m.calls != 0 || w.applies != 0 {
+		t.Fatal("creation rule bypassed normal validation or invoked a model", checked.State, m.calls, w.applies, err)
+	}
+	w.capture.PreCreate = false
+	existing, err := p.Process(ctx, task)
+	if err != nil || existing.State != "diagnosing" || existing.Response != nil || m.calls != 0 || w.applies != 0 {
+		t.Fatal("creation rule reached an existing document", existing.State, err)
+	}
+}

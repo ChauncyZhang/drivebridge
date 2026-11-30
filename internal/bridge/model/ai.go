@@ -66,21 +66,24 @@ type AICapture struct {
 
 	// NamespaceObservation advertises only the worker's implemented, bound
 	// mkdir rename observation. Execution still rechecks the original journal.
-	NamespaceObservation bool               `json:"namespace_observation,omitempty"`
-	RecipeIDs            []string           `json:"recipe_ids,omitempty"`
-	PreCreate            bool               `json:"pre_create"`
-	RecoveryDomain       string             `json:"recovery_domain"`
-	Kind                 Kind               `json:"kind"`
-	Recipes              []AIRecoveryAction `json:"recipes"`
-	RemoteSnapshot       SnapshotID         `json:"remote_snapshot,omitempty"`
-	Status               Status             `json:"status"`
-	RemoteFresh          bool               `json:"remote_fresh"`
-	DraftEdited          bool               `json:"draft_edited"`
-	Expected             AIExpected         `json:"expected"`
-	Sources              []AISource         `json:"sources"`
-	Failure              OnlineFailure      `json:"failure"`
-	Coverage             []AISourceRange    `json:"coverage"`
-	Protected            []AISourceRange    `json:"protected"`
+	NamespaceObservation bool     `json:"namespace_observation,omitempty"`
+	RecipeIDs            []string `json:"recipe_ids,omitempty"`
+	// CreateFormatRuleID is an authenticated local replay capability. The
+	// Responses client omits it from the model input.
+	CreateFormatRuleID string             `json:"create_format_rule_id,omitempty"`
+	PreCreate          bool               `json:"pre_create"`
+	RecoveryDomain     string             `json:"recovery_domain"`
+	Kind               Kind               `json:"kind"`
+	Recipes            []AIRecoveryAction `json:"recipes"`
+	RemoteSnapshot     SnapshotID         `json:"remote_snapshot,omitempty"`
+	Status             Status             `json:"status"`
+	RemoteFresh        bool               `json:"remote_fresh"`
+	DraftEdited        bool               `json:"draft_edited"`
+	Expected           AIExpected         `json:"expected"`
+	Sources            []AISource         `json:"sources"`
+	Failure            OnlineFailure      `json:"failure"`
+	Coverage           []AISourceRange    `json:"coverage"`
+	Protected          []AISourceRange    `json:"protected"`
 }
 
 // AICaptureReferences identifies the worker-owned inputs backing a capture.

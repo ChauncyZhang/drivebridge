@@ -111,7 +111,35 @@ func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvi
 		if er != nil {
 			return nil, er
 		}
-		rules, er = ai.InferFormatRules(base.Bundle(), before, after, entry.MountID, entry.ID)
+		validation, er := e.store.AIValidation(ctx, actual.Receipt.ValidationID)
+		if er != nil {
+			return nil, er
+		}
+		infer := ai.InferFormatRules
+		if validation.Phase == "pre_create" && validation.Converted != "" {
+			if hashAIValue(validation) != actual.ValidationHash {
+				return nil, store.ErrIntegrity
+			}
+			op, opErr := e.store.CreateForJob(ctx, actual.Receipt.JobID)
+			if opErr != nil {
+				return nil, opErr
+			}
+			snap, view, readErr := e.loadDoc(ctx, actual.FinalSnapshot)
+			if readErr != nil {
+				return nil, readErr
+			}
+			pinned, codecErr := e.codecForBundle(ctx, op.Bundle)
+			if codecErr != nil {
+				return nil, codecErr
+			}
+			if op.State != "finished" || op.EntryID != entry.ID || op.Input != validation.Desired ||
+				op.Bundle != validation.Expected.Bundle || snap.Bundle != op.Bundle ||
+				op.Token != snap.Token || !pinned.Matches(after, view) {
+				return nil, store.ErrIntegrity
+			}
+			infer = ai.InferPreCreateFormatRules
+		}
+		rules, er = infer(base.Bundle(), before, after, entry.MountID, entry.ID)
 		if er != nil {
 			return records, nil
 		}

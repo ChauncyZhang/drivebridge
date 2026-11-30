@@ -183,6 +183,12 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
 			return waiting, nil
 		}
+		if s.Mode == "auto" && s.UseLearnedRules && t.Failure == "unsupported_content" {
+			if response := replayLearnedCreateFormat(capture); response != nil {
+				t.State, t.Response, t.LastError = "validating", response, ""
+				return t, nil
+			}
+		}
 		if s.Mode == "auto" && s.UseLearnedRules && len(capture.Recipes) == 1 {
 			t.Recovery = &model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: capture.Expected, FailureCause: capture.Failure.Cause, Action: capture.Recipes[0]}
 			if len(capture.RecipeIDs) > 0 {

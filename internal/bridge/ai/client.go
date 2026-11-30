@@ -314,6 +314,7 @@ func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
 	}
 	// The worker scope and raw provider timing are local admission evidence.
 	r.Capture.ResourceHash = ""
+	r.Capture.CreateFormatRuleID = ""
 	r.Capture.Failure.ProviderRequestScope = ""
 	r.Capture.Failure.ProviderRequestStartedUnixNano = 0
 	r.Capture.Failure.ProviderRetryAfterSeconds = 0

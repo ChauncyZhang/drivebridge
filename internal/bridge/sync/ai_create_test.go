@@ -4,14 +4,18 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 func TestAINewCreationKeepsPinnedLearnedCodec(t *testing.T) {
@@ -202,6 +206,9 @@ func TestAIPreCreateMovesListContinuationWithoutChangingContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := e.LearnAIResult(bg, model.AILearningEvidence{Kind: "repair", Repair: &model.AICompletedRepair{Receipt: receipt}}); err == nil {
+		t.Fatal("created a continuation rule before independent readback")
+	}
 	if err = e.SyncEntry(bg, entry.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -221,5 +228,158 @@ func TestAIPreCreateMovesListContinuationWithoutChangingContent(t *testing.T) {
 		if !strings.Contains(xml, fragment) {
 			t.Fatal("independent readback lacked preserved content", xml)
 		}
+	}
+	records, err := e.LearnAIResult(bg, model.AILearningEvidence{Kind: "repair", Repair: &proof})
+	if err != nil || len(records) != 1 || records[0].Rule.Opcode != markdown.CreateListContinuation || records[0].Rule.EntryID != entry.ID {
+		t.Fatal("confirmed layout should publish one entry-scoped rule", records, err)
+	}
+	bundle, err := e.codecForBundle(bg, records[0].Bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalized, err := bundle.Normalize([]byte(original))
+	if err != nil || string(normalized) != original {
+		t.Fatal("creation rule altered normal editing semantics", err)
+	}
+}
+
+type distinctCreationSource struct{ *fixtureCloud }
+
+func (r distinctCreationSource) CreateDoc(ctx context.Context, parent, title string, body []byte) (cloud.Document, error) {
+	doc, err := r.fixtureCloud.CreateDoc(ctx, parent, title, body)
+	if err == nil {
+		doc.Token = fmt.Sprintf("created-%d", r.creates)
+		r.items[len(r.items)-1].Token = doc.Token
+	}
+	return doc, err
+}
+
+type creationFormatWorker struct{ *Engine }
+
+func (w creationFormatWorker) ValidateAI(ctx context.Context, request model.AIPlanRequest) (model.AIValidation, error) {
+	return w.ValidateAIPlan(ctx, request)
+}
+func (w creationFormatWorker) ApplyAI(ctx context.Context, request model.AIApplyRequest) (model.AIApplyReceipt, error) {
+	return w.ApplyAIPlan(ctx, request)
+}
+func (w creationFormatWorker) CompletedAI(ctx context.Context, _ model.MountID, requestID string) (model.AICompletedRepair, error) {
+	return w.CompletedAIRepair(ctx, requestID)
+}
+
+func TestCreationFormatRulePromotesAndRepairsThirdDocumentWithoutModel(t *testing.T) {
+	s, e, remote, existing := setup(t, model.KindDocx)
+	defer s.Close()
+	e.source = distinctCreationSource{remote}
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.PolicyRevision, settings.AllowedMounts = "auto", 1, []model.MountID{existing.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	pipeline := ai.Pipeline{Repository: repo, Settings: e.deps.AISettings, Worker: creationFormatWorker{e}}
+	var global model.AIBundleRef
+	for i := 1; i <= 3; i++ {
+		entry, err := s.EnsureEntry(bg, fmt.Sprintf("rule-create-%d.md", i), model.KindDocx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		prefix := fmt.Sprintf("3. Item %d\n\n   ```text\n   original code %d\n   ```\n\n", i, i)
+		paragraph := fmt.Sprintf("Keep paragraph %d.", i)
+		_, job, err := s.Stage(bg, entry.ID, nil, strings.NewReader(prefix+"   "+paragraph+"\n3. Next\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = e.SyncEntry(bg, entry.ID); !errors.Is(err, model.ErrUnsupportedContent) || remote.creates != i-1 {
+			t.Fatal("unsafe source reached provider", i, remote.creates, err)
+		}
+		target := model.AITarget{MountID: entry.MountID, EntryID: entry.ID, JobID: job.ID}
+		capture, err := e.CaptureAI(bg, target)
+		if err != nil || !capture.PreCreate {
+			t.Fatal("creation capture unavailable", i, err)
+		}
+		want := prefix + paragraph + "\n\n4. Next\n"
+		var receipt model.AIApplyReceipt
+		if i < 3 {
+			if capture.CreateFormatRuleID != "" || len(capture.Sources) != 1 {
+				t.Fatal("rule reused outside the confirmed scope", i)
+			}
+			local := capture.Sources[0]
+			proposal := model.AIResponse{SchemaVersion: "1", Kind: "convert", Assessment: "repairable", Patches: []model.AIPatch{{
+				Range: model.AISourceRange{SourceRef: "local", End: len(local.Body)}, BeforeSHA256: local.SHA256, Replacement: want,
+			}}}
+			v, err := e.ValidateAIPlan(bg, model.AIPlanRequest{Expected: capture.Expected, Response: proposal})
+			if err != nil {
+				t.Fatal(err)
+			}
+			receipt, err = e.ApplyAIPlan(bg, model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: v.ID, CandidateHash: v.CandidateHash, Expected: v.Expected})
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			if capture.CreateFormatRuleID == "" || capture.Expected.Bundle != global {
+				t.Fatal("confirmed promoted rule was not captured on the third document")
+			}
+			task, err := repo.Enqueue(bg, target, "unsupported_content", capture.Expected.InputHash)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, phase := range []string{"validating", "executing", "verifying"} {
+				next, err := pipeline.Process(bg, task)
+				if err != nil || next.State != phase {
+					t.Fatalf("expected %s for model-free repair, got %s: %v", phase, next.State, err)
+				}
+				task, err = repo.SaveTask(bg, next)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			if task.Receipt == nil || task.Response.Patches[0].Replacement != want {
+				t.Fatal("promoted rule failed to reproduce the exact expected output")
+			}
+			receipt = *task.Receipt
+		}
+		if err := e.SyncEntry(bg, entry.ID); err != nil {
+			t.Fatal(err)
+		}
+		proof, err := e.CompletedAIRepair(bg, receipt.RequestID)
+		if err != nil || proof.FinalSnapshot == "" || remote.creates != i ||
+			!strings.Contains(remote.xml, paragraph) || !strings.Contains(remote.xml, `<li seq="4">Next</li>`) {
+			t.Fatal("controlled readback failed", i, remote.creates, err)
+		}
+		if i == 3 {
+			if err := e.QuarantineAIRule(bg, capture.CreateFormatRuleID, "controlled test"); err != nil {
+				t.Fatal(err)
+			}
+			break
+		}
+		learned, err := e.LearnAIResult(bg, model.AILearningEvidence{Kind: "repair", Repair: &proof})
+		if err != nil || len(learned) != i {
+			t.Fatal("unexpected rule learning lifecycle", i, len(learned), err)
+		}
+		global, err = s.ActiveAIBundle(bg, "")
+		if i == 1 && !errors.Is(err, store.ErrNotFound) || i == 2 && (err != nil || global.ID == "") {
+			t.Fatal("rule promotion ignored distinct confirmations", i, err)
+		}
+	}
+	entry, err := s.EnsureEntry(bg, "rule-create-quarantined.md", model.KindDocx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, job, err := s.Stage(bg, entry.ID, nil, strings.NewReader("1. Item\n\n   ```text\n   code\n   ```\n\n   Keep this paragraph.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = e.SyncEntry(bg, entry.ID); !errors.Is(err, model.ErrUnsupportedContent) || remote.creates != 3 {
+		t.Fatal("quarantined rule reached the provider", remote.creates, err)
+	}
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: entry.MountID, EntryID: entry.ID, JobID: job.ID})
+	if err != nil || !capture.PreCreate || capture.CreateFormatRuleID != "" {
+		t.Fatal("quarantined rule was offered for replay", capture.CreateFormatRuleID, err)
 	}
 }

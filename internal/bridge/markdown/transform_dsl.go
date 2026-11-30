@@ -15,6 +15,7 @@ import (
 )
 
 const ComposeFormatOperators = "compose_format_operators"
+const CreateFormatContext = "create_document"
 
 var compoundProtectedContexts = []string{"code", "link", "resource", "table"}
 
@@ -46,8 +47,19 @@ func FormatComposition(steps []model.AIFormatOperator) ([]model.AIFormatOperator
 }
 
 func ValidateLearnedRule(rule model.AILearnedRule) error {
-	if rule.ID == "" || len(rule.ID) > 128 || rule.Version == 0 || rule.Kind != "format" || len(rule.Source) > 256 || (rule.Context != "paragraph" && rule.Context != "table" && rule.Context != "document") {
+	if rule.ID == "" || len(rule.ID) > 128 || rule.Version == 0 || rule.Kind != "format" || len(rule.Source) > 256 {
 		return unsupported("invalid learned rule")
+	}
+	if rule.Opcode == CreateListContinuation {
+		if rule.Version != 1 || rule.Source != CreateListContinuation || rule.Context != CreateFormatContext ||
+			rule.NodeKind != "docx" || rule.MountID == "" || len(rule.Actions) != 0 || len(rule.FormatSteps) != 0 ||
+			!slices.Equal(rule.NegativeContexts, compoundProtectedContexts) {
+			return unsupported("unverified creation format rule")
+		}
+		return nil
+	}
+	if rule.Context != "paragraph" && rule.Context != "table" && rule.Context != "document" {
+		return unsupported("invalid learned rule context")
 	}
 	if len(rule.FormatSteps) > 0 && rule.Opcode != ComposeFormatOperators {
 		return unsupported("format composition steps on a primitive rule")
@@ -229,6 +241,9 @@ func applyRuleSet(source []byte, rules []model.AILearnedRule) ([]byte, error) {
 	var primitives []model.AILearnedRule
 	groupEnds := make([]int, 0, len(rules))
 	for _, rule := range rules {
+		if rule.Context == CreateFormatContext {
+			continue
+		}
 		if rule.Opcode == ComposeFormatOperators {
 			for _, step := range rule.FormatSteps {
 				primitive := rule
@@ -240,6 +255,9 @@ func applyRuleSet(source []byte, rules []model.AILearnedRule) ([]byte, error) {
 			primitives = append(primitives, rule)
 		}
 		groupEnds = append(groupEnds, len(primitives))
+	}
+	if len(primitives) == 0 {
+		return bytes.Clone(source), nil
 	}
 	allEdits, err := collectFormatEdits(source, primitives)
 	if err != nil {
@@ -259,6 +277,10 @@ func applyRuleSet(source []byte, rules []model.AILearnedRule) ([]byte, error) {
 			edits = append(edits, operatorEdits...)
 		}
 	}
+	return applyFormatEdits(source, edits)
+}
+
+func applyFormatEdits(source []byte, edits []transformEdit) ([]byte, error) {
 	sort.Slice(edits, func(i, j int) bool {
 		if edits[i].start == edits[j].start {
 			return edits[i].end < edits[j].end
