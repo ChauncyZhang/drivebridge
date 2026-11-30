@@ -52,12 +52,14 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	now := time.Now().UTC()
 	day := now.Truncate(24 * time.Hour)
 	receipt := model.AIApplyReceipt{RequestID: uuid.NewString(), EntryID: target.EntryID, JobID: model.JobID(uuid.NewString()),
-		CandidateHash: digestEvaluationBytes([]byte(labels.Expected)), AcceptedAt: now.Add(-time.Second)}
+		CandidateHash: digestEvaluationBytes([]byte(labels.Expected)), Origin: "ai", AcceptedAt: now.Add(-time.Second)}
 	completed := model.AICompletedRepair{Receipt: receipt, FinalSnapshot: model.SnapshotID(strings.Repeat("b", 64)), OutputHash: receipt.CandidateHash}
 	task := ai.Task{ID: uuid.NewString(), Revision: 3, State: "completed", Target: target, CycleID: uuid.NewString(), OwnerKey: uuid.NewString(),
 		EpisodeID: uuid.NewString(), Receipt: &receipt, Completed: &completed}
 	proof := model.AIEvaluationFileProof{Completed: completed, File: model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(),
-		SHA256: completed.OutputHash, StartedAt: now, CompletedAt: now}, ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64)}
+		SHA256: completed.OutputHash, StartedAt: now, CompletedAt: now}, ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64),
+		RepairEvidence: &model.AIEvaluationRepairEvidence{RequestID: receipt.RequestID, JobID: receipt.JobID, CandidateSHA256: receipt.CandidateHash,
+			Dispatches: 1, ProviderResponse: true, RecordedAt: now, PolicyRevision: 1, DecisionSHA256: strings.Repeat("a", 64)}}
 	var wrongBuild atomic.Bool
 	wrongBuild.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -118,7 +120,13 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	require.NoError(t, err)
 	frozen, err := evaluationFileCase(manifest, manifestPath, prepare)
 	require.NoError(t, err)
+	foreign := proof
+	foreignRepair := *proof.RepairEvidence
+	foreignRepair.JobID = model.JobID(uuid.NewString())
+	foreign.RepairEvidence = &foreignRepair
+	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, task, foreign), ErrInstanceChanged)
 	wrong := proof
+	wrong.RepairEvidence = nil
 	wrong.File.SHA256 = digestEvaluationBytes([]byte("wrong even when both ports agree"))
 	wrong.Completed.OutputHash, wrong.Completed.Receipt.CandidateHash = wrong.File.SHA256, wrong.File.SHA256
 	badTask := task

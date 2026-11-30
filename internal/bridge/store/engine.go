@@ -177,7 +177,7 @@ func resetUndispatched(tx *bolt.Tx, id model.JobID) error {
 	if err != nil {
 		return err
 	}
-	if r.Job.State != model.StatusUploading || len(r.Operations) != 0 {
+	if r.Job.State != model.StatusUploading || len(r.Operations) != 0 || r.EvaluationRepair != nil {
 		return ErrInvalidState
 	}
 	r.Job.State = model.StatusMerging

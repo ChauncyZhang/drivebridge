@@ -33,6 +33,8 @@ type jobRecord struct {
 	Results            map[int]json.RawMessage `json:"results,omitempty"`
 	Desired            model.BlobID            `json:"desired,omitempty"`
 	CompletedAt        time.Time               `json:"completed_at,omitempty"`
+
+	EvaluationRepair *model.AIEvaluationRepairEvidence `json:"evaluation_repair,omitempty"`
 }
 
 func jobTx(tx *bolt.Tx, id model.JobID) (j jobRecord, err error) {
@@ -524,6 +526,11 @@ func (s *Store) Confirm(ctx context.Context, id model.JobID, actual model.Snapsh
 		}
 		if er = s.saveSnapshot(tx, actual); er != nil {
 			return er
+		}
+		// A job without an upload plan can confirm already-equal provider bytes.
+		// An older planned job with a missing dispatch record remains unproven.
+		if r.Job.Plan == "" && r.EvaluationRepair == nil && r.ResolutionOrigin == "ai" && model.IsAIEvaluationFile(e) {
+			r.EvaluationRepair, _ = evaluationRepairEvidenceTx(tx, r, actual.FileData, 0, false)
 		}
 		r.ConfirmedSnapshot = actual.ID
 		e.LocalCheckpoint = r.Job.Local

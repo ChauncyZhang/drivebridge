@@ -3,6 +3,8 @@ package model
 import (
 	"errors"
 	"path"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -10,6 +12,7 @@ import (
 const (
 	AccountPersonalDirectory = "个人目录"
 	AIEvaluationFileName     = "fixture.md"
+	aiEvaluationDirPrefix    = "drivebridge-ai-eval-"
 )
 
 func AIEvaluationDirectory(executionID string) (string, error) {
@@ -17,7 +20,7 @@ func AIEvaluationDirectory(executionID string) (string, error) {
 	if err != nil || id == uuid.Nil || id.String() != executionID {
 		return "", errors.New("invalid evaluation execution ID")
 	}
-	return "drivebridge-ai-eval-" + executionID, nil
+	return aiEvaluationDirPrefix + executionID, nil
 }
 
 // AIEvaluationMountedDirectory is the account projection of the provider
@@ -30,6 +33,24 @@ func AIEvaluationMountedDirectory(executionID string) (string, error) {
 	return path.Join(AccountPersonalDirectory, dir), nil
 }
 
+// IsAIEvaluationFile recognizes the exact account-projected evaluation filename.
+func IsAIEvaluationFile(e Entry) bool {
+	if e.Kind != KindFile || e.CloudName != AIEvaluationFileName || e.Token == "" {
+		return false
+	}
+	prefix := AccountPersonalDirectory + "/" + aiEvaluationDirPrefix
+	id, ok := strings.CutPrefix(e.Remote, prefix)
+	if !ok {
+		return false
+	}
+	id, ok = strings.CutSuffix(id, "/"+AIEvaluationFileName)
+	if !ok {
+		return false
+	}
+	_, err := AIEvaluationDirectory(id)
+	return err == nil
+}
+
 type AIEvaluationFileRequest struct {
 	ExecutionID string  `json:"execution_id"`
 	EntryID     EntryID `json:"entry_id"`
@@ -37,10 +58,31 @@ type AIEvaluationFileRequest struct {
 }
 
 type AIEvaluationFileProof struct {
-	Completed    AICompletedRepair `json:"completed"`
-	File         FileIdentity      `json:"file"`
-	ObjectSHA256 string            `json:"object_sha256"`
-	ParentSHA256 string            `json:"parent_sha256"`
+	Completed      AICompletedRepair           `json:"completed"`
+	File           FileIdentity                `json:"file"`
+	ObjectSHA256   string                      `json:"object_sha256"`
+	ParentSHA256   string                      `json:"parent_sha256"`
+	RepairEvidence *AIEvaluationRepairEvidence `json:"repair_evidence,omitempty"`
+}
+
+// AIEvaluationRepairEvidence binds the original upload count to its durable
+// apply receipt. ProviderResponse is true only for an accepted upload response.
+type AIEvaluationRepairEvidence struct {
+	RequestID        string      `json:"request_id"`
+	JobID            JobID       `json:"job_id"`
+	CandidateSHA256  string      `json:"candidate_sha256"`
+	Dispatches       int         `json:"dispatches"`
+	ProviderResponse bool        `json:"provider_response"`
+	RecordedAt       time.Time   `json:"recorded_at"`
+	PolicyRevision   uint64      `json:"policy_revision"`
+	Bundle           AIBundleRef `json:"bundle"`
+	DecisionSHA256   string      `json:"decision_sha256"`
+}
+
+func (e AIEvaluationRepairEvidence) Matches(receipt AIApplyReceipt) bool {
+	return receipt.Origin == "ai" && e.RequestID == receipt.RequestID && e.JobID == receipt.JobID &&
+		e.CandidateSHA256 == receipt.CandidateHash && !e.RecordedAt.IsZero() && !e.RecordedAt.Before(receipt.AcceptedAt) &&
+		e.PolicyRevision > 0 && (e.Dispatches == 1 || e.Dispatches == 0 && !e.ProviderResponse)
 }
 
 // AIEvaluationFailureRequest binds discovery to a dedicated fixture and the

@@ -49,7 +49,11 @@ func (e *Engine) ObserveAIEvaluationFile(ctx context.Context, request model.AIEv
 	if err != nil {
 		return out, err
 	}
-	return model.AIEvaluationFileProof{Completed: receipt, File: observed,
+	repair, err := e.store.EvaluationFileRepairEvidence(ctx, receipt)
+	if err != nil {
+		return out, err
+	}
+	return model.AIEvaluationFileProof{Completed: receipt, File: observed, RepairEvidence: repair,
 		ObjectSHA256: hashAIValue(in.Token), ParentSHA256: hashAIValue(parent.Token)}, nil
 }
 

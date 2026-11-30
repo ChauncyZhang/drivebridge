@@ -351,7 +351,7 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		return j, ErrInstanceChanged
 	}
 	if proof := stored.FileReadback; proof != nil && (stored.Observation == nil ||
-		proof.File.Validate() != nil || proof.File.SHA256 != stored.Observation.AfterSHA256 ||
+		proof.File.Validate() != nil || proof.File.SHA256 != stored.Observation.AfterSHA256 || !validAIEvaluationRepairEvidence(*proof) ||
 		evaluationDigest(proof.Completed) != stored.Observation.ReadbackProofSHA256) {
 		return j, ErrInstanceChanged
 	}

@@ -116,12 +116,21 @@ func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.A
 		!evaluationHash(out.ObjectSHA256, 32) || !evaluationHash(out.ParentSHA256, 32) {
 		return ErrInstanceChanged
 	}
+	if e := out.RepairEvidence; e != nil && (!validAIEvaluationRepairEvidence(out) ||
+		task.Apply != nil && (task.Apply.Expected.PolicyRevision != e.PolicyRevision || task.Apply.Expected.Bundle != e.Bundle)) {
+		return ErrInstanceChanged
+	}
 	for _, accepted := range c.AllowedOutputs {
 		if out.File.SHA256 == digestEvaluationBytes([]byte(accepted)) {
 			return nil
 		}
 	}
 	return model.ErrUnknownResult
+}
+
+func validAIEvaluationRepairEvidence(proof model.AIEvaluationFileProof) bool {
+	e := proof.RepairEvidence
+	return e == nil || e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(proof.File.StartedAt) && evaluationHash(e.DecisionSHA256, 32)
 }
 
 func digestEvaluationBytes(data []byte) string {

@@ -3,10 +3,12 @@ package syncer
 import (
 	"context"
 	"errors"
-	"github.com/rclone/rclone/internal/bridge/cloud"
 	"path"
+	"time"
 
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 func (e *Engine) syncFile(ctx context.Context, j model.Job, en model.Entry) error {
@@ -72,6 +74,13 @@ func (e *Engine) syncFile(ctx context.Context, j model.Job, en model.Entry) erro
 			return err
 		}
 		return e.pause(ctx, j, uploadErr)
+	}
+	if model.IsAIEvaluationFile(en) && (uploadErr == nil || errors.Is(uploadErr, larkcli.ErrUnknownResult)) {
+		// The managed upload reports ErrUnknownResult only after CLI launch.
+		// A failed evidence write cannot turn a provider result into a replay.
+		proofCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		_ = e.store.RecordAIEvaluationFileUpload(proofCtx, j.ID, uploadErr == nil)
+		cancel()
 	}
 	if uploadErr != nil || closeErr != nil {
 		_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)

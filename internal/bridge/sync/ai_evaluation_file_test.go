@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -72,17 +74,19 @@ func TestAIEvaluationBaselineSeparatesFrozenCheckpointFromProviderBytes(t *testi
 	require.Zero(t, cloud.writes)
 }
 
-func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
+const evaluationRepairedMarkdown = "alpha new wording\n\nsection two\n"
+
+func prepareEvaluationFileRepair(t *testing.T) (*store.Store, *Engine, *markdownFileCloud, model.AIEvaluationFileRequest, model.AIApplyReceipt, model.AIExpected) {
+	t.Helper()
 	run := uuid.NewString()
 	dir, err := model.AIEvaluationDirectory(run)
 	require.NoError(t, err)
 	const base = "alpha one\n\nsection two\n"
 	const local = "alpha <mark>new wording</mark>\n\nsection two\n"
-	const wanted = "alpha new wording\n\nsection two\n"
 	mountedDir := "个人目录/" + dir
 	remote := mountedDir + "/" + model.AIEvaluationFileName
 	s, e, cloud, entry := plainFileSetup(t, remote, base)
-	defer s.Close()
+	t.Cleanup(func() { _ = s.Close() })
 	entry, err = s.ObserveEntry(bg, store.Observation{Remote: remote, CloudName: model.AIEvaluationFileName, Kind: model.KindFile, Token: entry.Token})
 	require.NoError(t, err)
 	folder, err := s.ObserveEntry(bg, store.Observation{Remote: mountedDir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
@@ -107,7 +111,7 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.NotEmpty(t, input.SHA256)
 	validation, err := e.ValidateAIPlan(bg, model.AIPlanRequest{Expected: capture.Expected, Response: model.AIResponse{
 		SchemaVersion: "1", Kind: "convert", Assessment: "repairable", Patches: []model.AIPatch{{
-			Range: model.AISourceRange{SourceRef: "local", End: len(input.Body)}, BeforeSHA256: input.SHA256, Replacement: wanted,
+			Range: model.AISourceRange{SourceRef: "local", End: len(input.Body)}, BeforeSHA256: input.SHA256, Replacement: evaluationRepairedMarkdown,
 		}},
 	}})
 	require.NoError(t, err)
@@ -115,9 +119,14 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	receipt, err := e.ApplyAIPlan(bg, req)
 	require.NoError(t, err)
 	readback := model.AIEvaluationFileRequest{ExecutionID: run, EntryID: entry.ID, RequestID: receipt.RequestID}
-	_, err = e.ObserveAIEvaluationFile(bg, readback)
+	return s, e, cloud, readback, receipt, validation.Expected
+}
+
+func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
+	_, e, cloud, readback, receipt, expected := prepareEvaluationFileRepair(t)
+	_, err := e.ObserveAIEvaluationFile(bg, readback)
 	require.ErrorIs(t, err, model.ErrUnknownResult)
-	require.NoError(t, e.SyncEntry(bg, entry.ID))
+	require.NoError(t, e.SyncEntry(bg, readback.EntryID))
 	writes := cloud.writes
 	one, err := e.ObserveAIEvaluationFile(bg, readback)
 	require.NoError(t, err)
@@ -125,12 +134,21 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, receipt, one.Completed.Receipt)
 	require.Equal(t, receipt.CandidateHash, one.File.SHA256)
+	recorded := one.RepairEvidence
+	require.NotNil(t, recorded, "independent readback must carry the original upload dispatch proof")
+	require.Equal(t, receipt.RequestID, recorded.RequestID)
+	require.Equal(t, receipt.JobID, recorded.JobID)
+	require.Equal(t, writes, recorded.Dispatches)
+	require.True(t, recorded.ProviderResponse)
+	require.Equal(t, expected.PolicyRevision, recorded.PolicyRevision)
+	require.Equal(t, expected.Bundle, recorded.Bundle)
+	require.Equal(t, recorded, two.RepairEvidence)
 	require.NotEqual(t, one.File.ObservationID, two.File.ObservationID, "each proof must independently download the file")
 	require.Equal(t, writes, cloud.writes)
 	cloud.file = []byte("wrong actual bytes despite retained F3")
 	_, err = e.ObserveAIEvaluationFile(bg, readback)
 	require.ErrorIs(t, err, model.ErrUnknownResult)
-	cloud.file = []byte(wanted)
+	cloud.file = []byte(evaluationRepairedMarkdown)
 	cloud.items[1].Token = "a-different-object-with-the-same-name"
 	_, err = e.ObserveAIEvaluationFile(bg, readback)
 	require.ErrorIs(t, err, model.ErrVersionChanged)
@@ -138,4 +156,73 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	_, err = e.ObserveAIEvaluationFile(bg, readback)
 	require.ErrorIs(t, err, model.ErrUnsupportedContent)
 	require.Equal(t, writes, cloud.writes)
+}
+
+type evaluationLostUploadReply struct {
+	*markdownFileCloud
+}
+
+func (c evaluationLostUploadReply) UploadFile(ctx context.Context, parent, token, name string, r io.Reader) (larkcli.UploadResult, error) {
+	result, err := c.markdownFileCloud.UploadFile(ctx, parent, token, name, r)
+	return result, errors.Join(err, larkcli.ErrUnknownResult)
+}
+
+func TestAIEvaluationFileUploadEvidenceKeepsUnknownAndZeroSeparate(t *testing.T) {
+	t.Run("already equal", func(t *testing.T) {
+		_, e, cloud, req, _, _ := prepareEvaluationFileRepair(t)
+		cloud.file = []byte(evaluationRepairedMarkdown)
+		require.NoError(t, e.SyncEntry(t.Context(), req.EntryID))
+		proof, err := e.ObserveAIEvaluationFile(t.Context(), req)
+		require.NoError(t, err)
+		require.NotNil(t, proof.RepairEvidence)
+		require.Zero(t, cloud.writes)
+		require.Zero(t, proof.RepairEvidence.Dispatches)
+		require.False(t, proof.RepairEvidence.ProviderResponse)
+	})
+	t.Run("original transport response lost across restart", func(t *testing.T) {
+		s, e, cloud, req, _, _ := prepareEvaluationFileRepair(t)
+		e.source = evaluationLostUploadReply{cloud}
+		cloud.failReadback = true
+		require.Error(t, e.SyncEntry(t.Context(), req.EntryID))
+		require.Equal(t, 1, cloud.writes)
+		scope, err := s.Scope(t.Context())
+		require.NoError(t, err)
+		require.NoError(t, s.Close())
+
+		cloud.failReadback = false
+		reopened, err := store.Open(cloud.directory)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = reopened.Close() })
+		require.NoError(t, reopened.BindScope(t.Context(), scope))
+		deps := e.deps
+		deps.Store = reopened
+		deps.Publisher = PublisherFunc(func(ctx context.Context, p model.PublishCandidate) error {
+			_, err := reopened.CommitPublication(ctx, p)
+			return err
+		})
+		opts := e.opt
+		opts.Now = func() time.Time { return time.Now().Add(time.Minute) }
+		resumed, err := New(deps, opts)
+		require.NoError(t, err)
+		require.NoError(t, resumed.SyncEntry(t.Context(), req.EntryID))
+		proof, err := resumed.ObserveAIEvaluationFile(t.Context(), req)
+		require.NoError(t, err)
+		require.NotNil(t, proof.RepairEvidence)
+		require.Equal(t, 1, cloud.writes)
+		require.Equal(t, 1, proof.RepairEvidence.Dispatches)
+		require.False(t, proof.RepairEvidence.ProviderResponse)
+	})
+	t.Run("original plan with no dispatch record", func(t *testing.T) {
+		s, e, cloud, req, receipt, _ := prepareEvaluationFileRepair(t)
+		job, _, err := s.Prepare(t.Context(), receipt.JobID)
+		require.NoError(t, err)
+		require.NoError(t, s.RecordPlan(t.Context(), job.ID, nil, job.Local))
+		cloud.file = []byte(evaluationRepairedMarkdown)
+		require.NoError(t, e.SyncEntry(t.Context(), req.EntryID))
+		proof, err := e.ObserveAIEvaluationFile(t.Context(), req)
+		require.NoError(t, err)
+		require.Equal(t, receipt.CandidateHash, proof.File.SHA256)
+		require.Nil(t, proof.RepairEvidence, "a persisted intent cannot establish a zero count or an actual launch")
+		require.Zero(t, cloud.writes)
+	})
 }
