@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -289,7 +290,7 @@ func TestHistoryRootsConcurrentRegistrationPreservesEveryRevision(t *testing.T) 
 	m, o, _ := snapshotFixture(t)
 	other, _, _, _ := fixture(t, nil)
 	other.domain = m.domain
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	want := map[string]string{}
 	var wg sync.WaitGroup
@@ -308,12 +309,17 @@ func TestHistoryRootsConcurrentRegistrationPreservesEveryRevision(t *testing.T) 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := registrar.registerHistoryRoot(ctx, owner); err != nil {
-				failures <- err
+			register, stopRegister := context.WithTimeout(ctx, 5*time.Second)
+			_, err := registrar.registerHistoryRoot(register, owner)
+			stopRegister()
+			if err != nil {
+				failures <- fmt.Errorf("register original history root: %w", err)
 				return
 			}
-			if _, err := registrar.bindHistoryRoot(ctx, owner, source); err != nil {
-				failures <- err
+			bind, stopBind := context.WithTimeout(ctx, 5*time.Second)
+			defer stopBind()
+			if _, err := registrar.bindHistoryRoot(bind, owner, source); err != nil {
+				failures <- fmt.Errorf("bind registered history root: %w", err)
 			}
 		}()
 	}
