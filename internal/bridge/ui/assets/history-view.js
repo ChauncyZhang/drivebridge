@@ -5,7 +5,7 @@
   else root.DriveBridgeHistory = exports;
 })(typeof window === 'undefined' ? globalThis : window,() => {
   const advice={git_unavailable:'历史组件无法启动，请修复或更新应用',history_integrity:'历史校验失败，请保留原数据并检查日志',history_unavailable:'历史服务暂不可用，请稍后重试并检查日志',history_timeout:'历史任务超时，请稍后重试',identity_changed:'账号身份不一致，请核对账号绑定'};
-  const labels = {discovered:'发现文件',local_saved:'本地保存',materialized:'取得正文',renamed:'改名或移动',deleted:'删除记录',remote_observed:'观察云端版本',upload_verified:'云端确认',restored:'恢复历史',conflict_opened:'需要合并',conflict_resolved:'合并已接受',draft_saved:'保存合并草稿',state_updated:'状态更新'};
+  const labels = {discovered:'发现文件',local_saved:'本地保存',materialized:'取得正文',renamed:'改名或移动',deleted:'删除记录',remote_observed:'观察云端版本',ai_snapshot_retained:'AI 留存快照',upload_verified:'云端确认',restored:'恢复历史',conflict_opened:'需要合并',conflict_resolved:'合并已接受',draft_saved:'保存合并草稿',state_updated:'状态更新'};
   const giB = bytes => (Number(bytes) / (1024 ** 3)).toFixed(3) + ' GiB';
   function storageMessage(state) {
     const storage = state.maintenance_storage;

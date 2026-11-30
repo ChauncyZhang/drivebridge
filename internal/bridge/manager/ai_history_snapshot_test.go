@@ -22,6 +22,132 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+func TestDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T) {
+	for _, mode := range []string{"normal", "corrupt_then_retry", "resumed_ready", "resumed_sealed", "document_media"} {
+		t.Run(mode, func(t *testing.T) { testDeleteMountArchivesSnapshotOwnedOnlyByAI(t, mode) })
+	}
+}
+
+func testDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T, mode string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	m, owner := historyStoreOwner(t)
+	s, err := m.openHistoryStore(ctx, owner, store.Options{}, true)
+	require.NoError(t, err)
+	defer s.Close()
+	kind := model.KindFile
+	if mode == "document_media" {
+		kind = model.KindDocx
+	}
+	e, err := s.ObserveEntry(ctx, store.Observation{Remote: "observed-only.md", Kind: kind, Token: "original-observed-token"})
+	require.NoError(t, err)
+	const original = "the original bytes existed only in this Store cache"
+	sum := sha256.Sum256([]byte(original))
+	now := time.Now().UTC()
+	var snapshot model.Snapshot
+	if mode == "document_media" {
+		put := func(content string) model.BlobID {
+			b, err := s.PutBlob(ctx, strings.NewReader(content))
+			require.NoError(t, err)
+			return b
+		}
+		snapshot, err = s.SaveSnapshot(ctx, model.Snapshot{Token: e.Token, Revision: "original-revision", Markdown: put(original),
+			XML: put("<document><image/></document>"), BlockMap: put(`{"original":true}`)})
+		require.NoError(t, err)
+		sibling := snapshot
+		sibling.ID = ""
+		sibling.DocMedia = map[string]model.BlobID{"image.png": put("original image bytes")}
+		_, err = s.SaveSnapshot(ctx, sibling)
+	} else {
+		snapshot, err = s.SaveFileSnapshot(ctx, e.Token, model.FileIdentity{Kind: model.FileIdentityObservation,
+			ObservationID: uuid.NewString(), SHA256: hex.EncodeToString(sum[:]), StartedAt: now, CompletedAt: now}, strings.NewReader(original))
+	}
+	require.NoError(t, err)
+	events, err := s.HistoryEvents(ctx, 0, 10)
+	require.NoError(t, err)
+	for _, event := range events {
+		require.Nil(t, event.RemoteSnapshot, "the observation was cached without publication to the entry or history")
+	}
+	require.NoError(t, s.Close())
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	aiRepo, err := ai.OpenRepository(root)
+	require.NoError(t, err)
+	target := model.AITarget{Type: "file_entry", MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, EntryID: e.ID}
+	task, err := aiRepo.Enqueue(ctx, target, "format", "original-capture")
+	require.NoError(t, err)
+	task.Capture = &model.AICapture{RemoteSnapshot: snapshot.ID, Expected: model.AIExpected{Target: target, IdentityDigest: owner.Scope.IdentityHash}}
+	task.State = "completed"
+	_, err = aiRepo.SaveTask(ctx, task)
+	require.NoError(t, err)
+	require.NoError(t, aiRepo.Prune(ctx, now.Add(8*24*time.Hour)))
+	require.NoError(t, aiRepo.Close())
+	require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+	require.NoError(t, m.activateNativeChargeRoots(ctx))
+	refs := map[model.HistorySnapshotReference]bool{{MountID: target.MountID, EntryID: e.ID, SnapshotID: snapshot.ID}: true}
+	var expectedVersion string
+	switch mode {
+	case "corrupt_then_retry":
+		s, err := m.openHistoryStore(ctx, owner, store.Options{}, false)
+		require.NoError(t, err)
+		staged, err := s.ArchiveAIRetirementSnapshots(ctx, refs)
+		require.NoError(t, err)
+		require.Len(t, staged, 1)
+		expectedVersion = staged[0].ID
+		require.NoError(t, s.Close())
+		path := filepath.Join(owner.Root, "blobs", string(snapshot.FileData))
+		require.NoError(t, os.WriteFile(path, []byte("damaged original"), 0600))
+		require.Error(t, m.DeleteMount(ctx, owner.Scope.MountID))
+		require.DirExists(t, owner.Root)
+		_, err = m.ResolveMount(ctx, string(owner.Scope.MountID))
+		require.NoError(t, err, "failed archival must keep the mapping and original Store")
+		require.NoError(t, os.WriteFile(path, []byte(original), 0600))
+	case "resumed_ready", "resumed_sealed":
+		spec, err := m.spec(ctx, owner.Scope.MountID)
+		require.NoError(t, err)
+		if mode == "resumed_sealed" {
+			require.NoError(t, m.auditRemoval(ctx, owner, refs))
+		}
+		record := removalRecord{Schema: 1, Mount: spec.Mount.ID, Owners: []ownership{owner}, Cache: spec.Paths.Cache, Mountpoint: spec.Mount.Mountpoint}
+		require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))
+		require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+			c.Mounts = nil
+			return nil
+		}))
+		if mode == "resumed_sealed" {
+			require.NoError(t, m.retireRemovedHistoryRoot(ctx, owner))
+			require.DirExists(t, owner.Root, "interruption left the sealed Store on disk")
+		}
+	}
+	require.NoError(t, m.DeleteMount(ctx, owner.Scope.MountID))
+	require.NoDirExists(t, owner.Root)
+	r, err := m.historyRepository(ctx, owner.Scope.ProfileID)
+	require.NoError(t, err)
+	page, err := r.List(ctx, history.Query{EntryID: e.ID})
+	require.NoError(t, err)
+	var archived string
+	for _, version := range page.Versions {
+		if sn := version.Event.RemoteSnapshot; sn != nil && sn.ID == snapshot.ID {
+			require.Empty(t, archived, "retry must not duplicate the handoff")
+			require.Equal(t, snapshot, *sn)
+			archived = version.ID
+		}
+	}
+	require.NotEmpty(t, archived, "the exact capture snapshot must survive deletion of its original Store")
+	if expectedVersion != "" {
+		require.Equal(t, expectedVersion, archived)
+	}
+	body, err := r.Read(ctx, archived, "remote")
+	require.NoError(t, err)
+	require.Equal(t, original, string(body))
+	if mode == "document_media" {
+		image, err := r.Read(ctx, archived, "media:remote:image.png")
+		require.NoError(t, err)
+		require.Equal(t, "original image bytes", string(image))
+	}
+}
+
 func TestCleanCacheKeepsSnapshotReferencedByOriginalAIArchive(t *testing.T) {
 	for _, mode := range []string{"offline", "live", "scheduled"} {
 		t.Run(mode, func(t *testing.T) {

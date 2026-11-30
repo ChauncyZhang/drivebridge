@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/history"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -213,4 +215,100 @@ func sameRetiredAI(recorded, current *model.AIRetirementEvidence) bool {
 		}
 	}
 	return true
+}
+
+type removalAccount struct {
+	profile  model.ProfileID
+	identity string
+}
+
+func removalAccountOf(owner ownership) removalAccount {
+	return removalAccount{profile: owner.Scope.ProfileID, identity: owner.Scope.IdentityHash}
+}
+
+func removalHistoryTarget(owner ownership) historyMaintenanceTarget {
+	return historyMaintenanceTarget{Profile: owner.Scope.ProfileID, Identity: owner.Scope.IdentityHash,
+		StateDir: filepath.Dir(filepath.Dir(owner.Root))}
+}
+
+func (m *Manager) prepareRemovalAIProjection(ctx context.Context, owner ownership, roots []ownership) (historyAIProjection, error) {
+	for _, candidate := range roots {
+		if candidate.Scope.MountID != owner.Scope.MountID || removalAccountOf(candidate) != removalAccountOf(owner) {
+			continue
+		}
+		path := filepath.Join(candidate.Root, "store.db")
+		if err := platform.CheckNoSymlinks(path); err != nil {
+			return historyAIProjection{}, err
+		}
+		if _, err := os.Lstat(path); err == nil {
+			return m.prepareHistoryAIProjection(ctx, removalHistoryTarget(owner))
+		} else if !os.IsNotExist(err) {
+			return historyAIProjection{}, err
+		}
+	}
+	return historyAIProjection{}, nil
+}
+
+func (m *Manager) recheckRemovalAIProjection(ctx context.Context, projection historyAIProjection) error {
+	if projection.references == nil {
+		return nil // Every original Store was absent and must still be absent in the audit.
+	}
+	return m.recheckHistoryAIProjection(ctx, projection)
+}
+
+func verifyAIRemovalArchive(ctx context.Context, r *history.Repository, snapshots []model.HistoryEvent) error {
+	for _, expected := range snapshots {
+		version, err := r.Version(ctx, expected.ID)
+		expected.Archived = true
+		if err != nil || aiRootDigest(expected) != aiRootDigest(version.Event) {
+			return errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+		for _, roles := range []struct {
+			prefix string
+			blobs  map[string]model.BlobID
+			refs   map[string]history.Ref
+		}{{"", expected.Bodies, version.Bodies}, {"media:", expected.Media, version.Media}} {
+			for role, blob := range roles.blobs {
+				if roles.refs[role].SHA256 != string(blob) {
+					return ErrHistoryProtectionSnapshot
+				}
+				body, err := r.OpenBody(ctx, expected.ID, roles.prefix+role)
+				if err != nil {
+					return errors.Join(ErrHistoryProtectionSnapshot, err)
+				}
+				_, readErr := io.Copy(io.Discard, body)
+				if err := errors.Join(readErr, body.Close()); err != nil {
+					return errors.Join(ErrHistoryProtectionSnapshot, err)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (m *Manager) verifyRetiredAIRemoval(ctx context.Context, owner ownership, root historyRoot, refs map[model.HistorySnapshotReference]bool) error {
+	if _, err := os.Lstat(filepath.Join(owner.Root, "store.db")); err != nil {
+		if os.IsNotExist(err) {
+			return nil // The original bytes were already removed after the seal.
+		}
+		return err
+	}
+	if refs == nil {
+		return ErrHistoryProtectionSnapshot
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	snapshots, err := store.ReadAIRetirementHistory(ctx, owner.Root, owner.Scope, historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source), refs)
+	if err != nil {
+		return errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	if len(snapshots) == 0 {
+		return nil
+	}
+	r, err := m.historyRepository(ctx, owner.Scope.ProfileID)
+	if err != nil {
+		return errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	return verifyAIRemovalArchive(ctx, r, snapshots)
 }

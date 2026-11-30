@@ -70,77 +70,46 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 		return err
 	}
 	defer release()
-	initialSpec, specErr := m.spec(ctx, id)
-	identities := []string{}
-	if specErr == nil {
-		identities = append(identities, initialSpec.Profile.IdentityHash)
-	} else {
-		if !errors.Is(specErr, ErrConfig) {
-			return specErr
-		}
-		if _, e := m.ResolveMount(ctx, string(id)); e == nil {
-			return specErr
-		}
-		owners, e := m.removalAdmissionOwners(id)
-		if e != nil {
-			return e
-		}
-		for _, o := range owners {
-			identities = append(identities, o.Scope.IdentityHash)
-		}
-	}
-	ctx, admission, err := m.admitHistoryIdentities(ctx, identities)
-	if err != nil {
-		return err
-	}
-	defer admission()
-	intent, err := m.desktopIntentLock(ctx)
-	if err != nil {
-		return err
-	}
-	defer intent()
-	mount, err := m.ResolveMount(ctx, string(id))
+	initial, err := m.spec(ctx, id)
 	if err != nil {
 		if !errors.Is(err, ErrConfig) {
 			return err
 		}
-		// Config deletion can succeed before cleanup completes. Retry its durable
-		// record without recreating the mapping or touching the cloud.
+		if _, resolveErr := m.ResolveMount(ctx, string(id)); resolveErr == nil {
+			return err
+		}
 		return m.finishRemoval(ctx, id)
 	}
+	if err := m.stopCleanRemoval(ctx, initial); err != nil {
+		return err
+	}
+	currentOwner := ownershipFor(m.ConfigFile(), initial)
+	knownOwners, err := m.owners(ctx)
+	if err != nil {
+		return err
+	}
+	projection, err := m.prepareRemovalAIProjection(ctx, currentOwner, append(knownOwners, currentOwner))
+	if err != nil {
+		return errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	ctx, admission, err := platform.AdmitHistoryProtection(ctx, m.domain, initial.Profile.IdentityHash, false)
+	if err != nil {
+		return err
+	}
+	defer admission()
+	intent, err := m.lockRemovalIntent(ctx)
+	if err != nil {
+		return err
+	}
+	defer intent()
 	spec, err := m.spec(ctx, id)
-	if err != nil {
-		return err
+	if err != nil || ownershipFor(m.ConfigFile(), spec) != currentOwner || spec.Mount.Archived != initial.Mount.Archived {
+		return errors.Join(model.ErrVersionChanged, err)
 	}
-	if specErr != nil || ownershipFor(m.options.ConfigFile, initialSpec) != ownershipFor(m.options.ConfigFile, spec) {
-		return model.ErrVersionChanged
+	if err := m.recheckRemovalAIProjection(ctx, projection); err != nil {
+		return errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
-	// Old OS metadata jobs are local-only under the native product policy.
-	// Reconcile their complete journals before deciding that cloud work remains.
-	var settled int
-	err = m.withStore(ctx, id, "/local-metadata/reconcile", struct{}{}, &settled, func(ctx context.Context, s *store.Store) error {
-		var e error
-		settled, e = s.ReconcileSystemMetadata(ctx)
-		return e
-	})
-	if err != nil && !errors.Is(err, errNoState) {
-		return err
-	}
-	state, err := m.Status(ctx, id)
-	if err != nil {
-		return err
-	}
-	if state.Queued > 0 || state.Inflight > 0 || state.Conflicts > 0 || state.VFSPending > 0 {
-		return ErrMountUnsynced
-	}
-	if state.Running && state.History != nil && state.History.Pending > 50 {
-		return ErrHistoryPending
-	}
-	if !mount.Archived {
-		if err := m.stopForRecovery(ctx, id, m.options.ReadyTimeout); err != nil {
-			return errors.Join(ErrPending, err)
-		}
-	}
+	mount := spec.Mount
 	lock, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
 		return err
@@ -173,7 +142,7 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 		if err := m.checkHistoryRootRemoval(ctx, o); err != nil {
 			return err
 		}
-		if err := m.auditRemoval(ctx, o); err != nil {
+		if err := m.auditRemoval(ctx, o, projection.references); err != nil {
 			return err
 		}
 		record.Owners = append(record.Owners, o)
@@ -219,13 +188,72 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 	}); err != nil {
 		return err
 	}
-	if err := m.finishRemovalRecord(ctx, record, false); err != nil {
+	if err := m.finishRemovalRecord(ctx, record, false, map[removalAccount]historyAIProjection{removalAccountOf(currentOwner): projection}); err != nil {
 		return errors.Join(ErrCleanupPending, err)
 	}
 	return nil
 }
 
-func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
+// Worker control can take shared admission in another process. Finish it
+// before taking account exclusion for the local retirement transaction.
+func (m *Manager) stopCleanRemoval(ctx context.Context, initial mountSpec) error {
+	id := initial.Mount.ID
+	ctx, release, err := platform.AdmitHistoryProtection(ctx, m.domain, initial.Profile.IdentityHash, true)
+	if err != nil {
+		return err
+	}
+	defer release()
+	intent, err := m.desktopIntentLock(ctx)
+	if err != nil {
+		return err
+	}
+	defer intent()
+	spec, err := m.spec(ctx, id)
+	if err != nil || ownershipFor(m.ConfigFile(), initial) != ownershipFor(m.ConfigFile(), spec) {
+		return errors.Join(model.ErrVersionChanged, err)
+	}
+	// Old OS metadata jobs are local-only under the native product policy.
+	// Reconcile their complete journals before deciding that cloud work remains.
+	var settled int
+	err = m.withStore(ctx, id, "/local-metadata/reconcile", struct{}{}, &settled, func(ctx context.Context, s *store.Store) error {
+		var e error
+		settled, e = s.ReconcileSystemMetadata(ctx)
+		return e
+	})
+	if err != nil && !errors.Is(err, errNoState) {
+		return err
+	}
+	state, err := m.Status(ctx, id)
+	if err != nil {
+		return err
+	}
+	if state.Queued > 0 || state.Inflight > 0 || state.Conflicts > 0 || state.VFSPending > 0 {
+		return ErrMountUnsynced
+	}
+	if state.Running && state.History != nil && state.History.Pending > 50 {
+		return ErrHistoryPending
+	}
+	if !spec.Mount.Archived {
+		if err := m.stopForRecovery(ctx, id, m.options.ReadyTimeout); err != nil {
+			return errors.Join(ErrPending, err)
+		}
+	}
+	return nil
+}
+
+// A scheduler can already hold desktop intent while waiting for shared
+// account admission. Bound this acquisition so that peer can drain.
+func (m *Manager) lockRemovalIntent(ctx context.Context) (func(), error) {
+	limited, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
+	defer cancel()
+	release, err := m.desktopIntentLock(limited)
+	if err != nil {
+		return nil, errors.Join(ErrPending, err)
+	}
+	return release, nil
+}
+
+func (m *Manager) auditRemoval(ctx context.Context, o ownership, refs map[model.HistorySnapshotReference]bool) error {
 	if err := platform.CheckNoSymlinks(o.Root); err != nil {
 		return err
 	}
@@ -233,6 +261,9 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
 		return auditUninitializedRemoval(o)
 	} else if err != nil {
 		return err
+	}
+	if refs == nil {
+		return ErrHistoryProtectionSnapshot
 	}
 	if pending, err := offlineCachePending(o); err != nil || pending {
 		return errors.Join(ErrMountUnsynced, err)
@@ -282,30 +313,39 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
 	if !validRetiredAI(o.Scope, evidence) {
 		return ErrHistoryProtectionSnapshot
 	}
-	status, err := s.HistoryStatus(ctx)
+	snapshots, err := s.ArchiveAIRetirementSnapshots(ctx, refs)
 	if err != nil {
+		return errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	status, err := s.HistoryStatus(ctx)
+	if err != nil || status.Pending == 0 && len(snapshots) == 0 {
 		return err
 	}
-	if status.Pending > 0 {
-		if status.Pending > 50 {
-			return ErrHistoryPending
-		}
-		r, err := m.historyRepository(ctx, o.Scope.ProfileID)
-		if err != nil {
-			return errors.Join(ErrHistoryPending, err)
-		}
-		if _, err := r.Ingest(ctx, s); err != nil {
-			return errors.Join(ErrHistoryPending, err)
-		}
-		status, err = s.HistoryStatus(ctx)
-		if err != nil {
-			return err
-		}
-		if status.Pending != 0 {
-			return ErrHistoryPending
+	ordinaryPending := status.Pending
+	for _, snapshot := range snapshots {
+		if snapshot.Sequence > status.Archived && ordinaryPending > 0 {
+			ordinaryPending--
 		}
 	}
-	return nil
+	if ordinaryPending > 50 {
+		return ErrHistoryPending
+	}
+	r, err := m.historyRepository(ctx, o.Scope.ProfileID)
+	if err != nil {
+		return errors.Join(ErrHistoryPending, err)
+	}
+	for status.Pending != 0 {
+		result, err := r.Ingest(ctx, s)
+		if err != nil {
+			return errors.Join(ErrHistoryPending, err)
+		}
+		next, err := s.HistoryStatus(ctx)
+		if err != nil || next.Pending >= status.Pending || result.Acknowledged+result.Archived == 0 {
+			return errors.Join(ErrHistoryPending, err)
+		}
+		status = next
+	}
+	return verifyAIRemovalArchive(ctx, r, snapshots)
 }
 
 func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
@@ -324,6 +364,43 @@ func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
 	if len(b) > 64<<10 || json.Unmarshal(b, &r) != nil || r.Schema != 1 || r.Mount != id {
 		return ErrConfig
 	}
+	owners, err := m.removalAdmissionOwners(id)
+	if err != nil || aiRootDigest(r.Owners) != aiRootDigest(owners) {
+		return errors.Join(model.ErrVersionChanged, err)
+	}
+	projections := map[removalAccount]historyAIProjection{}
+	var identities []string
+	for _, owner := range owners {
+		key := removalAccountOf(owner)
+		if _, seen := projections[key]; seen {
+			continue
+		}
+		projection, err := m.prepareRemovalAIProjection(ctx, owner, owners)
+		if err != nil {
+			return errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+		identities = append(identities, key.identity)
+		projections[key] = projection
+	}
+	ctx, admission, err := m.admitHistoryIdentitiesWithMode(ctx, identities, false)
+	if err != nil {
+		return err
+	}
+	defer admission()
+	intent, err := m.lockRemovalIntent(ctx)
+	if err != nil {
+		return err
+	}
+	defer intent()
+	latest, err := os.ReadFile(name)
+	if err != nil || string(b) != string(latest) {
+		return errors.Join(model.ErrVersionChanged, err)
+	}
+	for _, projection := range projections {
+		if err := m.recheckRemovalAIProjection(ctx, projection); err != nil {
+			return errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+	}
 	lock, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
 		return err
@@ -336,10 +413,10 @@ func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
 	if !ok {
 		return ErrPending
 	}
-	return m.finishRemovalRecord(ctx, r, true)
+	return m.finishRemovalRecord(ctx, r, true, projections)
 }
 
-func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord, resumed bool) error {
+func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord, resumed bool, projections map[removalAccount]historyAIProjection) error {
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
 		return err
@@ -374,8 +451,13 @@ func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord, resu
 			}
 			// A previous version may have removed the mapping before the
 			// receipt audit existed. Recheck the still-owned Store.
+			refs := projections[removalAccountOf(owner)].references
 			if root.State == "ready" {
-				if err := m.auditRemoval(ctx, owner); err != nil {
+				if err := m.auditRemoval(ctx, owner, refs); err != nil {
+					return err
+				}
+			} else if root.State == "retired" {
+				if err := m.verifyRetiredAIRemoval(ctx, owner, root, refs); err != nil {
 					return err
 				}
 			}

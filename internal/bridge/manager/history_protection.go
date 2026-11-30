@@ -20,6 +20,10 @@ var ErrHistoryProtectionSnapshot = errors.New("history protection snapshot unava
 // The caller owns the outer lifecycle lease. Admit all affected accounts in a
 // stable order before config/runtime/Store locks, retaining that same context.
 func (m *Manager) admitHistoryIdentities(ctx context.Context, identities []string) (context.Context, func(), error) {
+	return m.admitHistoryIdentitiesWithMode(ctx, identities, true)
+}
+
+func (m *Manager) admitHistoryIdentitiesWithMode(ctx context.Context, identities []string, shared bool) (context.Context, func(), error) {
 	unique := map[string]bool{}
 	for _, id := range identities {
 		unique[id] = true
@@ -36,7 +40,7 @@ func (m *Manager) admitHistoryIdentities(ctx context.Context, identities []strin
 		}
 	}
 	for _, identity := range ordered {
-		owned, release, err := platform.AdmitHistoryProtection(ctx, m.domain, identity, true)
+		owned, release, err := platform.AdmitHistoryProtection(ctx, m.domain, identity, shared)
 		if err != nil {
 			finish()
 			return nil, nil, err
