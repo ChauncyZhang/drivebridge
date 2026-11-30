@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"github.com/stretchr/testify/require"
@@ -59,6 +60,17 @@ func testAICapturePublication(t *testing.T, order string) {
 	require.NoError(t, err)
 	capture := model.AICapture{RemoteSnapshot: snapshot.ID, Expected: model.AIExpected{Target: target, Generation: entry.Generation,
 		IdentityDigest: owner.Scope.IdentityHash, RemoteRevision: snapshot.ConflictVersion()}}
+	if order == "publication_first" {
+		settings := config.DefaultAISettings()
+		settings.Mode, settings.Endpoint, settings.Model = "diagnose", "https://example.invalid/v1/responses", "controlled"
+		settings.AllowedMounts = []model.MountID{target.MountID}
+		settings, err = config.SaveAISettings(ctx, config.AISettingsPath(m.ConfigFile()), 0, settings)
+		require.NoError(t, err)
+		capture.Expected.PolicyRevision = settings.PolicyRevision
+		task.State = "waiting_worker"
+		task, err = r.SaveTask(ctx, task)
+		require.NoError(t, err)
+	}
 	initial, err := m.prepareCleanCacheAdmission(ctx, spec)
 	require.NoError(t, err)
 	sweep := func(ctx context.Context, admission cleanCacheAdmission) (bodyCacheSweepResult, error) {
@@ -75,25 +87,26 @@ func testAICapturePublication(t *testing.T, order string) {
 		}
 		return err
 	}
-	runner := &ai.Runner{Repository: r, BindQueueObservation: m.bindAIWorkerObservation, VerifyCaptureSnapshot: verify, Process: func(ctx context.Context, next ai.Task) (ai.Task, error) {
-		_, err := s.Snapshot(ctx, capture.RemoteSnapshot)
-		require.NoError(t, err)
-		switch order {
-		case "eviction_first":
-			result, err := sweep(ctx, initial)
+	runner := &ai.Runner{Repository: r, BindQueueObservation: m.bindAIWorkerObservation, WithQueueAdmission: m.aiRunnerQueueAdmission(r),
+		VerifyCaptureSnapshot: verify, Process: func(ctx context.Context, next ai.Task) (ai.Task, error) {
+			_, err := s.Snapshot(ctx, capture.RemoteSnapshot)
 			require.NoError(t, err)
-			require.Equal(t, 1, result.EvictedEntries)
-			_, err = s.Snapshot(ctx, capture.RemoteSnapshot)
-			require.ErrorIs(t, err, store.ErrNotFound)
-		case "worker_replaced":
-			stop()
-			replacement := &worker{manager: m, spec: spec, instance: uuid.NewString(), services: &workerServices{store: s}, ready: true}
-			stop, err = m.serveWorker(replacement)
-			require.NoError(t, err)
-		}
-		next.Capture, next.State = &capture, "diagnosing"
-		return next, nil
-	}}
+			switch order {
+			case "eviction_first":
+				result, err := sweep(ctx, initial)
+				require.NoError(t, err)
+				require.Equal(t, 1, result.EvictedEntries)
+				_, err = s.Snapshot(ctx, capture.RemoteSnapshot)
+				require.ErrorIs(t, err, store.ErrNotFound)
+			case "worker_replaced":
+				stop()
+				replacement := &worker{manager: m, spec: spec, instance: uuid.NewString(), services: &workerServices{store: s}, ready: true}
+				stop, err = m.serveWorker(replacement)
+				require.NoError(t, err)
+			}
+			next.Capture, next.State = &capture, "diagnosing"
+			return next, nil
+		}}
 	require.NoError(t, runner.TickTask(ctx, task))
 	current, err := r.Task(ctx, task.ID)
 	require.NoError(t, err)
