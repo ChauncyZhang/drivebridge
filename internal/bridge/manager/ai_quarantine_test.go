@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/rclone/rclone/internal/bridge/ai"
-	"github.com/rclone/rclone/internal/bridge/model"
-	"github.com/rclone/rclone/internal/bridge/platform"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,7 +13,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gofrs/flock"
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/stretchr/testify/require"
 )
 
@@ -173,19 +175,23 @@ func TestAIQuarantineReleasesAdmissionBeforeWorkerDelivery(t *testing.T) {
 	// The manifest is authoritative before delivery. An unavailable/slow
 	// worker must not retain account admission or the policy lock over its RPC.
 	denied := m.allowedAIRules(ctx, []string{parent})
-	limited, stopWait := context.WithTimeout(ctx, 150*time.Millisecond)
-	_, release, admissionErr := platform.AdmitHistoryProtection(limited, m.domain, spec.Profile.IdentityHash, false)
-	stopWait()
-	if release != nil {
-		release()
+	accountLocks, accountErr := filepath.Glob(filepath.Join(m.domain, "history", "protection", "*.lock"))
+	var accountFree bool
+	if accountErr == nil && len(accountLocks) == 1 {
+		account := flock.New(accountLocks[0], flock.SetFlag(os.O_RDWR))
+		accountFree, accountErr = account.TryLock()
+		accountErr = errors.Join(accountErr, account.Close())
 	}
-	policyCtx, stopPolicy := context.WithTimeout(ctx, 150*time.Millisecond)
-	policyErr := m.withAIConfigAdmission(policyCtx, func() error { return nil })
-	stopPolicy()
+	policy := flock.New(config.AISettingsPath(m.ConfigFile())+".lock", flock.SetFlag(os.O_RDWR))
+	policyFree, policyErr := policy.TryLock()
+	policyErr = errors.Join(policyErr, policy.Close())
 	finish()
 	quarantineErr := <-done
 	require.ErrorIs(t, denied, model.ErrUnsupportedContent)
-	require.NoError(t, admissionErr, "worker delivery retained account admission after the durable manifest")
-	require.NoError(t, policyErr, "worker delivery retained the local policy lock")
+	require.NoError(t, accountErr)
+	require.Len(t, accountLocks, 1)
+	require.True(t, accountFree, "worker delivery retained account admission after the durable manifest")
+	require.NoError(t, policyErr)
+	require.True(t, policyFree, "worker delivery retained the local policy lock")
 	require.NoError(t, quarantineErr)
 }
