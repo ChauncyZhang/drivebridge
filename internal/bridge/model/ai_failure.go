@@ -15,6 +15,9 @@ type AIFailure struct {
 	Generation    uint64        `json:"generation"`
 	Failure       OnlineFailure `json:"failure"`
 	NotBefore     time.Time     `json:"not_before,omitempty"`
+	// Evaluation is scheduling provenance supplied by the authenticated worker
+	// only after matching the exact native evaluation submission and local input.
+	Evaluation bool `json:"evaluation,omitempty"`
 }
 
 type AIFailurePageRequest struct {

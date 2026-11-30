@@ -451,9 +451,9 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 		const nextDomainKey = "failure_admission_next_domain_v1"
 		domains := [...]string{"file_entry", "directory_entry", "namespace_op"}
 		waiting := [len(domains)][]Task{}
-		var legacyCooling []Task
+		var releasedSlots, queuedEvaluations []Task
 		now := time.Now().UTC()
-		active, remaining := 0, 0
+		active, remaining, remainingEvaluations := 0, 0, 0
 		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -467,10 +467,15 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 				return err
 			}
 			if activeSlot {
+				// Older versions assigned some slots before the producer's cooldown elapsed.
 				if legacyCoolingFailure(t, now) {
-					legacyCooling = append(legacyCooling, t)
+					releasedSlots = append(releasedSlots, t)
 				} else {
 					active++
+					if evaluationTask(t) && untouchedQueuedDiagnostic(t) && t.Completed == nil && t.CompletedRecovery == nil &&
+						len(t.Previous) == 0 && len(t.RecoveryHistory) == 0 {
+						queuedEvaluations = append(queuedEvaluations, t)
+					}
 				}
 			}
 			scope, observed := scopes[t.Target.MountID]
@@ -488,14 +493,22 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 			if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
 				waiting[i] = append(waiting[i], t)
 				remaining++
+				if evaluationTask(t) {
+					remainingEvaluations++
+				}
 			}
 			return nil
 		}); err != nil {
 			return err
 		}
-		// Older versions assigned slots before the producer's cooldown elapsed.
-		// Release the slot only for an untouched original diagnostic.
-		for _, old := range legacyCooling {
+		if production := remaining - remainingEvaluations; production > 0 {
+			// An untouched evaluation has not captured content or committed
+			// a request. Return only the slots needed by current production.
+			needed := min(len(queuedEvaluations), max(0, active+min(limit, production)-limit))
+			releasedSlots = append(releasedSlots, queuedEvaluations[:needed]...)
+			active -= needed
+		}
+		for _, old := range releasedSlots {
 			task := old
 			task.State, task.Revision, task.UpdatedAt = "waiting_slot", task.Revision+1, now
 			if err := indexTaskTx(tx, task, &old); err != nil {
@@ -517,6 +530,9 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 		}
 		for _, group := range waiting {
 			sort.Slice(group, func(i, j int) bool {
+				if a, b := evaluationTask(group[i]), evaluationTask(group[j]); a != b {
+					return !a
+				}
 				if group[i].CreatedAt.Equal(group[j].CreatedAt) {
 					return group[i].ID < group[j].ID
 				}
@@ -532,6 +548,10 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 				continue
 			}
 			task := waiting[i][0]
+			isEvaluation := evaluationTask(task)
+			if isEvaluation && remaining > remainingEvaluations {
+				continue
+			}
 			waiting[i] = waiting[i][1:]
 			old := task
 			admitted, err := r.nativeTaskAdmittedTx(tx, task)
@@ -552,6 +572,9 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 			}
 			active++
 			remaining--
+			if isEvaluation {
+				remainingEvaluations--
+			}
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -561,10 +584,13 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 }
 
 func legacyCoolingFailure(t Task, now time.Time) bool {
+	return untouchedQueuedDiagnostic(t) && t.NextAt.After(now) && t.NextAt.Equal(t.OriginalFailure.NotBefore)
+}
+
+func untouchedQueuedDiagnostic(t Task) bool {
 	return t.State == "queued" && !t.CancellationRequested && t.OwnerKey != "" && t.OriginalFailure != nil &&
 		t.Capture == nil && t.Response == nil && t.Apply == nil && t.Recovery == nil && t.Receipt == nil &&
-		t.Wait == nil && t.ResumeState == "" &&
-		t.NextAt.After(now) && t.NextAt.Equal(t.OriginalFailure.NotBefore)
+		t.Wait == nil && t.ResumeState == ""
 }
 
 func (r *Repository) activeTaskAdmissionTx(tx *bolt.Tx, task Task) (bool, error) {

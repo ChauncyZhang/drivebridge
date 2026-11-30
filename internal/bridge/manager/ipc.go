@@ -402,7 +402,11 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if s.store == nil {
 			return nil, ErrUnavailable
 		}
-		return s.store.AIFailuresPage(ctx, in)
+		page, err := s.store.AIFailuresPage(ctx, in)
+		if err == nil && w.spec.Remote.AccountRoot {
+			w.annotateEvaluationFailures(ctx, s.store, page.Items)
+		}
+		return page, err
 	case "/ai/rule-resolutions":
 		if r.Method != "GET" {
 			return nil, ErrConfig

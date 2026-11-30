@@ -436,6 +436,10 @@ func parkedFailure(state string) bool {
 	return state == "waiting_slot" || state == "waiting_recheck" || state == "waiting_maintenance" || state == "waiting_condition"
 }
 
+func evaluationTask(t Task) bool {
+	return t.OriginalFailure != nil && t.OriginalFailure.Evaluation
+}
+
 func dueKey(t Task) string {
 	at := max(int64(0), t.UpdatedAt.UnixNano())
 	if !t.NextAt.IsZero() {
@@ -465,6 +469,7 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 	err = r.view(ctx, func(tx *bolt.Tx) error {
 		cursor := tx.Bucket([]byte("due_tasks")).Cursor()
 		ceiling := fmt.Sprintf("%020d:", now.UnixNano())
+		var evaluations []Task
 		for k, id := cursor.First(); k != nil && len(out) < limit; k, id = cursor.Next() {
 			if len(k) < 21 {
 				return ErrTaskChanged
@@ -479,20 +484,27 @@ func (r *Repository) DueTasks(ctx context.Context, now time.Time, limit int) (ou
 			if terminal(t.State) {
 				continue
 			}
-			if r.protection == nil || r.connectionProbeOwnedTx(tx, t) {
-				out = append(out, t)
-				continue
-			}
-			if r.protection.boundTarget(t.Target) {
+			if r.protection != nil && !r.connectionProbeOwnedTx(tx, t) {
+				if !r.protection.boundTarget(t.Target) {
+					continue
+				}
 				admitted, err := r.nativeTaskAdmittedTx(tx, t)
 				if err != nil {
 					return err
 				}
-				if admitted {
-					out = append(out, t)
+				if !admitted {
+					continue
 				}
 			}
+			if evaluationTask(t) && !passiveReceipt(t) {
+				if len(evaluations) < limit {
+					evaluations = append(evaluations, t)
+				}
+				continue
+			}
+			out = append(out, t)
 		}
+		out = append(out, evaluations[:min(len(evaluations), max(0, limit-len(out)))]...)
 		return nil
 	})
 	if err == nil {

@@ -22,8 +22,13 @@ type AIEvaluationSubmission struct {
 
 type evaluationSubmissionMarker struct {
 	AIEvaluationSubmission
-	Binding  string `json:"binding,omitempty"`
-	Deferred bool   `json:"deferred,omitempty"`
+	Binding  string                            `json:"binding,omitempty"`
+	Deferred bool                              `json:"deferred,omitempty"`
+	Source   *model.AIEvaluationFailureRequest `json:"source,omitempty"`
+}
+
+func evaluationSubmissionMarkerPath(root, account, execution string) string {
+	return filepath.Join(root, "evaluation-submissions", account, execution+".json")
 }
 
 func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluationResumeOptions, manifest ai.AutonomyManifest, account mountSpec, j *aiEvaluationJournal) (string, error) {
@@ -35,7 +40,7 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if err != nil {
 		return "", err
 	}
-	marker := filepath.Join(root, "evaluation-submissions", j.Header.AccountSHA256, prepared.ExecutionID+".json")
+	marker := evaluationSubmissionMarkerPath(root, j.Header.AccountSHA256, prepared.ExecutionID)
 	lease, err := privateLock(marker + ".lock")
 	if err != nil {
 		return "", err
@@ -146,7 +151,9 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if err = ctx.Err(); err != nil {
 		return "", err
 	}
-	intent := evaluationSubmissionMarker{AIEvaluationSubmission: AIEvaluationSubmission{StartedAt: time.Now().UTC()}, Binding: binding}
+	intent := evaluationSubmissionMarker{AIEvaluationSubmission: AIEvaluationSubmission{StartedAt: time.Now().UTC()}, Binding: binding,
+		Source: &model.AIEvaluationFailureRequest{ExecutionID: prepared.ExecutionID, Target: prepared.Target,
+			Generation: prepared.Generation, LocalSHA256: prepared.LocalSHA256}}
 	// Persist the account marker before the caller's journal. An interruption
 	// never grants another journal authority to dispatch the same execution.
 	if err = atomicJSON(marker, intent); err != nil {
@@ -208,6 +215,10 @@ func readEvaluationSubmissionMarker(path string) (*evaluationSubmissionMarker, e
 		out.Binding != "" && !evaluationHash(out.Binding, 32) ||
 		out.Deferred && (out.Binding == "" || !out.SavedAt.IsZero()) ||
 		!out.SavedAt.IsZero() && out.SavedAt.Before(out.StartedAt) {
+		return nil, ErrInstanceChanged
+	}
+	if source := out.Source; source != nil && (out.Binding == "" || !validID(source.ExecutionID) || !evaluationHash(source.LocalSHA256, 32) ||
+		source.Generation == 0 || source.Target.Type != "file_entry" || !validID(string(source.Target.EntryID))) {
 		return nil, ErrInstanceChanged
 	}
 	return &out, nil
