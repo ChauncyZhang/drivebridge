@@ -265,11 +265,15 @@ func terminal(state string) bool {
 	}
 	return false
 }
-func (r *Repository) Task(ctx context.Context, id string) (t Task, err error) {
+func (r *Repository) Task(ctx context.Context, id string) (Task, error) {
+	task, _, err := r.taskWithRaw(ctx, id)
+	return task, err
+}
+
+func (r *Repository) taskWithRaw(ctx context.Context, id string) (t Task, original []byte, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
-	var original []byte
 	err = r.view(ctx, func(tx *bolt.Tx) error {
 		original = append([]byte(nil), tx.Bucket([]byte("tasks")).Get([]byte(id))...)
 		return aiGet(tx, "tasks", id, &t)

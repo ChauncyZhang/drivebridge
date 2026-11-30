@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
 )
 
 var ErrEvidenceIntegrity = errors.New("AI evidence integrity check failed")
@@ -36,23 +37,29 @@ type actionEvidenceOwner struct {
 // Evidence verifies original artifact hashes, schema and task/target bindings,
 // then rechecks the live record. It does not infer completion from archival.
 func (r *Repository) Evidence(ctx context.Context, id string) (out TaskEvidence, err error) {
-	out.Current, err = r.Task(ctx, id)
+	current, original, err := r.taskWithRaw(ctx, id)
 	if err != nil {
 		return out, err
 	}
-	if out.Current.ID != id {
+	if current.ID != id {
 		return TaskEvidence{}, ErrEvidenceIntegrity
 	}
-	out, err = r.readTaskEvidence(ctx, out.Current)
+	out, err = r.readTaskEvidence(ctx, current)
 	if err != nil {
 		return TaskEvidence{}, err
 	}
-	latest, err := r.Task(ctx, id)
+	err = r.view(ctx, func(tx *bolt.Tx) error {
+		latest := tx.Bucket([]byte("tasks")).Get([]byte(id))
+		if latest == nil {
+			return ErrNotFound
+		}
+		if !bytes.Equal(original, latest) {
+			return ErrTaskChanged
+		}
+		return nil
+	})
 	if err != nil {
 		return TaskEvidence{}, err
-	}
-	if hashJSON(latest) != hashJSON(out.Current) {
-		return TaskEvidence{}, ErrTaskChanged
 	}
 	return out, nil
 }

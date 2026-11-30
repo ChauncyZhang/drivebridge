@@ -350,6 +350,63 @@ func TestAIEvidenceChecksOriginalActionArtifacts(t *testing.T) {
 	}
 }
 
+type changeTaskDuringEvidenceRead struct {
+	context.Context
+	checks int
+	change func()
+}
+
+func (c *changeTaskDuringEvidenceRead) Err() error {
+	c.checks++
+	if c.checks == 3 {
+		// The first two checks are the task read. The archive read happens
+		// outside that transaction, so a different writer can commit here.
+		c.change()
+	}
+	return c.Context.Err()
+}
+
+func TestAIEvidenceRejectsOpaqueCurrentRowChangeWhileReadingArchive(t *testing.T) {
+	ctx := context.Background()
+	r, err := OpenRepository(pipelineDir(t))
+	require.NoError(t, err)
+	defer r.Close()
+	task := evidenceRetentionTask(t, r)
+	task.State = "completed"
+	task.Capture = &model.AICapture{Sources: []model.AISource{{Body: []byte("archived original")}}}
+	task, err = r.SaveTask(ctx, task)
+	require.NoError(t, err)
+	require.NoError(t, r.Prune(ctx, time.Now().Add(8*24*time.Hour)))
+	before, err := r.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.NotEmpty(t, before.EvidenceArchive)
+	changed := false
+	readCtx := &changeTaskDuringEvidenceRead{Context: ctx, change: func() {
+		changed = true
+		require.NoError(t, r.db.Update(func(tx *bolt.Tx) error {
+			b := tx.Bucket([]byte("tasks"))
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(b.Get([]byte(task.ID)), &fields); err != nil {
+				return err
+			}
+			fields["opaque_original_reference"] = json.RawMessage(`{"original_count":9007199254740995}`)
+			raw, err := json.Marshal(fields)
+			if err != nil {
+				return err
+			}
+			return b.Put([]byte(task.ID), raw)
+		}))
+	}}
+	_, err = r.Evidence(readCtx, task.ID)
+	require.True(t, changed)
+	require.ErrorIs(t, err, ErrTaskChanged)
+	after, err := r.Task(ctx, task.ID)
+	require.NoError(t, err)
+	require.Equal(t, before, after, "only unknown original metadata changed")
+	_, err = r.Evidence(ctx, task.ID)
+	require.NoError(t, err, "a fresh read can verify the newly committed row")
+}
+
 func TestAIRetentionArchiveFailureLeavesOriginalTaskIntact(t *testing.T) {
 	ctx := context.Background()
 	r, err := OpenRepository(pipelineDir(t))
