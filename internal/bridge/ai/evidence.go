@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 var ErrEvidenceIntegrity = errors.New("AI evidence integrity check failed")
@@ -24,6 +26,11 @@ type taskEvidenceArchive struct {
 	Task            json.RawMessage        `json:"task"`
 	Binding         *taskTargetBinding     `json:"target_binding,omitempty"`
 	ConnectionProbe *connectionProbeRecord `json:"connection_probe,omitempty"`
+}
+
+type actionEvidenceOwner struct {
+	ActionID  string `json:"action_id"`
+	RequestID string `json:"request_id"`
 }
 
 // Evidence verifies original artifact hashes, schema and task/target bindings,
@@ -53,6 +60,10 @@ func (r *Repository) Evidence(ctx context.Context, id string) (out TaskEvidence,
 func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out TaskEvidence, err error) {
 	out.Current = current
 	seen := map[string]bool{}
+	actionArtifacts := map[string]actionEvidenceOwner{}
+	if err := r.readActionEvidence(ctx, current, actionArtifacts, &out); err != nil {
+		return TaskEvidence{}, err
+	}
 	previousRevision := current.Revision
 	binding := current.TargetBinding
 	for id := current.EvidenceArchive; id != ""; {
@@ -95,6 +106,9 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 			}
 		}
 		out.Artifacts = append(out.Artifacts, id)
+		if err := r.readActionEvidence(ctx, original, actionArtifacts, &out); err != nil {
+			return TaskEvidence{}, err
+		}
 		previousRevision = original.Revision
 		id = original.EvidenceArchive
 	}
@@ -102,6 +116,55 @@ func (r *Repository) readTaskEvidence(ctx context.Context, current Task) (out Ta
 		return TaskEvidence{}, ErrEvidenceIntegrity
 	}
 	return out, nil
+}
+
+func (r *Repository) readActionEvidence(ctx context.Context, task Task, seen map[string]actionEvidenceOwner, out *TaskEvidence) error {
+	var recoveries map[string]model.AICompletedRecovery
+	for _, result := range task.Previous {
+		if result.Outcome == "completed" {
+			if recoveries == nil {
+				recoveries = make(map[string]model.AICompletedRecovery, len(task.RecoveryHistory))
+				for _, proof := range task.RecoveryHistory {
+					recoveries[proof.ActionID] = proof
+				}
+			}
+			proof := recoveries[result.ActionID]
+			if proof.Outcome != "completed" || !repositoryHash(proof.VerificationHash) || !retainedRecoveryEvidence(result, proof) {
+				return ErrEvidenceIntegrity
+			}
+			continue
+		}
+		switch result.Outcome {
+		case "not_admitted", "retired_unaccepted", retiredUnacceptedRecovery:
+		default:
+			if len(result.EvidenceRefs) != 0 {
+				return ErrEvidenceIntegrity
+			}
+			continue
+		}
+		if result.ActionID == "" || len(result.EvidenceRefs) != 1 || !repositoryHash(result.EvidenceRefs[0]) {
+			return ErrEvidenceIntegrity
+		}
+		id := result.EvidenceRefs[0]
+		source, ok := seen[id]
+		if !ok {
+			raw, err := r.Artifact(ctx, id)
+			if err != nil {
+				return errors.Join(ErrEvidenceIntegrity, err)
+			}
+			if err := json.Unmarshal(raw, &source); err != nil {
+				return errors.Join(ErrEvidenceIntegrity, err)
+			}
+			seen[id] = source
+			out.Artifacts = append(out.Artifacts, id)
+		}
+		apply := source.ActionID == "" && source.RequestID == result.ActionID && result.Outcome != retiredUnacceptedRecovery
+		recovery := source.RequestID == "" && source.ActionID == result.ActionID && result.Outcome != "retired_unaccepted"
+		if !apply && !recovery {
+			return ErrEvidenceIntegrity
+		}
+	}
+	return nil
 }
 
 func durableTaskEvidence(t Task) bool {

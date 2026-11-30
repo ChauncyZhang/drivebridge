@@ -293,6 +293,63 @@ func TestAIRetentionKeepsOpaqueMetadataAndVerifiesArchivedBytes(t *testing.T) {
 	require.ErrorIs(t, err, ErrEvidenceIntegrity)
 }
 
+func TestAIEvidenceChecksOriginalActionArtifacts(t *testing.T) {
+	for _, fault := range []string{"missing_current_artifact", "corrupt_archived_artifact", "mismatched_verification_digest", "wrong_request_owner"} {
+		t.Run(fault, func(t *testing.T) {
+			ctx := context.Background()
+			r, err := OpenRepository(pipelineDir(t))
+			require.NoError(t, err)
+			defer r.Close()
+			task := evidenceRetentionTask(t, r)
+			request := model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: model.AIExpected{Target: task.Target},
+				Action: model.AIRecoveryAction{DescriptorID: "refresh_document", DescriptorVersion: 1}}
+			request.ActionHash = request.Digest()
+			require.NoError(t, (&Pipeline{Repository: r}).archiveRecovery(ctx, &task, request, "not_admitted"))
+			artifact := task.Previous[0].EvidenceRefs[0]
+			digest := strings.Repeat("f", 64)
+			proof := model.AICompletedRecovery{ActionID: uuid.NewString(), Outcome: "completed", VerificationHash: digest}
+			task.RecoveryHistory = []model.AICompletedRecovery{proof}
+			task.Previous = append(task.Previous, model.AIActionResult{ActionID: proof.ActionID, Outcome: "completed", EvidenceRefs: []string{digest}})
+			if fault == "corrupt_archived_artifact" {
+				raw, err := json.Marshal(task)
+				require.NoError(t, err)
+				task.EvidenceArchive, err = r.archiveTaskEvidence(ctx, raw, task)
+				require.NoError(t, err)
+				task.Previous, task.RecoveryHistory = nil, nil
+			}
+			task, err = r.SaveTask(ctx, task)
+			require.NoError(t, err)
+			evidence, err := r.Evidence(ctx, task.ID)
+			require.NoError(t, err, "a recorded verification digest is valid without an artifact file")
+			require.Contains(t, evidence.Artifacts, artifact)
+			require.NotContains(t, evidence.Artifacts, digest)
+			path := filepath.Join(r.dir, "artifacts", artifact)
+			switch fault {
+			case "missing_current_artifact":
+				require.NoError(t, os.Remove(path))
+			case "corrupt_archived_artifact":
+				require.NoError(t, os.WriteFile(path, []byte(`{"invalid":"different original bytes"}`), 0600))
+			case "mismatched_verification_digest":
+				task.Previous[1].EvidenceRefs = []string{artifact}
+				task, err = r.SaveTask(ctx, task)
+				require.NoError(t, err)
+			case "wrong_request_owner":
+				foreign := request
+				foreign.ActionID = uuid.NewString()
+				raw, err := json.Marshal(foreign)
+				require.NoError(t, err)
+				id, err := r.PutArtifact(ctx, raw)
+				require.NoError(t, err)
+				task.Previous[0].EvidenceRefs = []string{id}
+				_, err = r.SaveTask(ctx, task)
+				require.NoError(t, err)
+			}
+			_, err = r.Evidence(ctx, task.ID)
+			require.ErrorIs(t, err, ErrEvidenceIntegrity)
+		})
+	}
+}
+
 func TestAIRetentionArchiveFailureLeavesOriginalTaskIntact(t *testing.T) {
 	ctx := context.Background()
 	r, err := OpenRepository(pipelineDir(t))
