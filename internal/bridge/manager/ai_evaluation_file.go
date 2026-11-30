@@ -130,7 +130,8 @@ func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.A
 
 func validAIEvaluationRepairEvidence(proof model.AIEvaluationFileProof) bool {
 	e := proof.RepairEvidence
-	return e == nil || e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(proof.File.StartedAt) && evaluationHash(e.DecisionSHA256, 32)
+	return e == nil || e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(proof.File.StartedAt) &&
+		evaluationHash(e.DecisionSHA256, 32) && (e.Plan == nil || e.Plan.MatchesInput(proof.Completed.InputHash))
 }
 
 func digestEvaluationBytes(data []byte) string {

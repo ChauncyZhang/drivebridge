@@ -18,6 +18,8 @@ type evaluationAttemptExchange struct {
 	SchemaSHA256   string    `json:"schema_sha256"`
 	ProviderSHA256 string    `json:"provider_sha256"`
 	HTTPStatus     int       `json:"http_status,omitempty"`
+	InputSHA256    string    `json:"input_sha256,omitempty"`
+	ResponseSHA256 string    `json:"response_sha256,omitempty"`
 }
 
 func bindEvaluationAttemptTx(tx *bolt.Tx, id string, owner evaluationChargeTask) error {
@@ -88,6 +90,34 @@ func (e evaluationExchangeRecorder) observeResponse(ctx context.Context, status 
 	})
 }
 
+// observeProposal records the exact parsed response after the model protocol
+// and policy checks succeed. A completed HTTP exchange alone is not a proposal.
+func (e evaluationExchangeRecorder) observeProposal(ctx context.Context, response model.AIResponse) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	_ = e.repo.update(ctx, func(tx *bolt.Tx) error {
+		var a attempt
+		if err := aiGet(tx, "attempts", e.attemptID, &a); err != nil {
+			return err
+		}
+		x := a.Exchange
+		if a.ID != e.attemptID || a.EvaluationOwner == nil || a.Finished || x == nil ||
+			x.HTTPStatus < 200 || x.HTTPStatus >= 300 || x.ResponseSHA256 != "" || !repositoryHash(x.InputSHA256) {
+			return ErrEvidenceIntegrity
+		}
+		x.ResponseSHA256 = hashJSON(response)
+		return aiPut(tx, "attempts", e.attemptID, a)
+	})
+}
+
+type EvaluationModelProposal struct {
+	RequestSHA256  string `json:"request_sha256"`
+	PromptSHA256   string `json:"prompt_sha256"`
+	SchemaSHA256   string `json:"schema_sha256"`
+	InputSHA256    string `json:"input_sha256"`
+	ResponseSHA256 string `json:"response_sha256"`
+}
+
 // EvaluationModelEvidence separates budget reservations from observed HTTP
 // responses. A missing response or older reservation is never a proven call.
 type EvaluationModelEvidence struct {
@@ -104,6 +134,8 @@ type EvaluationModelEvidence struct {
 	InputTokens   uint64 `json:"input_tokens"`
 	OutputTokens  uint64 `json:"output_tokens"`
 	AttemptSHA256 string `json:"attempt_sha256"`
+
+	Proposals []EvaluationModelProposal `json:"proposals,omitempty"`
 }
 
 func (e EvaluationModelEvidence) Valid() bool {
@@ -113,6 +145,15 @@ func (e EvaluationModelEvidence) Valid() bool {
 			return false
 		}
 		remaining -= count
+	}
+	if len(e.Proposals) > e.Responses {
+		return false
+	}
+	for _, p := range e.Proposals {
+		if !repositoryHash(p.RequestSHA256) || !repositoryHash(p.PromptSHA256) || !repositoryHash(p.SchemaSHA256) ||
+			!repositoryHash(p.InputSHA256) || !repositoryHash(p.ResponseSHA256) {
+			return false
+		}
 	}
 	return e.SchemaVersion == 1 && repositoryUUID(e.TaskID) && e.TaskRevision != 0 && repositoryHash(e.CycleID) &&
 		remaining == 0 && repositoryHash(e.AttemptSHA256) &&
@@ -209,6 +250,19 @@ func (e *EvaluationModelEvidence) observeAttempt(a attempt) error {
 		!repositoryHash(exchange.RequestSHA256) || !repositoryHash(exchange.PromptSHA256) ||
 		!repositoryHash(exchange.SchemaSHA256) || !repositoryHash(exchange.ProviderSHA256) {
 		return ErrEvidenceIntegrity
+	}
+	if exchange.InputSHA256 != "" && !repositoryHash(exchange.InputSHA256) {
+		return ErrEvidenceIntegrity
+	}
+	if exchange.ResponseSHA256 != "" {
+		if !repositoryHash(exchange.ResponseSHA256) || !repositoryHash(exchange.InputSHA256) ||
+			exchange.HTTPStatus < 200 || exchange.HTTPStatus >= 300 {
+			return ErrEvidenceIntegrity
+		}
+		e.Proposals = append(e.Proposals, EvaluationModelProposal{
+			RequestSHA256: exchange.RequestSHA256, PromptSHA256: exchange.PromptSHA256, SchemaSHA256: exchange.SchemaSHA256,
+			InputSHA256: exchange.InputSHA256, ResponseSHA256: exchange.ResponseSHA256,
+		})
 	}
 	if exchange.HTTPStatus == 0 {
 		e.Unconfirmed++

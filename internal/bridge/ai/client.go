@@ -166,9 +166,13 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		}
 	}
 	recorder, tracked := ctx.Value(evaluationExchangeKey{}).(evaluationExchangeRecorder)
+	inputHash := r.Capture.Expected.InputHash
 	if tracked {
 		proof := evaluationAttemptExchange{RequestSHA256: hashBytes(body), PromptSHA256: hashBytes([]byte(instructions)),
 			SchemaSHA256: hashJSON(schema), ProviderSHA256: hashJSON([]string{c.options.Endpoint, c.options.Model})}
+		if repositoryHash(inputHash) {
+			proof.InputSHA256 = inputHash
+		}
 		if err := recorder.begin(ctx, proof); err != nil {
 			return result, usage, err
 		}
@@ -273,6 +277,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 			result = model.AIResponse{}
 			err = &Error{Code: "policy_revoked"}
 		}
+	}
+	if tracked && err == nil && repositoryHash(inputHash) {
+		recorder.observeProposal(ctx, result)
 	}
 	return
 }

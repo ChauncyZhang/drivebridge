@@ -39,12 +39,14 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	raw, err := os.ReadFile(filepath.Join(filepath.Dir(manifestPath), "fixtures/merge-independent-owner-date.json"))
 	require.NoError(t, err)
 	var labels struct {
+		Base     string `json:"base"`
+		Local    string `json:"local"`
 		Remote   string `json:"remote"`
 		Expected string `json:"expected_output"`
 	}
 	require.NoError(t, json.Unmarshal(raw, &labels))
 	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: core.Profiles[0].ID,
-		EntryID: model.EntryID(uuid.NewString()), JobID: model.JobID(uuid.NewString()), DiagnosticCycle: uuid.NewString()}
+		EntryID: model.EntryID(uuid.NewString()), JobID: model.JobID(uuid.NewString()), DiagnosticCycle: uuid.NewString(), ConflictID: model.ConflictID(uuid.NewString())}
 	prepare := AIEvaluationPreparation{Slot: ai.AutonomyRunSlot{CaseID: "merge-independent-owner-date", Layer: "model", Platform: "portable", Repetition: 1},
 		ExecutionID: uuid.NewString(), Target: target, BeforeSHA256: digestEvaluationBytes([]byte(labels.Remote))}
 	commit := strings.Repeat("a", 40)
@@ -52,14 +54,25 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	now := time.Now().UTC()
 	day := now.Truncate(24 * time.Hour)
 	receipt := model.AIApplyReceipt{RequestID: uuid.NewString(), EntryID: target.EntryID, JobID: model.JobID(uuid.NewString()),
-		CandidateHash: digestEvaluationBytes([]byte(labels.Expected)), Origin: "ai", AcceptedAt: now.Add(-time.Second)}
-	completed := model.AICompletedRepair{Receipt: receipt, FinalSnapshot: model.SnapshotID(strings.Repeat("b", 64)), OutputHash: receipt.CandidateHash}
-	task := ai.Task{ID: uuid.NewString(), Revision: 3, State: "completed", Target: target, CycleID: uuid.NewString(), OwnerKey: uuid.NewString(),
+		CandidateHash: digestEvaluationBytes([]byte(labels.Expected)), Origin: "ai", Generation: 3, AcceptedAt: now.Add(-time.Second)}
+	completed := model.AICompletedRepair{Receipt: receipt, FinalSnapshot: model.SnapshotID(strings.Repeat("b", 64)), OutputHash: receipt.CandidateHash, InputHash: strings.Repeat("7", 64)}
+	task := ai.Task{ID: uuid.NewString(), Revision: 3, State: "completed", Target: target, CycleID: strings.Repeat("9", 64), OwnerKey: uuid.NewString(),
 		EpisodeID: uuid.NewString(), Receipt: &receipt, Completed: &completed}
+	failure := model.AIFailure{SchemaVersion: 1, Domain: "file", Seq: 7, Generation: 2, Evaluation: true, Target: target,
+		EpisodeID: task.EpisodeID, SourceBinding: strings.Repeat("1", 64), EvidenceHash: strings.Repeat("2", 64)}
+	task.OriginalFailure = &failure
+	plan := model.AIEvaluationValidatedPlan{Autonomous: true, InputSHA256: completed.InputHash, ResponseSHA256: strings.Repeat("3", 64), PolicySHA256: strings.Repeat("4", 64),
+		BaseSHA256: digestEvaluationBytes([]byte(labels.Base)), LocalSHA256: digestEvaluationBytes([]byte(labels.Local)), RemoteSHA256: prepare.BeforeSHA256}
+	paid := ai.EvaluationModelEvidence{SchemaVersion: 1, TaskID: task.ID, TaskRevision: task.Revision, CycleID: task.CycleID,
+		Reservations: 1, Responses: 1, AttemptSHA256: strings.Repeat("6", 64), UsageKnown: true, InputTokens: 10, OutputTokens: 8}
+	proposal := ai.EvaluationModelProposal{RequestSHA256: strings.Repeat("5", 64), PromptSHA256: strings.Repeat("b", 64), SchemaSHA256: strings.Repeat("c", 64),
+		InputSHA256: plan.InputSHA256, ResponseSHA256: plan.ResponseSHA256}
+	var foreignModel atomic.Bool
 	proof := model.AIEvaluationFileProof{Completed: completed, File: model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(),
 		SHA256: completed.OutputHash, StartedAt: now, CompletedAt: now}, ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64),
 		RepairEvidence: &model.AIEvaluationRepairEvidence{RequestID: receipt.RequestID, JobID: receipt.JobID, CandidateSHA256: receipt.CandidateHash,
-			Dispatches: 1, ProviderResponse: true, RecordedAt: now, PolicyRevision: 1, DecisionSHA256: strings.Repeat("a", 64)}}
+			Dispatches: 1, ProviderResponse: true, RecordedAt: now, PolicyRevision: 1, DecisionSHA256: strings.Repeat("a", 64),
+			Bundle: model.AIBundleRef{ID: strings.Repeat("a", 64), CodecVersion: 1, ProjectionVersion: 1}, Plan: &plan}}
 	var wrongBuild atomic.Bool
 	wrongBuild.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -74,6 +87,15 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 				return strings.Repeat("f", 40), true
 			}
 			return commit, true
+		case "/evaluation-model-evidence":
+			var in evaluationOriginalIPCRequest
+			value, response := paid, proposal
+			if foreignModel.Load() {
+				response.ResponseSHA256 = strings.Repeat("f", 64)
+				value.UsageKnown, value.InputTokens, value.OutputTokens = false, 0, 0
+			}
+			value.Proposals = []ai.EvaluationModelProposal{response}
+			return value, decodeInput(r, &in) == nil && in.Failure == failure && in.SourceCommit == commit
 		case "/budget-usage":
 			return ai.BudgetUsage{SchemaVersion: 1, DayUTC: day.Format("2006-01-02"), ResetAt: day.Add(24 * time.Hour), Used: 1, Limit: 1}, true
 		}
@@ -133,6 +155,44 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	badTask.Receipt = &wrong.Completed.Receipt
 	badTask.Completed = &wrong.Completed
 	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, badTask, wrong), model.ErrUnknownResult)
+	_, manifestHash, err := loadEvaluationManifest(manifestPath)
+	require.NoError(t, err)
+	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), evaluationAccountSHA256(spec)}
+	journal, err := readAIEvaluationJournal(opts.JournalPath, header)
+	require.NoError(t, err)
+	journal.Preparation.Generation, journal.Preparation.LocalSHA256 = failure.Generation, plan.LocalSHA256
+	journal.Failure = &failure
+	before := now.Add(-2 * time.Second)
+	journal.Baseline = &model.AIEvaluationFileBaseline{EntryID: target.EntryID, Generation: 1, SnapshotID: model.SnapshotID(uuid.NewString()),
+		BaseSHA256: plan.BaseSHA256, ObjectSHA256: proof.ObjectSHA256, ParentSHA256: proof.ParentSHA256, File: model.FileIdentity{
+			Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(), SHA256: plan.RemoteSHA256, StartedAt: before, CompletedAt: before}}
+	journal.Submission = &AIEvaluationSubmission{StartedAt: before, SavedAt: before}
+	journal.FileReadback = nil
+	require.NoError(t, atomicJSON(opts.JournalPath, journal))
+	foreignModel.Store(true)
+	incomplete, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{})
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_run_evidence", incomplete.State)
+	require.Zero(t, incomplete.VerifiedRuns, "a real call for a different answer cannot verify the repair")
+	foreignModel.Store(false)
+	verified, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{})
+	require.NoError(t, err)
+	require.Equal(t, "run_verified", verified.State)
+	require.Equal(t, 1, verified.VerifiedRuns)
+	require.False(t, verified.Passed, "the remaining frozen slots must stay in the denominator")
+	restarted, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{VerifyFile: true})
+	require.NoError(t, err)
+	require.Equal(t, verified, restarted)
+	require.EqualValues(t, 2, reads.Load(), "resume automatically reads once and reuses the terminal outcome")
+	journal, err = readAIEvaluationJournal(opts.JournalPath, header)
+	require.NoError(t, err)
+	require.NotNil(t, journal.RunEvidence)
+	mutations := 2
+	journal.RunEvidence.NewMutations = &mutations
+	require.NoError(t, atomicJSON(opts.JournalPath, journal))
+	_, err = m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{})
+	require.ErrorIs(t, err, ErrInstanceChanged, "the cached score must still match the original evidence")
+
 	prepare.BeforeSHA256 = strings.Repeat("7", 64)
 	_, err = evaluationFileCase(manifest, manifestPath, prepare)
 	require.ErrorIs(t, err, ErrInstanceChanged)

@@ -59,8 +59,8 @@ func evaluationRepairEvidenceTx(tx *bolt.Tx, r jobRecord, candidate model.BlobID
 	}
 	result := model.AIEvaluationRepairEvidence{RequestID: requestID, JobID: r.Job.ID, CandidateSHA256: string(candidate),
 		Dispatches: dispatches, ProviderResponse: response, RecordedAt: time.Now().UTC(), PolicyRevision: r.PolicyRevision,
-		Bundle: r.Job.Bundle, DecisionSHA256: r.DecisionHash}
-	if !result.Matches(receipt) {
+		Bundle: r.Job.Bundle, DecisionSHA256: r.DecisionHash, Plan: validation.EvaluationPlan}
+	if !result.Matches(receipt) || result.Plan != nil && !result.Plan.MatchesInput(validation.InputHash) {
 		return nil, ErrIntegrity
 	}
 	return &result, nil
@@ -96,7 +96,7 @@ func (s *Store) EvaluationFileRepairEvidence(ctx context.Context, completed mode
 		}
 		if current != receipt || !proof.Matches(receipt) || proof.PolicyRevision != r.PolicyRevision ||
 			proof.Bundle != r.Job.Bundle || proof.DecisionSHA256 != r.DecisionHash || proof.RecordedAt.After(r.CompletedAt) ||
-			(proof.Dispatches == 0) != (r.Job.Plan == "") {
+			(proof.Dispatches == 0) != (r.Job.Plan == "") || proof.Plan != nil && !proof.Plan.MatchesInput(completed.InputHash) {
 			return ErrIntegrity
 		}
 		out = proof

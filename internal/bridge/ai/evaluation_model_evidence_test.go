@@ -2,11 +2,13 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -66,7 +68,9 @@ func TestEvaluationModelEvidenceBindsAttemptAndHTTPToTheOriginalTask(t *testing.
 	call, stop, err := repo.CallContext(chargeCtx, id)
 	require.NoError(t, err)
 	defer stop()
-	_, usage, err := client.Decide(call, DecisionRequest{Kind: "diagnose"})
+	inputHash := strings.Repeat("a", 64)
+	response, usage, err := client.Decide(call, DecisionRequest{Kind: "diagnose",
+		Capture: model.AICapture{Expected: model.AIExpected{InputHash: inputHash}}})
 	require.NoError(t, err)
 	require.EqualValues(t, 1, httpCalls.Load())
 	require.NoError(t, repo.FinishCall(ctx, id, usage, time.Now()))
@@ -88,6 +92,23 @@ func TestEvaluationModelEvidenceBindsAttemptAndHTTPToTheOriginalTask(t *testing.
 	require.True(t, proof.UsageKnown)
 	require.EqualValues(t, 10, proof.InputTokens)
 	require.EqualValues(t, 5, proof.OutputTokens)
+	var exchanges struct {
+		Proposals []struct {
+			InputSHA256    string `json:"input_sha256"`
+			ResponseSHA256 string `json:"response_sha256"`
+			PromptSHA256   string `json:"prompt_sha256"`
+			SchemaSHA256   string `json:"schema_sha256"`
+		} `json:"proposals"`
+	}
+	b, err := json.Marshal(proof)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(b, &exchanges))
+	require.Len(t, exchanges.Proposals, 1, "the original paid HTTP response must carry its exact parsed plan and protocol")
+	proposal := exchanges.Proposals[0]
+	require.Equal(t, inputHash, proposal.InputSHA256)
+	require.Equal(t, hashJSON(response), proposal.ResponseSHA256)
+	require.True(t, repositoryHash(proposal.PromptSHA256))
+	require.Equal(t, hashJSON(decisionSchema()), proposal.SchemaSHA256)
 
 	server.Close() // The next transport cannot obtain a provider response.
 	revoked, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "controlled", Secrets: testSecrets{},

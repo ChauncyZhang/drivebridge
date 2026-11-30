@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"strings"
@@ -142,6 +143,22 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.True(t, recorded.ProviderResponse)
 	require.Equal(t, expected.PolicyRevision, recorded.PolicyRevision)
 	require.Equal(t, expected.Bundle, recorded.Bundle)
+	b, err := json.Marshal(recorded)
+	require.NoError(t, err)
+	var witnessed struct {
+		Plan *struct {
+			ResponseSHA256 string `json:"response_sha256"`
+			LocalSHA256    string `json:"local_sha256"`
+			PolicySHA256   string `json:"policy_sha256"`
+		} `json:"plan"`
+	}
+	require.NoError(t, json.Unmarshal(b, &witnessed))
+	require.NotNil(t, witnessed.Plan, "the original admitted plan and policy must survive independent readback")
+	require.Len(t, witnessed.Plan.ResponseSHA256, 64)
+	expectedLocal := sha256.Sum256([]byte("alpha <mark>new wording</mark>\n\nsection two\n"))
+	require.Equal(t, hex.EncodeToString(expectedLocal[:]), witnessed.Plan.LocalSHA256)
+	require.Len(t, witnessed.Plan.LocalSHA256, 64)
+	require.Len(t, witnessed.Plan.PolicySHA256, 64)
 	require.Equal(t, recorded, two.RepairEvidence)
 	require.NotEqual(t, one.File.ObservationID, two.File.ObservationID, "each proof must independently download the file")
 	require.Equal(t, writes, cloud.writes)

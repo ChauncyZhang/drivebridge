@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/hex"
 	"errors"
 	"path"
 	"strings"
@@ -77,12 +78,39 @@ type AIEvaluationRepairEvidence struct {
 	PolicyRevision   uint64      `json:"policy_revision"`
 	Bundle           AIBundleRef `json:"bundle"`
 	DecisionSHA256   string      `json:"decision_sha256"`
+
+	Plan *AIEvaluationValidatedPlan `json:"plan,omitempty"`
 }
 
 func (e AIEvaluationRepairEvidence) Matches(receipt AIApplyReceipt) bool {
 	return receipt.Origin == "ai" && e.RequestID == receipt.RequestID && e.JobID == receipt.JobID &&
 		e.CandidateSHA256 == receipt.CandidateHash && !e.RecordedAt.IsZero() && !e.RecordedAt.Before(receipt.AcceptedAt) &&
 		e.PolicyRevision > 0 && (e.Dispatches == 1 || e.Dispatches == 0 && !e.ProviderResponse)
+}
+
+// AIEvaluationValidatedPlan identifies the exact model response and original
+// local, remote and base content admitted by the worker's independent validator.
+type AIEvaluationValidatedPlan struct {
+	Autonomous     bool   `json:"autonomous"`
+	InputSHA256    string `json:"input_sha256"`
+	ResponseSHA256 string `json:"response_sha256"`
+	PolicySHA256   string `json:"policy_sha256"`
+	BaseSHA256     string `json:"base_sha256"`
+	LocalSHA256    string `json:"local_sha256"`
+	RemoteSHA256   string `json:"remote_sha256"`
+}
+
+func (p AIEvaluationValidatedPlan) MatchesInput(inputSHA256 string) bool {
+	if p.InputSHA256 != inputSHA256 {
+		return false
+	}
+	for _, h := range []string{p.InputSHA256, p.ResponseSHA256, p.PolicySHA256, p.BaseSHA256, p.LocalSHA256, p.RemoteSHA256} {
+		raw, err := hex.DecodeString(h)
+		if err != nil || len(raw) != 32 || hex.EncodeToString(raw) != h {
+			return false
+		}
+	}
+	return true
 }
 
 // AIEvaluationFailureRequest binds discovery to a dedicated fixture and the

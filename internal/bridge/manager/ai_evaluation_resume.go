@@ -72,6 +72,7 @@ type AIEvaluationResumeStatus struct {
 	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
+	RunEvidence   *ai.AutonomyRunEvidence         `json:"run_evidence,omitempty"`
 	VerifiedRuns  int                             `json:"verified_runs"`
 	Passed        bool                            `json:"passed"`
 }
@@ -96,6 +97,7 @@ type aiEvaluationJournal struct {
 	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
+	RunEvidence   *ai.AutonomyRunEvidence         `json:"run_evidence,omitempty"`
 }
 
 // ResumeAIEvaluation observes a test slot through the authenticated existing
@@ -151,6 +153,22 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	}
 	if j.Provision != nil && !eligibleAIEvaluationSlot(manifest, j.Provision.Run.Slot) {
 		return out, ErrInstanceChanged
+	}
+	if j.RunEvidence != nil {
+		proof, err := evaluationFileRunEvidence(manifest, options.ManifestPath, j)
+		if err != nil {
+			return out, err
+		}
+		if proof == nil || evaluationDigest(proof) != evaluationDigest(j.RunEvidence) {
+			return out, ErrInstanceChanged
+		}
+		if request.Prepare != nil || request.PrepareFile != nil || request.ProvisionFile != nil || request.SubmitFile {
+			return out, ErrPending
+		}
+		if request.AttachTaskID != "" && request.AttachTaskID != j.Original.TaskID {
+			return out, ErrInstanceChanged
+		}
+		return evaluationStatus(out, j, "run_verified"), nil
 	}
 	if request.ProvisionFile != nil {
 		state, err := m.provisionAIEvaluationFile(ctx, options, manifest, account, *request.ProvisionFile, &j)
@@ -262,16 +280,24 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 			return out, err
 		}
 		out.State = evaluationTaskState(task)
-		if request.VerifyFile && j.FileReadback == nil {
-			proof, proofErr := m.verifyAIEvaluationFile(ctx, options, manifest, *j.Preparation, task, j.Header.AccountSHA256, ep, key)
-			if proofErr != nil {
-				return out, proofErr
+		if j.FileReadback == nil && (request.VerifyFile || j.Baseline != nil && task.State == "completed" && task.Completed != nil) {
+			if ep.InstanceID == "" {
+				ep, key, err = m.readAIEndpoint(ctx)
 			}
-			if b := j.Baseline; b != nil && !evaluationFileFollowsBaseline(*b, proof) {
-				return out, ErrInstanceChanged
+			if err == nil {
+				var proof model.AIEvaluationFileProof
+				proof, err = m.verifyAIEvaluationFile(ctx, options, manifest, *j.Preparation, task, j.Header.AccountSHA256, ep, key)
+				if err == nil {
+					if b := j.Baseline; b != nil && !evaluationFileFollowsBaseline(*b, proof) {
+						return out, ErrInstanceChanged
+					}
+					j.FileReadback = &proof
+					if err = atomicJSON(options.JournalPath, j); err != nil {
+						return out, err
+					}
+				}
 			}
-			j.FileReadback = &proof
-			if err = atomicJSON(options.JournalPath, j); err != nil {
+			if err != nil && request.VerifyFile {
 				return out, err
 			}
 		}
@@ -284,6 +310,18 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 					return out, err
 				}
 			}
+		}
+	}
+	if j.FileReadback != nil {
+		j.RunEvidence, err = evaluationFileRunEvidence(manifest, options.ManifestPath, j)
+		if err != nil {
+			return out, err
+		}
+		if j.RunEvidence != nil {
+			if err := atomicJSON(options.JournalPath, j); err != nil {
+				return out, err
+			}
+			return evaluationStatus(out, j, "run_verified"), nil
 		}
 	}
 	var budget ai.BudgetUsage
@@ -307,7 +345,10 @@ func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
 	out.Baseline, out.Provision, out.Submission = j.Baseline, j.Provision, j.Submission
-	out.ModelEvidence = j.ModelEvidence
+	out.ModelEvidence, out.RunEvidence = j.ModelEvidence, j.RunEvidence
+	if out.RunEvidence != nil {
+		out.VerifiedRuns = 1
+	}
 	return out
 }
 

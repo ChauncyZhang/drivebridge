@@ -180,6 +180,8 @@ type AIValidation struct {
 	Valid         bool       `json:"valid"`
 	Failures      []string   `json:"failures"`
 	ExpiresAt     time.Time  `json:"expires_at"`
+
+	EvaluationPlan *AIEvaluationValidatedPlan `json:"evaluation_plan,omitempty"`
 }
 type AIPlanRequest struct {
 	Expected  AIExpected `json:"expected"`

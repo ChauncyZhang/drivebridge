@@ -157,6 +157,23 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if capture.PreCreate {
 		validation.Phase = "pre_create"
 	}
+	if model.IsAIEvaluationFile(entry) && !capture.DraftEdited && settings.PolicyRevision == capture.Expected.PolicyRevision {
+		base, hasBase := mapping["base"]
+		local, hasLocal := mapping["local"]
+		remote, hasRemote := mapping["remote"]
+		if hasBase && hasLocal && hasRemote {
+			settings.Endpoint, settings.Model, settings.SecretRef = "", "", ""
+			digest := func(raw []byte) string {
+				sum := sha256.Sum256(raw)
+				return hex.EncodeToString(sum[:])
+			}
+			validation.EvaluationPlan = &model.AIEvaluationValidatedPlan{
+				Autonomous:  settings.Mode == "auto",
+				InputSHA256: capture.Expected.InputHash, ResponseSHA256: hashAIValue(req.Response), PolicySHA256: hashAIValue(settings),
+				BaseSHA256: digest(base.Original), LocalSHA256: digest(local.Original), RemoteSHA256: digest(remote.Original),
+			}
+		}
+	}
 	validation.Losses = losses
 	validation.LossHash = hashAIValue(losses)
 	if err = e.store.SaveAIValidation(ctx, validation); err != nil {
