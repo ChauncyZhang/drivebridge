@@ -295,6 +295,21 @@ func externalWaitReason(cause string) WaitReason {
 	}
 }
 
+// Original waits can reenter only through a fresh capture. Persisted requests
+// and accepted actions stay with their original receipt reconciliation.
+func (r *Repository) canReadmitOriginalWaitTx(tx *bolt.Tx, t Task, scope FailureScope, now time.Time) bool {
+	if t.Wait == nil || t.Wait.ResumeState != t.ResumeState || t.Apply != nil || t.Recovery != nil ||
+		t.Receipt != nil || t.Completed != nil || t.CompletedRecovery != nil || len(t.Previous) != 0 || len(t.RecoveryHistory) != 0 {
+		return false
+	}
+	switch t.Wait.ResumeState {
+	case "queued", "diagnosing", "planning", "recovering", "validating":
+		fresh, ok := r.originalIntakeObservationTx(tx, t, scope)
+		return ok && fresh.Target == t.Target && !now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure))
+	}
+	return false
+}
+
 // WakeEligible never creates a task, cycle, request ID or model attempt. Active
 // work returns through fresh capture; admitted operations only resume readback.
 func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time.Time) (ids []string, err error) {
@@ -310,7 +325,10 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 		if err != nil {
 			return err
 		}
-		type change struct{ before, after Task }
+		type change struct {
+			before, after Task
+			adopt         bool
+		}
 		var changes []change
 		if err := tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
 			if err := ctx.Err(); err != nil {
@@ -327,7 +345,8 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 			if err != nil {
 				return err
 			}
-			if !admitted && !r.connectionProbeOwnedTx(tx, t) {
+			adopt := !admitted && !r.connectionProbeOwnedTx(tx, t)
+			if adopt && !r.canReadmitOriginalWaitTx(tx, t, event.Scope, now) {
 				return nil
 			}
 			if event.Kind == SharedCooldownEvent {
@@ -359,7 +378,7 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 							t = waitForBudget(t, exhausted.BudgetLimit, now)
 							t.Revision++
 							t.UpdatedAt = now.UTC()
-							changes = append(changes, change{old, t})
+							changes = append(changes, change{before: old, after: t})
 						}
 						return nil
 					}
@@ -379,12 +398,17 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 			}
 			t.Revision++
 			t.UpdatedAt = now.UTC()
-			changes = append(changes, change{old, t})
+			changes = append(changes, change{before: old, after: t, adopt: adopt})
 			return nil
 		}); err != nil {
 			return err
 		}
 		for _, c := range changes {
+			if c.adopt {
+				if err := r.recordNativeTaskOriginTx(tx, c.after.ID, originalTaskAdopted); err != nil {
+					return err
+				}
+			}
 			if err := indexTaskTx(tx, c.after, &c.before); err != nil {
 				return err
 			}

@@ -581,23 +581,31 @@ func (r *Repository) activeTaskAdmissionTx(tx *bolt.Tx, task Task) (bool, error)
 // producer completes its scan. Match the original task's durable source and
 // current episode before assigning a slot for fresh capture.
 func (r *Repository) canReadmitOriginalIntakeTx(tx *bolt.Tx, task Task, scope FailureScope) bool {
-	if r.protection == nil || r.protection.chargeFence == nil || !r.protection.boundTarget(task.Target) ||
-		task.CancellationRequested || task.State != "queued" && task.State != "waiting_slot" ||
-		task.OriginalFailure == nil || task.Capture != nil || task.Response != nil || task.Apply != nil ||
+	if task.State != "queued" && task.State != "waiting_slot" ||
+		task.Capture != nil || task.Response != nil || task.Apply != nil ||
 		task.Recovery != nil || task.Receipt != nil || task.Wait != nil || len(task.Previous) != 0 ||
 		len(task.RecoveryHistory) != 0 {
 		return false
 	}
+	_, ok := r.originalIntakeObservationTx(tx, task, scope)
+	return ok
+}
+
+func (r *Repository) originalIntakeObservationTx(tx *bolt.Tx, task Task, scope FailureScope) (model.AIFailure, bool) {
+	if r.protection == nil || r.protection.chargeFence == nil || !r.protection.boundTarget(task.Target) ||
+		task.CancellationRequested || r.checkFailureScope(scope) != nil {
+		return model.AIFailure{}, false
+	}
 	fresh, ok := currentTaskFailure(tx, task, scope)
 	if !ok || fresh.SourceBinding == "" || fresh.SourceBinding != task.OriginalFailure.SourceBinding ||
 		fresh.Generation != task.OriginalFailure.Generation || fresh.EvidenceHash != task.InputHash {
-		return false
+		return model.AIFailure{}, false
 	}
 	var cursor FailureCursor
 	if aiGet(tx, "failure_cursors", scope.key(), &cursor) != nil || cursor.Scope != scope ||
 		!cursor.Complete || cursor.State != "ready" || cursor.After < fresh.Seq {
-		return false
+		return model.AIFailure{}, false
 	}
 	source := tx.Bucket([]byte("failure_sources")).Get([]byte(failureSource(scope, fresh)))
-	return string(source) == failureIntakeKey(scope, task.OwnerKey, task.EpisodeID)
+	return fresh, string(source) == failureIntakeKey(scope, task.OwnerKey, task.EpisodeID)
 }
