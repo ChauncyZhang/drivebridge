@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b",
+  "source_commit": "124be56f816d395e22b82ce4375b9b198369043e",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -13,7 +13,7 @@
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T10": "partial: sole-account settings, scoped queue publication, failure domain rotation, budget usage, upload queue age, one-call technical diagnosis and actionable wait grouping verified locally. Shared cooldown awaits exact original provider request policy proof. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
+    "T10": "partial: sole-account settings, scoped queue publication, domain rotation, budget usage, upload queue age, one-call technical diagnosis, actionable wait grouping and provider cooldowns verified locally. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
     "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
@@ -57,6 +57,7 @@
     "shared_technical_diagnosis": "50fb8c19922a9042c830584257516e718ab17518: for 100 stable technical failures, one charged diagnosis across repository restart, 100 independent controlled observations, isolated content conflict. Actual manager/authenticated worker with loopback Responses proves distinct credential epochs stay separate and usage matches. Three scope revocation REDs closed, including waiting on a real database writer. Exact changed scope 18 focused passes, 54 selected race passes, Windows AI/manager test packages compile. Prior broad scope Go 1324 PASS/52 skip before the final publication fence. Shared cooldown, hosted run and native model/cloud acceptance remain pending.",
     "history_snapshot_handoff": "0c5a5f6f579985ac75f2906b74e2455fac6aa5f7: unchanged one-second handoff checked on actual shared/exclusive account admission separately from native blob and database durability. The writer proves a new committed local revision after a read-only authenticated snapshot. Go manager/Store 60 passes at count three, 40 selected race passes at count two, Windows manager test binary compiles. Native Windows execution remains pending.",
     "actionable_waits": "5172c2c81: single route reads authoritative all-task counts and recent100 membership from one durable snapshot. Verified 20 shared login waits beyond 110 newer tasks, independent permission and model setup, current credential/identity only, newer same-episode server failure suppresses obsolete login action, and ordinary task controls remain. Exact five named Go, 15 race passes, Node48 and three Windows cross-compiles. Previous broad AI/manager/UI Go1448 PASS/52 skips. Actual hosted/runtime still pending.",
-    "latest_parity_fixture_boundaries": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b: actual held-cancellation and canceled-writer-context REDs; verified Go selected x3 9 passes, race x2 6 passes, Windows manager/sync compile. Original write deadlines, dispatch limits, final catalogue revision 12 and every original root binding retained."
+    "latest_parity_fixture_boundaries": "21b9cab8a87f5f9ce70b74d7fc80a1b813b02d6b: actual held-cancellation and canceled-writer-context REDs; verified Go selected x3 9 passes, race x2 6 passes, Windows manager/sync compile. Original write deadlines, dispatch limits, final catalogue revision 12 and every original root binding retained.",
+    "shared_provider_cooldown": "124be56f816d395e22b82ce4375b9b198369043e exact final Go 1533 PASS/52 skip, selected race 42 PASS, Node 48 PASS, six Windows amd64 test binaries compiled. Managed CLI dispatch provenance, authenticated latest intake, own wait and observation slots, old/auth/config/worker transitions, and ordinary Responses payload isolation covered. Runtime/provider/install gates remain open."
   }
 }
