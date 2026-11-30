@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"sort"
 
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -22,9 +23,6 @@ type retirementSnapshotKey struct {
 // outbox, reusing suitable original events. The owner must independently
 // verify every returned archive version before deleting this Store.
 func (s *Store) ArchiveAIRetirementHistory(ctx context.Context, refs map[model.HistorySnapshotReference]bool, artifacts map[model.HistoryArtifactReference]bool) (events []model.HistoryEvent, err error) {
-	if len(refs) == 0 && len(artifacts) == 0 {
-		return nil, ctx.Err()
-	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
 		events, err = s.aiRetirementHistory(ctx, tx, refs, artifacts, true)
 		return err
@@ -49,6 +47,18 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 		return nil, err
 	}
 	source := string(tx.Bucket([]byte("meta")).Get([]byte("history_source")))
+	rules, err := s.ruleRetirementReferences(ctx, tx, source)
+	if err != nil {
+		return nil, err
+	}
+	if len(rules.snapshots) != 0 {
+		allSnapshots, allArtifacts := make(map[model.HistorySnapshotReference]bool), make(map[model.HistoryArtifactReference]bool)
+		maps.Copy(allSnapshots, refs)
+		maps.Copy(allSnapshots, rules.snapshots)
+		maps.Copy(allArtifacts, artifacts)
+		maps.Copy(allArtifacts, rules.artifacts)
+		refs, artifacts = allSnapshots, allArtifacts
+	}
 	events, err := s.aiRetirementSnapshots(ctx, tx, source, refs, create)
 	if err != nil {
 		return nil, err
@@ -66,6 +76,9 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 			events = append(events, event)
 			seen[event.ID] = true
 		}
+	}
+	if err := recordRuleRetirementVersions(tx, events, rules, create); err != nil {
+		return nil, err
 	}
 	return events, nil
 }

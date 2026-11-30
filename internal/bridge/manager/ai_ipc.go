@@ -558,17 +558,8 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 			return ctx.Err()
 		}
 		// Confirmed rule receipts remain observable with model work switched off.
-		var resolutions []model.AIRuleResolution
-		if err := m.call(ctx, scope.MountID, "/ai/rule-resolutions", nil, &resolutions); err == nil {
-			scoped := resolutions[:0]
-			for _, p := range resolutions {
-				if p.Candidate.MountID == scope.MountID {
-					scoped = append(scoped, p)
-				}
-			}
-			if ids, err := repo.ResolveByConfirmedRules(ctx, scoped, scope); err == nil {
-				cancelAIPlanning(runners, ids)
-			}
+		if ids, err := m.reconcileConfirmedRuleReadback(ctx, repo, scope); err == nil {
+			cancelAIPlanning(runners, ids)
 		}
 		if !scan.enabled || scan.worker.InstanceID != "" {
 			if err := m.observeAIMountFailures(ctx, repo, scope, scan.worker, runners); err != nil {
@@ -584,6 +575,47 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 		}
 	}
 	return m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners)
+}
+
+// The original Worker owns the confirmed journal and its bodies. Keep that
+// account live through publication so removal cannot miss the new references.
+func (m *Manager) reconcileConfirmedRuleReadback(ctx context.Context, repo *ai.Repository, scope ai.FailureScope) ([]string, error) {
+	spec, err := m.aiObservationSpec(ctx, scope.MountID)
+	if err != nil {
+		return nil, err
+	}
+	ep, key, err := readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
+	if err != nil {
+		return nil, err
+	}
+	ctx, releaseRepo, err := repo.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer releaseRepo()
+	ctx, releaseAccount, err := platform.AdmitHistoryProtection(ctx, m.domain, scope.IdentityHash, true)
+	if err != nil {
+		return nil, err
+	}
+	defer releaseAccount()
+	if !m.currentAIWorker(ctx, scope, ep) {
+		return nil, ErrInstanceChanged
+	}
+	var resolutions []model.AIRuleResolution
+	if err := callEndpoint(ctx, ep, key, "/ai/rule-resolutions", nil, &resolutions); err != nil {
+		return nil, err
+	}
+	after, afterKey, err := readEndpointAt(spec.Paths.Root, scope.MountID, m.ConfigFile())
+	if err != nil || after != ep || afterKey != key || !m.currentAIWorker(ctx, scope, ep) {
+		return nil, errors.Join(ErrInstanceChanged, err)
+	}
+	scoped := resolutions[:0]
+	for _, p := range resolutions {
+		if p.Candidate.MountID == scope.MountID && p.Candidate.IdentityDigest == scope.IdentityHash {
+			scoped = append(scoped, p)
+		}
+	}
+	return repo.ResolveByConfirmedRules(ctx, scoped, scope)
 }
 
 func (m *Manager) promoteScannedAIFailures(ctx context.Context, repo *ai.Repository, scans []aiFailureMountScan) error {

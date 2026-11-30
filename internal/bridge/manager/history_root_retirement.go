@@ -63,6 +63,19 @@ func validRetiredAI(scope store.Scope, evidence model.AIRetirementEvidence) bool
 		}
 		last = req.ActionID
 	}
+	last = ""
+	validBundle := func(bundle model.AIBundleRef) bool {
+		return evaluationHash(bundle.ID, 32) && bundle.CodecVersion == 1 && bundle.ProjectionVersion >= 1 && bundle.ProjectionVersion <= 3
+	}
+	for _, rule := range evidence.Rules {
+		c := rule.Candidate
+		if !validID(string(c.JobID)) || string(c.JobID) <= last || !validID(string(c.EntryID)) || !validID(string(rule.FinalSnapshot)) ||
+			c.MountID != scope.MountID || c.IdentityDigest != scope.IdentityHash || c.Generation == 0 || !evaluationHash(string(c.Local), 32) ||
+			!validBundle(c.To) || c.From != (model.AIBundleRef{}) && !validBundle(c.From) {
+			return false
+		}
+		last = string(c.JobID)
+	}
 	return true
 }
 
@@ -166,7 +179,7 @@ func (m *Manager) retireRemovedHistoryRoot(ctx context.Context, owner ownership)
 		}
 		recorded := root.Retirement.AI
 		if recorded == nil {
-			if len(proof.AI.Repairs)+len(proof.AI.Recoveries) != 0 {
+			if len(proof.AI.Repairs)+len(proof.AI.Recoveries)+len(proof.AI.Rules) != 0 {
 				return ErrHistoryProtectionSnapshot
 			}
 		} else if !sameRetiredAI(recorded, proof.AI) {
@@ -202,7 +215,8 @@ func (m *Manager) retireRemovedHistoryRoot(ctx context.Context, owner ownership)
 // target evidence. Do not rewrite such seals during cleanup, while still
 // requiring any final evidence already committed to match exactly.
 func sameRetiredAI(recorded, current *model.AIRetirementEvidence) bool {
-	if current == nil || !reflect.DeepEqual(recorded.Repairs, current.Repairs) || len(recorded.Recoveries) != len(current.Recoveries) {
+	if current == nil || !reflect.DeepEqual(recorded.Repairs, current.Repairs) || len(recorded.Recoveries) != len(current.Recoveries) ||
+		!reflect.DeepEqual(recorded.Rules, current.Rules) {
 		return false
 	}
 	for i, before := range recorded.Recoveries {
@@ -295,9 +309,6 @@ func (m *Manager) verifyRetiredAIRemoval(ctx context.Context, owner ownership, r
 	}
 	if projection.references == nil {
 		return ErrHistoryProtectionSnapshot
-	}
-	if len(projection.references) == 0 && len(projection.artifacts) == 0 {
-		return nil
 	}
 	handoffs, err := store.ReadAIRetirementHistory(ctx, owner.Root, owner.Scope, historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source), projection.references, projection.artifacts)
 	if err != nil {

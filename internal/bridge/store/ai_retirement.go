@@ -1,9 +1,11 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -93,6 +95,28 @@ func (s *Store) aiRetirementEvidence(ctx context.Context, verifySnapshot func(co
 			return nil
 		}); err != nil {
 			return err
+		}
+		rules, err := s.confirmedAIRuleResolutionsTx(ctx, tx)
+		if err != nil {
+			return err
+		}
+		slices.SortFunc(rules, func(a, b model.AIRuleResolution) int { return cmp.Compare(a.Candidate.JobID, b.Candidate.JobID) })
+		for i, rule := range rules {
+			c := rule.Candidate
+			if !canonicalUUID(string(c.JobID)) || !canonicalUUID(string(c.EntryID)) || !canonicalUUID(string(rule.FinalSnapshot)) ||
+				c.Generation == 0 || !blobName.MatchString(string(c.Local)) || !validBundle(c.To) ||
+				c.From != (model.AIBundleRef{}) && !validBundle(c.From) || i > 0 && rules[i-1].Candidate.JobID == c.JobID {
+				return ErrIntegrity
+			}
+			var record snapshotRecord
+			if err := get(tx, "snapshots", string(rule.FinalSnapshot), &record); err != nil {
+				return err
+			}
+			if record.Snapshot.ID != rule.FinalSnapshot || record.Snapshot.Token == "" || record.Snapshot.ContentBlob() == "" {
+				return ErrIntegrity
+			}
+			snapshots[rule.FinalSnapshot] = hashAIFailure(record.Snapshot)
+			out.Rules = append(out.Rules, rule)
 		}
 		return tx.Bucket([]byte("ai_recovery_receipts")).ForEach(func(key, raw []byte) error {
 			if err := ctx.Err(); err != nil {

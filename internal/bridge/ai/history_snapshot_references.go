@@ -24,7 +24,7 @@ type RepositoryHistoryReferences struct {
 	Artifacts     []model.HistoryArtifactReference `json:"artifacts"`
 }
 
-const historyReferencesSchema = 2
+const historyReferencesSchema = 3
 
 type RepositoryRevisionRequest struct {
 	Bootstrap RepositoryBootstrapRequest `json:"bootstrap"`
@@ -85,7 +85,7 @@ func ValidRepositoryHistoryReferences(req RepositoryHistoryRequest, proof Reposi
 	}
 	for i, ref := range proof.Artifacts {
 		if !repositoryUUID(string(ref.MountID)) || !repositoryUUID(string(ref.EntryID)) || !repositoryHash(string(ref.BlobID)) ||
-			ref.Role != model.HistoryArtifactDraft && ref.Role != model.HistoryArtifactBundle ||
+			!model.IsHistoryArtifactRole(ref.Role) ||
 			ref.Source != "" && !repositoryUUID(ref.Source) || i > 0 && compareHistoryArtifacts(proof.Artifacts[i-1], ref) >= 0 {
 			return false
 		}
@@ -242,9 +242,11 @@ func collectTaskHistoryArtifacts(refs map[model.HistoryArtifactReference]bool, t
 	}
 	if task.RuleResolution != nil {
 		rule := task.RuleResolution.Candidate
-		if rule.IdentityDigest == account.IdentityHash && rule.MountID == owner.MountID {
-			addHistoryArtifact(refs, rule.MountID, rule.EntryID, rule.From.ID, model.HistoryArtifactBundle, source)
-			addHistoryArtifact(refs, rule.MountID, rule.EntryID, rule.To.ID, model.HistoryArtifactBundle, source)
+		if rule.IdentityDigest == account.IdentityHash && rule.MountID == owner.MountID && rule.EntryID == owner.EntryID &&
+			(owner.JobID == "" || owner.JobID == rule.JobID) {
+			for _, ref := range task.RuleResolution.HistoryArtifacts(source) {
+				refs[ref] = true
+			}
 		}
 	}
 	for _, rule := range task.Rules {

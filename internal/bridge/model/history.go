@@ -136,7 +136,12 @@ type HistorySnapshotReference struct {
 const (
 	HistoryArtifactDraft  = "draft"
 	HistoryArtifactBundle = "ai_bundle"
+	HistoryArtifactLocal  = "local"
 )
+
+func IsHistoryArtifactRole(role string) bool {
+	return role == HistoryArtifactDraft || role == HistoryArtifactBundle || role == HistoryArtifactLocal
+}
 
 // HistoryArtifactReference identifies worker-owned bytes directly named by AI
 // evidence. An input or verification digest is never an artifact reference.
@@ -146,6 +151,20 @@ type HistoryArtifactReference struct {
 	BlobID  BlobID  `json:"blob_id"`
 	Role    string  `json:"role"`
 	Source  string  `json:"source,omitempty"`
+}
+
+func (r AIRuleResolution) HistoryArtifacts(source string) []HistoryArtifactReference {
+	c := r.Candidate
+	var refs []HistoryArtifactReference
+	for _, item := range []struct {
+		id   BlobID
+		role string
+	}{{c.Local, HistoryArtifactLocal}, {BlobID(c.From.ID), HistoryArtifactBundle}, {BlobID(c.To.ID), HistoryArtifactBundle}} {
+		if item.id != "" {
+			refs = append(refs, HistoryArtifactReference{MountID: c.MountID, EntryID: c.EntryID, BlobID: item.id, Role: item.role, Source: source})
+		}
+	}
+	return refs
 }
 
 // HistoryProtectionRequest binds a read-only snapshot to one maintenance fence.
@@ -182,6 +201,7 @@ type AIRetiredRecoveryCompletion struct {
 type AIRetirementEvidence struct {
 	Repairs    []AIRetiredRepair   `json:"repairs,omitempty"`
 	Recoveries []AIRetiredRecovery `json:"recoveries,omitempty"`
+	Rules      []AIRuleResolution  `json:"rules,omitempty"`
 }
 
 // HistoryRetirementSnapshot includes the typed receipts needed after

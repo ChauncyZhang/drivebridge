@@ -443,6 +443,17 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 		if b := meta.Get([]byte("history_ack")); len(b) == 8 {
 			out.Acknowledged = binary.BigEndian.Uint64(b)
 		}
+		var retiredRules []string
+		if err := get(tx, "meta", retiredRuleVersionsKey, &retiredRules); err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		retiredRuleVersions := map[string]bool{}
+		for _, id := range retiredRules {
+			if id == "" || retiredRuleVersions[id] {
+				return ErrIntegrity
+			}
+			retiredRuleVersions[id] = true
+		}
 		ai, err := aiReferencesTx(tx)
 		if err != nil {
 			return err
@@ -541,7 +552,7 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 		}); err != nil {
 			return err
 		}
-		return tx.Bucket([]byte("history_events")).ForEach(func(_, raw []byte) error {
+		if err := tx.Bucket([]byte("history_events")).ForEach(func(_, raw []byte) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -549,7 +560,8 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 			if err := json.Unmarshal(raw, &e); err != nil {
 				return err
 			}
-			keep := e.AI != nil && ai.requests[e.AI.RequestID]
+			keep := retiredRuleVersions[e.ID] || e.AI != nil && ai.requests[e.AI.RequestID]
+			delete(retiredRuleVersions, e.ID)
 			for _, sn := range []*model.Snapshot{e.LocalSnapshot, e.RemoteSnapshot, e.ConflictRemoteSnapshot} {
 				if sn != nil && snapshots[sn.ID] {
 					keep = true
@@ -566,7 +578,13 @@ func historyProtectionTx(ctx context.Context, tx *bolt.Tx) (out model.HistoryPro
 				}
 			}
 			return nil
-		})
+		}); err != nil {
+			return err
+		}
+		if len(retiredRuleVersions) != 0 {
+			return ErrIntegrity
+		}
+		return nil
 	}()
 	return
 }

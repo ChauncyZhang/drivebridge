@@ -286,9 +286,8 @@ func (p RetentionPolicy) retainAIArtifacts(v Version, seen map[model.HistoryArti
 		return false
 	}
 	keep := false
-	for _, role := range []string{model.HistoryArtifactDraft, model.HistoryArtifactBundle} {
-		blob := v.Event.Bodies[role]
-		if blob == "" || v.Bodies[role].SHA256 != string(blob) {
+	for role, blob := range v.Event.Bodies {
+		if !model.IsHistoryArtifactRole(role) || blob == "" || v.Bodies[role].SHA256 != string(blob) {
 			continue
 		}
 		for _, source := range []string{v.Event.Source, ""} {

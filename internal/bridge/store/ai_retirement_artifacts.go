@@ -30,7 +30,7 @@ func (s *Store) aiRetirementArtifacts(ctx context.Context, tx *bolt.Tx, source s
 			continue
 		}
 		if !canonicalUUID(string(ref.EntryID)) || !blobName.MatchString(string(ref.BlobID)) ||
-			ref.Role != model.HistoryArtifactDraft && ref.Role != model.HistoryArtifactBundle {
+			!model.IsHistoryArtifactRole(ref.Role) {
 			return nil, ErrIntegrity
 		}
 		key := retirementArtifactKey{entry: ref.EntryID, blob: ref.BlobID, role: ref.Role}
@@ -67,8 +67,8 @@ func (s *Store) aiRetirementArtifacts(ctx context.Context, tx *bolt.Tx, source s
 		if event.Kind != aiArtifactRetirementKind && event.Kind != aiRetirementHistoryKind && string(receipts.Get(key)) != event.ID {
 			return nil
 		}
-		for _, role := range []string{model.HistoryArtifactDraft, model.HistoryArtifactBundle} {
-			ref := retirementArtifactKey{entry: event.Entry.ID, role: role, blob: event.Bodies[role]}
+		for role, blob := range event.Bodies {
+			ref := retirementArtifactKey{entry: event.Entry.ID, role: role, blob: blob}
 			if _, needed := wanted[ref]; needed && event.Sequence > archived[ref].Sequence {
 				archived[ref] = event
 			}

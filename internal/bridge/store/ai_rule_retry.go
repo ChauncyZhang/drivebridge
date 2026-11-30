@@ -190,42 +190,54 @@ func (s *Store) RejectAIRuleRetry(ctx context.Context, c model.AIRuleRetryCandid
 	return s.finishAIRuleRetry(ctx, c, false, reason, nil)
 }
 func (s *Store) AIRuleResolutions(ctx context.Context) (out []model.AIRuleResolution, err error) {
-	out = []model.AIRuleResolution{}
 	err = s.view(ctx, func(tx *bolt.Tx) error {
-		cursor := tx.Bucket([]byte("meta")).Cursor()
-		for k, v := cursor.Seek([]byte(ruleRetryPrefix)); k != nil && strings.HasPrefix(string(k), ruleRetryPrefix); k, v = cursor.Next() {
-			var rec model.AIRuleRetryRecord
-			if er := json.Unmarshal(v, &rec); er != nil {
-				return er
-			}
-			if !rec.Accepted {
-				continue
-			}
-			if rec.Candidate.MountID != s.scope.MountID || rec.Candidate.IdentityDigest != s.scope.IdentityHash {
-				continue
-			}
-			j, er := jobTx(tx, rec.Candidate.JobID)
-			snapshot := rec.FinalSnapshot
-			if errors.Is(er, ErrNotFound) {
-				if snapshot == "" {
-					continue
-				}
-			} else {
-				if er != nil {
-					return er
-				}
-				if j.Superseded || j.Job.State != model.StatusSynced || j.ConfirmedSnapshot == "" || j.Job.Generation != rec.Candidate.Generation || j.Job.Local != rec.Candidate.Local || j.Job.Bundle != rec.Candidate.To || j.Job.EntryID != rec.Candidate.EntryID {
-					continue
-				}
-				if snapshot == "" {
-					snapshot = j.ConfirmedSnapshot
-				}
-			}
-			out = append(out, model.AIRuleResolution{Candidate: rec.Candidate, FinalSnapshot: snapshot, Losses: rec.Losses})
-		}
-		return nil
+		out, err = s.confirmedAIRuleResolutionsTx(ctx, tx)
+		return err
 	})
 	return
+}
+
+func (s *Store) confirmedAIRuleResolutionsTx(ctx context.Context, tx *bolt.Tx) ([]model.AIRuleResolution, error) {
+	out := []model.AIRuleResolution{}
+	meta := tx.Bucket([]byte("meta"))
+	if meta == nil {
+		return nil, ErrIntegrity
+	}
+	cursor := meta.Cursor()
+	for k, v := cursor.Seek([]byte(ruleRetryPrefix)); k != nil && strings.HasPrefix(string(k), ruleRetryPrefix); k, v = cursor.Next() {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		var rec model.AIRuleRetryRecord
+		if er := json.Unmarshal(v, &rec); er != nil {
+			return nil, er
+		}
+		if !rec.Accepted {
+			continue
+		}
+		if rec.Candidate.MountID != s.scope.MountID || rec.Candidate.IdentityDigest != s.scope.IdentityHash {
+			continue
+		}
+		j, er := jobTx(tx, rec.Candidate.JobID)
+		snapshot := rec.FinalSnapshot
+		if errors.Is(er, ErrNotFound) {
+			if snapshot == "" {
+				continue
+			}
+		} else {
+			if er != nil {
+				return nil, er
+			}
+			if j.Superseded || j.Job.State != model.StatusSynced || j.ConfirmedSnapshot == "" || j.Job.Generation != rec.Candidate.Generation || j.Job.Local != rec.Candidate.Local || j.Job.Bundle != rec.Candidate.To || j.Job.EntryID != rec.Candidate.EntryID {
+				continue
+			}
+			if snapshot == "" {
+				snapshot = j.ConfirmedSnapshot
+			}
+		}
+		out = append(out, model.AIRuleResolution{Candidate: rec.Candidate, FinalSnapshot: snapshot, Losses: rec.Losses})
+	}
+	return out, nil
 }
 
 // Accepted work survives a crash between atomic requeue and scheduler admission.
