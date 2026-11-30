@@ -76,6 +76,8 @@ jobs:
               'TestTechnicalCauseDoesNotPublishAdviceAfterAccountWitnessChanges',
               'TestTechnicalCauseRechecksWitnessAfterWaitingForRepositoryWriter',
               'TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker',
+              'TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks',
+              'TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',

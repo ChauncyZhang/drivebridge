@@ -286,26 +286,42 @@ func TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks(t *te
 		t.Fatal(err)
 	}
 	defer release()
-	writerCtx, cancelWriter := context.WithCancel(ctx)
-	defer cancelWriter()
-	done := make(chan error, 1)
+	writerCtx, cancelWriter := context.WithTimeout(ctx, 8*time.Second)
+	started, admitted := make(chan struct{}), make(chan struct{})
+	type writeResult struct {
+		entry model.Entry
+		err   error
+	}
+	done := make(chan writeResult, 1)
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		_, _, err := s.Stage(writerCtx, e.ID, nil, strings.NewReader("after publication"))
-		done <- err
+		close(started)
+		writer, releaseWriter, err := s.AdmitHistoryReferences(writerCtx)
+		if err != nil {
+			done <- writeResult{err: err}
+			return
+		}
+		defer releaseWriter()
+		close(admitted)
+		entry, _, err := s.Stage(writer, e.ID, nil, strings.NewReader("after publication"))
+		done <- writeResult{entry: entry, err: err}
 	}()
 	defer func() {
 		cancelWriter()
+		release()
 		select {
 		case <-finished:
 		case <-time.After(time.Second):
 			t.Error("writer did not drain")
 		}
 	}()
+	<-started
 	select {
-	case err := <-done:
-		t.Fatalf("writer crossed exclusion: %v", err)
+	case <-admitted:
+		t.Fatal("writer crossed exclusion")
+	case result := <-done:
+		t.Fatalf("writer stopped while waiting for admission: %v", result.err)
 	case <-time.After(50 * time.Millisecond):
 	}
 	limited, cancel := context.WithTimeout(owned, time.Second)
@@ -325,14 +341,30 @@ func TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks(t *te
 	if contains(early.Snapshot.Protection.Versions, latest.ID) || !contains(current.Snapshot.Protection.Versions, latest.ID) {
 		t.Fatal("early snapshot hid newly accepted original reference")
 	}
-	release()
 	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatal(err)
-		}
+	case <-admitted:
+		t.Fatal("writer acquired the account while the snapshot was in progress")
+	default:
+	}
+	release()
+	// Time the lock handoff independently of the durable blob and database
+	// flushes. A slow Windows volume must not be reported as a lock stall.
+	select {
+	case <-admitted:
 	case <-time.After(time.Second):
-		t.Fatal("writer failed to resume")
+		t.Fatal("writer did not acquire admission after the exclusive release")
+	}
+	select {
+	case result := <-done:
+		if result.err != nil {
+			t.Fatal("writer acquired admission but could not commit", result.err)
+		}
+		committed, err := s.Entry(ctx, e.ID)
+		if err != nil || committed != result.entry || committed.Local == laterEntry.Local || committed.Generation <= laterEntry.Generation {
+			t.Fatal("writer admission did not produce a new durable local revision", committed, err)
+		}
+	case <-writerCtx.Done():
+		t.Fatal("writer acquired admission but durable save timed out", writerCtx.Err())
 	}
 }
 
