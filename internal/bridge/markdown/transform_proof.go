@@ -68,7 +68,7 @@ func (c *Codec) CheckTransform(before, after []byte) (proof TransformProof, err 
 	if beforeErr != nil {
 		// Only program-defined, content-preserving representation changes may
 		// explain unsupported input; an AI assertion is never an equivalence proof.
-		normalized, normalizeErr := applyRuleSet(before, formatProofRules())
+		normalized, normalizeErr := ReplayFixedPresentation(before)
 		if normalizeErr != nil {
 			return proof, normalizeErr
 		}
@@ -101,8 +101,7 @@ func matchesProvenFormatReplay(before, after []byte) bool {
 	if bytes.Equal(before, after) {
 		return false
 	}
-	fixed := formatProofRules()
-	if normalized, err := applyRuleSet(before, fixed); err == nil && bytes.Equal(normalized, after) {
+	if normalized, err := ReplayFixedPresentation(before); err == nil && bytes.Equal(normalized, after) {
 		return true
 	}
 	steps, err := ChangedFormatOperators(before, after)
@@ -120,6 +119,11 @@ func matchesProvenFormatReplay(before, after []byte) bool {
 	}
 	normalized, err := applyRuleSet(before, changed)
 	return err == nil && bytes.Equal(normalized, after)
+}
+
+// ReplayFixedPresentation applies only the built-in, content-preserving rules.
+func ReplayFixedPresentation(source []byte) ([]byte, error) {
+	return applyRuleSet(source, formatProofRules())
 }
 
 func formatProofRules() []model.AILearnedRule {

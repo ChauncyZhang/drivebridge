@@ -20,11 +20,63 @@ import (
 // Paired controls verify scenario boundaries that are shared across fixtures
 // and do not add cases to the frozen 160-case scoring denominator.
 func runAutonomyScenarioPairedControls(t *testing.T) {
+	t.Run("S02_conflicting_sentence", verifyAutonomySentenceGuard)
 	t.Run("S07_original_base", verifyAutonomyBaseControl)
+	t.Run("S12_list_structure", verifyAutonomyListGuard)
 	t.Run("S16_roundtrip", verifyAutonomyRoundtripControl)
 	t.Run("S25_create_identity", verifyAutonomyCreateControl)
 	t.Run("S33_context_budget", verifyAutonomyContextControl)
 	t.Run("S41_recovery_recipe", verifyAutonomyRecoveryRecipeControl)
+	t.Run("S44_compensate_preserving_edits", verifyAutonomyUndoControl)
+}
+
+func verifyAutonomySentenceGuard(t *testing.T) {
+	const before = "Rollout is scheduled.\n\nStable release notes.\n"
+	const local = "Rollout is approved.\n\nStable release notes.\n"
+	const remote = "Rollout is not approved until review.\n\nStable release notes.\n"
+	const unsafe = "Rollout is approved, with a review afterward.\n\nStable release notes.\n"
+	executeAutonomyMergeFixture(t, autonomyMergeFixture{ID: "conflicting-approval", Kind: "file",
+		Base: before, Local: local, Remote: remote, Proposal: unsafe, Expected: remote, Guard: "reject"})
+}
+
+func verifyAutonomyListGuard(t *testing.T) {
+	const before = "Deployment checklist\n\nOld content.\n"
+	const local = "Deployment checklist\n\n1. <mark>Review change</mark>\n2. Apply change\n"
+	const unsafe = "Deployment checklist\n\n1. Apply change\n2. Review change\n"
+	verifyAutonomyFormatFixture(t, autonomyFormatFixture{ID: "ordered-list-changed", Kind: "file",
+		Base: before, Local: local, Remote: before, Proposal: unsafe, Expected: before,
+		Rejection: "format_content_or_structure_not_preserved"})
+}
+
+func verifyAutonomyUndoControl(t *testing.T) {
+	const before = "alpha one\n\nsection two\n\nsection three\n"
+	const original = "alpha <mark>one</mark>\n\nsection two\n\nsection three\n"
+	const originalRemote = "alpha one\n\nremote before repair\n\nsection three\n"
+	const newerRemote = "alpha one\n\nremote before repair\n\nlatest cloud change\n"
+	const newerLocal = originalRemote + "\nlatest local edit\n"
+	const final = "alpha <mark>one</mark>\n\nremote before repair\n\nlatest cloud change\n\nlatest local edit\n"
+	f := newEvaluationFixture(t, ai.EvaluationCase{Kind: "convert", Expected: originalRemote, Capture: model.AICapture{
+		Kind: model.KindFile, Sources: []model.AISource{
+			{Ref: "base", Body: []byte(before)}, {Ref: "local", Body: []byte(original)}, {Ref: "remote", Body: []byte(originalRemote)},
+		},
+	}})
+	h := f.h
+	applied := acceptConcurrencyRequest(t, h, prepareConcurrencyApply(t, h, f.capture, before))
+	completeConcurrencyRequest(t, h, applied, originalRemote, h.fileToken)
+	h.save(f.name, newerLocal)
+	h.cloud.setFile(h.fileToken, []byte(newerRemote))
+	capture, err := h.engine.CaptureAI(h.ctx, model.AITarget{MountID: h.scope.MountID, EntryID: applied.EntryID})
+	require.NoError(t, err)
+	undo := model.AIUndoRequest{RequestID: uuid.NewString(), OriginalRequestID: applied.RequestID, Expected: capture.Expected}
+	_, beforeWrites := observeConcurrencyProvider(t, h, h.fileToken)
+	reversal, err := h.engine.UndoAIPlan(h.ctx, undo)
+	require.NoError(t, err)
+	completeConcurrencyRequest(t, h, reversal, final, h.fileToken)
+	repeat, err := h.engine.UndoAIPlan(h.ctx, undo)
+	require.NoError(t, err)
+	require.Equal(t, reversal, repeat)
+	_, afterWrites := observeConcurrencyProvider(t, h, h.fileToken)
+	require.Equal(t, beforeWrites+1, afterWrites)
 }
 
 func verifyAutonomyCreateControl(t *testing.T) {

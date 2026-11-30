@@ -26,6 +26,21 @@ func TestAutonomyManifestContractRejectsUnfrozenOrIncompleteCases(t *testing.T) 
 		{"waiting is not completion", func(m *AutonomyManifest, _ fstest.MapFS) { m.Cases[0].Disposition = "wait" }},
 		{"duplicate case", func(m *AutonomyManifest, _ fstest.MapFS) { m.Cases[0].CaseID = m.Cases[1].CaseID }},
 		{"fixture tampering", func(m *AutonomyManifest, data fstest.MapFS) { data[m.Cases[0].Fixture].Data = []byte("changed") }},
+		{"reapproved fixture with a different identity", func(m *AutonomyManifest, data fstest.MapFS) {
+			fixture := &m.Cases[0]
+			raw := []byte(`{"case_id":"unrelated-case","contract_sample":1}`)
+			data[fixture.Fixture].Data = raw
+			fixture.FixtureHash = digestAutonomyFixture(raw)
+		}},
+		{"reapproved fixture without an identity", func(m *AutonomyManifest, data fstest.MapFS) {
+			fixture := &m.Cases[0]
+			raw := []byte(`{"contract_sample":1}`)
+			data[fixture.Fixture].Data = raw
+			fixture.FixtureHash = digestAutonomyFixture(raw)
+		}},
+		{"unlisted fixture", func(_ *AutonomyManifest, data fstest.MapFS) {
+			data["fixtures/unlisted.json"] = &fstest.MapFile{Data: []byte(`{"case_id":"unlisted"}`)}
+		}},
 		{"arbitrary path", func(m *AutonomyManifest, data fstest.MapFS) {
 			data["manifest.json"] = data[m.Cases[0].Fixture]
 			m.Cases[0].Fixture = "manifest.json"
@@ -104,7 +119,7 @@ func makeManifestContractFixture(t *testing.T) (AutonomyManifest, fstest.MapFS) 
 			n := len(m.Cases)
 			id := fmt.Sprintf("contract-%03d", n+1)
 			path := "fixtures/" + id + ".json"
-			raw := []byte(fmt.Sprintf(`{"contract_sample":%d}`, n+1))
+			raw := []byte(fmt.Sprintf(`{"case_id":%q,"contract_sample":%d}`, id, n+1))
 			data[path] = &fstest.MapFile{Data: raw, Mode: fs.FileMode(0600)}
 			scenario := fmt.Sprintf("S%02d", n%44+1)
 			c := AutonomyCase{CaseID: id, Bucket: b.name, Fixture: path, FixtureHash: digestAutonomyFixture(raw),

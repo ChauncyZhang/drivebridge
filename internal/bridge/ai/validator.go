@@ -486,6 +486,9 @@ func checkConflictLedger(sources map[string]model.AISource, result []byte, decis
 	if err != nil {
 		return err
 	}
+	if err := checkOverlappingLines(baseLines, left, right, result); err != nil {
+		return err
+	}
 	covers := func(span model.AISourceRange, source model.AISource, edit sourceEdit) bool {
 		if span.SourceRef != source.Ref {
 			return false

@@ -92,6 +92,9 @@ func LoadAutonomyManifest(reader io.Reader, fixtures fs.FS, frozenSHA256 string)
 	if err != nil {
 		return manifest, err
 	}
+	if len(items) != len(manifest.Cases) {
+		return manifest, errors.New("fixture directory must exactly match the approved cases")
+	}
 	regular := make(map[string]bool, len(items))
 	for _, d := range items {
 		regular["fixtures/"+d.Name()] = d.Type().IsRegular()
@@ -125,6 +128,12 @@ func LoadAutonomyManifest(reader io.Reader, fixtures fs.FS, frozenSHA256 string)
 		closeErr := file.Close()
 		if readErr != nil || closeErr != nil || c.FixtureHash != autonomySHA256(raw) || !uniqueJSON(raw) {
 			return manifest, fmt.Errorf("case %s fixture failed integrity validation", c.CaseID)
+		}
+		var fixture struct {
+			CaseID string `json:"case_id"`
+		}
+		if err := json.Unmarshal(raw, &fixture); err != nil || fixture.CaseID != c.CaseID {
+			return manifest, fmt.Errorf("case %s fixture identity does not match the manifest", c.CaseID)
 		}
 		for _, layer := range c.Layers {
 			layersSelected[layer] = true
