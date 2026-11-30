@@ -330,3 +330,28 @@ func TestModelDeadlineDiffersFromExplicitCancellation(t *testing.T) {
 		t.Fatalf("explicit cancellation became retryable: %v", err)
 	}
 }
+
+func TestResponsesUsageRequiresBothCountsAndRetainsIncompleteUsage(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		want       Usage
+		accepted   bool
+	}{
+		{"incomplete", responseText(goodDecision, "incomplete"), Usage{InputTokens: 10, OutputTokens: 5}, false},
+		{"partial", strings.Replace(responseText(goodDecision, "completed"), `,"output_tokens":5`, "", 1), Usage{Unknown: true}, true},
+		{"explicit_zero", strings.Replace(responseText(goodDecision, "completed"), `"output_tokens":5`, `"output_tokens":0`, 1), Usage{InputTokens: 10}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, tc.body) }))
+			defer server.Close()
+			c, err := NewClient(ClientOptions{Endpoint: server.URL, Model: "model", SecretRef: "ai/test", Secrets: testSecrets{}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, got, err := c.Decide(context.Background(), DecisionRequest{Kind: "diagnose"})
+			if (err == nil) != tc.accepted || got != tc.want {
+				t.Fatalf("usage %+v with error %v, want %+v (accepted=%v)", got, err, tc.want, tc.accepted)
+			}
+		})
+	}
+}

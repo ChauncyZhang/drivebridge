@@ -191,8 +191,12 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		Status     string          `json:"status"`
 		Error      json.RawMessage `json:"error"`
 		Incomplete json.RawMessage `json:"incomplete_details"`
-		Usage      *Usage          `json:"usage"`
-		Output     []struct {
+		Usage      *struct {
+			InputTokens  *int64 `json:"input_tokens"`
+			OutputTokens *int64 `json:"output_tokens"`
+			Unknown      bool   `json:"unknown"`
+		} `json:"usage"`
+		Output []struct {
 			Type    string `json:"type"`
 			Role    string `json:"role"`
 			Content []struct {
@@ -201,14 +205,13 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 			} `json:"content"`
 		} `json:"output"`
 	}
-	if json.Unmarshal(raw, &envelope) != nil || envelope.Status != "completed" || nonNull(envelope.Error) || nonNull(envelope.Incomplete) {
-		return result, usage, &Error{Code: "incomplete_response", Feedback: &model.AIValidationFeedback{Code: "response_incomplete", Field: "response"}}
+	decodeErr := json.Unmarshal(raw, &envelope)
+	if u := envelope.Usage; decodeErr == nil && u != nil && !u.Unknown && u.InputTokens != nil && u.OutputTokens != nil &&
+		*u.InputTokens >= 0 && *u.OutputTokens >= 0 {
+		usage = Usage{InputTokens: *u.InputTokens, OutputTokens: *u.OutputTokens}
 	}
-	if envelope.Usage != nil {
-		usage = *envelope.Usage
-		if usage.InputTokens < 0 || usage.OutputTokens < 0 {
-			usage = Usage{Unknown: true}
-		}
+	if decodeErr != nil || envelope.Status != "completed" || nonNull(envelope.Error) || nonNull(envelope.Incomplete) {
+		return result, usage, &Error{Code: "incomplete_response", Feedback: &model.AIValidationFeedback{Code: "response_incomplete", Field: "response"}}
 	}
 	var text strings.Builder
 	messages := 0

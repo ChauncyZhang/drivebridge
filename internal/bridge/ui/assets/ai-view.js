@@ -18,6 +18,16 @@
       }
       $('ai-tasks').append(card);
     }
+    function renderBudget(usage){
+      const field=$('ai-budget-usage');
+      if(usage?.schema_version!==1){
+        field.textContent='今日额度消耗待核对。';
+        return;
+      }
+      let text=`今日（UTC ${usage.day_utc}）已计入 ${usage.used} / ${usage.limit} 次，剩余 ${usage.remaining} 次。已报告 Token，输入 ${usage.input_tokens}，输出 ${usage.output_tokens}。`;
+      if(usage.unknown_usage_calls)text+=`另有 ${usage.unknown_usage_calls} 次用量未知。`;
+      field.textContent=text;
+    }
     function render(view,config){
       settings=view.settings;secretState=view.secret_state;$('ai-endpoint').value=settings.endpoint;$('ai-model').value=settings.model;$('ai-mode').value=settings.mode==='review'?'diagnose':settings.mode;
       $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
@@ -33,6 +43,7 @@
     }
     async function refresh(){
       if(!loaded)return;
+      const budget=api('/api/ai/budget-usage').catch(()=>null);
       try{
         const [tasks,rules,status]=await Promise.all([api('/api/ai/tasks'),api('/api/ai/rules'),api('/api/ai/status')]);$('ai-tasks').replaceChildren();renderHealth(status?.health);
         for(const task of (Array.isArray(tasks)?tasks:[]).slice().reverse()){
@@ -54,6 +65,7 @@
         if(!tasks?.length)$('ai-tasks').append(make('p','暂无 AI 任务；符合范围的异常会由后台自动发现。'));
         $('ai-rules').replaceChildren();for(const record of Array.isArray(rules)?rules:[]){const row=make('p',`${record.quarantined?'已隔离':'已生效'} · ${record.rule.kind==='recovery'?'恢复步骤':'格式规则'} · ${record.rule.source} · ${record.rule.entry_id?"原文档范围":"当前挂载的同类文档"}`);if(!record.quarantined){const button=make('button','停用');button.className='button small';button.addEventListener('click',async()=>{try{await api('/api/ai/quarantine','POST',{id:record.rule.id});await refresh();}catch(e){notice(e.message,true);}});row.append(' ',button);}$('ai-rules').append(row);}
       }catch(e){notice(e.message,true);}
+      renderBudget(await budget);
     }
     function load(){if(flight)return flight;flight=(async()=>{try{const [view,config]=await Promise.all([api('/api/ai/settings'),api('/api/config')]);render(view,config);loaded=true;await refresh();}catch(e){notice(e.message,true);}finally{flight=null;}})();return flight;}
     $('ai-form').addEventListener('submit',async event=>{

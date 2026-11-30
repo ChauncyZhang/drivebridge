@@ -83,7 +83,7 @@ func (h *Host) aiRoutes(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, view)
 		return
 	}
-	read := route == "tasks" || route == "rules" || route == "status"
+	read := route == "tasks" || route == "rules" || route == "status" || route == "budget-usage"
 	if read && r.Method != "GET" {
 		method(w, "GET")
 		return

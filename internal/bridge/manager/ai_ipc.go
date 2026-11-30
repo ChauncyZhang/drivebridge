@@ -68,6 +68,15 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		}
 		secrets.DeleteSession(in.Ref)
 		return nil, nil
+	case "/budget-usage":
+		if r.Method != http.MethodGet {
+			return nil, ErrConfig
+		}
+		s, err := config.LoadAISettings(config.AISettingsPath(m.ConfigFile()))
+		if err != nil {
+			return nil, err
+		}
+		return repo.BudgetUsage(ctx, s.Budgets.DailyCalls, time.Now())
 	case "/status":
 		if r.Method != "GET" {
 			return nil, ErrConfig

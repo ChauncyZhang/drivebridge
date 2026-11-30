@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -252,6 +253,14 @@ func (m *Manager) deleteAISecret(ctx context.Context, ref string) error {
 // AIControl exposes only product operations; arbitrary IPC routes are rejected.
 func (m *Manager) AIControl(ctx context.Context, route string, raw json.RawMessage) (any, error) {
 	switch route {
+	case "budget-usage":
+		readCtx, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		var out ai.BudgetUsage
+		if err := m.callAI(readCtx, "/budget-usage", nil, &out); err != nil {
+			return nil, err
+		}
+		return out, nil
 	case "tasks", "rules", "status":
 		var out any
 		err := m.callAI(ctx, "/"+route, nil, &out)

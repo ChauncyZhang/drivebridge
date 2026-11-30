@@ -100,3 +100,28 @@ func TestAIAutonomousUIHasNoApprovalDependency(t *testing.T) {
 		t.Fatal("probe required settings approval")
 	}
 }
+
+func TestAIBudgetUsageIsReadOnlyUIRoute(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &aiBackend{fakeBackend: &fakeBackend{}}
+	h, err := Start(ctx, Options{Backend: b, RuntimeDir: filepath.Join(root, "ui"), ConfigKey: "ai-budget-usage"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close(ctx)
+	client, csrf := bootstrap(t, h)
+	const route = "/api/ai/budget-usage"
+	res := request(t, client, h, "GET", route, nil, "", "")
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("budget read route status: %d", res.StatusCode)
+	}
+	res = request(t, client, h, "POST", route, map[string]string{}, csrf, h.URL())
+	res.Body.Close()
+	if res.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("budget write route status: %d", res.StatusCode)
+	}
+}
