@@ -5,10 +5,35 @@ import (
 	"context"
 	"errors"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
 )
+
+func (e *Engine) captureRecoveryRecipes(ctx context.Context, settings config.AISettings, entry model.Entry, capture *model.AICapture) error {
+	if settings.Mode != "auto" || !settings.UseLearnedRules {
+		return nil
+	}
+	rules, err := e.store.AIRules(ctx)
+	if err != nil {
+		return err
+	}
+	for _, record := range rules {
+		rule := record.Rule
+		if record.Quarantined || rule.Kind != "recovery" || rule.MountID != entry.MountID || rule.EntryID != entry.ID || rule.Context != capture.Failure.Cause {
+			continue
+		}
+		if e.deps.AIAllowedRules != nil && e.deps.AIAllowedRules(ctx, []string{rule.ID}) != nil {
+			continue
+		}
+		capture.Recipes = append(capture.Recipes, rule.Actions...)
+		for range rule.Actions {
+			capture.RecipeIDs = append(capture.RecipeIDs, rule.ID)
+		}
+	}
+	return nil
+}
 
 func (e *Engine) LearnAIResult(ctx context.Context, evidence model.AILearningEvidence) (records []model.AIRuleRecord, err error) {
 	records = []model.AIRuleRecord{}

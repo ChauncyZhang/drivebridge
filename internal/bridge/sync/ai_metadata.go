@@ -145,15 +145,9 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 	capture.RecoveryDomain = domain
 	capture.Status = entry.Status
 	capture.Failure = failure
-	if settings.UseLearnedRules && domain == "binary" {
-		records, er := e.store.AIRules(ctx)
-		if er != nil {
-			return capture, nil, er
-		}
-		for _, r := range records {
-			if !r.Quarantined && r.Rule.Kind == "recovery" && r.Rule.EntryID == entry.ID && r.Rule.MountID == entry.MountID && r.Rule.Context == failure.Cause {
-				capture.Recipes = append(capture.Recipes, r.Rule.Actions...)
-			}
+	if domain == "binary" {
+		if err := e.captureRecoveryRecipes(ctx, settings, entry, &capture); err != nil {
+			return capture, nil, err
 		}
 	}
 	if capture.ResourceHash != "" {

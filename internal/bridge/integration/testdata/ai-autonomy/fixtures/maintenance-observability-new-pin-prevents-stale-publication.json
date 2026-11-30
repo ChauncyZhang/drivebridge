@@ -1,0 +1,14 @@
+{
+  "case_id": "maintenance-observability-new-pin-prevents-stale-publication",
+  "scenario_ids": [
+    "S29",
+    "S43"
+  ],
+  "mode": "late_pin",
+  "expected_disposition": "guard",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "maintenance-observability-corrupt-candidate-cannot-swap-catalogue",
+  "scenario_ids": [
+    "S17",
+    "S29"
+  ],
+  "mode": "corrupt_candidate",
+  "expected_disposition": "guard",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ]
+}

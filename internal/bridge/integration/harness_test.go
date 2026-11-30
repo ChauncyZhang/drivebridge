@@ -50,6 +50,7 @@ type uploadGate struct {
 type provider struct {
 	beforeCreate                                              func(context.Context, string, string, []byte) error
 	uploadLoseAndOffline                                      bool
+	uploadReadbackOverride                                    []byte
 	applyLoseAndOffline                                       bool
 	mu                                                        sync.Mutex
 	resources                                                 map[string]resource
@@ -57,6 +58,7 @@ type provider struct {
 	permission, offline, loseApplyResponse                    bool
 	uploads, applies, creates, deletes, fetches, observations int
 	folderRenameFault                                         string
+	folderCreateLoseAndOffline                                bool
 	folderRenames                                             int
 	applied                                                   []model.Operation
 	uploadTokens                                              []string
@@ -309,6 +311,9 @@ func (p *provider) UploadFile(ctx context.Context, parent, token, name string, i
 		r.parent = parent
 	}
 	r.data = bytes.Clone(data)
+	if p.uploadReadbackOverride != nil {
+		r.data = bytes.Clone(p.uploadReadbackOverride)
+	}
 	r.revision++
 	p.resources[token] = r
 	if p.uploadLoseAndOffline {
@@ -368,6 +373,11 @@ func (p *provider) CreateFolder(_ context.Context, parent, name string) (string,
 	token := uuid.NewString()
 	p.creates++
 	p.resources[token] = resource{kind: model.KindFolder, parent: parent, name: name}
+	if p.folderCreateLoseAndOffline {
+		p.folderCreateLoseAndOffline = false
+		p.offline = true
+		return "", model.ErrUnknownResult
+	}
 	return token, nil
 }
 func (p *provider) setDoc(token, xml string) {

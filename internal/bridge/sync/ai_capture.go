@@ -332,22 +332,8 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	capture.Failure = failure
 	capture.RemoteFresh = remoteFresh
 	capture.DraftEdited = draftEdited
-	if settings.UseLearnedRules && settings.Mode == "auto" {
-		rules, er := e.store.AIRules(ctx)
-		if er != nil {
-			return capture, nil, er
-		}
-		for _, r := range rules {
-			if !r.Quarantined && r.Rule.Kind == "recovery" && r.Rule.MountID == en.MountID && r.Rule.EntryID == en.ID && r.Rule.Context == failure.Cause {
-				if e.deps.AIAllowedRules != nil && e.deps.AIAllowedRules(ctx, []string{r.Rule.ID}) != nil {
-					continue
-				}
-				capture.Recipes = append(capture.Recipes, r.Rule.Actions...)
-				for range r.Rule.Actions {
-					capture.RecipeIDs = append(capture.RecipeIDs, r.Rule.ID)
-				}
-			}
-		}
+	if err := e.captureRecoveryRecipes(ctx, settings, en, &capture); err != nil {
+		return capture, nil, err
 	}
 
 	latest, err := e.store.Entry(ctx, en.ID)

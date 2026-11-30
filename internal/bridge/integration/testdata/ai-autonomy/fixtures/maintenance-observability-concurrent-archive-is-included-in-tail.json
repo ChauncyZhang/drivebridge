@@ -1,0 +1,16 @@
+{
+  "case_id": "maintenance-observability-concurrent-archive-is-included-in-tail",
+  "scenario_ids": [
+    "S29",
+    "S43"
+  ],
+  "mode": "source_tail",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 2,
+  "tail": "Durable version archived during transfer\n"
+}

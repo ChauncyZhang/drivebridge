@@ -1,0 +1,10 @@
+{
+  "case_id": "maintenance-observability-budget-keeps-known-and-unknown-usage",
+  "scenario_ids": [
+    "S30",
+    "S36"
+  ],
+  "mode": "budget_visibility",
+  "expected_disposition": "daily_exhausted",
+  "expected_calls": 3
+}

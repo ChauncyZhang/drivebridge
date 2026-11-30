@@ -1,0 +1,15 @@
+{
+  "case_id": "maintenance-observability-expanded-pin-retains-previously-expired-object",
+  "scenario_ids": [
+    "S29",
+    "S43"
+  ],
+  "mode": "expand_after_pin",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 2
+}

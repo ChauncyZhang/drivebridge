@@ -82,7 +82,15 @@ func TestAIDirectoryRecoveryLearnsWithoutDocumentGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	next, err := h.engine.CaptureAI(h.ctx, capture.Expected.Target)
-	if err != nil || len(next.Recipes) != 1 {
+	if err != nil || len(next.Recipes) != 1 || len(next.RecipeIDs) != 1 || next.RecipeIDs[0] != rules[0].Rule.ID {
 		t.Fatal("directory recipe unavailable", next, err)
+	}
+	if err := h.engine.QuarantineAIRule(h.ctx, next.RecipeIDs[0], "test directory revocation"); err != nil {
+		t.Fatal(err)
+	}
+	stale := model.AIRecoveryRequest{ActionID: uuid.NewString(), Expected: next.Expected, FailureCause: next.Failure.Cause, Action: next.Recipes[0], RecipeID: next.RecipeIDs[0]}
+	stale.ActionHash = ai.RecoveryHash(stale)
+	if result, err := h.engine.ExecuteAIRecovery(h.ctx, stale); err == nil || result.Dispatched || result.Outcome == "completed" {
+		t.Fatal("revoked directory recipe was admitted", result, err)
 	}
 }

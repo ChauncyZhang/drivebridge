@@ -65,16 +65,8 @@ func (e *Engine) captureAIDirectory(ctx context.Context, target model.AITarget, 
 	capture.ResourceHash = model.AIResourceHash(scope.IdentityHash, entry.Kind, entry.Token)
 	capture.Failure = failure
 	capture.RemoteFresh = false
-	if settings.UseLearnedRules {
-		rules, er := e.store.AIRules(ctx)
-		if er != nil {
-			return capture, nil, er
-		}
-		for _, r := range rules {
-			if !r.Quarantined && r.Rule.Kind == "recovery" && r.Rule.EntryID == entry.ID && r.Rule.MountID == entry.MountID && r.Rule.Context == failure.Cause {
-				capture.Recipes = append(capture.Recipes, r.Rule.Actions...)
-			}
-		}
+	if err := e.captureRecoveryRecipes(ctx, settings, entry, &capture); err != nil {
+		return capture, nil, err
 	}
 	if capture.ResourceHash != "" {
 		current, err := e.store.Entry(ctx, entry.ID)

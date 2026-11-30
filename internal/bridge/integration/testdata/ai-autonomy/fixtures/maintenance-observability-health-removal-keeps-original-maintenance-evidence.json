@@ -1,0 +1,9 @@
+{
+  "case_id": "maintenance-observability-health-removal-keeps-original-maintenance-evidence",
+  "scenario_ids": [
+    "S29",
+    "S40"
+  ],
+  "mode": "history_resolved",
+  "expected_disposition": "waiting_recheck"
+}

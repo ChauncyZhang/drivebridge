@@ -1,0 +1,16 @@
+{
+  "case_id": "maintenance-observability-chunked-body-resumes-original-offset",
+  "scenario_ids": [
+    "S29",
+    "S43"
+  ],
+  "mode": "resume_blob",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 1,
+  "repeat_newest": 3000
+}
