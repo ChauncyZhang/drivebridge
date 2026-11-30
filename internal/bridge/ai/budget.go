@@ -40,6 +40,8 @@ type attempt struct {
 	Started         time.Time
 	Finished        bool
 	Usage           Usage
+	EvaluationOwner *evaluationChargeTask      `json:"evaluation_owner,omitempty"`
+	Exchange        *evaluationAttemptExchange `json:"exchange,omitempty"`
 }
 
 func (r *Repository) ReserveCall(ctx context.Context, cycle, kind string, limits config.AIBudgets, now time.Time) (id string, err error) {
@@ -225,6 +227,9 @@ func (r *Repository) CallContext(ctx context.Context, id string) (context.Contex
 		return ctx, func() {}, ErrBudget
 	}
 	call, cancel := context.WithDeadline(ctx, deadline)
+	if a.EvaluationOwner != nil {
+		call = context.WithValue(call, evaluationExchangeKey{}, evaluationExchangeRecorder{repo: r, attemptID: id})
+	}
 	return call, cancel, nil
 }
 func (r *Repository) ReservePlan(ctx context.Context, cycle, plan string) error {

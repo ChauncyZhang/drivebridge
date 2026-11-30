@@ -15,8 +15,26 @@ type evaluationFailureIPCRequest struct {
 }
 
 type evaluationOriginalIPCRequest struct {
-	Scope   ai.FailureScope `json:"scope"`
-	Failure model.AIFailure `json:"failure"`
+	Scope        ai.FailureScope `json:"scope"`
+	Failure      model.AIFailure `json:"failure"`
+	SourceCommit string          `json:"source_commit,omitempty"`
+}
+
+func (m *Manager) readAIEvaluationModelEvidence(ctx context.Context, account mountSpec, journal *aiEvaluationJournal, task ai.Task) error {
+	if journal.Failure == nil || task.OriginalFailure == nil || !task.OriginalFailure.Evaluation {
+		return nil
+	}
+	scope := ai.FailureScope{ConfigID: journal.Header.ConfigID, MountID: account.Mount.ID, ProfileID: account.Profile.ID, IdentityHash: account.Profile.IdentityHash}
+	req := evaluationOriginalIPCRequest{Scope: scope, Failure: *journal.Failure, SourceCommit: journal.Header.SourceCommit}
+	var evidence *ai.EvaluationModelEvidence
+	if err := m.callAI(ctx, "/evaluation-model-evidence", req, &evidence); err != nil {
+		return err
+	}
+	if evidence == nil || !evidence.Valid() || evidence.TaskID != task.ID || evidence.CycleID != task.CycleID || evidence.TaskRevision != task.Revision {
+		return ErrInstanceChanged
+	}
+	journal.ModelEvidence = evidence
+	return nil
 }
 
 func (m *Manager) discoverAIEvaluationTask(ctx context.Context, options AIEvaluationResumeOptions, account mountSpec, journal *aiEvaluationJournal) (*ai.Task, error) {

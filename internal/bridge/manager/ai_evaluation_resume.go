@@ -71,6 +71,7 @@ type AIEvaluationResumeStatus struct {
 	Provision     *AIEvaluationFixtureProvision   `json:"provision,omitempty"`
 	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
+	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
 	VerifiedRuns  int                             `json:"verified_runs"`
 	Passed        bool                            `json:"passed"`
 }
@@ -84,16 +85,17 @@ type aiEvaluationHeader struct {
 }
 
 type aiEvaluationJournal struct {
-	Header       aiEvaluationHeader              `json:"header"`
-	Preparation  *AIEvaluationPreparation        `json:"preparation,omitempty"`
-	Original     *AIEvaluationOriginal           `json:"original,omitempty"`
-	Failure      *model.AIFailure                `json:"original_failure,omitempty"`
-	Observation  *AIEvaluationObservation        `json:"observation,omitempty"`
-	FileReadback *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
-	Baseline     *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
-	Provision    *AIEvaluationFixtureProvision   `json:"provision,omitempty"`
-	Submission   *AIEvaluationSubmission         `json:"submission,omitempty"`
-	Budget       *ai.BudgetUsage                 `json:"budget,omitempty"`
+	Header        aiEvaluationHeader              `json:"header"`
+	Preparation   *AIEvaluationPreparation        `json:"preparation,omitempty"`
+	Original      *AIEvaluationOriginal           `json:"original,omitempty"`
+	Failure       *model.AIFailure                `json:"original_failure,omitempty"`
+	Observation   *AIEvaluationObservation        `json:"observation,omitempty"`
+	FileReadback  *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
+	Baseline      *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Provision     *AIEvaluationFixtureProvision   `json:"provision,omitempty"`
+	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
+	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
+	ModelEvidence *ai.EvaluationModelEvidence     `json:"model_evidence,omitempty"`
 }
 
 // ResumeAIEvaluation observes a test slot through the authenticated existing
@@ -276,6 +278,13 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 		if j.FileReadback != nil {
 			out.State = "awaiting_run_evidence"
 		}
+		if j.ModelEvidence == nil || task.State != "completed" || j.ModelEvidence.TaskRevision != task.Revision || !j.ModelEvidence.UsageKnown {
+			if err := m.readAIEvaluationModelEvidence(ctx, account, &j, task); err == nil && j.ModelEvidence != nil {
+				if err := atomicJSON(options.JournalPath, j); err != nil {
+					return out, err
+				}
+			}
+		}
 	}
 	var budget ai.BudgetUsage
 	if err = m.callAI(ctx, "/budget-usage", nil, &budget); err != nil {
@@ -298,6 +307,7 @@ func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
 	out.Baseline, out.Provision, out.Submission = j.Baseline, j.Provision, j.Submission
+	out.ModelEvidence = j.ModelEvidence
 	return out
 }
 
@@ -362,6 +372,11 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||
 		submitted.StartedAt.IsZero() || submitted.StartedAt.Before(stored.Baseline.File.CompletedAt) ||
 		!submitted.SavedAt.IsZero() && submitted.SavedAt.Before(submitted.StartedAt)) {
+		return j, ErrInstanceChanged
+	}
+	if evidence := stored.ModelEvidence; evidence != nil && (!evidence.Valid() || stored.Original == nil || stored.Observation == nil || stored.Failure == nil ||
+		evidence.TaskID != stored.Original.TaskID || evidence.CycleID != stored.Original.CycleID ||
+		evidence.TaskRevision > stored.Observation.TaskRevision) {
 		return j, ErrInstanceChanged
 	}
 	return stored, nil

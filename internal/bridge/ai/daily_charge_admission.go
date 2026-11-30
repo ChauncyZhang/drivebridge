@@ -52,6 +52,10 @@ func (r *Repository) updateWithBudgetAdmission(ctx context.Context, now time.Tim
 			if err := r.checkEvaluationModelAdmissionTx(tx, evaluation, time.Now().UTC()); err != nil {
 				return err
 			}
+			if err := mutate(tx, usage); err != nil || *reservation == "" {
+				return err
+			}
+			return bindEvaluationAttemptTx(tx, *reservation, evaluation)
 		}
 		return mutate(tx, usage)
 	}

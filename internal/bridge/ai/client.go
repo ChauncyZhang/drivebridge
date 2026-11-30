@@ -148,7 +148,8 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	} else if r.technicalCause != nil {
 		instructions = technicalCausePrompt
 	}
-	payload := map[string]any{"model": c.options.Model, "store": false, "stream": false, "max_output_tokens": 4096, "instructions": instructions, "input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": string(input)}}}}, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "drivebridge_decision_v1", "strict": true, "schema": decisionSchema()}}}
+	schema := decisionSchema()
+	payload := map[string]any{"model": c.options.Model, "store": false, "stream": false, "max_output_tokens": 4096, "instructions": instructions, "input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": string(input)}}}}, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "drivebridge_decision_v1", "strict": true, "schema": schema}}}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return result, usage, &Error{Code: "invalid_configuration"}
@@ -162,6 +163,14 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 	if checkPolicy != nil {
 		if er := checkPolicy(ctx); er != nil {
 			return result, usage, &Error{Code: "policy_revoked"}
+		}
+	}
+	recorder, tracked := ctx.Value(evaluationExchangeKey{}).(evaluationExchangeRecorder)
+	if tracked {
+		proof := evaluationAttemptExchange{RequestSHA256: hashBytes(body), PromptSHA256: hashBytes([]byte(instructions)),
+			SchemaSHA256: hashJSON(schema), ProviderSHA256: hashJSON([]string{c.options.Endpoint, c.options.Model})}
+		if err := recorder.begin(ctx, proof); err != nil {
+			return result, usage, err
 		}
 	}
 	res, err := c.http.Do(req)
@@ -179,6 +188,9 @@ func (c *Client) Decide(ctx context.Context, r DecisionRequest) (result model.AI
 		return result, usage, &Error{Code: code}
 	}
 	defer res.Body.Close()
+	if tracked {
+		recorder.observeResponse(ctx, res.StatusCode)
+	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		code := "upstream_error"
 		switch res.StatusCode {

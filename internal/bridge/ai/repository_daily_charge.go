@@ -252,5 +252,12 @@ func originalDailyAttemptWitness(a attempt, day, id string) (string, error) {
 		return "", ErrEvidenceIntegrity
 	}
 	// A later accepted completion may update usage, never the reservation.
-	return hashJSON([]any{a.ID, a.Cycle, a.Kind, a.Started.UTC(), a.Budget}), nil
+	fields := []any{a.ID, a.Cycle, a.Kind, a.Started.UTC(), a.Budget}
+	if owner := a.EvaluationOwner; owner != nil {
+		if !repositoryUUID(owner.ID) || owner.Revision == 0 {
+			return "", ErrEvidenceIntegrity
+		}
+		fields = append(fields, owner)
+	}
+	return hashJSON(fields), nil
 }

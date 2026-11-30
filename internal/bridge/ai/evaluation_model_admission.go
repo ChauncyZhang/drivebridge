@@ -13,8 +13,8 @@ var errEvaluationModelPriority = errors.New("production work is ready before eva
 type evaluationChargeKey struct{}
 
 type evaluationChargeTask struct {
-	ID       string
-	Revision uint64
+	ID       string `json:"task_id"`
+	Revision uint64 `json:"task_revision"`
 }
 
 func evaluationModelPhase(state string) bool {

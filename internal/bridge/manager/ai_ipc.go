@@ -31,7 +31,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		return buildinfo.CleanSourceRevision(), nil
-	case "/evaluation-original":
+	case "/evaluation-original", "/evaluation-model-evidence":
 		var in evaluationOriginalIPCRequest
 		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Scope.ConfigID != hashConfig(m.ConfigFile()) {
 			return nil, ErrConfig
@@ -42,6 +42,12 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		}
 		if !account.Remote.AccountRoot || in.Scope.ProfileID != account.Profile.ID || in.Scope.IdentityHash != account.Profile.IdentityHash {
 			return nil, model.ErrIdentityChanged
+		}
+		if r.URL.Path == "/evaluation-model-evidence" {
+			if in.SourceCommit == "" || in.SourceCommit != buildinfo.CleanSourceRevision() {
+				return nil, ErrInstanceChanged
+			}
+			return repo.OriginalEvaluationModelEvidence(ctx, in.Scope, in.Failure)
 		}
 		task, err := repo.OriginalEvaluationTask(ctx, in.Scope, in.Failure)
 		if err != nil || task == nil {
