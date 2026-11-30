@@ -23,14 +23,18 @@ func (m *Manager) bindAIHistoricalTarget(ctx context.Context, repo *ai.Repositor
 	if err != nil {
 		return out, err
 	}
+	scope := header.Scope
+	if header.Membership != nil {
+		scope = *header.Membership
+	}
 	account := false
-	for _, a := range header.Scope.Accounts {
+	for _, a := range scope.Accounts {
 		if a.ProfileID == owner.Scope.ProfileID && a.IdentityHash == owner.Scope.IdentityHash {
 			account = true
 			break
 		}
 	}
-	if !account || header.Scope.ConfigID != hashConfig(owner.ConfigFile) {
+	if !account || scope.ConfigID != hashConfig(owner.ConfigFile) {
 		return out, model.ErrIdentityChanged
 	}
 	if err = validateInstallationOwner(owner); err != nil {

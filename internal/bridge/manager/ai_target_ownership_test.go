@@ -373,3 +373,40 @@ func TestAITargetOwnerEntrylessNamespaceRetainsItsOriginalOperation(t *testing.T
 		})
 	}
 }
+
+func TestAITargetOwnerRejectsProofAfterLiveWorkerIsReplaced(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	m, owner, stored := snapshotFixture(t)
+	entry, err := stored.ObserveEntry(ctx, store.Observation{Remote: "original.bin", Kind: model.KindFile, Token: "original-provider-object"})
+	require.NoError(t, err)
+	req := model.AITargetOwnershipRequest{Owner: snapshotOwnerRequest(t, owner, stored), Target: model.AITarget{MountID: owner.Scope.MountID, EntryID: entry.ID}}
+	proof, err := stored.AITargetOwnership(ctx, req)
+	require.NoError(t, err)
+	ep := endpoint{SchemaVersion: 1, MountID: owner.Scope.MountID, ConfigFile: owner.ConfigFile, InstanceID: uuid.NewString(), PID: os.Getpid(), KeyRef: "ipc.key"}
+	key := strings.Repeat("b", 64)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input model.AITargetOwnershipRequest
+		if r.Header.Get("Authorization") != "Bearer "+key || r.Header.Get("X-DriveBridge-Instance") != ep.InstanceID || decodeInput(r, &input) != nil || input != req {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		changed := ep
+		changed.InstanceID = uuid.NewString()
+		if err := atomicJSON(filepath.Join(owner.Root, "ipc.json"), changed); err != nil {
+			t.Errorf("publish replacement worker endpoint: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		raw, _ := json.Marshal(proof)
+		_ = json.NewEncoder(w).Encode(envelope{InstanceID: ep.InstanceID, PID: ep.PID, MountID: ep.MountID, ConfigFile: ep.ConfigFile, Ready: true, Data: raw})
+	}))
+	defer server.Close()
+	ep.Address = server.URL
+	require.NoError(t, os.WriteFile(filepath.Join(owner.Root, "ipc.key"), []byte(key), 0600))
+	require.NoError(t, atomicJSON(filepath.Join(owner.Root, "ipc.json"), ep))
+	result, err := m.resolveAITargetOwner(ctx, owner, req)
+	require.ErrorIs(t, err, ErrAITargetOwnershipUnavailable)
+	require.ErrorIs(t, err, ErrInstanceChanged)
+	require.Equal(t, aiTargetOwnerSnapshot{}, result)
+}

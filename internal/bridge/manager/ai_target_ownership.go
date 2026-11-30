@@ -47,6 +47,10 @@ func (m *Manager) resolveAITargetOwner(ctx context.Context, o ownership, req mod
 			if !model.ValidAITargetOwnership(req, proof) {
 				return waiting(ErrInstanceChanged)
 			}
+			after, afterKey, err := readEndpointAt(o.Root, o.Scope.MountID, o.ConfigFile)
+			if err != nil || after != ep || afterKey != key {
+				return waiting(errors.Join(ErrInstanceChanged, err))
+			}
 			return aiTargetOwnerSnapshot{Proof: proof, WorkerInstance: ep.InstanceID}, nil
 		}
 	}

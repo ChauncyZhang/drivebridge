@@ -85,7 +85,7 @@ func fixture(t *testing.T, gate chan struct{}) (*Manager, model.MountID, *fakeRu
 	runtime := &fakeRuntime{done: make(chan error)}
 	workerCtx, cancel := context.WithCancel(context.Background())
 	var m *Manager
-	m, err = newManager(Options{ConfigFile: file, CLIExecutable: "", Executable: "/fixture/bridge", ReadyTimeout: 2 * time.Second}, dependencies{domain: filepath.Join(root, "global"), startLease: func(ctx context.Context) (func(), error) {
+	m, err = newManager(Options{ConfigFile: file, CLIExecutable: "", Executable: "/fixture/bridge"}, dependencies{domain: filepath.Join(root, "global"), startLease: func(ctx context.Context) (func(), error) {
 		return fixtureLease(ctx, filepath.Join(root, "global", "test-admission.lock"), true)
 	}, lifecycleLease: func(ctx context.Context) (func(), error) {
 		return fixtureLease(ctx, filepath.Join(root, "global", "test-admission.lock"), false)

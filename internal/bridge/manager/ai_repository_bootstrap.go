@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 var ErrAIRepositoryBootstrapUnavailable = errors.New("original AI repository bootstrap unavailable")
@@ -31,19 +32,31 @@ func (m *Manager) resolveAIRepositoryBootstrap(ctx context.Context, candidate AI
 	}
 	ep, key, endpointErr := readAIEndpointAt(candidate.Root, candidate.ConfigFile)
 	if endpointErr == nil {
-		var header ai.RepositoryBootstrap
 		readCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		err := callEndpoint(readCtx, ep, key, "/bootstrap", req, &header)
-		cancel()
-		if err == nil {
-			if !ai.ValidRepositoryBootstrap(req, header) {
-				return waiting(ErrInstanceChanged)
+		defer cancel()
+		const maxAttempts = 3
+		for attempt := 1; attempt <= maxAttempts; attempt++ {
+			var header ai.RepositoryBootstrap
+			err := callEndpoint(readCtx, ep, key, "/bootstrap", req, &header)
+			if err != nil && !errors.Is(err, model.ErrVersionChanged) {
+				break
 			}
-			after, afterKey, err := readAIEndpointAt(candidate.Root, candidate.ConfigFile)
-			if err != nil {
-				return waiting(err)
+			after, afterKey, endpointErr := readAIEndpointAt(candidate.Root, candidate.ConfigFile)
+			if endpointErr != nil {
+				return waiting(endpointErr)
 			}
 			if ep != after || key != afterKey {
+				return waiting(ErrInstanceChanged)
+			}
+			if err != nil {
+				// The live writer committed while verifying the original
+				// snapshot. Recheck the same owner within the original deadline.
+				if attempt == maxAttempts || readCtx.Err() != nil {
+					return waiting(errors.Join(err, readCtx.Err()))
+				}
+				continue
+			}
+			if !ai.ValidRepositoryBootstrap(req, header) {
 				return waiting(ErrInstanceChanged)
 			}
 			return aiRepositoryBootstrapSnapshot{Header: header, RunnerInstance: ep.InstanceID}, nil

@@ -14,7 +14,7 @@ import (
 )
 
 func TestAIHistoricalBindingUsesRegisteredOriginalSourceAndActualOwner(t *testing.T) {
-	for _, mode := range []string{"worker", "offline", "unregistered", "wrong_source", "foreign_profile"} {
+	for _, mode := range []string{"worker", "offline", "unregistered", "wrong_source", "foreign_profile", "first_added_account", "historical_profile_epoch"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			m, o, s := snapshotFixture(t)
@@ -43,8 +43,28 @@ func TestAIHistoricalBindingUsesRegisteredOriginalSourceAndActualOwner(t *testin
 				scope.Accounts[0].ProfileID = model.ProfileID(uuid.NewString())
 				scope.Accounts[0].IdentityHash = "different-verified-account"
 			}
-			repo, err := ai.OpenProtectedRepository(ctx, dir, scope, m.domain, ai.RepositoryOptions{})
+			initialScope := scope
+			if mode == "first_added_account" {
+				initialScope.Accounts = nil
+			}
+			if mode == "historical_profile_epoch" {
+				initialScope.Accounts = []ai.RepositoryAccount{{ProfileID: o.Scope.ProfileID, IdentityHash: "original-prior-account-epoch"}}
+			}
+			repo, err := ai.OpenProtectedRepository(ctx, dir, initialScope, m.domain, ai.RepositoryOptions{})
 			require.NoError(t, err)
+			if mode == "first_added_account" || mode == "historical_profile_epoch" {
+				genesis, err := repo.ProtectionIdentity(ctx)
+				require.NoError(t, err)
+				require.NoError(t, repo.Close())
+				scope.Accounts = append(scope.Accounts, initialScope.Accounts...)
+				repo, err = ai.OpenProtectedRepository(ctx, dir, scope, m.domain, ai.RepositoryOptions{ExpectedSource: genesis.Source})
+				require.NoError(t, err)
+				current, err := repo.ProtectionIdentity(ctx)
+				require.NoError(t, err)
+				require.Equal(t, genesis.ScopeHash, current.ScopeHash)
+				require.NotNil(t, current.Membership)
+				require.ElementsMatch(t, scope.Accounts, current.Membership.Accounts)
+			}
 			defer repo.Close()
 			if mode == "worker" {
 				spec, err := m.spec(ctx, o.Scope.MountID)
