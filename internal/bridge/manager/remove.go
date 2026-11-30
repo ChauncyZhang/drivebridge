@@ -170,6 +170,9 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 			return err
 		}
 		seen[o.Root] = true
+		if err := m.checkHistoryRootRemoval(ctx, o); err != nil {
+			return err
+		}
 		if err := m.auditRemoval(ctx, o); err != nil {
 			return err
 		}
@@ -311,6 +314,18 @@ func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
 	if len(b) > 64<<10 || json.Unmarshal(b, &r) != nil || r.Schema != 1 || r.Mount != id {
 		return ErrConfig
 	}
+	lock, err := privateLock(m.runtimeLockPath(id))
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	ok, err := lock.TryLockContext(ctx, 5*time.Millisecond)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrPending
+	}
 	return m.finishRemovalRecord(ctx, r)
 }
 
@@ -340,6 +355,11 @@ func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord) erro
 	}
 	if err := platform.CheckNoSymlinks(r.Cache); err != nil {
 		return err
+	}
+	for _, owner := range r.Owners {
+		if err := m.retireRemovedHistoryRoot(ctx, owner); err != nil {
+			return err
+		}
 	}
 	// Keep the config discoverable after its last owner is removed. Lock files
 	// retain their inode and are never unlinked while another process may use it.

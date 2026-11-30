@@ -341,7 +341,7 @@ func validateHistoryRootSourceReceipt(c historyRootCatalogue, owner ownership) e
 		return ErrHistoryProtectionSnapshot
 	}
 	for _, root := range c.Roots {
-		if root.Owner.Root == owner.Root && root.Owner.Scope == owner.Scope && root.State == "ready" && root.Source == r.Source {
+		if root.Owner.Root == owner.Root && root.Owner.Scope == owner.Scope && (root.State == "ready" || root.State == "retired") && root.Source == r.Source {
 			return nil
 		}
 	}

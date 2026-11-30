@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"os"
@@ -11,7 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDeleteMountDeletesCleanStateAndConfiguration(t *testing.T) {
@@ -53,6 +57,69 @@ func TestDeleteMountDeletesCleanStateAndConfiguration(t *testing.T) {
 	}
 	if b, err := os.ReadFile(historyMarker); err != nil || string(b) != "history is not a cache" {
 		t.Fatalf("history removed: %q %v", b, err)
+	}
+}
+
+func TestCleanMountDeletionKeepsPublishedHistorySourceObservable(t *testing.T) {
+	m, mount, _, _ := fixture(t, nil)
+	ctx := context.Background()
+	_, err := m.Start(ctx, mount, true)
+	require.NoError(t, err)
+	spec, err := m.spec(ctx, mount)
+	require.NoError(t, err)
+	target, _, err := m.historyMaintenanceBinding(spec.Config, spec.Profile.ID)
+	require.NoError(t, err)
+
+	before, release, err := m.acquireHistoryMaintenanceSnapshot(ctx, target)
+	require.NoError(t, err)
+	release()
+	require.Len(t, before.Acknowledged, 1)
+
+	require.NoError(t, m.DeleteMount(ctx, mount))
+	require.NoDirExists(t, spec.Paths.Root)
+	after, release, err := m.acquireHistoryMaintenanceSnapshot(ctx, target)
+	require.NoError(t, err, "an audited removal must preserve the exact original source")
+	release()
+	require.Equal(t, before.Acknowledged, after.Acknowledged)
+	require.Equal(t, before.Protected, after.Protected)
+
+	_, err = m.prepareHistoryStore(ctx, ownershipFor(m.ConfigFile(), spec), true)
+	require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+	require.NoDirExists(t, spec.Paths.Root)
+}
+
+func TestMountDeletionCannotRetireAnUnexpectedMissingOrAliasedStore(t *testing.T) {
+	for _, mode := range []string{"missing", "alias"} {
+		t.Run(mode, func(t *testing.T) {
+			m, mount, _, _ := fixture(t, nil)
+			ctx := context.Background()
+			_, err := m.Start(ctx, mount, true)
+			require.NoError(t, err)
+			spec, err := m.spec(ctx, mount)
+			require.NoError(t, err)
+			owner := ownershipFor(m.ConfigFile(), spec)
+			if mode == "missing" {
+				require.NoError(t, m.Stop(ctx, mount, 5*time.Second))
+				require.NoError(t, os.RemoveAll(spec.Paths.Root))
+				err = m.DeleteMount(ctx, mount)
+				require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+				target, _, err := m.historyMaintenanceBinding(spec.Config, spec.Profile.ID)
+				require.NoError(t, err)
+				_, _, err = m.acquireHistoryMaintenanceSnapshot(ctx, target)
+				require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+			} else {
+				alias := owner
+				alias.ConfigFile = filepath.Join(filepath.Dir(m.ConfigFile()), "alias-config.json")
+				_, err = m.registerHistoryRoot(ctx, alias)
+				require.NoError(t, err)
+				err = m.DeleteMount(ctx, mount)
+				require.ErrorIs(t, err, ErrPending)
+				require.FileExists(t, filepath.Join(spec.Paths.Root, "store.db"))
+			}
+			c, err := m.LoadConfig(ctx)
+			require.NoError(t, err)
+			require.Len(t, c.Mounts, 1)
+		})
 	}
 }
 
@@ -315,4 +382,85 @@ func TestInstallationRejectsForeignConfigReference(t *testing.T) {
 	if _, err := m.installationConfigs(context.Background()); err == nil {
 		t.Fatal("foreign domain adopted")
 	}
+}
+
+func TestMountHistoryRetirementResumesAfterCheckpointAndPreservesVersionPins(t *testing.T) {
+	m, owner := historyStoreOwner(t)
+	ctx := context.Background()
+	spec, err := m.spec(ctx, owner.Scope.MountID)
+	require.NoError(t, err)
+	target, _, err := m.historyMaintenanceBinding(spec.Config, spec.Profile.ID)
+	require.NoError(t, err)
+	s, err := m.openHistoryStore(ctx, owner, store.Options{}, true)
+	require.NoError(t, err)
+	defer s.Close()
+	e, err := s.ObserveEntry(ctx, store.Observation{Remote: "retained-file.txt", Kind: model.KindFile, Token: "retained-resource"})
+	require.NoError(t, err)
+	for version := 1; version <= 12; version++ {
+		content := fmt.Sprintf("protected version %d", version)
+		body, err := s.PutBlob(ctx, strings.NewReader(content))
+		require.NoError(t, err)
+		now := time.Now().UTC()
+		identity := model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(),
+			SHA256: string(body), StartedAt: now, CompletedAt: now}
+		snapshot := model.Snapshot{Token: e.Token, FileData: body, FileIdentity: &identity, Size: int64(len(content))}
+		candidate, err := s.OfferRemote(ctx, e.ID, e.Generation, snapshot, body)
+		require.NoError(t, err)
+		e, err = s.CommitPublication(ctx, candidate)
+		require.NoError(t, err)
+		require.NoError(t, s.RetainManagedBase(ctx, uuid.NewString(), body))
+	}
+	repo, err := m.historyRepository(ctx, owner.Scope.ProfileID)
+	require.NoError(t, err)
+	before, err := s.HistoryProtection(ctx)
+	require.NoError(t, err)
+	require.Len(t, before.Versions, 12)
+	req := historyOwnerSnapshotRequest(owner, uuid.NewString(), before.Source)
+	require.NoError(t, s.Close())
+
+	_, err = store.ReadHistoryRetirementSnapshot(ctx, owner.Root, owner.Scope, req)
+	require.ErrorIs(t, err, model.ErrVersionChanged, "unarchived bytes cannot be retired")
+	s, err = m.openHistoryStore(ctx, owner, store.Options{}, false)
+	require.NoError(t, err)
+	defer s.Close()
+	_, err = repo.Ingest(ctx, s)
+	require.NoError(t, err)
+	before, err = s.HistoryProtection(ctx)
+	require.NoError(t, err)
+	require.EqualValues(t, 13, before.Acknowledged)
+	require.NoError(t, s.Close())
+
+	// Persist the same removal journal and configuration changes as DeleteMount.
+	// Stop before deleting the original files to exercise replay from the seal.
+	record := removalRecord{Schema: 1, Mount: owner.Scope.MountID, Owners: []ownership{owner}, Cache: spec.Paths.Cache}
+	require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))
+	require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error { c.Mounts = nil; return nil }))
+	lock, err := privateLock(m.runtimeLockPath(record.Mount))
+	require.NoError(t, err)
+	locked, err := lock.TryLock()
+	require.NoError(t, err)
+	require.True(t, locked)
+	require.NoError(t, m.retireRemovedHistoryRoot(ctx, owner))
+	require.NoError(t, lock.Close())
+	require.FileExists(t, filepath.Join(owner.Root, "store.db"))
+	_, err = m.prepareHistoryStore(ctx, owner, true)
+	require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+	_, _, err = m.acquireHistoryMaintenanceSnapshot(ctx, target)
+	require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+
+	require.NoError(t, m.DeleteMount(ctx, record.Mount))
+	require.NoDirExists(t, owner.Root)
+	require.NoFileExists(t, m.removalPath(record.Mount))
+	after, release, err := m.acquireHistoryMaintenanceSnapshot(ctx, target)
+	require.NoError(t, err)
+	release()
+	require.Equal(t, map[string]uint64{before.Source: before.Acknowledged}, after.Acknowledged)
+	require.Len(t, after.Protected, len(before.Versions))
+	for index, id := range before.Versions {
+		require.True(t, after.Protected[id])
+		body, err := repo.Read(ctx, id, "remote")
+		require.NoError(t, err)
+		require.Equal(t, fmt.Sprintf("protected version %d", index+1), string(body))
+	}
+	require.NoError(t, m.DeleteMount(ctx, record.Mount))
 }

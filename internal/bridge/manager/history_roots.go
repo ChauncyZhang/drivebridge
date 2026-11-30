@@ -17,10 +17,11 @@ import (
 )
 
 type historyRoot struct {
-	InitialAbsent bool      `json:"initial_absent"`
-	Owner         ownership `json:"owner"`
-	Source        string    `json:"source,omitempty"`
-	State         string    `json:"state"`
+	InitialAbsent bool                             `json:"initial_absent"`
+	Owner         ownership                        `json:"owner"`
+	Source        string                           `json:"source,omitempty"`
+	State         string                           `json:"state"`
+	Retirement    *model.HistoryProtectionSnapshot `json:"retirement,omitempty"`
 }
 type historyRootCatalogue struct {
 	Schema       int           `json:"schema"`
@@ -48,21 +49,42 @@ func validateHistoryRoots(c historyRootCatalogue, identity string) error {
 		return ErrConfig
 	}
 	keys := map[string]bool{}
-	physical := map[string]ownership{}
+	physical := map[string]historyRoot{}
 	sources := map[string]string{}
 	rootSources := map[string]string{}
 	for _, root := range c.Roots {
 		if err := validateInstallationOwner(root.Owner); err != nil {
 			return err
 		}
-		if root.Owner.Scope.IdentityHash != identity || keys[historyRootKey(root.Owner)] || root.State != "pending" && root.State != "ready" || root.State == "pending" && root.Source != "" || root.State == "ready" && !validID(root.Source) {
+		if root.Owner.Scope.IdentityHash != identity || keys[historyRootKey(root.Owner)] {
+			return ErrConfig
+		}
+		switch root.State {
+		case "pending":
+			if root.Source != "" || root.Retirement != nil {
+				return ErrConfig
+			}
+		case "ready":
+			if !validID(root.Source) || root.Retirement != nil {
+				return ErrConfig
+			}
+		case "retired":
+			if c.Schema != 3 || !validHistoryRootRetirement(root) {
+				return ErrConfig
+			}
+		default:
 			return ErrConfig
 		}
 		keys[historyRootKey(root.Owner)] = true
-		if old, ok := physical[root.Owner.Root]; ok && old.Scope != root.Owner.Scope {
-			return model.ErrIdentityChanged
+		if old, ok := physical[root.Owner.Root]; ok {
+			if old.Owner.Scope != root.Owner.Scope {
+				return model.ErrIdentityChanged
+			}
+			if old.State == "retired" || root.State == "retired" {
+				return ErrConfig
+			}
 		}
-		physical[root.Owner.Root] = root.Owner
+		physical[root.Owner.Root] = root
 		if root.Source != "" {
 			if source, ok := rootSources[root.Owner.Root]; ok && source != root.Source {
 				return model.ErrIdentityChanged
@@ -263,8 +285,13 @@ func (m *Manager) registerHistoryRoot(ctx context.Context, owner ownership) (his
 			}
 		}
 		for _, root := range c.Roots {
-			if root.Owner.Root == owner.Root && root.Owner.Scope != owner.Scope {
-				return false, model.ErrIdentityChanged
+			if root.Owner.Root == owner.Root {
+				if root.Owner.Scope != owner.Scope {
+					return false, model.ErrIdentityChanged
+				}
+				if root.State == "retired" {
+					return false, ErrHistoryProtectionSnapshot
+				}
 			}
 			if historyRootKey(root.Owner) == historyRootKey(owner) {
 				if root.Owner != owner {
@@ -310,8 +337,11 @@ func (m *Manager) bindHistoryRoot(ctx context.Context, owner ownership, source s
 		if index < 0 {
 			return false, ErrConfig
 		}
-		if c.Roots[index].State == "ready" {
+		switch c.Roots[index].State {
+		case "ready":
 			return false, nil
+		case "retired":
+			return false, ErrHistoryProtectionSnapshot
 		}
 		c.Roots[index].Source, c.Roots[index].State = source, "ready"
 		return true, nil

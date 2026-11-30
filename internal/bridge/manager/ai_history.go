@@ -178,6 +178,20 @@ func (m *Manager) checkConfiguredMaintenanceRoots(c config.Config, target histor
 }
 
 func (m *Manager) historyMaintenanceRootProof(ctx context.Context, fence string, members []historyRoot) (model.HistoryProtection, error) {
+	if len(members) == 1 && members[0].State == "retired" {
+		root := members[0]
+		if !validHistoryRootRetirement(root) {
+			return model.HistoryProtection{}, ErrHistoryProtectionSnapshot
+		}
+		db := filepath.Join(root.Owner.Root, "store.db")
+		if err := platform.CheckNoSymlinks(db); err != nil {
+			return model.HistoryProtection{}, err
+		}
+		if _, err := os.Lstat(db); !os.IsNotExist(err) {
+			return model.HistoryProtection{}, errors.Join(ErrHistoryProtectionSnapshot, err)
+		}
+		return root.Retirement.Protection, nil
+	}
 	var unavailable error
 	for _, member := range members {
 		if member.State != "ready" {

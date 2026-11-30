@@ -84,6 +84,9 @@ func (m *Manager) prepareHistoryStore(ctx context.Context, o ownership, allowCre
 		if root.Owner.Scope != o.Scope {
 			return "", model.ErrIdentityChanged
 		}
+		if root.State == "retired" {
+			return "", ErrHistoryProtectionSnapshot
+		}
 		known = true
 		initialAbsent = initialAbsent && root.InitialAbsent
 		if root.Source != "" {

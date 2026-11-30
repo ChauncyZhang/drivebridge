@@ -26,7 +26,31 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 	return
 }
 
-// Both offline readers require the same original lock and strict protocol
+// ReadHistoryRetirementSnapshot seals a fully archived Store without opening
+// a writer or accepting a new source. The owning runtime is already stopped.
+func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest) (out model.HistoryProtectionSnapshot, err error) {
+	err = withReadOnlyProtectedStore(ctx, dir, scope, req, func(s *Store) error {
+		proof, err := s.HistoryProtectionSnapshot(ctx, req)
+		if err != nil {
+			return err
+		}
+		if proof.SchemaVersion != 1 {
+			return ErrHistoryProtectionRequired
+		}
+		status, err := s.HistoryStatus(ctx)
+		if err != nil {
+			return err
+		}
+		if status.Pending != 0 || status.Archived != proof.Protection.Acknowledged {
+			return model.ErrVersionChanged
+		}
+		out = proof
+		return nil
+	})
+	return
+}
+
+// Offline readers require the same original lock and strict protocol
 // validation. This helper creates no files and never invokes Store.Open.
 func withReadOnlyProtectedStore(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest, read func(*Store) error) (err error) {
 	if err = ctx.Err(); err != nil {

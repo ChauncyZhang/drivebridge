@@ -88,11 +88,22 @@ func validHistoryRootSuccessor(before, after historyRootCatalogue) bool {
 		next[historyRootKey(r.Owner)] = r
 	}
 	for _, old := range before.Roots {
-		r, ok := next[historyRootKey(old.Owner)]
+		key := historyRootKey(old.Owner)
+		r, ok := next[key]
+		delete(next, key)
 		if !ok || r.Owner != old.Owner || r.InitialAbsent != old.InitialAbsent {
 			return false
 		}
-		if old.State == "ready" && r != old || old.State == "pending" && r.State == "pending" && r != old {
+		if r.State == "retired" && old.State != "retired" {
+			if old.State != "ready" || r.Source != old.Source || !validHistoryRootRetirement(r) {
+				return false
+			}
+		} else if (old.State != "pending" || r.State == "pending") && !reflect.DeepEqual(r, old) {
+			return false
+		}
+	}
+	for _, r := range next {
+		if r.State == "retired" {
 			return false
 		}
 	}
@@ -103,6 +114,13 @@ func decodeHistoryRootCheckpoint(raw []byte, hash, identity string) (historyRoot
 	var record historyRootCheckpoint
 	if len(raw) >= 32<<20 || historyRootDigest(raw) != hash || json.Unmarshal(raw, &record) != nil || record.Schema != 1 || record.Catalogue.Schema < 2 || record.Catalogue.Schema > 3 || validateHistoryRoots(record.Catalogue, identity) != nil {
 		return record, ErrHistoryProtectionSnapshot
+	}
+	if record.Previous == "" {
+		for _, root := range record.Catalogue.Roots {
+			if root.State == "retired" {
+				return record, ErrHistoryProtectionSnapshot
+			}
+		}
 	}
 	if len(record.LegacyCatalogue) != 0 || len(record.LegacyOrigin) != 0 {
 		var legacy historyRootCatalogue
