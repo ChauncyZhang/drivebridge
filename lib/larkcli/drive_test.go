@@ -114,6 +114,16 @@ func handleDriveProcess(s string, args []string, emit func(string)) bool {
 		os.WriteFile(name, body, 0600)
 		size := len(body)
 		switch s {
+		case "download-absolute":
+			cwd, err := os.Getwd()
+			if err != nil {
+				os.Exit(2)
+			}
+			cwd, err = filepath.EvalSymlinks(cwd)
+			if err != nil {
+				os.Exit(2)
+			}
+			name = filepath.Join(cwd, name)
 		case "download-mismatch":
 			size++
 		case "download-path":
@@ -210,6 +220,24 @@ func TestObservationOwnsVerifiedBytes(t *testing.T) {
 		})
 	}
 }
+func TestObservationAcceptsCanonicalDownloadPathThroughTempAlias(t *testing.T) {
+	base := t.TempDir()
+	alias := filepath.Join(t.TempDir(), "temp-alias")
+	if err := os.Symlink(base, alias); err != nil {
+		t.Skipf("directory symlinks unavailable: %s", err)
+	}
+	drive := NewDrive(NewDirect(testExecutable(t, "download-absolute")), alias)
+	obs, err := drive.ObserveFile(context.Background(), "file")
+	if err != nil {
+		t.Fatal("could not adopt a verified download through a temporary directory alias", err)
+	}
+	defer obs.Close()
+	sum := sha256.Sum256([]byte("content"))
+	if obs.SHA256 != hex.EncodeToString(sum[:]) {
+		t.Fatal("download digest does not match the original result", obs.SHA256)
+	}
+}
+
 func TestObservationRejectsUnadoptableDownload(t *testing.T) {
 	for _, s := range []string{"download-mismatch", "download-path", "download-symlink", "download-fail", "download-cancel", "download-missing", "download-nonzero-success"} {
 		t.Run(s, func(t *testing.T) {

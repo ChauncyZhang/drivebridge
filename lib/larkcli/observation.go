@@ -95,6 +95,17 @@ func (d *Drive) ObserveFile(ctx context.Context, token string) (obs *FileObserva
 			os.RemoveAll(dir)
 		}
 	}()
+	// The CLI can report the canonical absolute path even when the configured
+	// temporary directory uses an alias such as /var or /tmp on macOS.
+	canonicalDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, ErrProtocol
+	}
+	canonicalDir, err = filepath.Abs(canonicalDir)
+	if err != nil {
+		return nil, ErrProtocol
+	}
+	dir = canonicalDir
 	started := time.Now().UTC()
 	r, err := d.runner.Run(ctx, Request{Args: []string{"drive", "+download", "--file-token", token, "--output", "download", "--overwrite"}, Dir: dir, Timeout: transferTimeout})
 	if err != nil {
