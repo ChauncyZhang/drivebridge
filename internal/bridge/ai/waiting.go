@@ -243,6 +243,31 @@ func waitForObservation(t Task, reason WaitReason, now time.Time) Task {
 	return waitTask(t, reason, ResumeCondition{Event: "capture_changed", Epoch: epoch}, now)
 }
 
+// An ambiguous creation does not establish a common version for a merge.
+// Keep the original task available for authenticated evidence changes.
+func waitOnUnprovenCreation(t Task, now time.Time) (Task, bool) {
+	c := t.Capture
+	if c == nil || t.Apply != nil || t.Recovery != nil || c.Expected.Target.JobID == "" || c.Expected.Target.ConflictID != "" ||
+		c.Failure.Operation != "create" || c.Failure.Phase != "readback" || c.Failure.Cause != "content_mismatch" ||
+		c.Failure.Outcome != "dispatched_unconfirmed" {
+		return t, false
+	}
+	for _, source := range c.Sources {
+		if source.Ref == "base" {
+			return t, false
+		}
+	}
+	t.LastError = "creation_merge_base_unverified"
+	t.Summary = "云端候选内容与原提交不同。等待核验原对象和可供合并的共同版本。"
+	if t.OwnerKey == "" {
+		t.State = "stopped"
+		return t, true
+	}
+	// Fresh intake rechecks entry-cycle admission when different evidence arrives.
+	t.State = "queued"
+	return waitForObservation(t, WaitObservation, now), true
+}
+
 func waitForBudget(t Task, limit BudgetLimit, now time.Time) Task {
 	t.LastError = "budget_exhausted"
 	t.BudgetStop = &limit

@@ -171,6 +171,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		} else if t.CycleID == "" {
 			return t, ErrFailurePage
 		}
+		if waiting, yes := waitOnUnprovenCreation(t, time.Now()); yes {
+			return waiting, nil
+		}
 		t.State = "diagnosing"
 		if t.Target.EntryID != "" {
 			if er = p.Repository.reserveTaskEntryCycle(ctx, t, time.Now()); er != nil {
@@ -201,6 +204,9 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return p.workerError(t, model.ErrVersionChanged)
 		}
 		t.Capture = &fresh
+		if waiting, yes := waitOnUnprovenCreation(t, time.Now()); yes {
+			return waiting, nil
+		}
 		if waiting, yes := waitOnCooldown(t, time.Now()); yes {
 			return waiting, nil
 		}

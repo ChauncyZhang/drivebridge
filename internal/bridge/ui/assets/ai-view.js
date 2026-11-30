@@ -55,7 +55,7 @@
       if(task.state==='waiting_condition'&&task.wait?.reason==='ai_configuration')card.append(make('p','保存新的接口、模型或密钥后，后台将按原任务和预算重新检查，无需逐个重试。'));
       if(task.state==='waiting_condition'&&task.wait?.reason==='cycle_budget')card.append(make('p','本周期消耗跨日或重启不会清零。'+(['cycle_calls','learning_calls'].includes(task.budget_stop?.dimension)?'明确提高对应限额后，后台重新核验。':'当前保护上限保持，已保留原输入和诊断。')));
       if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
-      if(task.last_error&&!sharedCooldown)card.append(make('p',(resolved?'历史状态：':'状态：')+task.last_error));
+      if(task.last_error&&!sharedCooldown)card.append(make('p',(resolved?'历史状态：':'状态：')+(task.last_error==='creation_merge_base_unverified'?'等待原对象和共同版本核验':task.last_error)));
       if(task.validation_feedback){const f=task.validation_feedback;card.append(make('p','校验反馈：'+f.code+' · '+f.field+(f.allowed?.length?' · 允许值：'+f.allowed.join(', '):'')));}
       if(task.budget_stop){const b=task.budget_stop,names={daily_calls:'每日调用',cycle_calls:'本问题周期调用',learning_calls:'学习调用',cycle_active_seconds:'本周期活动秒数',candidate_plans:'不同候选方案',entry_cycles_24h:'本文件24小时问题周期'};card.append(make('p',(resolved?'历史预算：':'触发预算：')+(names[b.dimension]||b.dimension)+' '+b.used+' / '+b.limit));}
       if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}

@@ -5,10 +5,55 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
+
+type observedCreationMismatch struct {
+	*pipelineWorker
+	capture model.AICapture
+}
+
+func (w observedCreationMismatch) CaptureAI(context.Context, model.AITarget) (model.AICapture, error) {
+	return w.capture, nil
+}
+
+func TestUnprovenCreationContentMismatchWaitsWithoutChargingModel(t *testing.T) {
+	for _, phase := range []string{"queued", "diagnosing", "recovering"} {
+		t.Run(phase, func(t *testing.T) {
+			ctx := t.Context()
+			repo, err := OpenRepository(pipelineDir(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer repo.Close()
+			tgt := model.AITarget{Type: "file_entry", MountID: "mount", ProfileID: "profile", EntryID: "entry", JobID: "original-create"}
+			worker := observedCreationMismatch{pipelineWorker: &pipelineWorker{}, capture: model.AICapture{
+				Expected: model.AIExpected{Target: tgt, InputHash: "original", Generation: 1}, Kind: model.KindFile,
+				Failure: model.OnlineFailure{Cause: "content_mismatch", Operation: "create", Phase: "readback", Outcome: "dispatched_unconfirmed"},
+			}}
+			s := config.DefaultAISettings()
+			s.Mode, s.AllowedMounts = "auto", []model.MountID{tgt.MountID}
+			modelClient := &pipelineModel{}
+			probes := 0
+			p := Pipeline{Repository: repo, Worker: worker, Model: modelClient, Settings: func(context.Context) (config.AISettings, error) { return s, nil },
+				Ready: func(context.Context, config.AISettings, string) error { probes++; return nil }}
+			task := Task{ID: "task", Target: tgt, State: phase, CycleID: "cycle", OwnerKey: "owner", EpisodeID: "episode", Capture: &worker.capture}
+			got, err := p.Process(ctx, task)
+			if err != nil || got.State != "waiting_condition" || got.Wait == nil || got.Wait.Reason != WaitObservation ||
+				got.Wait.Condition.Event != "capture_changed" || got.Wait.Condition.Epoch != CaptureEpoch(worker.capture) ||
+				got.CycleID != task.CycleID || got.Recovery != nil || got.Apply != nil || got.Summary == "" {
+				t.Fatal("known mismatch did not wait for different evidence", got.State, got.Wait, err)
+			}
+			usage, err := repo.BudgetUsage(ctx, s.Budgets.DailyCalls, time.Now())
+			if err != nil || modelClient.calls != 0 || probes != 0 || usage.Used != 0 {
+				t.Fatal("known mismatch spent a model call or probe", modelClient.calls, probes, usage.Used, err)
+			}
+		})
+	}
+}
 
 type pipelineWorker struct {
 	captureErr  error

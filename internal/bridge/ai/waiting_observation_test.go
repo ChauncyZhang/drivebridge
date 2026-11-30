@@ -322,6 +322,45 @@ func TestPipelineCooldownWaitConsumesNoModelCall(t *testing.T) {
 	}
 }
 
+func TestCreationMismatchWaitResumesOnlyForNewOriginalEvidence(t *testing.T) {
+	r, task, scope := waitingFixture(t)
+	ctx, now := t.Context(), time.Now().UTC()
+	capture := *task.Capture
+	capture.Kind = model.KindDocx
+	capture.Failure = model.OnlineFailure{Cause: "content_mismatch", Operation: "create", Phase: "readback", Outcome: "dispatched_unconfirmed"}
+	w, client := &diagnosticWorker{capture: capture}, &externalWaitModel{}
+	s := config.DefaultAISettings()
+	s.Mode, s.PolicyRevision, s.AllowedMounts = "auto", 1, []model.MountID{scope.MountID}
+	task.Capture = &capture
+	p := Pipeline{Repository: r, Worker: w, Model: client, Settings: func(context.Context) (config.AISettings, error) { return s, nil }}
+	paused, err := p.Process(ctx, task)
+	if err != nil || paused.State != "waiting_condition" || paused.Wait.ResumeState != "queued" {
+		t.Fatal("original task did not enter readback wait", paused.State, err)
+	}
+	paused, err = r.SaveTask(ctx, paused)
+	if err != nil {
+		t.Fatal(err)
+	}
+	event := WakeEvent{Scope: scope, OwnerKey: paused.OwnerKey, TaskID: paused.ID, TaskRevision: paused.Revision,
+		Kind: "capture_changed", Epoch: CaptureEpoch(w.capture), Mode: "auto", MountRunning: true, Budgets: s.Budgets}
+	if ids, err := r.WakeEligible(ctx, event, now); err != nil || len(ids) != 0 {
+		t.Fatal("the same evidence woke the request", ids, err)
+	}
+	w.capture.Sources = append(w.capture.Sources, model.AISource{Ref: "base", SHA256: "newly-verified-baseline", Complete: true})
+	event.Epoch = CaptureEpoch(w.capture)
+	if ids, err := r.WakeEligible(ctx, event, now); err != nil || len(ids) != 1 || ids[0] != task.ID {
+		t.Fatal("new evidence failed to wake the original task", ids, err)
+	}
+	original, err := r.Task(ctx, task.ID)
+	if err != nil || original.State != "queued" || original.CycleID != task.CycleID {
+		t.Fatal("wake changed the original task or its budget cycle", original.State, err)
+	}
+	next, err := p.Process(ctx, original)
+	if err != nil || next.State != "diagnosing" || client.calls != 0 || w.applies != 0 || w.recoveries != 0 {
+		t.Fatal("fresh evidence failed to reenter normal planning without dispatch", next.State, err)
+	}
+}
+
 func TestPipelineCooldownMaximumRetryAfterCannotOverflow(t *testing.T) {
 	r, task, _ := waitingFixture(t)
 	capture := *task.Capture
