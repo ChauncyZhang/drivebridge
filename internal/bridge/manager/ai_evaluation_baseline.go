@@ -23,6 +23,9 @@ func (m *Manager) prepareAIEvaluationFile(ctx context.Context, options AIEvaluat
 	if !validID(request.ExecutionID) || !eligibleAIEvaluationSlot(manifest, request.Slot) {
 		return ErrConfig
 	}
+	if p := journal.Provision; p != nil && (p.Run != request || p.Base == nil) {
+		return ErrPending
+	}
 	if prior := journal.Preparation; prior != nil {
 		if journal.Baseline == nil || prior.Slot != request.Slot || prior.ExecutionID != request.ExecutionID {
 			return ErrPending
@@ -48,6 +51,9 @@ func (m *Manager) prepareAIEvaluationFile(ctx context.Context, options AIEvaluat
 		return err
 	}
 	if !validAIEvaluationBaseline(baseline) || baseline.BaseSHA256 != baseHash || baseline.File.SHA256 != remoteHash {
+		return ErrInstanceChanged
+	}
+	if p := journal.Provision; p != nil && !evaluationBaselineMatchesProvision(baseline, *p.Base) {
 		return ErrInstanceChanged
 	}
 	prepared := AIEvaluationPreparation{Slot: request.Slot, ExecutionID: request.ExecutionID, BeforeSHA256: remoteHash,
@@ -90,4 +96,9 @@ func validAIEvaluationBaseline(b model.AIEvaluationFileBaseline) bool {
 func evaluationFileFollowsBaseline(b model.AIEvaluationFileBaseline, proof model.AIEvaluationFileProof) bool {
 	return proof.ObjectSHA256 == b.ObjectSHA256 && proof.ParentSHA256 == b.ParentSHA256 &&
 		proof.File.ObservationID != b.File.ObservationID && !proof.File.StartedAt.Before(b.File.CompletedAt)
+}
+
+func evaluationBaselineMatchesProvision(b model.AIEvaluationFileBaseline, base AIEvaluationProvisionedBase) bool {
+	return b.BaseSHA256 == base.File.SHA256 && b.ObjectSHA256 == base.ObjectSHA256 && b.ParentSHA256 == base.ParentSHA256 &&
+		b.File.ObservationID != base.File.ObservationID && !b.File.StartedAt.Before(base.File.CompletedAt)
 }

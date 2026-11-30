@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"path"
 
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
@@ -11,7 +12,7 @@ import (
 // EvaluationFailure queries only the indexed sources of the prepared fixture.
 // A closed source still identifies its own completed or pending original task.
 func (s *Store) EvaluationFailure(ctx context.Context, req model.AIEvaluationFailureRequest) (match *model.AIFailure, err error) {
-	dir, err := model.AIEvaluationDirectory(req.ExecutionID)
+	dir, err := model.AIEvaluationMountedDirectory(req.ExecutionID)
 	t := req.Target
 	if err != nil || t.Type != "file_entry" || t.EntryID == "" || req.Generation == 0 {
 		return nil, model.ErrUnsupportedContent
@@ -43,7 +44,7 @@ func (s *Store) EvaluationFailure(ctx context.Context, req model.AIEvaluationFai
 		if err != nil {
 			return err
 		}
-		if !parentLive || parent.Kind != model.KindFolder || parent.CloudName != dir || parent.Token == "" || parent.FrozenBy != "" ||
+		if !parentLive || parent.Kind != model.KindFolder || parent.CloudName != path.Base(dir) || parent.Token == "" || parent.FrozenBy != "" ||
 			parent.MountID != scope.MountID || parent.ProfileID != scope.ProfileID {
 			return model.ErrIdentityChanged
 		}

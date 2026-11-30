@@ -21,14 +21,15 @@ func TestAIEvaluationBaselineSeparatesFrozenCheckpointFromProviderBytes(t *testi
 	require.NoError(t, err)
 	const base = "Owner: original\n"
 	const changed = "Owner: cloud\n"
-	path := dir + "/" + model.AIEvaluationFileName
+	mountedDir := "个人目录/" + dir
+	path := mountedDir + "/" + model.AIEvaluationFileName
 	s, e, cloud, entry := plainFileSetup(t, path, base)
 	defer s.Close()
 	entry, err = s.ObserveEntry(bg, store.Observation{Remote: path, CloudName: model.AIEvaluationFileName, Kind: model.KindFile, Token: entry.Token})
 	require.NoError(t, err)
-	parent, err := s.ObserveEntry(bg, store.Observation{Remote: dir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
+	parent, err := s.ObserveEntry(bg, store.Observation{Remote: mountedDir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
 	require.NoError(t, err)
-	cloud.items = []larkcli.DriveItem{{Token: parent.Token, Name: dir, Type: "folder"},
+	cloud.items = []larkcli.DriveItem{{Token: parent.Token, Name: dir, Type: "folder", ParentToken: "provider-root"},
 		{Token: entry.Token, Name: model.AIEvaluationFileName, Type: "file", ParentToken: parent.Token}}
 	baseSum, remoteSum := sha256.Sum256([]byte(base)), sha256.Sum256([]byte(changed))
 	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: hex.EncodeToString(baseSum[:]), RemoteSHA256: hex.EncodeToString(remoteSum[:])}
@@ -63,12 +64,13 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	const base = "alpha one\n\nsection two\n"
 	const local = "alpha <mark>new wording</mark>\n\nsection two\n"
 	const wanted = "alpha new wording\n\nsection two\n"
-	remote := dir + "/" + model.AIEvaluationFileName
+	mountedDir := "个人目录/" + dir
+	remote := mountedDir + "/" + model.AIEvaluationFileName
 	s, e, cloud, entry := plainFileSetup(t, remote, base)
 	defer s.Close()
 	entry, err = s.ObserveEntry(bg, store.Observation{Remote: remote, CloudName: model.AIEvaluationFileName, Kind: model.KindFile, Token: entry.Token})
 	require.NoError(t, err)
-	folder, err := s.ObserveEntry(bg, store.Observation{Remote: dir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
+	folder, err := s.ObserveEntry(bg, store.Observation{Remote: mountedDir, CloudName: dir, Kind: model.KindFolder, Token: "dedicated-parent"})
 	require.NoError(t, err)
 	cloud.items = []larkcli.DriveItem{{Token: folder.Token, Name: dir, Type: "folder"},
 		{Token: entry.Token, Name: model.AIEvaluationFileName, Type: "file", ParentToken: folder.Token}}

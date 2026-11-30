@@ -50,7 +50,7 @@ func newAccountSource(base Source, options AccountOptions) (*accountSource, erro
 }
 func (s *accountSource) categoryItems(legacy bool) []larkcli.DriveItem {
 	items := []larkcli.DriveItem{
-		{Token: s.options.PersonalToken, Name: "个人目录", Type: "folder", ParentToken: s.options.AccountToken},
+		{Token: s.options.PersonalToken, Name: model.AccountPersonalDirectory, Type: "folder", ParentToken: s.options.AccountToken},
 		{Token: s.options.AccountToken + "-shared", Name: "共享目录", Type: "folder", ParentToken: s.options.AccountToken},
 	}
 	if legacy {
@@ -72,7 +72,7 @@ func (s *accountSource) accountProtected(e model.Entry) bool {
 	}
 	// Old canonical entrances are never silently rewritten while VFS cache or
 	// accepted edits may still reference them. They retain their original identity.
-	return s.protected[e.Token] || (e.Token != "" && e.Kind == model.KindFolder && (parentPath(e.Remote) == "个人目录" || parentPath(e.Remote) == "共享目录" || parentPath(e.Remote) == "手动添加"))
+	return s.protected[e.Token] || (e.Token != "" && e.Kind == model.KindFolder && (parentPath(e.Remote) == model.AccountPersonalDirectory || parentPath(e.Remote) == "共享目录" || parentPath(e.Remote) == "手动添加"))
 }
 func (s *accountSource) List(ctx context.Context, token string) ([]larkcli.DriveItem, error) {
 	if token == s.options.PersonalToken {
@@ -182,7 +182,7 @@ func (s *accountSource) accountDirectories(ctx context.Context) ([]accountDirect
 	s.groups, s.protected, s.legacy = groups, protected, len(groups[s.options.AccountToken+"-manual"]) > 0
 	dirs := []accountDirectory{
 		{remote: "", token: s.options.AccountToken, items: s.categoryItems(s.legacy)},
-		{remote: "个人目录", token: s.options.PersonalToken, items: groups[s.options.PersonalToken]},
+		{remote: model.AccountPersonalDirectory, token: s.options.PersonalToken, items: groups[s.options.PersonalToken]},
 		{remote: "共享目录", token: s.options.AccountToken + "-shared", items: groups[s.options.AccountToken+"-shared"]},
 	}
 	if s.legacy {

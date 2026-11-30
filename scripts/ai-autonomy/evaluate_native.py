@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--executable", type=Path, default=default_executable())
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--prepare")
+    request.add_argument("--provision-file")
     request.add_argument("--prepare-file")
     request.add_argument("--submit-file", action="store_true")
     request.add_argument("--attach-task")
@@ -44,6 +45,8 @@ def main():
     ]
     if args.prepare:
         command.extend(["--prepare", absolute(args.prepare)])
+    if args.provision_file:
+        command.extend(["--provision-file", absolute(args.provision_file)])
     if args.prepare_file:
         command.extend(["--prepare-file", absolute(args.prepare_file)])
     if args.submit_file:
@@ -53,7 +56,7 @@ def main():
     if args.verify_file:
         command.append("--verify-file")
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=50 if args.submit_file else 25)
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=50 if args.submit_file or args.provision_file else 25)
     except (OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"DriveBridge evaluation process unavailable: {type(error).__name__}\n")
     if result.returncode != 0:

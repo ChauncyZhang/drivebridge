@@ -2,11 +2,15 @@ package model
 
 import (
 	"errors"
+	"path"
 
 	"github.com/google/uuid"
 )
 
-const AIEvaluationFileName = "fixture.md"
+const (
+	AccountPersonalDirectory = "个人目录"
+	AIEvaluationFileName     = "fixture.md"
+)
 
 func AIEvaluationDirectory(executionID string) (string, error) {
 	id, err := uuid.Parse(executionID)
@@ -14,6 +18,16 @@ func AIEvaluationDirectory(executionID string) (string, error) {
 		return "", errors.New("invalid evaluation execution ID")
 	}
 	return "drivebridge-ai-eval-" + executionID, nil
+}
+
+// AIEvaluationMountedDirectory is the account projection of the provider
+// root fixture. Provider listings still use AIEvaluationDirectory directly.
+func AIEvaluationMountedDirectory(executionID string) (string, error) {
+	dir, err := AIEvaluationDirectory(executionID)
+	if err != nil {
+		return "", err
+	}
+	return path.Join(AccountPersonalDirectory, dir), nil
 }
 
 type AIEvaluationFileRequest struct {

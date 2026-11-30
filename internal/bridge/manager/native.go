@@ -390,8 +390,11 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		}
 		return err
 	}, 5*time.Minute)
+	provisionBase := func(ctx context.Context, path string, req evaluationProvisionIPCRequest, idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
+		return provisionAIEvaluationBase(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
+	}
 	success = true
-	return &workerServices{readRecoveryRecheckAI: engine.RecheckAIReadRecovery, ruleResolutionsAI: engine.AIRuleResolutions, recoveryProgressAI: engine.AIRecoveryProgress, recoveryReceiptAI: engine.AIRecoveryReceipt, resumeOriginalNamespaceAI: engine.ResumeOriginalNamespaceReceipt, undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, observeEvaluationFile: engine.ObserveAIEvaluationFile, observeEvaluationBaseline: engine.ObserveAIEvaluationBaseline, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
+	return &workerServices{readRecoveryRecheckAI: engine.RecheckAIReadRecovery, ruleResolutionsAI: engine.AIRuleResolutions, recoveryProgressAI: engine.AIRecoveryProgress, recoveryReceiptAI: engine.AIRecoveryReceipt, resumeOriginalNamespaceAI: engine.ResumeOriginalNamespaceReceipt, undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, observeEvaluationFile: engine.ObserveAIEvaluationFile, observeEvaluationBaseline: engine.ObserveAIEvaluationBaseline, provisionEvaluationBase: provisionBase, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
 		allowed, e := overlayFS.SyncPathAllowed(ctx, req.ExpectedPath)
 		if e != nil {
 			return out, e

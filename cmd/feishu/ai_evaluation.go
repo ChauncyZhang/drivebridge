@@ -17,6 +17,7 @@ import (
 func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
+	command.Flags().String("provision-file", "", "Create and independently verify the dedicated cloud fixture base from this JSON file")
 	command.Flags().String("prepare-file", "", "Observe the baseline of the dedicated mounted fixture in this JSON file")
 	command.Flags().Bool("submit-file", false, "Save the prepared fixture through the native mount once")
 	command.Flags().String("attach-task", "", "Observe the original authenticated runner task for the prepared slot")
@@ -41,8 +42,14 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 				return nil, err
 			}
 		}
+		if path := flagString(command, "provision-file"); path != "" {
+			request.ProvisionFile, err = readAIEvaluationInput[manager.AIEvaluationFilePreparation](path)
+			if err != nil {
+				return nil, err
+			}
+		}
 		timeout := 20 * time.Second
-		if request.SubmitFile {
+		if request.SubmitFile || request.ProvisionFile != nil {
 			timeout = 45 * time.Second
 		}
 		ctx, cancel := context.WithTimeout(ctx, timeout)

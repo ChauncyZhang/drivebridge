@@ -151,7 +151,11 @@ func evaluationUploadQueueIdle(ctx context.Context, worker endpoint, key string)
 	if status.SchemaVersion != 1 || status.MountID != worker.MountID {
 		return false, ErrInstanceChanged
 	}
-	return status.Running && status.LocalSaved && status.VFSPending == 0 && status.Queued == 0 && status.Inflight == 0, nil
+	return evaluationCanBeginSave(status), nil
+}
+
+func evaluationCanBeginSave(status model.MountStatus) bool {
+	return status.Running && status.LocalSaved && status.VFSPending == 0 && status.Queued == 0 && status.Inflight == 0
 }
 
 func openEvaluationMountedFile(mountpoint, executionID string) (*os.File, error) {
@@ -161,15 +165,20 @@ func openEvaluationMountedFile(mountpoint, executionID string) (*os.File, error)
 	if !filepath.IsAbs(mountpoint) {
 		return nil, ErrConfig
 	}
-	dir, err := model.AIEvaluationDirectory(executionID)
+	dir, err := model.AIEvaluationMountedDirectory(executionID)
 	if err != nil {
 		return nil, ErrConfig
 	}
+	dir = filepath.FromSlash(dir)
 	root, err := os.OpenRoot(mountpoint)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
+	personal, err := root.Lstat(model.AccountPersonalDirectory)
+	if err != nil || !personal.IsDir() {
+		return nil, errors.Join(model.ErrIdentityChanged, err)
+	}
 	parent, err := root.Lstat(dir)
 	if err != nil || !parent.IsDir() {
 		return nil, errors.Join(model.ErrIdentityChanged, err)

@@ -34,11 +34,12 @@ type AIEvaluationPreparation struct {
 }
 
 type AIEvaluationResumeRequest struct {
-	Prepare      *AIEvaluationPreparation
-	PrepareFile  *AIEvaluationFilePreparation
-	SubmitFile   bool
-	AttachTaskID string
-	VerifyFile   bool
+	Prepare       *AIEvaluationPreparation
+	PrepareFile   *AIEvaluationFilePreparation
+	ProvisionFile *AIEvaluationFilePreparation
+	SubmitFile    bool
+	AttachTaskID  string
+	VerifyFile    bool
 }
 
 type AIEvaluationOriginal struct {
@@ -67,6 +68,7 @@ type AIEvaluationResumeStatus struct {
 	Observation   *AIEvaluationObservation        `json:"observation,omitempty"`
 	FileReadback  *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
 	Baseline      *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Provision     *AIEvaluationFixtureProvision   `json:"provision,omitempty"`
 	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	VerifiedRuns  int                             `json:"verified_runs"`
@@ -89,6 +91,7 @@ type aiEvaluationJournal struct {
 	Observation  *AIEvaluationObservation        `json:"observation,omitempty"`
 	FileReadback *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
 	Baseline     *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Provision    *AIEvaluationFixtureProvision   `json:"provision,omitempty"`
 	Submission   *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget       *ai.BudgetUsage                 `json:"budget,omitempty"`
 }
@@ -98,6 +101,7 @@ type aiEvaluationJournal struct {
 func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationResumeOptions, request AIEvaluationResumeRequest) (AIEvaluationResumeStatus, error) {
 	out := AIEvaluationResumeStatus{SchemaVersion: 1, Platform: runtime.GOOS}
 	if !filepath.IsAbs(options.JournalPath) || !evaluationHash(options.SourceCommit, 20) && !evaluationHash(options.SourceCommit, 32) ||
+		request.ProvisionFile != nil && (request.Prepare != nil || request.PrepareFile != nil || request.AttachTaskID != "" || request.VerifyFile || request.SubmitFile) ||
 		request.Prepare != nil && request.PrepareFile != nil ||
 		(request.Prepare != nil || request.PrepareFile != nil) && (request.AttachTaskID != "" || request.VerifyFile || request.SubmitFile) ||
 		request.SubmitFile && (request.AttachTaskID != "" || request.VerifyFile) ||
@@ -143,8 +147,15 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if j.Preparation != nil && !validEvaluationPreparation(manifest, account, *j.Preparation) {
 		return out, ErrInstanceChanged
 	}
+	if j.Provision != nil && !eligibleAIEvaluationSlot(manifest, j.Provision.Run.Slot) {
+		return out, ErrInstanceChanged
+	}
+	if request.ProvisionFile != nil {
+		state, err := m.provisionAIEvaluationFile(ctx, options, manifest, account, *request.ProvisionFile, &j)
+		return evaluationStatus(out, j, state), err
+	}
 	if request.Prepare != nil {
-		if request.Prepare.LocalSHA256 != "" || !validEvaluationPreparation(manifest, account, *request.Prepare) {
+		if j.Provision != nil || request.Prepare.LocalSHA256 != "" || !validEvaluationPreparation(manifest, account, *request.Prepare) {
 			return out, ErrConfig
 		}
 		if j.Preparation != nil && *j.Preparation != *request.Prepare {
@@ -201,6 +212,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 		}
 	}
 	out.State = "awaiting_fixture"
+	if j.Provision != nil {
+		out.State = j.Provision.State
+	}
 	if j.Preparation != nil {
 		out.State = "awaiting_original_task"
 	}
@@ -279,7 +293,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state string) AIEvaluationResumeStatus {
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
-	out.Baseline, out.Submission = j.Baseline, j.Submission
+	out.Baseline, out.Provision, out.Submission = j.Baseline, j.Provision, j.Submission
 	return out
 }
 
@@ -334,6 +348,13 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		stored.Preparation.Target.EntryID != b.EntryID || stored.Preparation.Generation != b.Generation+1 ||
 		stored.Preparation.BeforeSHA256 != b.File.SHA256 || !evaluationHash(stored.Preparation.LocalSHA256, 32) ||
 		stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback)) {
+		return j, ErrInstanceChanged
+	}
+	if p := stored.Provision; p != nil && (!validID(p.Run.ExecutionID) ||
+		p.State != "awaiting_fixture_provision" && !validEvaluationProvisionResult(evaluationProvisionResult{State: p.State, Proof: p.Base}, "") ||
+		p.State == "awaiting_fixture_provision" && p.Base != nil ||
+		stored.Preparation != nil && (stored.Baseline == nil || p.Base == nil || p.Run.Slot != stored.Preparation.Slot ||
+			p.Run.ExecutionID != stored.Preparation.ExecutionID || !evaluationBaselineMatchesProvision(*stored.Baseline, *p.Base))) {
 		return j, ErrInstanceChanged
 	}
 	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||

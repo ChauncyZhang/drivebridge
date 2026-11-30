@@ -29,8 +29,8 @@ func TestNativeAIEvaluationSubmitUsesMount(t *testing.T) {
 	dir, err := model.AIEvaluationDirectory(run)
 	require.NoError(t, err)
 	backing := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(backing, dir), 0700))
-	underlying := filepath.Join(backing, dir, model.AIEvaluationFileName)
+	require.NoError(t, os.MkdirAll(filepath.Join(backing, "个人目录", dir), 0700))
+	underlying := filepath.Join(backing, "个人目录", dir, model.AIEvaluationFileName)
 	const before, after = "foreign suffix must be removed\n", "new exact bytes\n"
 	require.NoError(t, os.WriteFile(underlying, []byte(before), 0600))
 	point := ""
@@ -72,7 +72,7 @@ func TestNativeAIEvaluationSubmitUsesMount(t *testing.T) {
 		require.True(t, isDrive(point) && len(point) == 2, "WinFsp must assign a drive letter")
 		root += string(filepath.Separator)
 	}
-	visible := filepath.Join(root, dir, model.AIEvaluationFileName)
+	visible := filepath.Join(root, "个人目录", dir, model.AIEvaluationFileName)
 	require.Eventually(t, func() bool { _, err := os.Stat(visible); return err == nil }, 10*time.Second, 20*time.Millisecond)
 	file, err := openEvaluationMountedFile(point, run)
 	require.NoError(t, err)

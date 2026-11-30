@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"path"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/markdown"
@@ -81,7 +82,7 @@ func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.
 }
 
 func (e *Engine) evaluationFileEntries(ctx context.Context, executionID string) (model.Entry, model.Entry, error) {
-	dir, err := model.AIEvaluationDirectory(executionID)
+	dir, err := model.AIEvaluationMountedDirectory(executionID)
 	if err != nil {
 		return model.Entry{}, model.Entry{}, model.ErrUnsupportedContent
 	}
@@ -97,7 +98,7 @@ func (e *Engine) evaluationFileEntries(ctx context.Context, executionID string) 
 	if err != nil {
 		return in, parent, err
 	}
-	if parent.Kind != model.KindFolder || parent.Token == "" || parent.CloudName != dir || parent.FrozenBy != "" ||
+	if parent.Kind != model.KindFolder || parent.Token == "" || parent.CloudName != path.Base(dir) || parent.FrozenBy != "" ||
 		in.MountID != parent.MountID || in.ProfileID != parent.ProfileID {
 		return in, parent, model.ErrVersionChanged
 	}
@@ -121,39 +122,8 @@ func (e *Engine) checkEvaluationFileMetadata(ctx context.Context, ids ...model.E
 }
 
 func (e *Engine) readEvaluationFile(ctx context.Context, in, parent model.Entry, wantHash string) (model.FileIdentity, error) {
-	if err := e.check(ctx); err != nil {
-		return model.FileIdentity{}, err
-	}
-	if err := e.checkEvaluationListing(ctx, "", parent.Remote, parent.Token, "folder"); err != nil {
-		return model.FileIdentity{}, err
-	}
-	if err := e.checkEvaluationListing(ctx, parent.Token, model.AIEvaluationFileName, in.Token, "file"); err != nil {
-		return model.FileIdentity{}, err
-	}
-	start := time.Now().UTC()
-	observed, err := e.source.ObserveFile(ctx, in.Token)
+	observed, err := e.readEvaluationProviderFile(ctx, parent.CloudName, parent.Token, in.Token, wantHash)
 	if err != nil {
-		return model.FileIdentity{}, err
-	}
-	if observed.Reader == nil {
-		return model.FileIdentity{}, model.ErrUnknownResult
-	}
-	hash := sha256.New()
-	size, readErr := io.Copy(hash, io.LimitReader(observed.Reader, markdown.MaxMarkdownBytes+1))
-	closeErr := observed.Reader.Close()
-	if err = errors.Join(readErr, closeErr); err != nil {
-		return model.FileIdentity{}, err
-	}
-	got := hex.EncodeToString(hash.Sum(nil))
-	if size > markdown.MaxMarkdownBytes || size != observed.Size || observed.Token != in.Token ||
-		observed.Identity.Kind != model.FileIdentityObservation || observed.Identity.Validate() != nil ||
-		observed.Identity.StartedAt.Before(start) || observed.Identity.SHA256 != got || got != wantHash {
-		return model.FileIdentity{}, model.ErrUnknownResult
-	}
-	if err := e.checkEvaluationListing(ctx, parent.Token, model.AIEvaluationFileName, in.Token, "file"); err != nil {
-		return model.FileIdentity{}, err
-	}
-	if err := e.checkEvaluationListing(ctx, "", parent.Remote, parent.Token, "folder"); err != nil {
 		return model.FileIdentity{}, err
 	}
 	current, err := e.store.Entry(ctx, in.ID)
@@ -170,10 +140,56 @@ func (e *Engine) readEvaluationFile(ctx context.Context, in, parent model.Entry,
 	if err := e.checkEvaluationFileMetadata(ctx, in.ID, parent.ID); err != nil {
 		return model.FileIdentity{}, err
 	}
+	return observed, e.check(ctx)
+}
+
+// ObserveAIEvaluationProvisionedFile confirms a provider-only receipt while
+// the dedicated fixture is still being discovered by the local mount.
+func (e *Engine) ObserveAIEvaluationProvisionedFile(ctx context.Context, execution, parent, token, wantHash string) (model.FileIdentity, error) {
+	dir, err := model.AIEvaluationDirectory(execution)
+	if err != nil || parent == "" || token == "" || wantHash == "" {
+		return model.FileIdentity{}, model.ErrUnsupportedContent
+	}
+	return e.readEvaluationProviderFile(ctx, dir, parent, token, wantHash)
+}
+
+func (e *Engine) readEvaluationProviderFile(ctx context.Context, dir, parent, token, wantHash string) (model.FileIdentity, error) {
 	if err := e.check(ctx); err != nil {
 		return model.FileIdentity{}, err
 	}
-	return observed.Identity, nil
+	if err := e.checkEvaluationListing(ctx, "", dir, parent, "folder"); err != nil {
+		return model.FileIdentity{}, err
+	}
+	if err := e.checkEvaluationListing(ctx, parent, model.AIEvaluationFileName, token, "file"); err != nil {
+		return model.FileIdentity{}, err
+	}
+	start := time.Now().UTC()
+	observed, err := e.source.ObserveFile(ctx, token)
+	if err != nil {
+		return model.FileIdentity{}, err
+	}
+	if observed.Reader == nil {
+		return model.FileIdentity{}, model.ErrUnknownResult
+	}
+	hash := sha256.New()
+	size, readErr := io.Copy(hash, io.LimitReader(observed.Reader, markdown.MaxMarkdownBytes+1))
+	closeErr := observed.Reader.Close()
+	if err = errors.Join(readErr, closeErr); err != nil {
+		return model.FileIdentity{}, err
+	}
+	got := hex.EncodeToString(hash.Sum(nil))
+	if size > markdown.MaxMarkdownBytes || size != observed.Size || observed.Token != token ||
+		observed.Identity.Kind != model.FileIdentityObservation || observed.Identity.Validate() != nil ||
+		observed.Identity.StartedAt.Before(start) || observed.Identity.SHA256 != got || got != wantHash {
+		return model.FileIdentity{}, model.ErrUnknownResult
+	}
+	if err := e.checkEvaluationListing(ctx, parent, model.AIEvaluationFileName, token, "file"); err != nil {
+		return model.FileIdentity{}, err
+	}
+	if err := e.checkEvaluationListing(ctx, "", dir, parent, "folder"); err != nil {
+		return model.FileIdentity{}, err
+	}
+	return observed.Identity, e.check(ctx)
 }
 
 func (e *Engine) checkEvaluationListing(ctx context.Context, parent, name, token, kind string) error {
@@ -187,7 +203,7 @@ func (e *Engine) checkEvaluationListing(ctx context.Context, parent, name, token
 			continue
 		}
 		if item.Name != name || item.Token != token || item.Type != kind ||
-			item.ParentToken != "" && item.ParentToken != parent {
+			parent != "" && item.ParentToken != "" && item.ParentToken != parent {
 			return model.ErrVersionChanged
 		}
 		matches++

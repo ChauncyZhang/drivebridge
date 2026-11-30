@@ -18,9 +18,10 @@ func TestAIEvaluationDiscoversOnlyThePreparedFailureGeneration(t *testing.T) {
 	execution := uuid.NewString()
 	dir, err := model.AIEvaluationDirectory(execution)
 	require.NoError(t, err)
-	_, err = s.ObserveEntry(ctx, Observation{Remote: dir, CloudName: dir, Token: "fixture-parent", Kind: model.KindFolder})
+	mountedDir := "个人目录/" + dir
+	_, err = s.ObserveEntry(ctx, Observation{Remote: mountedDir, CloudName: dir, Token: "fixture-parent", Kind: model.KindFolder})
 	require.NoError(t, err)
-	entry, err := s.ObserveEntry(ctx, Observation{Remote: dir + "/" + model.AIEvaluationFileName, CloudName: model.AIEvaluationFileName,
+	entry, err := s.ObserveEntry(ctx, Observation{Remote: mountedDir + "/" + model.AIEvaluationFileName, CloudName: model.AIEvaluationFileName,
 		Token: "fixture-file", Kind: model.KindFile})
 	require.NoError(t, err)
 	target := model.AITarget{Type: "file_entry", MountID: scope.MountID, ProfileID: scope.ProfileID, EntryID: entry.ID}

@@ -45,8 +45,9 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	request := AIEvaluationFilePreparation{Slot: slot, ExecutionID: uuid.NewString()}
 	dir, err := model.AIEvaluationDirectory(request.ExecutionID)
 	require.NoError(t, err)
-	require.NoError(t, os.Mkdir(filepath.Join(spec.Mount.Mountpoint, dir), 0700))
-	mountedFixture := filepath.Join(spec.Mount.Mountpoint, dir, model.AIEvaluationFileName)
+	mountedDir := filepath.Join(spec.Mount.Mountpoint, "个人目录", dir)
+	require.NoError(t, os.MkdirAll(mountedDir, 0700))
+	mountedFixture := filepath.Join(mountedDir, model.AIEvaluationFileName)
 	require.NoError(t, os.WriteFile(mountedFixture, []byte(*values.Base), 0600))
 	now := time.Now().UTC()
 	day := now.Truncate(24 * time.Hour)
@@ -56,7 +57,11 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 		File: model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(),
 			SHA256: digestEvaluationBytes([]byte(*values.Remote)), StartedAt: now, CompletedAt: now},
 		ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64)}
-	var wrongBuild, wrongBytes, busy, exhausted atomic.Bool
+	providerBaseRead := now.Add(-time.Second)
+	provisionedBase := AIEvaluationProvisionedBase{File: model.FileIdentity{Kind: model.FileIdentityObservation,
+		ObservationID: uuid.NewString(), SHA256: baseline.BaseSHA256, StartedAt: providerBaseRead, CompletedAt: providerBaseRead},
+		ObjectSHA256: baseline.ObjectSHA256, ParentSHA256: baseline.ParentSHA256}
+	var wrongBuild, wrongBytes, wrongObject, busy, exhausted atomic.Bool
 	wrongBuild.Store(true)
 	wrongBytes.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -80,12 +85,20 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	keyPath := filepath.Join(root, "control.key")
 	require.NoError(t, os.WriteFile(keyPath, []byte(strings.Repeat("e", 64)), 0600))
 	require.NoError(t, platform.SecurePrivate(keyPath, false))
-	var observations, discoveries atomic.Int32
+	var provisions, observations, discoveries atomic.Int32
 	account := evaluationAccountSHA256(spec)
 	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
 	localHash := digestEvaluationBytes([]byte(*values.Local))
 	workerURL, workerInstance, workerPID := serveEvaluationTestEndpoint(t, m, mount, func(r *http.Request) (any, bool) {
 		switch r.URL.Path {
+		case "/ai/evaluation-provision":
+			var in evaluationProvisionIPCRequest
+			if decodeInput(r, &in) != nil || in != (evaluationProvisionIPCRequest{SourceCommit: commit, AccountSHA256: account,
+				ManifestSHA256: manifestHash, Run: request, Base: *values.Base}) {
+				return nil, false
+			}
+			provisions.Add(1)
+			return evaluationProvisionResult{State: "awaiting_fixture_base_mount", Proof: &provisionedBase}, true
 		case "/status":
 			status := model.MountStatus{SchemaVersion: 1, MountID: mount, Running: true, LocalSaved: true, CloudState: "synced"}
 			if busy.Load() {
@@ -104,7 +117,12 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 				wrong.File.SHA256 = digestEvaluationBytes([]byte("unrelated provider bytes"))
 				return wrong, true
 			}
-			if read > 2 {
+			if wrongObject.Load() {
+				wrong := baseline
+				wrong.ObjectSHA256 = strings.Repeat("7", 64)
+				return wrong, true
+			}
+			if read > 3 {
 				fresh := baseline
 				readAt := time.Now().UTC()
 				fresh.File.ObservationID, fresh.File.StartedAt, fresh.File.CompletedAt = uuid.NewString(), readAt, readAt
@@ -132,10 +150,25 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.ErrorIs(t, err, ErrInstanceChanged)
 	require.Zero(t, observations.Load())
 	wrongBuild.Store(false)
+	provision := AIEvaluationResumeRequest{ProvisionFile: &request}
+	cloudBase, err := m.ResumeAIEvaluation(ctx, opts, provision)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_base_mount", cloudBase.State)
+	require.Equal(t, &provisionedBase, cloudBase.Provision.Base)
+	require.Nil(t, cloudBase.Preparation)
+	retained, err := m.ResumeAIEvaluation(ctx, opts, provision)
+	require.NoError(t, err)
+	require.Equal(t, cloudBase, retained)
+	require.EqualValues(t, 1, provisions.Load())
 	_, err = m.ResumeAIEvaluation(ctx, opts, call)
 	require.ErrorIs(t, err, ErrInstanceChanged)
 	require.Zero(t, discoveries.Load())
 	wrongBytes.Store(false)
+	wrongObject.Store(true)
+	_, err = m.ResumeAIEvaluation(ctx, opts, call)
+	require.ErrorIs(t, err, ErrInstanceChanged)
+	require.Zero(t, discoveries.Load())
+	wrongObject.Store(false)
 	status, err := m.ResumeAIEvaluation(ctx, opts, call)
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_save", status.State)
@@ -154,7 +187,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	after, err := reopened.ResumeAIEvaluation(ctx, opts, call)
 	require.NoError(t, err)
 	require.Equal(t, status, after)
-	require.EqualValues(t, 2, observations.Load(), "restart must retain the original verified baseline")
+	require.EqualValues(t, 3, observations.Load(), "restart must retain the original verified baseline")
 	require.EqualValues(t, 2, discoveries.Load())
 	other := request
 	other.ExecutionID = uuid.NewString()
@@ -177,7 +210,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, *values.Local, string(body))
-	require.EqualValues(t, 3, observations.Load())
+	require.EqualValues(t, 4, observations.Load())
 	require.NotNil(t, saved.Submission)
 	require.False(t, saved.Submission.SavedAt.IsZero())
 
@@ -189,7 +222,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, afterSave, string(body), "a resumed invocation must not repeat the native save")
-	require.EqualValues(t, 3, observations.Load())
+	require.EqualValues(t, 4, observations.Load())
 
 	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), account}
 	interrupted, err := readAIEvaluationJournal(opts.JournalPath, header)
@@ -202,7 +235,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	body, err = os.ReadFile(mountedFixture)
 	require.NoError(t, err)
 	require.Equal(t, afterSave, string(body), "a lost save acknowledgement must preserve later filesystem work")
-	require.EqualValues(t, 3, observations.Load())
+	require.EqualValues(t, 4, observations.Load())
 
 	budgetOnly := opts
 	budgetOnly.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "quota-only.json")
@@ -215,5 +248,5 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, "waiting_daily_budget", quota.State)
 	require.Nil(t, quota.Submission)
-	require.EqualValues(t, 4, observations.Load(), "exhausted budget must stop before the submit baseline or native mutation")
+	require.EqualValues(t, 5, observations.Load(), "exhausted budget must stop before the submit baseline or native mutation")
 }
