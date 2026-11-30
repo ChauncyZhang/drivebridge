@@ -30,6 +30,7 @@ type RepositoryOptions struct {
 	ExpectedSource    string
 	ExpectedBootstrap *RepositoryBootstrap
 	SpacePolicy       func(context.Context, string, int64) error
+	observedConfigID  string
 }
 type RepositoryIdentity struct {
 	Root               string           `json:"root"`
@@ -147,7 +148,7 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 	if !filepath.IsAbs(domain) || o.ExpectedSource != "" && !repositoryUUID(o.ExpectedSource) {
 		return nil, model.ErrIdentityChanged
 	}
-	o, err = bindExpectedBootstrap(dir, scope, o)
+	o, err = bindExpectedBootstrap(dir, scope.ConfigID, o)
 	if err != nil {
 		return nil, err
 	}
@@ -361,6 +362,9 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 	var openedInfo os.FileInfo
 	var openedIdentity string
 	db, err := bolt.Open(filepath.Join(dir, "ai.db"), 0600, &bolt.Options{Timeout: 100 * time.Millisecond, OpenFile: func(name string, flags int, mode os.FileMode) (*os.File, error) {
+		if existed {
+			flags &^= os.O_CREATE
+		}
 		f, e := os.OpenFile(name, flags, mode)
 		if e != nil {
 			return nil, e
@@ -386,10 +390,8 @@ func openRepository(ctx context.Context, dir string, p *repositoryProtection, o 
 		}
 	}()
 	r := &Repository{db: db, dir: dir, protection: p, fileIdentity: openedIdentity, fileInfo: openedInfo, expectedBootstrap: o.ExpectedBootstrap}
-	if p != nil {
-		if err = r.checkObservedOriginal(ctx, p.scope.ConfigID); err != nil {
-			return nil, err
-		}
+	if err = r.checkObservedOriginal(ctx, o.observedConfigID); err != nil {
+		return nil, err
 	}
 	version := ""
 	err = db.View(func(tx *bolt.Tx) error {

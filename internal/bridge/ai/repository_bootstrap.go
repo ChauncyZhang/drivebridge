@@ -66,13 +66,10 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 		return model.ErrIdentityChanged
 	}
 	path := filepath.Join(req.Root, "ai.db")
-	if err := platform.CheckNoSymlinks(path); err != nil {
-		return err
-	}
 	// Observe identity and metadata through one actual read-only handle.
 	// Windows Lstat defers loading its file ID until SameFile, which could
 	// otherwise combine old metadata with a replacement pathname's identity.
-	original, err := os.Open(path)
+	original, err := openRegularRepositoryReadOnly(path)
 	if err != nil {
 		return err
 	}
@@ -94,8 +91,8 @@ func readOriginalRepository(ctx context.Context, req RepositoryBootstrapRequest,
 	// Do not use OpenRepository: even a legacy open migrates/indexes original data.
 	var opened os.FileInfo
 	var identity string
-	db, err := bolt.Open(path, 0600, &bolt.Options{ReadOnly: true, Timeout: timeout, OpenFile: func(name string, flag int, mode os.FileMode) (*os.File, error) {
-		f, err := os.OpenFile(name, flag, mode)
+	db, err := bolt.Open(path, 0600, &bolt.Options{ReadOnly: true, Timeout: timeout, OpenFile: func(name string, _ int, _ os.FileMode) (*os.File, error) {
+		f, err := openRegularRepositoryReadOnly(name)
 		if err != nil {
 			return nil, err
 		}
@@ -138,6 +135,9 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 	if !validBootstrapRequest(req) || req.Root != r.dir {
 		return RepositoryBootstrap{}, model.ErrIdentityChanged
 	}
+	if err := r.checkOriginalFile(); err != nil {
+		return RepositoryBootstrap{}, err
+	}
 	var out RepositoryBootstrap
 	var upgrade repositoryUpgrade
 	var memberChain []repositoryMembership
@@ -174,6 +174,9 @@ func (r *Repository) RepositoryBootstrap(ctx context.Context, req RepositoryBoot
 		})
 	}
 	if err != nil {
+		return RepositoryBootstrap{}, err
+	}
+	if err := r.checkOriginalFile(); err != nil {
 		return RepositoryBootstrap{}, err
 	}
 	return out, nil

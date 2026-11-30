@@ -19,3 +19,7 @@ func repositoryFileIdentity(f *os.File) (string, error) {
 	}
 	return hashJSON([]any{"original_windows_file_v1", identity.VolumeSerialNumber, identity.FileIndexHigh, identity.FileIndexLow}), nil
 }
+
+func openRepositoryReadOnly(path string) (*os.File, error) {
+	return os.Open(path)
+}

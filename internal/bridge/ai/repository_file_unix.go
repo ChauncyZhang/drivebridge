@@ -18,3 +18,7 @@ func repositoryFileIdentity(f *os.File) (string, error) {
 	}
 	return hashJSON([]any{"original_unix_file_v1", uint64(stat.Dev), uint64(stat.Ino)}), nil
 }
+
+func openRepositoryReadOnly(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
+}

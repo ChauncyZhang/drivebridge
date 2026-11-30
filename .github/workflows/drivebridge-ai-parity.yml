@@ -86,6 +86,11 @@ jobs:
               'TestCaptureSeparatesProviderThrottleFromLocalBackoff',
               'TestRequestHookRecordsActualResponseWithoutMasking',
               'TestAIContextUsesReadableText',
+              'TestAINativeStartupRefusesLostOriginalRepositoryBeforeDispatch',
+              'TestAINativeStartupRejectsOriginalRollbackAndEqualBytesReplacement',
+              'TestAINativeStartupRejectsDetachedLegacyEndpointAndIntegrityLossUnderStartLock',
+              'TestAIRepositoryBootstrapBindsLiveHandleToOriginalPath',
+              'TestAIOpenObservedLegacyRechecksOriginalRevisionBeforeOwnership',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',
@@ -134,6 +139,12 @@ jobs:
                   'TestWindowsAuthJunctionEscapeRejected',
                   'TestWindowsMountReparsePathRemainsStructural',
                   'TestWindowsDriveMountpointsRemainStructural',
+                  'TestAIWindowsNativeStartupRetainsConfigCaseAliases',
+              })
+          else:
+              required.update({
+                  'TestAINativeEnsureReloadsOriginalRosterAfterStartLockWait',
+                  'TestAIRepositoryOriginalIdentityRefusesNonRegularPathWithoutBlocking',
               })
           passed = {event.get('Test') for event in events if event.get('Action') == 'pass'}
           skipped = {event.get('Test') for event in events if event.get('Action') == 'skip'}

@@ -36,6 +36,10 @@ func hashConfig(path string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+func sameAIPath(a, b string) bool {
+	return a == b || runtime.GOOS == "windows" && strings.ToLower(a) == strings.ToLower(b)
+}
+
 func (m *Manager) aiRoot(ctx context.Context) (string, error) {
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
@@ -73,7 +77,7 @@ func readAIEndpointAt(root, configFile string) (endpoint, string, error) {
 		return endpoint{}, "", err
 	}
 	var ep endpoint
-	if len(raw) > 64<<10 || json.Unmarshal(raw, &ep) != nil || ep.SchemaVersion != 1 || ep.ConfigFile != configFile || ep.MountID != "" || !validID(ep.InstanceID) || ep.PID <= 0 || ep.KeyRef != "control.key" {
+	if len(raw) > 64<<10 || json.Unmarshal(raw, &ep) != nil || ep.SchemaVersion != 1 || !sameAIPath(ep.ConfigFile, configFile) || ep.MountID != "" || !validID(ep.InstanceID) || ep.PID <= 0 || ep.KeyRef != "control.key" {
 		return ep, "", ErrInstanceChanged
 	}
 	u, err := url.Parse(ep.Address)
@@ -110,6 +114,19 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	readyCtx, cancel := context.WithTimeout(ctx, m.options.ReadyTimeout)
+	defer cancel()
+	original, err := m.retainedAIRoot(readyCtx, root)
+	if err != nil {
+		return err
+	}
+	configFile := m.ConfigFile()
+	if original != nil {
+		if _, err = m.observeRetainedAIRoot(readyCtx, *original); err != nil {
+			return err
+		}
+		root, configFile = original.Root, original.ConfigFile
+	}
 	if err = platform.EnsurePrivateDir(root); err != nil {
 		return err
 	}
@@ -118,8 +135,6 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 		return err
 	}
 	lock := flock.New(lockPath)
-	readyCtx, cancel := context.WithTimeout(ctx, m.options.ReadyTimeout)
-	defer cancel()
 	ok, err := lock.TryLockContext(readyCtx, 20*time.Millisecond)
 	if err != nil {
 		return err
@@ -129,13 +144,32 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 	}
 	defer lock.Unlock()
 	_ = platform.SecurePrivate(lockPath, false)
+	lockedOriginal, err := m.retainedAIRoot(readyCtx, root)
+	if err != nil {
+		return err
+	}
+	if original != nil && (lockedOriginal == nil || lockedOriginal.FileIdentity != original.FileIdentity) {
+		return ErrAIRootRosterIntegrity
+	}
+	original = lockedOriginal
+	if original != nil {
+		root, configFile = original.Root, original.ConfigFile
+	}
 	probeCtx, probeCancel := context.WithTimeout(readyCtx, time.Second)
-	err = m.callAI(probeCtx, "/status", nil, nil)
-	probeCancel()
-	if err == nil {
+	defer probeCancel()
+	if original != nil {
+		snapshot, err := m.observeRetainedAIRoot(probeCtx, *original)
+		if err != nil {
+			return err
+		}
+		if !snapshot.Offline {
+			return retainedAIRunnerStatus(probeCtx, *original, snapshot)
+		}
+	} else if err = m.callAI(probeCtx, "/status", nil, nil); err == nil {
 		return nil
 	}
-	args := []string{"feishu", "--bridge-config", m.options.ConfigFile}
+	probeCancel()
+	args := []string{"feishu", "--bridge-config", configFile}
 	if m.options.CLIExecutable != "" {
 		args = append(args, "--lark-cli", m.options.CLIExecutable)
 	}
@@ -146,7 +180,7 @@ func (m *Manager) EnsureAIRunner(ctx context.Context) error {
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
-		if err = m.callAI(readyCtx, "/status", nil, nil); err == nil {
+		if err = m.retainedAIRunnerReady(readyCtx, original); err == nil {
 			return nil
 		}
 		select {
@@ -171,7 +205,24 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	repo, err := ai.OpenRepository(root)
+	original, err := m.retainedAIRoot(ctx, root)
+	if err != nil {
+		return err
+	}
+	var repo *ai.Repository
+	if original == nil {
+		repo, err = ai.OpenRepository(root)
+	} else {
+		snapshot, observeErr := m.observeRetainedAIRoot(ctx, *original)
+		if observeErr != nil {
+			return observeErr
+		}
+		if !snapshot.Offline {
+			return ErrUnavailable
+		}
+		root = original.Root
+		repo, err = ai.OpenObservedLegacyRepository(ctx, root, hashConfig(original.ConfigFile), snapshot.Header)
+	}
 	if err != nil {
 		return err
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -390,5 +391,110 @@ func TestAIRepositoryBootstrapPinsActualOpenedOriginalFile(t *testing.T) {
 		got, err := os.ReadFile(name)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
+	}
+}
+
+func TestAIRepositoryBootstrapBindsLiveHandleToOriginalPath(t *testing.T) {
+	ctx := context.Background()
+	root := filepath.Join(pipelineDir(t), "ai")
+	repo, err := OpenRepository(root)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, repo.Close()) }()
+	request := bootstrapRequest(root)
+	before, err := repo.RepositoryBootstrap(ctx, request)
+	require.NoError(t, err)
+	path := filepath.Join(root, "ai.db")
+	original, err := os.ReadFile(path)
+	require.NoError(t, err)
+	moved := path + ".retained"
+	if err := os.Rename(path, moved); err != nil {
+		require.Equal(t, "windows", runtime.GOOS)
+		require.ErrorIs(t, err, syscall.Errno(32), "Windows sharing exclusion may prevent live detachment")
+		same, err := repo.RepositoryBootstrap(ctx, request)
+		require.NoError(t, err)
+		require.Equal(t, before, same)
+		return
+	}
+	require.NoError(t, os.WriteFile(path, original, 0600))
+	stale, err := repo.RepositoryBootstrap(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged, "a live stale handle cannot identify its replacement")
+	require.Equal(t, RepositoryBootstrap{}, stale)
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Rename(moved, path))
+	restored, err := repo.RepositoryBootstrap(ctx, request)
+	require.NoError(t, err)
+	require.Equal(t, before, restored)
+}
+
+func TestAIOpenObservedLegacyRechecksOriginalRevisionBeforeOwnership(t *testing.T) {
+	ctx := context.Background()
+	dir := filepath.Join(pipelineDir(t), "observed-legacy")
+	repo, err := OpenRepository(dir)
+	require.NoError(t, err)
+	require.NoError(t, repo.Close())
+	request := bootstrapRequest(dir)
+	earlier, err := ReadRepositoryBootstrap(ctx, request)
+	require.NoError(t, err)
+	repo, err = OpenRepository(dir)
+	require.NoError(t, err)
+	limits := config.DefaultAISettings().Budgets
+	limits.DailyCalls = 1
+	now := time.Now().UTC()
+	_, err = repo.ReserveCall(ctx, "original-late-reservation", "diagnose", limits, now)
+	require.NoError(t, err)
+	require.NoError(t, repo.Close())
+	file := filepath.Join(dir, "ai.db")
+	expected, err := os.ReadFile(file)
+	require.NoError(t, err)
+	refused, err := OpenObservedLegacyRepository(ctx, dir, request.ConfigID, earlier)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.Nil(t, refused)
+	unchanged, err := os.ReadFile(file)
+	require.NoError(t, err)
+	require.Equal(t, expected, unchanged)
+	current, err := ReadRepositoryBootstrap(ctx, request)
+	require.NoError(t, err)
+	require.Greater(t, current.Revision, earlier.Revision)
+	repo, err = OpenObservedLegacyRepository(ctx, dir, request.ConfigID, current)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, repo.Close()) }()
+	_, err = repo.ReserveCall(ctx, "new-cycle-cannot-reset", "diagnose", limits, now)
+	require.ErrorIs(t, err, ErrBudget)
+}
+
+func TestAIRepositoryOriginalIdentityRefusesNonRegularPathWithoutBlocking(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix filesystem FIFO")
+	}
+	for _, entry := range []string{"offline", "live_path_identity"} {
+		t.Run(entry, func(t *testing.T) {
+			root := filepath.Join(pipelineDir(t), "ai")
+			repo, err := OpenRepository(root)
+			require.NoError(t, err)
+			require.NoError(t, repo.Close())
+			request := bootstrapRequest(root)
+			before, err := ReadRepositoryBootstrap(context.Background(), request)
+			require.NoError(t, err)
+			path := filepath.Join(root, "ai.db")
+			require.NoError(t, os.Rename(path, path+".retained"))
+			require.NoError(t, exec.Command("mkfifo", path).Run())
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			result := make(chan error, 1)
+			go func() {
+				if entry == "offline" {
+					_, err := ReadRepositoryBootstrap(ctx, request)
+					result <- err
+				} else {
+					result <- VerifyRepositoryFileIdentity(root, before.FileIdentity)
+				}
+			}()
+			select {
+			case err := <-result:
+				require.ErrorIs(t, err, ErrEvidenceIntegrity, "nonregular path is immediate integrity failure")
+			case <-ctx.Done():
+				t.Fatal("original identity probe blocked in a nonregular file open")
+			}
+		})
 	}
 }

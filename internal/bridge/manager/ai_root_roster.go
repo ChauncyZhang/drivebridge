@@ -155,8 +155,7 @@ func (m *Manager) scanAIRepositoryRoot(ctx context.Context, candidate AIRootCand
 	}
 	state := AIRootInventoryState{ConfigFile: candidate.ConfigFile, Root: candidate.Root, FileIdentity: header.FileIdentity, Source: header.Source, HighRevision: header.Revision, Header: header, State: "scanning"}
 	if prior != nil {
-		boundSource := prior.Source == header.Source || prior.Source == "" && header.Source != "" && prior.Seal != nil && header.OriginObservationSHA256 == aiRootDigest(prior.Seal.Snapshot)
-		if header.FileIdentity != prior.FileIdentity || header.Revision < prior.HighRevision || !boundSource || prior.Source != "" && header.ScopeHash != prior.Header.ScopeHash || header.Revision == prior.HighRevision && header.HeaderSHA256 != prior.Header.HeaderSHA256 {
+		if !prior.bindsOriginal(header) {
 			return AIRootInventoryState{}, ErrAIRootRosterIntegrity
 		}
 		state.Seal = prior.Seal
@@ -214,4 +213,12 @@ func (m *Manager) scanAIRepositoryRoot(ctx context.Context, candidate AIRootCand
 		return AIRootInventoryState{}, conflict
 	}
 	return state, nil
+}
+
+func (prior AIRootInventoryState) bindsOriginal(header ai.RepositoryBootstrap) bool {
+	boundSource := prior.Source == header.Source || prior.Source == "" && header.Source != "" &&
+		prior.Seal != nil && header.OriginObservationSHA256 == aiRootDigest(prior.Seal.Snapshot)
+	return boundSource && header.FileIdentity == prior.FileIdentity && header.Revision >= prior.HighRevision &&
+		(prior.Source == "" || header.ScopeHash == prior.Header.ScopeHash) &&
+		(header.Revision > prior.HighRevision || header.HeaderSHA256 == prior.Header.HeaderSHA256)
 }
