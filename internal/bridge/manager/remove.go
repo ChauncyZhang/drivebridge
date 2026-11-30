@@ -142,7 +142,7 @@ func (m *Manager) DeleteMount(ctx context.Context, id model.MountID) error {
 		if err := m.checkHistoryRootRemoval(ctx, o); err != nil {
 			return err
 		}
-		if err := m.auditRemoval(ctx, o, projection.references); err != nil {
+		if err := m.auditRemoval(ctx, o, projection); err != nil {
 			return err
 		}
 		record.Owners = append(record.Owners, o)
@@ -253,7 +253,7 @@ func (m *Manager) lockRemovalIntent(ctx context.Context) (func(), error) {
 	return release, nil
 }
 
-func (m *Manager) auditRemoval(ctx context.Context, o ownership, refs map[model.HistorySnapshotReference]bool) error {
+func (m *Manager) auditRemoval(ctx context.Context, o ownership, projection historyAIProjection) error {
 	if err := platform.CheckNoSymlinks(o.Root); err != nil {
 		return err
 	}
@@ -262,7 +262,7 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership, refs map[model.
 	} else if err != nil {
 		return err
 	}
-	if refs == nil {
+	if projection.references == nil {
 		return ErrHistoryProtectionSnapshot
 	}
 	if pending, err := offlineCachePending(o); err != nil || pending {
@@ -313,17 +313,17 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership, refs map[model.
 	if !validRetiredAI(o.Scope, evidence) {
 		return ErrHistoryProtectionSnapshot
 	}
-	snapshots, err := s.ArchiveAIRetirementSnapshots(ctx, refs)
+	handoffs, err := s.ArchiveAIRetirementHistory(ctx, projection.references, projection.artifacts)
 	if err != nil {
 		return errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
 	status, err := s.HistoryStatus(ctx)
-	if err != nil || status.Pending == 0 && len(snapshots) == 0 {
+	if err != nil || status.Pending == 0 && len(handoffs) == 0 {
 		return err
 	}
 	ordinaryPending := status.Pending
-	for _, snapshot := range snapshots {
-		if snapshot.Sequence > status.Archived && ordinaryPending > 0 {
+	for _, event := range handoffs {
+		if event.Sequence > status.Archived && ordinaryPending > 0 {
 			ordinaryPending--
 		}
 	}
@@ -345,7 +345,7 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership, refs map[model.
 		}
 		status = next
 	}
-	return verifyAIRemovalArchive(ctx, r, snapshots)
+	return verifyAIRemovalArchive(ctx, r, handoffs)
 }
 
 func (m *Manager) finishRemoval(ctx context.Context, id model.MountID) error {
@@ -451,13 +451,13 @@ func (m *Manager) finishRemovalRecord(ctx context.Context, r removalRecord, resu
 			}
 			// A previous version may have removed the mapping before the
 			// receipt audit existed. Recheck the still-owned Store.
-			refs := projections[removalAccountOf(owner)].references
+			projection := projections[removalAccountOf(owner)]
 			if root.State == "ready" {
-				if err := m.auditRemoval(ctx, owner, refs); err != nil {
+				if err := m.auditRemoval(ctx, owner, projection); err != nil {
 					return err
 				}
 			} else if root.State == "retired" {
-				if err := m.verifyRetiredAIRemoval(ctx, owner, root, refs); err != nil {
+				if err := m.verifyRetiredAIRemoval(ctx, owner, root, projection); err != nil {
 					return err
 				}
 			}

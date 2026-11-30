@@ -81,6 +81,7 @@ func (m *Manager) acquireHistoryMaintenanceWithAI(ctx context.Context, target hi
 		return history.RetentionPolicy{}, nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
 	policy.AISnapshots = projection.references
+	policy.AIArtifacts = projection.artifacts
 	return policy, release, nil
 }
 

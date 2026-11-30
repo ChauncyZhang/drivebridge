@@ -24,6 +24,7 @@ import (
 type RetentionPolicy struct {
 	Protected       map[string]bool
 	AISnapshots     map[model.HistorySnapshotReference]bool
+	AIArtifacts     map[model.HistoryArtifactReference]bool
 	Now             time.Time
 	Keep            time.Duration
 	MinimumVersions int
@@ -243,6 +244,7 @@ func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[stri
 	last := map[string]bool{}
 	counts := map[string]int{}
 	seen := map[string]map[string]bool{}
+	seenArtifacts := map[model.HistoryArtifactReference]bool{}
 	for i := len(versions) - 1; i >= 0; i-- {
 		v := versions[i]
 		group := string(v.Event.Entry.ID) + ":" + string(v.Event.MountID)
@@ -251,7 +253,8 @@ func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[stri
 			last[group] = true
 		}
 		known, ok := p.Acknowledged[v.Event.Source]
-		if !ok || v.Event.Sequence > known || pins[v.ID] || leases[v.ID] || p.Protected[v.ID] || p.protectsAISnapshot(v.Event) || p.Now.Sub(v.RecordedAt) <= p.Keep {
+		keepsArtifact := p.retainAIArtifacts(v, seenArtifacts)
+		if !ok || v.Event.Sequence > known || pins[v.ID] || leases[v.ID] || p.Protected[v.ID] || p.protectsAISnapshot(v.Event) || keepsArtifact || p.Now.Sub(v.RecordedAt) <= p.Keep {
 			keep[v.ID] = true
 		}
 		if len(v.Bodies) > 0 {
@@ -276,6 +279,27 @@ func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[stri
 		}
 	}
 	return out
+}
+
+func (p RetentionPolicy) retainAIArtifacts(v Version, seen map[model.HistoryArtifactReference]bool) bool {
+	if len(p.AIArtifacts) == 0 {
+		return false
+	}
+	keep := false
+	for _, role := range []string{model.HistoryArtifactDraft, model.HistoryArtifactBundle} {
+		blob := v.Event.Bodies[role]
+		if blob == "" || v.Bodies[role].SHA256 != string(blob) {
+			continue
+		}
+		for _, source := range []string{v.Event.Source, ""} {
+			ref := model.HistoryArtifactReference{MountID: v.Event.MountID, EntryID: v.Event.Entry.ID, BlobID: blob, Role: role, Source: source}
+			if p.AIArtifacts[ref] && !seen[ref] {
+				seen[ref] = true
+				keep = true
+			}
+		}
+	}
+	return keep
 }
 
 func (p RetentionPolicy) protectsAISnapshot(event model.HistoryEvent) bool {

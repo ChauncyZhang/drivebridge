@@ -47,7 +47,7 @@ func (m *Manager) prepareCleanCacheAdmission(ctx context.Context, spec mountSpec
 			release()
 			return nil, nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 		}
-		return store.WithCacheSnapshotReferences(owned, projection.references), release, nil
+		return store.WithCacheHistoryReferences(owned, projection.references, projection.artifacts), release, nil
 	}, nil
 }
 

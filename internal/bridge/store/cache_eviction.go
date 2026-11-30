@@ -60,6 +60,7 @@ func (s *Store) readCacheGraph(ctx context.Context, tx *bolt.Tx) (g cacheGraph, 
 		return g, err
 	}
 	s.cacheSnapshotReferences(ctx, tx, func(id model.SnapshotID, entry model.EntryID) { g.ai.snapshots[id] = entry })
+	s.cacheArtifactReferences(ctx, tx, func(id model.BlobID) { g.ai.blobs[id] = true })
 	g.jobSnapshots = map[model.JobID][]model.SnapshotID{}
 	for _, f := range []func() error{
 		func() error {

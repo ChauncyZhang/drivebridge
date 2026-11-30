@@ -133,6 +133,21 @@ type HistorySnapshotReference struct {
 	Source     string     `json:"source,omitempty"`
 }
 
+const (
+	HistoryArtifactDraft  = "draft"
+	HistoryArtifactBundle = "ai_bundle"
+)
+
+// HistoryArtifactReference identifies worker-owned bytes directly named by AI
+// evidence. An input or verification digest is never an artifact reference.
+type HistoryArtifactReference struct {
+	MountID MountID `json:"mount_id"`
+	EntryID EntryID `json:"entry_id"`
+	BlobID  BlobID  `json:"blob_id"`
+	Role    string  `json:"role"`
+	Source  string  `json:"source,omitempty"`
+}
+
 // HistoryProtectionRequest binds a read-only snapshot to one maintenance fence.
 // ScopeHash covers the complete owning mount scope, including its remote root.
 type HistoryProtectionRequest struct {

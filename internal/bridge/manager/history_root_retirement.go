@@ -256,8 +256,8 @@ func (m *Manager) recheckRemovalAIProjection(ctx context.Context, projection his
 	return m.recheckHistoryAIProjection(ctx, projection)
 }
 
-func verifyAIRemovalArchive(ctx context.Context, r *history.Repository, snapshots []model.HistoryEvent) error {
-	for _, expected := range snapshots {
+func verifyAIRemovalArchive(ctx context.Context, r *history.Repository, handoffs []model.HistoryEvent) error {
+	for _, expected := range handoffs {
 		version, err := r.Version(ctx, expected.ID)
 		expected.Archived = true
 		if err != nil || aiRootDigest(expected) != aiRootDigest(version.Event) {
@@ -286,29 +286,29 @@ func verifyAIRemovalArchive(ctx context.Context, r *history.Repository, snapshot
 	return nil
 }
 
-func (m *Manager) verifyRetiredAIRemoval(ctx context.Context, owner ownership, root historyRoot, refs map[model.HistorySnapshotReference]bool) error {
+func (m *Manager) verifyRetiredAIRemoval(ctx context.Context, owner ownership, root historyRoot, projection historyAIProjection) error {
 	if _, err := os.Lstat(filepath.Join(owner.Root, "store.db")); err != nil {
 		if os.IsNotExist(err) {
 			return nil // The original bytes were already removed after the seal.
 		}
 		return err
 	}
-	if refs == nil {
+	if projection.references == nil {
 		return ErrHistoryProtectionSnapshot
 	}
-	if len(refs) == 0 {
+	if len(projection.references) == 0 && len(projection.artifacts) == 0 {
 		return nil
 	}
-	snapshots, err := store.ReadAIRetirementHistory(ctx, owner.Root, owner.Scope, historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source), refs)
+	handoffs, err := store.ReadAIRetirementHistory(ctx, owner.Root, owner.Scope, historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source), projection.references, projection.artifacts)
 	if err != nil {
 		return errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
-	if len(snapshots) == 0 {
+	if len(handoffs) == 0 {
 		return nil
 	}
 	r, err := m.historyRepository(ctx, owner.Scope.ProfileID)
 	if err != nil {
 		return errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
-	return verifyAIRemovalArchive(ctx, r, snapshots)
+	return verifyAIRemovalArchive(ctx, r, handoffs)
 }

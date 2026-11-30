@@ -209,7 +209,7 @@ func testDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T, mode string) {
 	case "corrupt_then_retry":
 		s, err := m.openHistoryStore(ctx, owner, store.Options{}, false)
 		require.NoError(t, err)
-		staged, err := s.ArchiveAIRetirementSnapshots(ctx, refs)
+		staged, err := s.ArchiveAIRetirementHistory(ctx, refs, nil)
 		require.NoError(t, err)
 		require.Len(t, staged, 1)
 		expectedVersion = staged[0].ID
@@ -225,7 +225,7 @@ func testDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T, mode string) {
 		spec, err := m.spec(ctx, owner.Scope.MountID)
 		require.NoError(t, err)
 		if mode == "resumed_sealed" {
-			require.NoError(t, m.auditRemoval(ctx, owner, refs))
+			require.NoError(t, m.auditRemoval(ctx, owner, historyAIProjection{references: refs}))
 		}
 		record := removalRecord{Schema: 1, Mount: spec.Mount.ID, Owners: []ownership{owner}, Cache: spec.Paths.Cache, Mountpoint: spec.Mount.Mountpoint}
 		require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))

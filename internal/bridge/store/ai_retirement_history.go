@@ -18,15 +18,15 @@ type retirementSnapshotKey struct {
 	id    model.SnapshotID
 }
 
-// ArchiveAIRetirementSnapshots stages immutable snapshot evidence in the normal
-// history outbox or returns the original acknowledged event for an evicted
-// snapshot. The owner must independently verify every returned archive version.
-func (s *Store) ArchiveAIRetirementSnapshots(ctx context.Context, refs map[model.HistorySnapshotReference]bool) (events []model.HistoryEvent, err error) {
-	if len(refs) == 0 {
+// ArchiveAIRetirementHistory stages immutable evidence in the normal history
+// outbox, reusing suitable original events. The owner must independently
+// verify every returned archive version before deleting this Store.
+func (s *Store) ArchiveAIRetirementHistory(ctx context.Context, refs map[model.HistorySnapshotReference]bool, artifacts map[model.HistoryArtifactReference]bool) (events []model.HistoryEvent, err error) {
+	if len(refs) == 0 && len(artifacts) == 0 {
 		return nil, ctx.Err()
 	}
 	err = s.update(ctx, func(tx *bolt.Tx) error {
-		events, err = s.aiRetirementHistory(ctx, tx, refs, true)
+		events, err = s.aiRetirementHistory(ctx, tx, refs, artifacts, true)
 		return err
 	})
 	return events, err
@@ -34,21 +34,43 @@ func (s *Store) ArchiveAIRetirementSnapshots(ctx context.Context, refs map[model
 
 // ReadAIRetirementHistory rechecks a Store that has already been sealed for
 // deletion. It refuses to create missing handoffs on a retired source.
-func ReadAIRetirementHistory(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest, refs map[model.HistorySnapshotReference]bool) (events []model.HistoryEvent, err error) {
+func ReadAIRetirementHistory(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest, refs map[model.HistorySnapshotReference]bool, artifacts map[model.HistoryArtifactReference]bool) (events []model.HistoryEvent, err error) {
 	err = withReadOnlyProtectedStore(ctx, dir, scope, req, func(s *Store) error {
 		return s.view(ctx, func(tx *bolt.Tx) error {
-			events, err = s.aiRetirementHistory(ctx, tx, refs, false)
+			events, err = s.aiRetirementHistory(ctx, tx, refs, artifacts, false)
 			return err
 		})
 	})
 	return events, err
 }
 
-func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[model.HistorySnapshotReference]bool, create bool) ([]model.HistoryEvent, error) {
+func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[model.HistorySnapshotReference]bool, artifacts map[model.HistoryArtifactReference]bool, create bool) ([]model.HistoryEvent, error) {
 	if err := s.checkProtectionTx(tx); err != nil {
 		return nil, err
 	}
 	source := string(tx.Bucket([]byte("meta")).Get([]byte("history_source")))
+	events, err := s.aiRetirementSnapshots(ctx, tx, source, refs, create)
+	if err != nil {
+		return nil, err
+	}
+	material, err := s.aiRetirementArtifacts(ctx, tx, source, artifacts, create)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(events))
+	for _, event := range events {
+		seen[event.ID] = true
+	}
+	for _, event := range material {
+		if !seen[event.ID] {
+			events = append(events, event)
+			seen[event.ID] = true
+		}
+	}
+	return events, nil
+}
+
+func (s *Store) aiRetirementSnapshots(ctx context.Context, tx *bolt.Tx, source string, refs map[model.HistorySnapshotReference]bool, create bool) ([]model.HistoryEvent, error) {
 	wanted := map[retirementSnapshotKey]bool{}
 	entryIDs := map[model.EntryID]bool{}
 	for ref, keep := range refs {
@@ -214,21 +236,25 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 				event.Media["remote:"+name] = blob
 			}
 		}
-		event.Sequence, err = events.NextSequence()
-		if err != nil {
-			return nil, err
-		}
-		event.ID = fmt.Sprintf("%s:%d", source, event.Sequence)
-		raw, err := json.Marshal(event)
-		if err != nil {
-			return nil, err
-		}
-		if err = events.Put(historyKey(event.Sequence), raw); err != nil {
+		if err := appendAIRetirementHistory(events, &event); err != nil {
 			return nil, err
 		}
 		out = append(out, event)
 	}
 	return out, nil
+}
+
+func appendAIRetirementHistory(events *bolt.Bucket, event *model.HistoryEvent) error {
+	seq, err := events.NextSequence()
+	if err != nil {
+		return err
+	}
+	event.Sequence, event.ID = seq, fmt.Sprintf("%s:%d", event.Source, seq)
+	raw, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	return events.Put(historyKey(seq), raw)
 }
 
 // An old history event can name a snapshot without archiving every body it

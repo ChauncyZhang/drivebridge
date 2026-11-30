@@ -5,7 +5,7 @@
   else root.DriveBridgeHistory = exports;
 })(typeof window === 'undefined' ? globalThis : window,() => {
   const advice={git_unavailable:'历史组件无法启动，请修复或更新应用',history_integrity:'历史校验失败，请保留原数据并检查日志',history_unavailable:'历史服务暂不可用，请稍后重试并检查日志',history_timeout:'历史任务超时，请稍后重试',identity_changed:'账号身份不一致，请核对账号绑定'};
-  const labels = {discovered:'发现文件',local_saved:'本地保存',materialized:'取得正文',renamed:'改名或移动',deleted:'删除记录',remote_observed:'观察云端版本',ai_snapshot_retained:'AI 留存快照',upload_verified:'云端确认',restored:'恢复历史',conflict_opened:'需要合并',conflict_resolved:'合并已接受',draft_saved:'保存合并草稿',state_updated:'状态更新'};
+  const labels = {discovered:'发现文件',local_saved:'本地保存',materialized:'取得正文',renamed:'改名或移动',deleted:'删除记录',remote_observed:'观察云端版本',ai_snapshot_retained:'AI 留存快照',ai_artifact_retained:'AI 留存资料',upload_verified:'云端确认',restored:'恢复历史',conflict_opened:'需要合并',conflict_resolved:'合并已接受',draft_saved:'保存合并草稿',state_updated:'状态更新'};
   const giB = bytes => (Number(bytes) / (1024 ** 3)).toFixed(3) + ' GiB';
   function storageMessage(state) {
     const storage = state.maintenance_storage;
@@ -81,7 +81,7 @@
         const role=defaultRole(v);
         $('history-restore').disabled=!detail.restore_available||!role;
         $('history-target-info').textContent=detail.warning==='mount_archived'?'挂载已移除，历史只读保留。':!detail.current?'当前目标不可用，不能恢复。':detail.current.deleted?'恢复会重新创建云端文件，可能产生新的链接。':'恢复会成为一次新的本地修改，随后由后台同步。';
-        if(!role){$('history-body').textContent='此记录只有目录或文件元数据，未取得正文；不代表文件为空。';return;}
+        if(!role){$('history-body').textContent=v.bodies.ai_bundle?'此记录保留 AI 使用的转换规则包。':'此记录只有目录或文件元数据，未取得正文；不代表文件为空。';return;}
         const content=await api('/api/history/body?'+params({profile_id:p,version_id:v.id,role}));if(ticket!==detailGeneration)return;$('history-body').textContent=content.text?content.content:'二进制文件（'+content.size+' 字节），不显示文本差异。';
         let related;try{related=await api('/api/history?'+params({profile_id:p,entry_id:v.event.entry.id,limit:100}));}catch(_){related={versions:[]};}const local=await api('/api/history/pending?'+params({profile_id:p,entry_id:v.event.entry.id}));if(ticket!==detailGeneration)return;const all=new Map();for(const item of [...(related.versions||[]),...(local.versions||[])])all.set(item.id,item);if(!all.has(v.id))all.set(v.id,v);related.versions=[...all.values()].sort((a,b)=>new Date(b.event.at)-new Date(a.event.at));
         $('history-compare-left').replaceChildren();$('history-compare-right').replaceChildren();

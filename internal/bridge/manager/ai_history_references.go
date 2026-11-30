@@ -15,6 +15,7 @@ type historyAIProjection struct {
 	absent          []string
 	owners          []historyAIProjectionOwner
 	references      map[model.HistorySnapshotReference]bool
+	artifacts       map[model.HistoryArtifactReference]bool
 }
 
 type historyAIProjectionOwner struct {
@@ -34,7 +35,8 @@ func (m *Manager) prepareHistoryAIProjection(ctx context.Context, target history
 	if err != nil {
 		return historyAIProjection{}, err
 	}
-	out := historyAIProjection{rosterHead: roster.Head, discoveryDigest: aiRootDigest(discovery), references: map[model.HistorySnapshotReference]bool{}}
+	out := historyAIProjection{rosterHead: roster.Head, discoveryDigest: aiRootDigest(discovery),
+		references: map[model.HistorySnapshotReference]bool{}, artifacts: map[model.HistoryArtifactReference]bool{}}
 	account := ai.RepositoryAccount{ProfileID: target.Profile, IdentityHash: target.Identity}
 	byRoot := make(map[string]AIRootInventoryState, len(roster.Roots))
 	for _, root := range roster.Roots {
@@ -88,6 +90,9 @@ func (m *Manager) prepareHistoryAIProjection(ctx context.Context, target history
 		}
 		for _, ref := range projection.References {
 			out.references[ref] = true
+		}
+		for _, ref := range projection.Artifacts {
+			out.artifacts[ref] = true
 		}
 	}
 	if !foundCurrent {

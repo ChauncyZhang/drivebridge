@@ -17,10 +17,14 @@ type RepositoryHistoryRequest struct {
 }
 
 type RepositoryHistoryReferences struct {
-	Snapshot   RepositoryBootstrap              `json:"snapshot"`
-	Account    RepositoryAccount                `json:"account"`
-	References []model.HistorySnapshotReference `json:"references"`
+	SchemaVersion int                              `json:"schema_version"`
+	Snapshot      RepositoryBootstrap              `json:"snapshot"`
+	Account       RepositoryAccount                `json:"account"`
+	References    []model.HistorySnapshotReference `json:"references"`
+	Artifacts     []model.HistoryArtifactReference `json:"artifacts"`
 }
+
+const historyReferencesSchema = 2
 
 type RepositoryRevisionRequest struct {
 	Bootstrap RepositoryBootstrapRequest `json:"bootstrap"`
@@ -70,12 +74,19 @@ func RepositoryHistoryAccount(snapshot RepositoryBootstrap, account RepositoryAc
 }
 
 func ValidRepositoryHistoryReferences(req RepositoryHistoryRequest, proof RepositoryHistoryReferences) bool {
-	if proof.Account != req.Account || hashJSON(proof.Snapshot) != hashJSON(req.Snapshot) {
+	if proof.SchemaVersion != historyReferencesSchema || proof.Account != req.Account || hashJSON(proof.Snapshot) != hashJSON(req.Snapshot) {
 		return false
 	}
 	for i, ref := range proof.References {
 		if !repositoryUUID(string(ref.MountID)) || !repositoryUUID(string(ref.EntryID)) || !repositoryUUID(string(ref.SnapshotID)) ||
 			ref.Source != "" && !repositoryUUID(ref.Source) || i > 0 && compareHistoryReferences(proof.References[i-1], ref) >= 0 {
+			return false
+		}
+	}
+	for i, ref := range proof.Artifacts {
+		if !repositoryUUID(string(ref.MountID)) || !repositoryUUID(string(ref.EntryID)) || !repositoryHash(string(ref.BlobID)) ||
+			ref.Role != model.HistoryArtifactDraft && ref.Role != model.HistoryArtifactBundle ||
+			ref.Source != "" && !repositoryUUID(ref.Source) || i > 0 && compareHistoryArtifacts(proof.Artifacts[i-1], ref) >= 0 {
 			return false
 		}
 	}
@@ -86,7 +97,12 @@ func compareHistoryReferences(a, b model.HistorySnapshotReference) int {
 	return cmp.Or(cmp.Compare(a.MountID, b.MountID), cmp.Compare(a.EntryID, b.EntryID), cmp.Compare(a.SnapshotID, b.SnapshotID), cmp.Compare(a.Source, b.Source))
 }
 
-// HistorySnapshotReferences reads only typed snapshot IDs from the original
+func compareHistoryArtifacts(a, b model.HistoryArtifactReference) int {
+	return cmp.Or(cmp.Compare(a.MountID, b.MountID), cmp.Compare(a.EntryID, b.EntryID), cmp.Compare(a.BlobID, b.BlobID),
+		cmp.Compare(a.Role, b.Role), cmp.Compare(a.Source, b.Source))
+}
+
+// HistorySnapshotReferences reads typed Store references from the original
 // task and rule evidence. The coordinator rechecks the exact repository
 // revision while holding account exclusion before using these references.
 func (r *Repository) HistorySnapshotReferences(ctx context.Context, req RepositoryHistoryRequest) (RepositoryHistoryReferences, error) {
@@ -128,6 +144,7 @@ func (r *Repository) HistorySnapshotReferences(ctx context.Context, req Reposito
 		return RepositoryHistoryReferences{}, err
 	}
 	refs := map[model.HistorySnapshotReference]bool{}
+	artifacts := map[model.HistoryArtifactReference]bool{}
 	for _, id := range ids {
 		evidence, err := r.Evidence(ctx, id)
 		if err != nil {
@@ -142,8 +159,10 @@ func (r *Repository) HistorySnapshotReferences(ctx context.Context, req Reposito
 			source = binding.Owner.ExpectedSource
 		}
 		collectTaskHistorySnapshots(refs, evidence.Current, owner, source)
+		collectTaskHistoryArtifacts(artifacts, evidence.Current, owner, source, req.Account)
 		for _, task := range evidence.Archived {
 			collectTaskHistorySnapshots(refs, task, owner, source)
+			collectTaskHistoryArtifacts(artifacts, task, owner, source, req.Account)
 		}
 	}
 	rules, err := r.Rules(ctx)
@@ -152,6 +171,7 @@ func (r *Repository) HistorySnapshotReferences(ctx context.Context, req Reposito
 	}
 	for _, rule := range rules {
 		collectRuleHistorySnapshots(refs, rule, "")
+		collectRuleHistoryArtifacts(artifacts, rule, "", req.Account)
 	}
 	after, err := r.RepositoryBootstrap(ctx, req.Bootstrap)
 	if err != nil {
@@ -160,15 +180,79 @@ func (r *Repository) HistorySnapshotReferences(ctx context.Context, req Reposito
 	if hashJSON(after) != hashJSON(before) {
 		return RepositoryHistoryReferences{}, model.ErrVersionChanged
 	}
-	proof := RepositoryHistoryReferences{Snapshot: after, Account: req.Account}
+	proof := RepositoryHistoryReferences{SchemaVersion: historyReferencesSchema, Snapshot: after, Account: req.Account}
 	for ref := range refs {
 		proof.References = append(proof.References, ref)
 	}
 	slices.SortFunc(proof.References, compareHistoryReferences)
+	for ref := range artifacts {
+		proof.Artifacts = append(proof.Artifacts, ref)
+	}
+	slices.SortFunc(proof.Artifacts, compareHistoryArtifacts)
 	if !ValidRepositoryHistoryReferences(req, proof) {
 		return RepositoryHistoryReferences{}, ErrEvidenceIntegrity
 	}
 	return proof, nil
+}
+
+func addHistoryArtifact(refs map[model.HistoryArtifactReference]bool, mount model.MountID, entry model.EntryID, id string, role, source string) {
+	if mount != "" && entry != "" && id != "" {
+		refs[model.HistoryArtifactReference{MountID: mount, EntryID: entry, BlobID: model.BlobID(id), Role: role, Source: source}] = true
+	}
+}
+
+func collectHistoryExpectedArtifacts(refs map[model.HistoryArtifactReference]bool, expected model.AIExpected, owner model.AITarget, source string, account RepositoryAccount) {
+	if expected.IdentityDigest != "" && expected.IdentityDigest != account.IdentityHash ||
+		expected.Target.ProfileID != "" && expected.Target.ProfileID != account.ProfileID ||
+		owner.MountID != "" && expected.Target.MountID != "" && expected.Target.MountID != owner.MountID {
+		return
+	}
+	mount, entry := cmp.Or(expected.Target.MountID, owner.MountID), cmp.Or(expected.Target.EntryID, owner.EntryID)
+	addHistoryArtifact(refs, mount, entry, expected.DraftHash, model.HistoryArtifactDraft, source)
+	addHistoryArtifact(refs, mount, entry, expected.Bundle.ID, model.HistoryArtifactBundle, source)
+}
+
+func collectTaskHistoryArtifacts(refs map[model.HistoryArtifactReference]bool, task Task, owner model.AITarget, source string, account RepositoryAccount) {
+	if task.Capture != nil {
+		collectHistoryExpectedArtifacts(refs, task.Capture.Expected, owner, source, account)
+	}
+	if task.Apply != nil {
+		collectHistoryExpectedArtifacts(refs, task.Apply.Expected, owner, source, account)
+	}
+	if task.Recovery != nil {
+		collectHistoryExpectedArtifacts(refs, task.Recovery.Expected, owner, source, account)
+	}
+	if task.CompletedRecovery != nil {
+		collectHistoryExpectedArtifacts(refs, task.CompletedRecovery.Expected, owner, source, account)
+	}
+	for _, completed := range task.RecoveryHistory {
+		collectHistoryExpectedArtifacts(refs, completed.Expected, owner, source, account)
+	}
+	if task.RuleResolution != nil {
+		rule := task.RuleResolution.Candidate
+		if rule.IdentityDigest == account.IdentityHash && rule.MountID == owner.MountID {
+			addHistoryArtifact(refs, rule.MountID, rule.EntryID, rule.From.ID, model.HistoryArtifactBundle, source)
+			addHistoryArtifact(refs, rule.MountID, rule.EntryID, rule.To.ID, model.HistoryArtifactBundle, source)
+		}
+	}
+	for _, rule := range task.Rules {
+		collectRuleHistoryArtifacts(refs, rule, source, account)
+	}
+}
+
+func collectRuleHistoryArtifacts(refs map[model.HistoryArtifactReference]bool, rule model.AIRuleRecord, source string, account RepositoryAccount) {
+	collect := func(e model.AILearningEvidence) {
+		if e.Repair != nil {
+			addHistoryArtifact(refs, rule.Rule.MountID, e.Repair.Receipt.EntryID, rule.Bundle.ID, model.HistoryArtifactBundle, source)
+		}
+		if e.Recovery != nil {
+			collectHistoryExpectedArtifacts(refs, e.Recovery.Expected, model.AITarget{MountID: rule.Rule.MountID, EntryID: rule.Rule.EntryID}, source, account)
+		}
+	}
+	collect(rule.Evidence)
+	for _, evidence := range rule.Supporting {
+		collect(evidence)
+	}
 }
 
 func collectTaskHistorySnapshots(refs map[model.HistorySnapshotReference]bool, task Task, owner model.AITarget, source string) {
