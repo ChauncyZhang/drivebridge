@@ -60,6 +60,8 @@ func (codec *Codec) DiagnoseContent(body []byte, err error) *model.SyncDiagnosti
 	}
 	kind, message := c.Detail, "该内容暂时不能安全转换为飞书在线文档。"
 	switch c.Detail {
+	case CreateListContinuation:
+		message = "飞书创建文档时会丢弃有序列表项中代码块之后的段落。先调整结构，保留原文字和代码。"
 	case "RawHTML", "HTMLBlock", "readable HTML shape":
 		kind, message = "unsupported_html", "包含尚未配置安全转换的 HTML 标签。"
 	case "front matter":

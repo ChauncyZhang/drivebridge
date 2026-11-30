@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"github.com/rclone/rclone/internal/bridge/cloud"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"path"
 	"strings"
 
@@ -80,6 +81,11 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		body, err = codec.Encode(input)
 		if err != nil {
 			return en, e.pause(ctx, j, err)
+		}
+		if op == nil {
+			if err = markdown.ValidateCreateXML(body); err != nil {
+				return en, e.pause(ctx, j, err)
+			}
 		}
 	}
 	if op == nil {

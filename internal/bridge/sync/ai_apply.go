@@ -117,6 +117,16 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 		if er != nil {
 			return validation, er
 		}
+		if er = markdown.ValidateCreateXML(xml); er != nil {
+			var layout *markdown.ContentError
+			if errors.As(er, &layout) && layout.Detail == markdown.CreateListContinuation {
+				return validation, &ai.ValidationError{
+					Feedback: model.AIValidationFeedback{Code: markdown.CreateListContinuation, Field: "patches[].replacement"},
+					Cause:    errors.Join(ai.ErrInvalidProposal, er),
+				}
+			}
+			return validation, er
+		}
 		view, er := codec.Decode(xml, "pre-create-validation", markdown.Options{})
 		if er != nil || !codec.Matches(desired, view) {
 			return validation, model.ErrUnsupportedContent

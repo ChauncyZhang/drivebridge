@@ -199,6 +199,48 @@ func TestPartialCandidateIsVerifiedBeforeBinding(t *testing.T) {
 	}
 }
 
+func TestDocCreationDoesNotDispatchListContinuationThatFeishuDrops(t *testing.T) {
+	withCode := "1. Before\n\n   ```text\n   sample\n   ```\n"
+	for _, tt := range []struct {
+		name, content string
+		blocked       bool
+	}{
+		{"nested_trailing_paragraph", withCode + "\n   After with `inline code`.\n", true},
+		{"code_at_end_of_item", withCode, false},
+		{"top_level_trailing_paragraph", withCode + "\nAfter with `inline code`.\n", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s, e, source, _ := setup(t, model.KindDocx)
+			entry, err := s.EnsureEntry(bg, "create-list-code.md", model.KindDocx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			entry = stageContent(t, s, entry, tt.content)
+			err = e.SyncEntry(bg, entry.ID)
+			if tt.blocked {
+				if !errors.Is(err, model.ErrUnsupportedContent) || source.creates != 0 {
+					t.Fatal("unsafe document content reached real creation admission", source.creates, err)
+				}
+				pending, err := s.PendingCreates(bg)
+				if err != nil || len(pending) != 0 {
+					t.Fatal("blocked format incorrectly published a creation intent", len(pending), err)
+				}
+				jobs, err := s.Pending(bg)
+				if err != nil || len(jobs) != 1 {
+					t.Fatal("the original job was lost", err)
+				}
+				journal, err := s.Journal(bg, jobs[0].ID)
+				if err != nil || journal.ErrorCode != "unsupported_content" || journal.Diagnostic == nil ||
+					journal.Diagnostic.Kind != "create_list_continuation" {
+					t.Fatal("the original job did not retain the specific creation diagnostic", err)
+				}
+			} else if err != nil || source.creates != 1 {
+				t.Fatal("a supported adjacent structure stopped creating", source.creates, err)
+			}
+		})
+	}
+}
+
 // A crash may leave the durable intent prepared before dispatch evidence exists.
 func TestPreparedCreationCanRecoverAfterMissingObservation(t *testing.T) {
 	s, e, source, _ := setup(t, model.KindFile)
