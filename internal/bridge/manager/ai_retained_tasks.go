@@ -23,71 +23,119 @@ func (m *Manager) retainedHistoricalAIRepositories(ctx context.Context, currentR
 }
 
 func (m *Manager) retainedHistoricalAITask(ctx context.Context, repo *ai.Repository, id string) (ai.Task, error) {
+	found, err := m.findRetainedHistoricalAITask(ctx, repo, id)
+	return found.task, err
+}
+
+type retainedAITask struct {
+	task     ai.Task
+	root     AIRootInventoryState
+	observed aiRepositoryBootstrapSnapshot
+	request  ai.RepositoryTaskRequest
+}
+
+func (m *Manager) findRetainedHistoricalAITask(ctx context.Context, repo *ai.Repository, id string) (found retainedAITask, err error) {
 	identity, err := repo.ProtectionIdentity(ctx)
 	if errors.Is(err, ai.ErrRepositoryProtectionRequired) || !validID(id) {
-		return ai.Task{}, ai.ErrNotFound
+		return found, ai.ErrNotFound
 	}
 	if err != nil {
-		return ai.Task{}, err
+		return found, err
 	}
 	roster, retained, err := m.retainedHistoricalAIRepositories(ctx, identity.Root)
 	if err != nil {
-		return ai.Task{}, err
+		return found, err
 	}
-	var found *ai.Task
 	for _, original := range retained {
-		var task *ai.Task
+		var candidate retainedAITask
 		for range 2 {
-			task, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, id)
+			candidate, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, id)
 			if !errors.Is(err, model.ErrVersionChanged) || ctx.Err() != nil {
 				break
 			}
 		}
 		if err != nil {
-			return ai.Task{}, err
+			return retainedAITask{}, err
 		}
-		if task != nil {
-			if task.ID != id || found != nil {
-				return ai.Task{}, ErrAIRootRosterIntegrity
+		if candidate.task.ID != "" {
+			if candidate.task.ID != id || found.task.ID != "" {
+				return retainedAITask{}, ErrAIRootRosterIntegrity
 			}
-			found = task
+			found = candidate
 		}
 	}
-	if found == nil {
-		return ai.Task{}, ai.ErrNotFound
+	if found.task.ID == "" {
+		return found, ai.ErrNotFound
 	}
-	return *found, nil
+	return found, nil
 }
 
-func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation, id string) (*ai.Task, error) {
+func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation, id string) (out retainedAITask, err error) {
 	observed, err := m.observeRetainedAIRoot(ctx, original)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	if observed.Header.ChargeInstallation != installation || observed.Header.Scope == nil {
-		return nil, ErrAIRootRosterIntegrity
+		return out, ErrAIRootRosterIntegrity
 	}
 	if !observed.Header.HasTasks {
-		return nil, nil
+		return out, nil
 	}
 	req := ai.RepositoryTaskRequest{Bootstrap: ai.RepositoryBootstrapRequest{Root: original.Root, ConfigID: hashConfig(original.ConfigFile),
 		Fence: observed.Header.Fence, ExpectedSource: original.Source}, Snapshot: observed.Header, ID: id}
+	var task *ai.Task
 	if observed.Offline {
-		return ai.ReadRepositorySnapshotTask(ctx, req)
+		task, err = ai.ReadRepositorySnapshotTask(ctx, req)
+	} else {
+		err = callRetainedAI(ctx, original, observed, "/bootstrap/task", req, &task)
 	}
+	if err != nil || task == nil {
+		return out, err
+	}
+	return retainedAITask{task: *task, root: original, observed: observed, request: req}, nil
+}
+
+func callRetainedAI(ctx context.Context, original AIRootInventoryState, observed aiRepositoryBootstrapSnapshot, route string, input, output any) error {
 	ep, key, err := readAIEndpointAt(original.Root, original.ConfigFile)
 	if err != nil || ep.InstanceID != observed.RunnerInstance {
-		return nil, errors.Join(ErrInstanceChanged, err)
+		return errors.Join(ErrInstanceChanged, err)
 	}
-	var task *ai.Task
-	if err := callEndpoint(ctx, ep, key, "/bootstrap/task", req, &task); err != nil {
-		return nil, err
+	if err := callEndpoint(ctx, ep, key, route, input, output); err != nil {
+		return err
 	}
 	after, afterKey, err := readAIEndpointAt(original.Root, original.ConfigFile)
 	if err != nil || after != ep || afterKey != key {
-		return nil, errors.Join(ErrInstanceChanged, err)
+		return errors.Join(ErrInstanceChanged, err)
 	}
-	return task, nil
+	return nil
+}
+
+func (m *Manager) cancelRetainedHistoricalAITask(ctx context.Context, repo *ai.Repository, id string) (out ai.Task, err error) {
+	found, err := m.findRetainedHistoricalAITask(ctx, repo, id)
+	if err != nil {
+		return out, err
+	}
+	if !found.observed.Offline {
+		err = callRetainedAI(ctx, found.root, found.observed, "/bootstrap/cancel-before-dispatch", found.request, &out)
+		return out, err
+	}
+	release, err := m.startLease(ctx)
+	if err != nil {
+		return out, err
+	}
+	defer release()
+	original, err := m.openOfflineRetainedAI(ctx, found.root, found.observed)
+	if err != nil {
+		return out, err
+	}
+	out, err = original.CancelOriginalBeforeDispatch(ctx, found.task.ID, found.task.Revision)
+	return out, errors.Join(err, original.Close())
+}
+
+func (m *Manager) openOfflineRetainedAI(ctx context.Context, original AIRootInventoryState, observed aiRepositoryBootstrapSnapshot) (*ai.Repository, error) {
+	scope := chargeScopeForOriginal(AIRootCandidate{ConfigFile: original.ConfigFile}, observed.Header)
+	return ai.OpenProtectedRepository(ctx, original.Root, scope, m.domain,
+		ai.RepositoryOptions{ExpectedBootstrap: &observed.Header, ChargeInstallation: observed.Header.ChargeInstallation})
 }
 
 // Each pass advances one root; the repository's own bounded cursor advances
@@ -121,9 +169,7 @@ func (m *Manager) reconcileRetainedHistoricalAI(ctx context.Context, currentRoot
 	if observed.Header.Scope == nil || observed.Header.ChargeInstallation != roster.Instance {
 		return ErrAIRootRosterIntegrity
 	}
-	scope := chargeScopeForOriginal(AIRootCandidate{ConfigFile: original.ConfigFile}, observed.Header)
-	repo, err := ai.OpenProtectedRepository(ctx, original.Root, scope, m.domain,
-		ai.RepositoryOptions{ExpectedBootstrap: &observed.Header, ChargeInstallation: roster.Instance})
+	repo, err := m.openOfflineRetainedAI(ctx, original, observed)
 	if err != nil {
 		return err
 	}

@@ -64,6 +64,24 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, err
 		}
 		return publicAITask(*task), nil
+	case "/bootstrap/cancel-before-dispatch":
+		var in ai.RepositoryTaskRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		task, err := repo.RepositorySnapshotTask(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		if task == nil {
+			return nil, ai.ErrNotFound
+		}
+		canceled, err := repo.CancelOriginalBeforeDispatch(ctx, task.ID, task.Revision)
+		if err != nil {
+			return nil, err
+		}
+		runner.Cancel(task.ID)
+		return publicAITask(canceled), nil
 	case "/bootstrap":
 		var in ai.RepositoryBootstrapRequest
 		if decodeInput(r, &in) != nil || in.ConfigID != hashConfig(m.options.ConfigFile) {
@@ -213,6 +231,10 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		t, err := repo.Task(ctx, in.ID)
+		if errors.Is(err, ai.ErrNotFound) {
+			canceled, err := m.cancelRetainedHistoricalAITask(ctx, repo, in.ID)
+			return publicAITask(canceled), err
+		}
 		if err != nil {
 			return nil, err
 		}

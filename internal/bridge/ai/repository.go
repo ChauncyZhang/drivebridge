@@ -117,7 +117,23 @@ func initializeRepositoryTx(tx *bolt.Tx, floor string) error {
 	return meta.Put([]byte("schema_version"), []byte(floor))
 }
 func (r *Repository) Close() error { return r.db.Close() }
-func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) {
+func (r *Repository) Cancel(ctx context.Context, id string) (Task, error) {
+	return r.cancel(ctx, id, 0)
+}
+
+// CancelOriginalBeforeDispatch preserves the task's original identity. The
+// revision and missing dispatch intents are checked in the same transaction.
+func (r *Repository) CancelOriginalBeforeDispatch(ctx context.Context, id string, revision uint64) (Task, error) {
+	if r.protection == nil || r.protection.chargeFence == nil {
+		return Task{}, ErrRepositoryProtectionRequired
+	}
+	if revision == 0 {
+		return Task{}, model.ErrVersionChanged
+	}
+	return r.cancel(ctx, id, revision)
+}
+
+func (r *Repository) cancel(ctx context.Context, id string, beforeDispatchRevision uint64) (t Task, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -125,8 +141,14 @@ func (r *Repository) Cancel(ctx context.Context, id string) (t Task, err error) 
 		if er := aiGet(tx, "tasks", id, &t); er != nil {
 			return er
 		}
+		if beforeDispatchRevision != 0 && t.Revision != beforeDispatchRevision {
+			return model.ErrVersionChanged
+		}
 		if terminal(t.State) {
 			return nil
+		}
+		if beforeDispatchRevision != 0 && (t.Apply != nil || t.Recovery != nil) {
+			return model.ErrUnknownResult
 		}
 		old := t
 		t.State = "canceled"
