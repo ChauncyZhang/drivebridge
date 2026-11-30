@@ -20,12 +20,12 @@ type Runner struct {
 	// BindQueueObservation carries the original worker through queue and
 	// snapshot publication checks.
 	BindQueueObservation func(context.Context, Task) context.Context
-	// WithQueueAdmission supplies the current capacity, or zero to deny a
-	// transition, while holding settings admission through publication.
-	WithQueueAdmission func(context.Context, Task, func(context.Context, int) error) error
-	// VerifyCaptureSnapshot checks a new Store reference using the same
+	// WithQueueAdmission supplies current capacity and holds settings admission
+	// through publication. exclusive requests the draft/bundle publication fence.
+	WithQueueAdmission func(ctx context.Context, task Task, exclusive bool, publish func(context.Context, int) error) error
+	// VerifyCaptureReferences checks new Store references using the same
 	// worker instance that was observed before processing the phase.
-	VerifyCaptureSnapshot func(context.Context, model.AICaptureSnapshot) error
+	VerifyCaptureReferences func(context.Context, model.AICaptureReferences) error
 	// AlternateTick advances an original retained repository on this same
 	// scheduler, so two repositories never run model phases concurrently.
 	AlternateTick      func(context.Context)
@@ -87,7 +87,7 @@ func (r *Runner) TickTask(ctx context.Context, task Task) error {
 		return nil
 	}
 	publicationCtx := ctx
-	if r.BindQueueObservation != nil && (!activeAdmission(task) || r.VerifyCaptureSnapshot != nil) {
+	if r.BindQueueObservation != nil && (!activeAdmission(task) || r.VerifyCaptureReferences != nil) {
 		publicationCtx = r.BindQueueObservation(ctx, task)
 	}
 	callCtx, cancel := context.WithCancel(publicationCtx)
@@ -125,21 +125,30 @@ func (r *Runner) TickTask(ctx context.Context, task Task) error {
 }
 
 func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
+	var request model.AICaptureReferences
+	verify := false
+	if r.VerifyCaptureReferences != nil && next.Capture != nil {
+		request = model.AICaptureReferences{Expected: next.Capture.Expected, SnapshotID: next.Capture.RemoteSnapshot}
+		verify = (request.SnapshotID != "" || request.HasArtifacts()) &&
+			(before.Capture == nil || before.Capture.RemoteSnapshot != request.SnapshotID || before.Capture.Expected != request.Expected)
+	}
+	exclusive := verify && request.HasArtifacts()
 	publish := func(ctx context.Context, limit int) error {
-		if r.VerifyCaptureSnapshot != nil && next.Capture != nil && next.Capture.RemoteSnapshot != "" && limit != 0 &&
-			(before.Capture == nil || before.Capture.RemoteSnapshot != next.Capture.RemoteSnapshot || before.Capture.Expected != next.Capture.Expected) {
-			owned, release, err := r.Repository.AdmitHistoryReferences(ctx)
+		if verify && limit != 0 {
+			owned, release, err := r.Repository.admitHistoryReferences(ctx, !exclusive)
 			if err != nil {
 				return err
 			}
 			defer release()
 			ctx = owned
-			request := model.AICaptureSnapshot{Expected: next.Capture.Expected, SnapshotID: next.Capture.RemoteSnapshot}
-			if err = r.VerifyCaptureSnapshot(owned, request); err != nil {
+			if err = r.VerifyCaptureReferences(owned, request); err != nil {
 				// Keep the original phase and any issued receipt. Its next tick
 				// will obtain fresh evidence before planning or sending again.
 				next = before
 				next.LastError = "capture_snapshot_unavailable"
+				if exclusive {
+					next.LastError = "capture_references_unavailable"
+				}
 				next.NextAt = time.Now().Add(10 * time.Second)
 			}
 		}
@@ -149,5 +158,5 @@ func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
 	if r.WithQueueAdmission == nil || activeAdmission(before) || !activeAdmission(next) {
 		return publish(ctx, config.DefaultAISettings().Budgets.QueueSize)
 	}
-	return r.WithQueueAdmission(ctx, next, publish)
+	return r.WithQueueAdmission(ctx, next, exclusive, publish)
 }

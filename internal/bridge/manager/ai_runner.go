@@ -284,7 +284,7 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 	var refreshMembership atomic.Bool
 	var retainedWork sync.Mutex
 	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation,
-		VerifyCaptureSnapshot: m.verifyAICaptureSnapshot, StopBeforeNextTick: refreshMembership.Load}
+		VerifyCaptureReferences: m.verifyAICaptureReferences, StopBeforeNextTick: refreshMembership.Load}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	runner.AlternateTick = m.retainedAITicker(root, secrets, &retainedWork)
@@ -340,9 +340,13 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 	return err
 }
 
-func (m *Manager) aiRunnerQueueAdmission(repo *ai.Repository) func(context.Context, ai.Task, func(context.Context, int) error) error {
-	return func(ctx context.Context, task ai.Task, publish func(context.Context, int) error) error {
-		return m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+func (m *Manager) aiRunnerQueueAdmission(repo *ai.Repository) func(context.Context, ai.Task, bool, func(context.Context, int) error) error {
+	return func(ctx context.Context, task ai.Task, exclusive bool, publish func(context.Context, int) error) error {
+		admit := repo.AdmitHistoryReferences
+		if exclusive {
+			admit = repo.AdmitCaptureReferences
+		}
+		return m.withAIWorkerQueueAdmission(ctx, admit, func(ctx context.Context, s config.AISettings) error {
 			if s.Mode == "off" || !aiMountAllowed(s, task.Target.MountID) ||
 				task.Capture != nil && task.Capture.Expected.PolicyRevision != s.PolicyRevision ||
 				task.Apply != nil && (s.Mode != "auto" || task.Apply.Expected.PolicyRevision != s.PolicyRevision) ||
@@ -381,15 +385,15 @@ func (m *Manager) bindAIWorkerObservation(ctx context.Context, task ai.Task) con
 	return context.WithValue(ctx, aiWorkerObservationKey{}, aiWorkerObservation{scope: scope, endpoint: ep})
 }
 
-func (m *Manager) verifyAICaptureSnapshot(ctx context.Context, request model.AICaptureSnapshot) error {
+func (m *Manager) verifyAICaptureReferences(ctx context.Context, request model.AICaptureReferences) error {
 	observed, ok := ctx.Value(aiWorkerObservationKey{}).(aiWorkerObservation)
 	if !ok || request.Expected.Target.MountID != observed.scope.MountID || request.Expected.Target.ProfileID != observed.scope.ProfileID ||
-		request.Expected.IdentityDigest != observed.scope.IdentityHash || !m.currentAIWorker(ctx, observed.scope, observed.endpoint) {
+		!m.currentAIWorker(ctx, observed.scope, observed.endpoint) {
 		return ErrInstanceChanged
 	}
 	check, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	if err := m.callAIWorker(check, observed.scope.MountID, "/ai/capture-snapshot", request, nil); err != nil {
+	if err := m.callAIWorker(check, observed.scope.MountID, "/ai/capture-references", request, nil); err != nil {
 		return err
 	}
 	if !m.currentAIWorker(ctx, observed.scope, observed.endpoint) {

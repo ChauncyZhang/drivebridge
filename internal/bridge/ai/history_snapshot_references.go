@@ -201,32 +201,44 @@ func addHistoryArtifact(refs map[model.HistoryArtifactReference]bool, mount mode
 	}
 }
 
-func collectHistoryExpectedArtifacts(refs map[model.HistoryArtifactReference]bool, expected model.AIExpected, owner model.AITarget, source string, account RepositoryAccount) {
-	if expected.IdentityDigest != "" && expected.IdentityDigest != account.IdentityHash ||
-		expected.Target.ProfileID != "" && expected.Target.ProfileID != account.ProfileID ||
+func collectHistoryExpectedArtifacts(refs map[model.HistoryArtifactReference]bool, expected model.AIExpected, owner model.AITarget, source string, account RepositoryAccount, binary bool) {
+	if expected.Target.ProfileID != "" && expected.Target.ProfileID != account.ProfileID ||
 		owner.MountID != "" && expected.Target.MountID != "" && expected.Target.MountID != owner.MountID {
 		return
 	}
 	mount, entry := cmp.Or(expected.Target.MountID, owner.MountID), cmp.Or(expected.Target.EntryID, owner.EntryID)
-	addHistoryArtifact(refs, mount, entry, expected.DraftHash, model.HistoryArtifactDraft, source)
-	addHistoryArtifact(refs, mount, entry, expected.Bundle.ID, model.HistoryArtifactBundle, source)
+	if expected.IdentityDigest == "" || expected.IdentityDigest == account.IdentityHash {
+		addHistoryArtifact(refs, mount, entry, expected.DraftHash, model.HistoryArtifactDraft, source)
+		addHistoryArtifact(refs, mount, entry, expected.Bundle.ID, model.HistoryArtifactBundle, source)
+		return
+	}
+	// Metadata captures bind a resource digest inside the authenticated account.
+	// Require the exact scoped target and only retain its typed bundle reference.
+	if (binary || expected.Target.Type == "directory_entry" || expected.Target.NamespaceID != "") &&
+		expected.Target.ProfileID == account.ProfileID && expected.Target.MountID == owner.MountID && repositoryHash(expected.IdentityDigest) {
+		addHistoryArtifact(refs, mount, entry, expected.Bundle.ID, model.HistoryArtifactBundle, source)
+	}
 }
 
 func collectTaskHistoryArtifacts(refs map[model.HistoryArtifactReference]bool, task Task, owner model.AITarget, source string, account RepositoryAccount) {
+	binary := task.Capture != nil && task.Capture.RecoveryDomain == "binary"
+	collect := func(expected model.AIExpected) {
+		collectHistoryExpectedArtifacts(refs, expected, owner, source, account, binary)
+	}
 	if task.Capture != nil {
-		collectHistoryExpectedArtifacts(refs, task.Capture.Expected, owner, source, account)
+		collect(task.Capture.Expected)
 	}
 	if task.Apply != nil {
-		collectHistoryExpectedArtifacts(refs, task.Apply.Expected, owner, source, account)
+		collect(task.Apply.Expected)
 	}
 	if task.Recovery != nil {
-		collectHistoryExpectedArtifacts(refs, task.Recovery.Expected, owner, source, account)
+		collect(task.Recovery.Expected)
 	}
 	if task.CompletedRecovery != nil {
-		collectHistoryExpectedArtifacts(refs, task.CompletedRecovery.Expected, owner, source, account)
+		collect(task.CompletedRecovery.Expected)
 	}
 	for _, completed := range task.RecoveryHistory {
-		collectHistoryExpectedArtifacts(refs, completed.Expected, owner, source, account)
+		collect(completed.Expected)
 	}
 	if task.RuleResolution != nil {
 		rule := task.RuleResolution.Candidate
@@ -246,7 +258,7 @@ func collectRuleHistoryArtifacts(refs map[model.HistoryArtifactReference]bool, r
 			addHistoryArtifact(refs, rule.Rule.MountID, e.Repair.Receipt.EntryID, rule.Bundle.ID, model.HistoryArtifactBundle, source)
 		}
 		if e.Recovery != nil {
-			collectHistoryExpectedArtifacts(refs, e.Recovery.Expected, model.AITarget{MountID: rule.Rule.MountID, EntryID: rule.Rule.EntryID}, source, account)
+			collectHistoryExpectedArtifacts(refs, e.Recovery.Expected, model.AITarget{MountID: rule.Rule.MountID, EntryID: rule.Rule.EntryID}, source, account, false)
 		}
 	}
 	collect(rule.Evidence)

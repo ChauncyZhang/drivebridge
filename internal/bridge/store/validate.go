@@ -343,21 +343,8 @@ func (s *Store) validateSupportedMode(ctx context.Context, allowLegacy, startup 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		r, err := s.ReadBlob(ctx, b)
-		if err != nil {
+		if err := checkBlobDigest(ctx, b, s.ReadBlob); err != nil {
 			return err
-		}
-		h := sha256.New()
-		_, err = io.Copy(h, contextReader{ctx: ctx, r: r})
-		closeErr := r.Close()
-		if err != nil {
-			return err
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-		if hex.EncodeToString(h.Sum(nil)) != string(b) {
-			return fmt.Errorf("blob hash mismatch: %s", b)
 		}
 	}
 	for _, sn := range snapshots {
@@ -400,6 +387,22 @@ func ValidateDirectory(ctx context.Context, dir string, expected Scope) error {
 	// writer performs migration. Never migrate data during this read-only gate.
 	if err := s.validateSupported(ctx, true); err != nil {
 		return errors.Join(ErrIntegrity, err)
+	}
+	return nil
+}
+
+func checkBlobDigest(ctx context.Context, id model.BlobID, open func(context.Context, model.BlobID) (io.ReadCloser, error)) error {
+	r, err := open(ctx, id)
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	_, readErr := io.Copy(h, contextReader{ctx: ctx, r: r})
+	if err := errors.Join(readErr, r.Close()); err != nil {
+		return err
+	}
+	if hex.EncodeToString(h.Sum(nil)) != string(id) {
+		return fmt.Errorf("blob hash mismatch: %s", id)
 	}
 	return nil
 }

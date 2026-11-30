@@ -6,6 +6,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 	"math"
 	"time"
 )
@@ -51,7 +52,7 @@ func (e *Engine) captureAIDirectory(ctx context.Context, target model.AITarget, 
 	if err != nil {
 		return capture, nil, err
 	}
-	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: hashAIValue([]any{scope, entry.ID, entry.Token, entry.Remote}), Bundle: ref, PolicyRevision: settings.PolicyRevision}
+	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: store.AICaptureIdentity(scope, entry, target), Bundle: ref, PolicyRevision: settings.PolicyRevision}
 	// Bind the original persisted observation, including API code and dispatch
 	// evidence. The model-facing cooldown is a countdown and must not invalidate
 	// the same capture on every second while an action is being planned.

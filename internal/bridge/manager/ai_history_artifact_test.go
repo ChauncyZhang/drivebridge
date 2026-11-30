@@ -117,3 +117,54 @@ func testOriginalAIArtifactHandoff(t *testing.T, mode string) {
 		require.Equal(t, expected, string(data))
 	}
 }
+
+func TestDirectoryCaptureBundleSurvivesOriginalMountRemoval(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	defer cancel()
+	m, owner := historyStoreOwner(t)
+	s, err := m.openHistoryStore(ctx, owner, store.Options{}, true)
+	require.NoError(t, err)
+	defer s.Close()
+	entry, err := s.ObserveEntry(ctx, store.Observation{Remote: "directory", Kind: model.KindFolder, Token: "original-directory-token"})
+	require.NoError(t, err)
+	codec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	require.NoError(t, err)
+	_, err = s.PutBlob(ctx, strings.NewReader(string(codec.Artifact())))
+	require.NoError(t, err)
+	inputHash := strings.Repeat("d", 64)
+	require.NoError(t, s.PinAIBundle(ctx, "capture:"+inputHash, codec.Ref()))
+	target := model.AITarget{Type: "directory_entry", MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, EntryID: entry.ID}
+	expected := model.AIExpected{Target: target, Generation: entry.Generation, InputHash: inputHash, Bundle: codec.Ref(),
+		IdentityDigest: aiRootDigest([]any{owner.Scope, entry.ID, entry.Token, entry.Remote})}
+	require.NotEqual(t, owner.Scope.IdentityHash, expected.IdentityDigest)
+	require.NoError(t, s.CheckAICaptureReferences(ctx, model.AICaptureReferences{Expected: expected}))
+	require.NoError(t, s.Close())
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+	require.NoError(t, m.activateNativeChargeRoots(ctx))
+	repo := offlineCoordinatedChargeRepository(t, m, root)
+	defer repo.Close()
+	task, err := repo.Enqueue(ctx, target, "diagnose", inputHash)
+	require.NoError(t, err)
+	task.State, task.Capture = "completed", &model.AICapture{Expected: expected, Kind: model.KindFolder}
+	_, err = repo.SaveTask(ctx, task)
+	require.NoError(t, err)
+	require.NoError(t, repo.Close())
+	require.NoError(t, m.DeleteMount(ctx, target.MountID))
+	archive, err := m.historyRepository(ctx, owner.Scope.ProfileID)
+	require.NoError(t, err)
+	page, err := archive.List(ctx, history.Query{MountID: target.MountID, EntryID: entry.ID})
+	require.NoError(t, err)
+	var archived string
+	for _, version := range page.Versions {
+		if version.Event.Bodies[model.HistoryArtifactBundle] == model.BlobID(codec.Ref().ID) {
+			archived = version.ID
+			break
+		}
+	}
+	require.NotEmpty(t, archived, "a directory capture binds its own resource digest within the verified account")
+	data, err := archive.Read(ctx, archived, model.HistoryArtifactBundle)
+	require.NoError(t, err)
+	require.Equal(t, codec.Artifact(), data)
+}

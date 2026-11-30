@@ -41,7 +41,7 @@ func TestRunnerPassivePromotionCompetesWithConcurrentEnqueue(t *testing.T) {
 			}
 			entered := make(chan struct{})
 			advance := make(chan struct{})
-			runner := &Runner{Repository: repo, WithQueueAdmission: func(ctx context.Context, _ Task, fn func(context.Context, int) error) error {
+			runner := &Runner{Repository: repo, WithQueueAdmission: func(ctx context.Context, _ Task, _ bool, fn func(context.Context, int) error) error {
 				return fn(ctx, 1)
 			}, Process: func(ctx context.Context, current Task) (Task, error) {
 				close(entered)

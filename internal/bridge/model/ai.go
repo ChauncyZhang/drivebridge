@@ -83,12 +83,17 @@ type AICapture struct {
 	Protected            []AISourceRange    `json:"protected"`
 }
 
-// AICaptureSnapshot identifies the worker-owned snapshot backing a capture.
-// The task publisher uses it for a read-only check before committing a new link.
-type AICaptureSnapshot struct {
+// AICaptureReferences identifies the worker-owned inputs backing a capture.
+// The task publisher uses it for a read-only check before committing new links.
+type AICaptureReferences struct {
 	Expected   AIExpected `json:"expected"`
 	SnapshotID SnapshotID `json:"snapshot_id"`
 }
+
+func (r AICaptureReferences) HasArtifacts() bool {
+	return r.Expected.DraftHash != "" || r.Expected.DraftEdited || r.Expected.Bundle != (AIBundleRef{})
+}
+
 type AIPatch struct {
 	BeforeText   *string       `json:"before_text"`
 	Range        AISourceRange `json:"range"`

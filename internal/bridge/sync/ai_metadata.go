@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 // Binary and namespace diagnosis contains only typed metadata, never file bytes
@@ -118,7 +119,7 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 			return capture, nil, err
 		}
 	}
-	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: hashAIValue([]any{scope, entry.ID, entry.Token, entry.Kind}), Bundle: ref, PolicyRevision: settings.PolicyRevision}
+	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: store.AICaptureIdentity(scope, entry, target), Bundle: ref, PolicyRevision: settings.PolicyRevision}
 	expected.InputHash = hashAIValue([]any{expected, binding, failure.ID, failure.Cause, failure.Outcome})
 	facts := struct {
 		Domain          string       `json:"domain"`

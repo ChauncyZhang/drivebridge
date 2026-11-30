@@ -159,6 +159,12 @@ func (s *Store) ReadBlob(ctx context.Context, id model.BlobID) (io.ReadCloser, e
 		return nil, err
 	}
 	defer admission()
+	return s.readBlobUnderProtection(ctx, id)
+}
+
+// The original account owner already fences this read against cleanup. A
+// read-only Worker proof can borrow that fence without another OS lock.
+func (s *Store) readBlobUnderProtection(ctx context.Context, id model.BlobID) (io.ReadCloser, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

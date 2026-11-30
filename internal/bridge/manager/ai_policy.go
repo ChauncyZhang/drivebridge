@@ -38,13 +38,13 @@ func (m *Manager) withAIQueueSettings(ctx context.Context, repo *ai.Repository, 
 		return err
 	}
 	defer release()
-	return m.withAdmittedAIQueueSettings(ctx, repo, fn)
+	return m.withAdmittedAIQueueSettings(ctx, repo.AdmitHistoryReferences, fn)
 }
 
 // The effective scope reads both configs. Keep both writers excluded through
 // the local publication, after lifecycle and account protection.
-func (m *Manager) withAdmittedAIQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
-	ctx, release, err := repo.AdmitHistoryReferences(ctx)
+func (m *Manager) withAdmittedAIQueueSettings(ctx context.Context, admit func(context.Context) (context.Context, func(), error), fn func(context.Context, config.AISettings) error) error {
+	ctx, release, err := admit(ctx)
 	if err != nil {
 		return err
 	}
@@ -66,6 +66,10 @@ func (m *Manager) withAdmittedAIQueueSettings(ctx context.Context, repo *ai.Repo
 // Serialize queue publication with an explicit desktop/CLI user stop. Worker
 // actions and RPCs that enter settings must finish before these locks.
 func (m *Manager) withAIWorkerQueueSettings(ctx context.Context, repo *ai.Repository, fn func(context.Context, config.AISettings) error) error {
+	return m.withAIWorkerQueueAdmission(ctx, repo.AdmitHistoryReferences, fn)
+}
+
+func (m *Manager) withAIWorkerQueueAdmission(ctx context.Context, admit func(context.Context) (context.Context, func(), error), fn func(context.Context, config.AISettings) error) error {
 	release, err := m.startLease(ctx)
 	if err != nil {
 		return err
@@ -76,7 +80,7 @@ func (m *Manager) withAIWorkerQueueSettings(ctx context.Context, repo *ai.Reposi
 		return err
 	}
 	defer unlock()
-	return m.withAdmittedAIQueueSettings(ctx, repo, fn)
+	return m.withAdmittedAIQueueSettings(ctx, admit, fn)
 }
 
 func (m *Manager) currentAIWorker(ctx context.Context, scope ai.FailureScope, observed endpoint) bool {

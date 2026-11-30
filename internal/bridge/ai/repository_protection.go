@@ -158,14 +158,14 @@ func OpenProtectedRepository(ctx context.Context, dir string, scope RepositorySc
 	if scopeNeedsMembership(scope) {
 		p.floor = "4"
 	}
-	ctx, release, err := p.admit(ctx)
+	ctx, release, err := p.admit(ctx, true)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
 	return openRepository(ctx, dir, p, o)
 }
-func (p *repositoryProtection) admit(ctx context.Context) (context.Context, func(), error) {
+func (p *repositoryProtection) admit(ctx context.Context, sharedAccounts bool) (context.Context, func(), error) {
 	ids := map[string]bool{}
 	for _, a := range p.members.Accounts {
 		ids[a.IdentityHash] = true
@@ -182,7 +182,7 @@ func (p *repositoryProtection) admit(ctx context.Context) (context.Context, func
 		}
 	}
 	for _, id := range ordered {
-		owned, done, err := platform.AdmitHistoryProtection(ctx, p.domain, id, true)
+		owned, done, err := platform.AdmitHistoryProtection(ctx, p.domain, id, sharedAccounts)
 		if err != nil {
 			release()
 			return nil, nil, err
@@ -200,13 +200,23 @@ func (p *repositoryProtection) admit(ctx context.Context) (context.Context, func
 	return ctx, release, nil
 }
 func (r *Repository) AdmitHistoryReferences(ctx context.Context) (context.Context, func(), error) {
+	return r.admitHistoryReferences(ctx, true)
+}
+
+// AdmitCaptureReferences keeps mutable draft and bundle-owner records stable
+// through the read-only Worker proof and the local AI task transaction.
+func (r *Repository) AdmitCaptureReferences(ctx context.Context) (context.Context, func(), error) {
+	return r.admitHistoryReferences(ctx, false)
+}
+
+func (r *Repository) admitHistoryReferences(ctx context.Context, sharedAccounts bool) (context.Context, func(), error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
 	if r.protection == nil {
 		return ctx, func() {}, nil
 	}
-	return r.protection.admit(ctx)
+	return r.protection.admit(ctx, sharedAccounts)
 }
 func (r *Repository) update(ctx context.Context, fn func(*bolt.Tx) error) error {
 	ctx, release, err := r.AdmitHistoryReferences(ctx)

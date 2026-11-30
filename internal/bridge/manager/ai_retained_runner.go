@@ -55,7 +55,7 @@ func (m *Manager) tickRetainedAI(ctx context.Context, currentRoot string, after 
 		coordinated = coordinated.WithRetainedStore(store)
 		runner := &ai.Runner{Repository: coordinated, Process: m.aiProcessor(coordinated, secrets),
 			WithQueueAdmission: m.aiRunnerQueueAdmission(coordinated), BindQueueObservation: m.bindAIWorkerObservation,
-			VerifyCaptureSnapshot: m.verifyAICaptureSnapshot}
+			VerifyCaptureReferences: m.verifyAICaptureReferences}
 		// The original writer remains reachable for quota/cancellation/status
 		// during a model call, without offering public enqueue/settings there.
 		stop, err := m.serveAIControl(original.Root, func(r *http.Request) (any, error) {

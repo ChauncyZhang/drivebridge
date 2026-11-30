@@ -283,7 +283,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/ai/evaluation-mount", "/ai/evaluation-remote", "/ai/evaluation-provision", "/ai/evaluation-baseline", "/ai/evaluation-file", "/ai/evaluation-failure", "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/retire-unaccepted-recovery", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/retire-unaccepted-apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/ai/capture-snapshot", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
+	case "/ai/evaluation-mount", "/ai/evaluation-remote", "/ai/evaluation-provision", "/ai/evaluation-baseline", "/ai/evaluation-file", "/ai/evaluation-failure", "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/retire-unaccepted-recovery", "/ai/original-namespace-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/retire-unaccepted-apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/ai/capture-snapshot", "/ai/capture-references", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -611,16 +611,16 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 			return nil, ErrUnavailable
 		}
 		return s.captureAI(ctx, in)
-	case "/ai/capture-snapshot":
-		var in model.AICaptureSnapshot
+	case "/ai/capture-snapshot", "/ai/capture-references":
+		var in model.AICaptureReferences
 		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID || in.Expected.Target.ProfileID != w.spec.Profile.ID ||
-			in.Expected.IdentityDigest != w.spec.Profile.IdentityHash {
+			r.URL.Path == "/ai/capture-snapshot" && (in.SnapshotID == "" || in.HasArtifacts()) {
 			return nil, ErrConfig
 		}
 		if s.store == nil {
 			return nil, ErrUnavailable
 		}
-		return nil, s.store.CheckAICaptureSnapshot(ctx, in)
+		return nil, s.store.CheckAICaptureReferences(ctx, in)
 	case "/link/target":
 		var in linkTargetRequest
 		if err := decodeInput(r, &in); err != nil {
