@@ -168,6 +168,11 @@ func TestAIAutonomousEndToEnd(t *testing.T) {
 
 func syntheticAIClient(t *testing.T, calls *atomic.Int32) *ai.Client {
 	t.Helper()
+	return syntheticAIClientWithFormat(t, calls, strings.NewReplacer("<mark>", "", "</mark>", "").Replace)
+}
+
+func syntheticAIClientWithFormat(t *testing.T, calls *atomic.Int32, format func(string) string) *ai.Client {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		if r.URL.Path != "/responses" || r.Header.Get("Authorization") != "Bearer sk-synthetic-only" {
@@ -216,7 +221,7 @@ func syntheticAIClient(t *testing.T, calls *atomic.Int32) *ai.Client {
 					remote = source.Body
 				}
 			}
-			replacement := strings.ReplaceAll(strings.ReplaceAll(local, "<mark>", ""), "</mark>", "")
+			replacement := format(local)
 			if request.Kind == "merge" {
 				replacement = strings.ReplaceAll(local, "alpha LOCAL gamma", "alpha LOCAL REMOTE gamma")
 			}

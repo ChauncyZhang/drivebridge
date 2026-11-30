@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-reuse-custom-bullet",
+  "scenario_ids": [
+    "S12",
+    "S38"
+  ],
+  "recipe": "bullet",
+  "expected_disposition": "reuse",
+  "first_input": "alpha stable gamma\n\n◦ stable line\n",
+  "first_expected": "alpha stable gamma\n\n- stable line\n",
+  "second_input": "alpha stable gamma\n\n◦ replacement item\n◦ extra item\n",
+  "second_expected": "alpha stable gamma\n\n- replacement item\n- extra item\n"
+}

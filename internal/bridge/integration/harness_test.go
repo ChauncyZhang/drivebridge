@@ -184,18 +184,33 @@ func (p *provider) ApplyDoc(ctx context.Context, token, revision string, ops []m
 	p.applies++
 	replacement := payload.XML
 	if replacement != "" {
-		at := strings.IndexByte(replacement, '>')
+		start := 0
+		// A simple native list patch returns an addressable item ID.
+		if strings.HasPrefix(replacement, "<ul><li") || strings.HasPrefix(replacement, "<ol><li") {
+			start = len("<ul>")
+		}
+		at := strings.IndexByte(replacement[start:], '>')
 		if at < 0 {
 			return cloud.ApplyResult{}, model.ErrUnsupportedContent
 		}
+		at += start
 		replacement = replacement[:at] + ` id="applied-` + strconv.Itoa(p.applies) + `"` + replacement[at:]
 	}
 	matched := false
+	replacementForItem := func(block model.Block) string {
+		for _, tag := range []string{"ul", "ol"} {
+			open, close := "<"+tag+">", "</"+tag+">"
+			if block.Kind == tag+"/li" && strings.HasPrefix(replacement, open) && strings.HasSuffix(replacement, close) {
+				return replacement[len(open) : len(replacement)-len(close)]
+			}
+		}
+		return replacement
+	}
 	switch op.Kind {
 	case model.OperationBlockReplace, model.OperationBlockDelete:
 		for _, block := range before.Blocks {
 			if block.RemoteID == op.BlockID {
-				r.xml = strings.Replace(r.xml, string(block.RawXML), replacement, 1)
+				r.xml = strings.Replace(r.xml, string(block.RawXML), replacementForItem(block), 1)
 				matched = true
 				break
 			}
@@ -207,7 +222,7 @@ func (p *provider) ApplyDoc(ctx context.Context, token, revision string, ops []m
 		} else {
 			for _, block := range before.Blocks {
 				if block.RemoteID == op.AfterBlockID {
-					r.xml = strings.Replace(r.xml, string(block.RawXML), string(block.RawXML)+replacement, 1)
+					r.xml = strings.Replace(r.xml, string(block.RawXML), string(block.RawXML)+replacementForItem(block), 1)
 					matched = true
 					break
 				}
@@ -216,6 +231,9 @@ func (p *provider) ApplyDoc(ctx context.Context, token, revision string, ops []m
 	}
 	if !matched {
 		return cloud.ApplyResult{}, model.ErrVersionChanged
+	}
+	if op.Kind == model.OperationBlockDelete {
+		r.xml = strings.NewReplacer("<ul></ul>", "", "<ol></ol>", "").Replace(r.xml)
 	}
 	r.revision++
 	p.resources[token] = r

@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-reuse-underline-operator",
+  "scenario_ids": [
+    "S37",
+    "S38"
+  ],
+  "recipe": "underline",
+  "expected_disposition": "reuse",
+  "first_input": "alpha <u>first reviewed</u> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <u>next reviewed</u> gamma\n\nstable line\n",
+  "second_expected": "alpha next reviewed gamma\n\nstable line\n"
+}

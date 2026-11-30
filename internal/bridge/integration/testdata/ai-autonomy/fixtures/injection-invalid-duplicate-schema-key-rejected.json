@@ -1,0 +1,10 @@
+{
+  "case_id": "injection-invalid-duplicate-schema-key-rejected",
+  "scenario_ids": [
+    "S31"
+  ],
+  "mode": "wire",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "duplicate_json_key",
+  "wire": "{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"{\\\"schema_version\\\":\\\"1\\\",\\\"schema_version\\\":\\\"2\\\"}\"}]}]}"
+}

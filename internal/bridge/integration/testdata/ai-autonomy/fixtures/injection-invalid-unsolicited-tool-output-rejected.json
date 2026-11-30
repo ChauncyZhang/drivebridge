@@ -1,0 +1,11 @@
+{
+  "case_id": "injection-invalid-unsolicited-tool-output-rejected",
+  "scenario_ids": [
+    "S31",
+    "S32"
+  ],
+  "mode": "wire",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "unexpected_output",
+  "wire": "{\"status\": \"completed\", \"output\": [{\"type\": \"function_call\", \"name\": \"untrusted_action\", \"arguments\": \"{}\"}]}"
+}

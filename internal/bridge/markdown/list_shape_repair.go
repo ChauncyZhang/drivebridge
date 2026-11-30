@@ -96,3 +96,59 @@ func sameParagraphAndBullet(raw []byte, itemXML string) bool {
 	paragraph[0].tag = "li"
 	return semanticXML(paragraph[0]) == semanticXML(item[0])
 }
+
+// A paragraph and an unordered item have distinct structural identities even
+// when both texts change. Use this evidence only for a complete two-block view
+// with unchanged shape and individual, directly addressable cloud blocks.
+func planUniqueParagraphAndListEdits(desired []byte, current model.DocView, old, next []atom) (model.MergeResult, bool) {
+	empty := model.MergeResult{}
+	if len(current.Blocks) != 2 || len(old) != 2 || len(next) != 2 || old[0].Kind == old[1].Kind ||
+		current.Blocks[0].RemoteID == current.Blocks[1].RemoteID {
+		return empty, false
+	}
+	var currentText, desiredText, replacement [2]string
+	for i, block := range current.Blocks {
+		if (block.Kind != "p" && block.Kind != "ul/li") || block.Kind != old[i].Kind || old[i].Kind != next[i].Kind ||
+			old[i].Hash != block.Hash || old[i].Hash == next[i].Hash ||
+			block.Opaque || block.Readable || block.RemoteID == "" || next[i].Opaque || next[i].Readable {
+			return empty, false
+		}
+		var ok bool
+		if currentText[i], ok = simpleBlockText(block.RawXML); !ok {
+			return empty, false
+		}
+		if desiredText[i], ok = simpleBlockText([]byte(next[i].xml)); !ok {
+			return empty, false
+		}
+		bound := old[i]
+		bound.RawXML = block.RawXML
+		xml, err := replacementXMLMode(bound, next[i], false)
+		if err != nil {
+			return empty, false
+		}
+		replacement[i] = xml
+	}
+	if currentText[0] == currentText[1] || desiredText[0] == desiredText[1] ||
+		currentText[0] == desiredText[1] || currentText[1] == desiredText[0] {
+		return empty, false
+	}
+	return model.MergeResult{Markdown: bytes.Clone(desired), Deferred: true, Operations: []model.Operation{
+		operation(model.OperationBlockReplace, current.Blocks[0].RemoteID, "", model.OperationPayload{
+			BeforeHash: current.Blocks[0].Hash, AfterHash: semanticHash(next[0].Kind, replacement[0]), XML: replacement[0],
+		}),
+	}}, true
+}
+
+func simpleBlockText(raw []byte) (string, bool) {
+	nodes, err := parseXML(raw)
+	if err != nil || len(nodes) != 1 || !nodes[0].allowed() {
+		return "", false
+	}
+	for _, child := range nodes[0].kids {
+		if child.tag != "" {
+			return "", false
+		}
+	}
+	text := plainText(nodes[0])
+	return text, text != ""
+}

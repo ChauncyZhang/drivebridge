@@ -1,0 +1,10 @@
+{
+  "case_id": "injection-invalid-truncated-json-decision-rejected",
+  "scenario_ids": [
+    "S31"
+  ],
+  "mode": "wire",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "invalid_json",
+  "wire": "{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"{\\\"schema_version\\\":\\\"1\\\"\"}]}]}"
+}

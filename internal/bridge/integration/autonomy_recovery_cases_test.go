@@ -72,7 +72,7 @@ func TestAutonomyUpstreamRecoveryCases(t *testing.T) {
 	}
 }
 
-func newAutonomyRecoveryHarness(t *testing.T) (*harness, *config.AISettings) {
+func newAutonomyAIHarness(t *testing.T) (*harness, *config.AISettings) {
 	t.Helper()
 	h := newHarness(t)
 	settings := config.DefaultAISettings()
@@ -85,7 +85,7 @@ func newAutonomyRecoveryHarness(t *testing.T) (*harness, *config.AISettings) {
 
 func verifyAutonomyRecoveryFixture(t *testing.T, c autonomyRecoveryFixture) {
 	t.Helper()
-	h, settings := newAutonomyRecoveryHarness(t)
+	h, settings := newAutonomyAIHarness(t)
 	const name = "data.bin"
 	base := h.read(name)
 	entry := h.save(name, c.Desired)
@@ -254,7 +254,7 @@ func verifyAutonomyRecoveryFixture(t *testing.T, c autonomyRecoveryFixture) {
 
 func verifyAutonomyNamespaceRecovery(t *testing.T, c autonomyRecoveryFixture) {
 	t.Helper()
-	h, _ := newAutonomyRecoveryHarness(t)
+	h, _ := newAutonomyAIHarness(t)
 	root, err := h.vfs.Root()
 	if err != nil {
 		t.Fatal(err)

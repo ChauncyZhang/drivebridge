@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-reuse-with-model-disabled",
+  "scenario_ids": [
+    "S38"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "reuse_model_off",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>independent source</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha independent source gamma\n\nstable line\n"
+}

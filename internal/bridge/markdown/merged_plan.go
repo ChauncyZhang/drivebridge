@@ -11,7 +11,7 @@ func (codec *Codec) PlanMergedStepWithBase(desired []byte, baseline, current mod
 	if cloudContextMoved(baseline, current) {
 		return model.MergeResult{Markdown: bytes.Clone(desired), ConflictReason: "ambiguous_mapping"}, nil
 	}
-	return codec.PlanMergedStep(desired, current)
+	return codec.planMergedStep(desired, current, unchangedDocCheckpoint(baseline.Markdown, baseline, current))
 }
 
 // PlanMergedStep applies a previously clean text merge against one exact remote
@@ -20,6 +20,10 @@ func (codec *Codec) PlanMergedStepWithBase(desired []byte, baseline, current mod
 // normal readback/replan loop reconstructs the desired body in the same document.
 // This never grants explicit human authority or discards rich/opaque resources.
 func (codec *Codec) PlanMergedStep(desired []byte, current model.DocView) (model.MergeResult, error) {
+	return codec.planMergedStep(desired, current, true)
+}
+
+func (codec *Codec) planMergedStep(desired []byte, current model.DocView, unchangedBaseline bool) (model.MergeResult, error) {
 	result, err := codec.PlanStepWithBase(current.Markdown, desired, current, current)
 	if err != nil {
 		return result, err
@@ -52,6 +56,11 @@ func (codec *Codec) PlanMergedStep(desired []byte, current model.DocView) (model
 	}
 	if _, alignmentErr := align(old, next); hardAlignmentFailure(alignmentErr) {
 		return result, nil
+	}
+	if unchangedBaseline {
+		if pair, proven := planUniqueParagraphAndListEdits(desired, current, old, next); proven {
+			return bindOperationContext(pair, current)
+		}
 	}
 	for _, atoms := range [][]atom{old, next} {
 		for _, a := range atoms {

@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-protect-image-alt-and-resource",
+  "scenario_ids": [
+    "S14",
+    "S39"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "protect_structure",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "![<mark>image alt</mark>](opaque.png)\n\n• item\n",
+  "second_expected": "![<mark>image alt</mark>](opaque.png)\n\n• item\n"
+}

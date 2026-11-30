@@ -1,0 +1,16 @@
+{
+  "case_id": "rules-promote-after-distinct-confirmed-documents",
+  "scenario_ids": [
+    "S37",
+    "S38",
+    "S39"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "promotion",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>independent source</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha independent source gamma\n\nstable line\n",
+  "third_input": "alpha <mark>third document 831</mark> gamma\n\nstable line\n",
+  "third_expected": "alpha third document 831 gamma\n\nstable line\n"
+}

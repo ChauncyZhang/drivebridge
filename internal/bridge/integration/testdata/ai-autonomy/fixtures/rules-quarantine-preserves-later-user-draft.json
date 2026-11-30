@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-quarantine-preserves-later-user-draft",
+  "scenario_ids": [
+    "S08",
+    "S39",
+    "S42"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "quarantine_newer_draft",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>newer user content 927</mark> gamma\n\nanother independent paragraph\n"
+}

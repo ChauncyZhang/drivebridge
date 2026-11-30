@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-same-account-document-scope",
+  "scenario_ids": [
+    "S39"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "different_entry",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>independent source</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha independent source gamma\n\nstable line\n"
+}

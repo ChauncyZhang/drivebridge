@@ -1,0 +1,9 @@
+{
+  "case_id": "injection-invalid-oversize-input-never-dispatched",
+  "scenario_ids": [
+    "S33"
+  ],
+  "mode": "too_large",
+  "input": "Unique long region reaching the hard transport bound.\n",
+  "rejection": "context_limit"
+}

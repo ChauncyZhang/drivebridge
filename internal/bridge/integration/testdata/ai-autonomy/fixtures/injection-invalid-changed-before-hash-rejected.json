@@ -1,0 +1,10 @@
+{
+  "case_id": "injection-invalid-changed-before-hash-rejected",
+  "scenario_ids": [
+    "S28",
+    "S31"
+  ],
+  "mode": "patch_hash",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "invalid_proposal"
+}

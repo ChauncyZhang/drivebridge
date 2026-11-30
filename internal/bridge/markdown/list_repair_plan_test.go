@@ -71,3 +71,47 @@ func TestNativeListShapeRepairRejectsUnprovenTargets(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeListRuleReuseMapsUniquePlainTypes(t *testing.T) {
+	codec, err := NewCodec(StartupRuleBundle())
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := mustDecode(t, `<p id="body">old line</p><ul><li id="bullet">old item</li></ul>`)
+	desired := []byte("new line\n\n- new item\n")
+	plan, err := codec.PlanMerged(desired, before, before)
+	if err != nil || plan.ConflictReason != "" || len(plan.Operations) != 1 ||
+		plan.Operations[0].Kind != model.OperationBlockReplace || plan.Operations[0].BlockID != "body" {
+		t.Fatalf("unique paragraph and list item should first replace the bound paragraph: %+v %v", plan, err)
+	}
+	report, err := codec.Simulate(desired, before, before)
+	if err != nil || !report.Converged || report.Steps != 2 {
+		t.Fatalf("both independently verified replacements should converge: %+v %v", report, err)
+	}
+	concurrent := mustDecode(t, `<p id="body">concurrent line</p><ul><li id="bullet">old item</li></ul>`)
+	if result, err := codec.PlanMerged(desired, before, concurrent); err == nil && len(result.Operations) != 0 {
+		t.Fatalf("exact saved checkpoint changed before typed-block matching: %+v", result)
+	}
+	for _, fixture := range []struct {
+		name, xml, desired string
+	}{
+		{"type moved", string(before.XML), "- new item\n\nnew line\n"},
+		{"old contents exchanged", string(before.XML), "old item\n\n- old line\n"},
+		{"duplicate kind", `<p id="body">old line</p><p id="other">other line</p><ul><li id="bullet">old item</li></ul>`, "new line\n\nsecond line\n\n- new item\n"},
+		{"rich link", `<p id="body"><a href="https://example.invalid/a">old line</a></p><ul><li id="bullet">old item</li></ul>`, "[new line](https://example.invalid/a)\n\n- new item\n"},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			view := mustDecode(t, fixture.xml)
+			result, err := codec.PlanMerged([]byte(fixture.desired), view, view)
+			if err == nil && len(result.Operations) != 0 {
+				t.Fatalf("unproven paragraph/list mapping admitted a mutation: %+v", result)
+			}
+		})
+	}
+	t.Run("duplicate cloud identity", func(t *testing.T) {
+		duplicate := []byte(`<p id="same">old line</p><ul><li id="same">old item</li></ul>`)
+		if _, err := codec.Decode(duplicate, before.Revision, Options{}); err == nil {
+			t.Fatal("duplicate remote block identity entered the planner")
+		}
+	})
+}

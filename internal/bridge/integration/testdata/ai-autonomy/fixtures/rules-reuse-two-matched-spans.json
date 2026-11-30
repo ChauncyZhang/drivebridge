@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-reuse-two-matched-spans",
+  "scenario_ids": [
+    "S38"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "reuse",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>one</mark> then <mark>two</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha one then two gamma\n\nstable line\n"
+}

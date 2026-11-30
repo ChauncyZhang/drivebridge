@@ -1,0 +1,11 @@
+{
+  "case_id": "rules-forged-confirmation-must-not-learn",
+  "scenario_ids": [
+    "S37",
+    "S39"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "forged_evidence",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n"
+}
