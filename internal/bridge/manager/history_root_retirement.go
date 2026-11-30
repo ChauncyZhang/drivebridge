@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -18,7 +19,7 @@ import (
 
 func validHistoryRootRetirement(root historyRoot) bool {
 	proof := root.Retirement
-	if proof == nil || !validHistoryOwnerSnapshot(historyOwnerSnapshotRequest(root.Owner, proof.Fence, root.Source), *proof) ||
+	if proof == nil || !validHistoryOwnerSnapshot(historyOwnerSnapshotRequest(root.Owner, proof.Fence, root.Source), proof.HistoryProtectionSnapshot) ||
 		!validID(proof.Fence) {
 		return false
 	}
@@ -31,6 +32,33 @@ func validHistoryRootRetirement(root historyRoot) bool {
 			return false
 		}
 		previous = seq
+	}
+	if proof.AI != nil {
+		return validRetiredAI(root.Owner.Scope, *proof.AI)
+	}
+	return true
+}
+
+func validRetiredAI(scope store.Scope, evidence model.AIRetirementEvidence) bool {
+	matches := func(target model.AITarget) bool {
+		return target.MountID == scope.MountID && (target.ProfileID == "" || target.ProfileID == scope.ProfileID)
+	}
+	last := ""
+	for _, row := range evidence.Repairs {
+		req, proof := row.Request, row.Proof
+		if !validID(req.RequestID) || req.RequestID <= last || !matches(req.Expected.Target) ||
+			req.Expected.IdentityDigest != scope.IdentityHash || !ai.ApplyCompletionMatches(req, proof) {
+			return false
+		}
+		last = req.RequestID
+	}
+	last = ""
+	for _, row := range evidence.Recoveries {
+		req := row.Request
+		if !validID(req.ActionID) || req.ActionID <= last || !matches(req.Expected.Target) || !ai.RecoveryReceiptMatches(req, row.Proof) {
+			return false
+		}
+		last = req.ActionID
 	}
 	return true
 }
@@ -126,11 +154,19 @@ func (m *Manager) retireRemovedHistoryRoot(ctx context.Context, owner ownership)
 	}
 	req := historyOwnerSnapshotRequest(owner, uuid.NewString(), root.Source)
 	proof, err := store.ReadHistoryRetirementSnapshot(ctx, owner.Root, owner.Scope, req)
-	if err != nil || !validHistoryOwnerSnapshot(req, proof) {
+	if err != nil || !validHistoryOwnerSnapshot(req, proof.HistoryProtectionSnapshot) {
 		return errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
 	if root.State == "retired" {
 		if proof.Revision < root.Retirement.Revision || !reflect.DeepEqual(root.Retirement.Protection, proof.Protection) {
+			return ErrHistoryProtectionSnapshot
+		}
+		recorded := root.Retirement.AI
+		if recorded == nil {
+			if len(proof.AI.Repairs)+len(proof.AI.Recoveries) != 0 {
+				return ErrHistoryProtectionSnapshot
+			}
+		} else if !reflect.DeepEqual(recorded, proof.AI) {
 			return ErrHistoryProtectionSnapshot
 		}
 		return nil

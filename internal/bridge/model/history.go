@@ -136,6 +136,28 @@ type HistoryProtectionRequest struct {
 	ExpectedInstance string    `json:"expected_instance,omitempty"`
 	ExpectedSource   string    `json:"expected_source,omitempty"`
 }
+type AIRetiredRepair struct {
+	Request AIApplyRequest    `json:"request"`
+	Proof   AICompletedRepair `json:"proof"`
+}
+
+type AIRetiredRecovery struct {
+	Request AIRecoveryRequest   `json:"request"`
+	Proof   AICompletedRecovery `json:"proof"`
+}
+
+type AIRetirementEvidence struct {
+	Repairs    []AIRetiredRepair   `json:"repairs,omitempty"`
+	Recoveries []AIRetiredRecovery `json:"recoveries,omitempty"`
+}
+
+// HistoryRetirementSnapshot includes the typed receipts needed after
+// the original Store is removed. It contains no local or cloud file bytes.
+type HistoryRetirementSnapshot struct {
+	HistoryProtectionSnapshot
+	AI *AIRetirementEvidence `json:"ai,omitempty"`
+}
+
 type HistoryProtectionSnapshot struct {
 	SchemaVersion int               `json:"schema_version"`
 	ProfileID     ProfileID         `json:"profile_id"`

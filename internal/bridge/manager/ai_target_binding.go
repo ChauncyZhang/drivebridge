@@ -95,9 +95,6 @@ func (m *Manager) reconcileOriginalAITargets(ctx context.Context, repo *ai.Repos
 			byMount[id] = append(byMount[id], owner)
 		}
 	}
-	if len(byMount) == 0 {
-		return nil
-	}
 	var page ai.HistoricalTaskScanPage
 	if retained {
 		page, err = repo.ScanRetainedTaskReceipts(ctx, 25)
@@ -115,8 +112,12 @@ func (m *Manager) reconcileOriginalAITargets(ctx context.Context, repo *ai.Repos
 		owners := byMount[task.Target.MountID]
 		if task.TargetBinding != "" {
 			result = errors.Join(result, repo.ReconcileBoundEntryQuotaAliases(ctx, task.TaskID, task.TaskRevision))
-			if (task.HasApply || task.HasRecovery) && len(owners) == 1 {
-				result = errors.Join(result, m.observeOriginalAIReceipt(ctx, repo, task, owners[0], retained))
+			if (task.HasApply || task.HasRecovery) && len(owners) <= 1 {
+				var owner ownership
+				if len(owners) == 1 {
+					owner = owners[0]
+				}
+				result = errors.Join(result, m.observeOriginalAIReceipt(ctx, repo, task, owner, retained))
 			}
 			continue
 		}

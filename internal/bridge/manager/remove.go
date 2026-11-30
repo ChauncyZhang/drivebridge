@@ -272,6 +272,13 @@ func (m *Manager) auditRemoval(ctx context.Context, o ownership) error {
 	if err := s.Validate(ctx); err != nil {
 		return err
 	}
+	evidence, err := s.AIRetirementEvidence(ctx)
+	if err != nil {
+		return err
+	}
+	if !validRetiredAI(o.Scope, evidence) {
+		return ErrHistoryProtectionSnapshot
+	}
 	status, err := s.HistoryStatus(ctx)
 	if err != nil {
 		return err

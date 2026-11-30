@@ -3,6 +3,8 @@ package manager
 import (
 	"context"
 	"path/filepath"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,9 +28,10 @@ func (s namespaceReadbackSource) List(ctx context.Context, parent string) ([]lar
 }
 
 func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *testing.T) {
-	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup", "moved_native_startup"} {
+	for _, mode := range []string{"confirmed", "canceled", "pending", "absent", "observed", "diagnosis_drift", "temporary", "canceled_pending", "policy_changed", "cancel_during_read", "foreign_request", "path_revoked", "done_by_executor", "startup", "moved_native_startup", "retired", "retired_canceled", "retired_pending", "retired_mismatched", "retired_runner"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
+			retiring := strings.HasPrefix(mode, "retired")
 			m, owner, stored := snapshotFixture(t)
 			protection, err := stored.HistoryProtection(ctx)
 			require.NoError(t, err)
@@ -104,7 +107,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				_, _, err = stored.BeginAIRecovery(ctx, request)
 				require.NoError(t, err)
 			}
-			if mode == "confirmed" || mode == "canceled" {
+			if mode == "confirmed" || mode == "canceled" || retiring && mode != "retired_pending" {
 				observed, err := stored.PrepareAINamespaceObservation(ctx, request.ActionID, time.Now().UTC())
 				require.NoError(t, err)
 				proof, err = stored.ConfirmAINamespaceObservation(ctx, observed, time.Now().UTC())
@@ -117,7 +120,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				require.NoError(t, err)
 				require.NoError(t, stored.ConfirmNamespaceDestination(ctx, destination))
 			}
-			if mode == "foreign_request" {
+			if mode == "foreign_request" || mode == "retired_mismatched" {
 				request.Action.ExpectedEffect = "different"
 				request.ActionHash = ai.RecoveryHash(request)
 			}
@@ -138,7 +141,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 			task.Capture, task.Recovery, task.State = &capture, &request, "executing_recovery"
 			task, err = original.SaveTask(ctx, task)
 			require.NoError(t, err)
-			if mode == "canceled" || mode == "canceled_pending" {
+			if mode == "canceled" || mode == "canceled_pending" || mode == "retired_canceled" {
 				task, err = original.Cancel(ctx, task.ID)
 				require.NoError(t, err)
 			}
@@ -171,6 +174,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 				},
 			})
 			require.NoError(t, err)
+			closeWorker = sync.OnceFunc(closeWorker)
 			defer closeWorker()
 			if moved {
 				require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
@@ -220,6 +224,72 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 			require.NoError(t, m.activateNativeChargeRoots(ctx))
 			repo := offlineCoordinatedChargeRepository(t, m, root)
 			defer repo.Close()
+			if retiring {
+				bound, err := m.bindAIHistoricalTarget(ctx, repo, task.ID, task.Revision, owner)
+				require.NoError(t, err)
+				require.NotEmpty(t, bound.TargetBinding)
+				if mode == "retired_pending" {
+					// The ordinary namespace operation can finish without also
+					// completing the separately admitted AI observation.
+					destination, err := stored.NamespaceDestinationProof(ctx, op.ID)
+					require.NoError(t, err)
+					require.NoError(t, stored.ConfirmNamespaceDestination(ctx, destination))
+				}
+				closeWorker()
+				require.NoError(t, stored.Close())
+				err = m.DeleteMount(ctx, owner.Scope.MountID)
+				if mode == "retired_pending" {
+					require.ErrorIs(t, err, model.ErrUnknownResult)
+					require.FileExists(t, filepath.Join(owner.Root, "store.db"))
+					_, err = m.spec(ctx, owner.Scope.MountID)
+					require.NoError(t, err)
+					return
+				}
+				require.NoError(t, err)
+				require.NoDirExists(t, owner.Root)
+				if mode == "retired_runner" {
+					require.NoError(t, repo.Close())
+					run, stop := context.WithCancel(ctx)
+					done := make(chan error, 1)
+					go func() { done <- m.RunAIRunner(run) }()
+					defer func() { stop(); require.NoError(t, <-done) }()
+					var after ai.Task
+					require.Eventually(t, func() bool {
+						check, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+						defer cancel()
+						err := m.callAI(check, "/task", struct {
+							ID string `json:"id"`
+						}{task.ID}, &after)
+						return err == nil && after.CompletedRecovery != nil
+					}, 18*time.Second, 100*time.Millisecond)
+					require.Equal(t, "completed", after.State)
+					require.Equal(t, task.CycleID, after.CycleID)
+					require.Equal(t, &proof, after.CompletedRecovery)
+					require.Zero(t, reads.Load())
+					require.Zero(t, executorCalls.Load())
+					return
+				}
+				err = m.reconcileAIHistoricalTargets(ctx, repo, root)
+				after, readErr := repo.Task(ctx, task.ID)
+				require.NoError(t, readErr)
+				if mode == "retired_mismatched" {
+					require.ErrorIs(t, err, model.ErrVersionChanged)
+					require.Nil(t, after.CompletedRecovery)
+				} else {
+					require.NoError(t, err)
+					want := "completed"
+					if mode == "retired_canceled" {
+						want = "canceled"
+					}
+					require.Equal(t, want, after.State)
+					require.Equal(t, &proof, after.CompletedRecovery)
+				}
+				require.Equal(t, task.CycleID, after.CycleID)
+				require.Equal(t, task.Recovery, after.Recovery)
+				require.Zero(t, reads.Load())
+				require.Zero(t, executorCalls.Load())
+				return
+			}
 			journalBefore, err := stored.NamespaceJournal(ctx, op.ID)
 			require.NoError(t, err)
 			err = m.reconcileAIHistoricalTargets(ctx, repo, root)

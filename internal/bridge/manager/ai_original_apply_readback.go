@@ -20,6 +20,21 @@ func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Reposit
 		if err != nil || original == nil {
 			return err
 		}
+		if owner == (ownership{}) {
+			evidence, err := m.retiredOriginalAIEvidence(ctx, original.Owner)
+			if err != nil || evidence == nil {
+				return err
+			}
+			for _, row := range evidence.Repairs {
+				if row.Request.RequestID == original.Apply.RequestID {
+					if row.Request != original.Apply {
+						return model.ErrVersionChanged
+					}
+					return repo.ConfirmOriginalApplyReadback(ctx, *original, row.Proof)
+				}
+			}
+			return model.ErrUnknownResult
+		}
 		var proof model.AICompletedRepair
 		if err := m.readOriginalAIReceipt(ctx, owner, original.Owner, original.Target, "/ai/completed", struct {
 			ID string `json:"id"`
@@ -33,6 +48,21 @@ func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Reposit
 		if err != nil || original == nil {
 			return err
 		}
+		if owner == (ownership{}) {
+			evidence, err := m.retiredOriginalAIEvidence(ctx, original.Owner)
+			if err != nil || evidence == nil {
+				return err
+			}
+			for _, row := range evidence.Recoveries {
+				if row.Request.ActionID == original.Request.ActionID {
+					if row.Request != original.Request {
+						return model.ErrVersionChanged
+					}
+					return repo.ConfirmOriginalNamespaceReadback(ctx, *original, row.Proof)
+				}
+			}
+			return model.ErrUnknownResult
+		}
 		var proof model.AICompletedRecovery
 		if err := m.readOriginalAIReceipt(ctx, owner, original.Owner, original.Target, "/ai/original-namespace-receipt",
 			originalNamespaceReceiptRequest{Request: original.Request, ObservePending: original.ObservePending}, &proof); err != nil {
@@ -41,6 +71,29 @@ func (m *Manager) observeOriginalAIReceipt(ctx context.Context, repo *ai.Reposit
 		return repo.ConfirmOriginalNamespaceReadback(ctx, *original, proof)
 	}
 	return nil
+}
+
+// A persisted task binding authorizes reading only the exact original
+// producer's immutable retirement evidence. No live worker or request sender
+// can be constructed from a retired Store.
+func (m *Manager) retiredOriginalAIEvidence(ctx context.Context, bound model.HistoryProtectionRequest) (*model.AIRetirementEvidence, error) {
+	catalogue, err := m.historyRootSnapshot(ctx, bound.IdentityHash)
+	if err != nil {
+		return nil, err
+	}
+	for _, root := range catalogue.Roots {
+		if root.State != "retired" || root.Owner.Root != bound.Root || !sameAIPath(root.Owner.ConfigFile, m.ConfigFile()) {
+			continue
+		}
+		if historyOwnerSnapshotRequest(root.Owner, bound.Fence, root.Source) != bound {
+			return nil, ErrInstanceChanged
+		}
+		if _, err := m.historyMaintenanceRootProof(ctx, bound.Fence, []historyRoot{root}); err != nil {
+			return nil, err
+		}
+		return root.Retirement.AI, nil
+	}
+	return nil, nil
 }
 
 func (m *Manager) readOriginalAIReceipt(ctx context.Context, owner ownership, bound model.HistoryProtectionRequest, target model.AITarget,

@@ -96,13 +96,18 @@ func (r *Repository) ConfirmOriginalApplyReadback(ctx context.Context, observati
 	if current == nil || *current != observation {
 		return ErrTaskChanged
 	}
-	if !applyReceiptMatches(observation.Apply, proof.Receipt) || proof.FinalSnapshot == "" ||
-		proof.InputHash != observation.Apply.Expected.InputHash || proof.OutputHash != observation.Apply.CandidateHash ||
-		!repositoryHash(proof.ValidationHash) || task.Receipt != nil && !sameOriginalApplyReceipt(*task.Receipt, proof.Receipt) {
+	if !ApplyCompletionMatches(observation.Apply, proof) ||
+		task.Receipt != nil && !sameOriginalApplyReceipt(*task.Receipt, proof.Receipt) {
 		return ErrEvidenceIntegrity
 	}
 	task.Completed, task.Receipt = &proof, &proof.Receipt
 	return r.saveOriginalReadback(ctx, task)
+}
+
+// ApplyCompletionMatches binds completion to the exact validated request.
+func ApplyCompletionMatches(request model.AIApplyRequest, proof model.AICompletedRepair) bool {
+	return applyReceiptMatches(request, proof.Receipt) && proof.FinalSnapshot != "" &&
+		proof.InputHash == request.Expected.InputHash && proof.OutputHash == request.CandidateHash && repositoryHash(proof.ValidationHash)
 }
 
 func sameOriginalApplyReceipt(before, after model.AIApplyReceipt) bool {

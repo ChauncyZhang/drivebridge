@@ -413,29 +413,5 @@ func jobTargetMount(s *store.Store, ctx context.Context) model.MountID {
 }
 
 func (e *Engine) CompletedAIRepair(ctx context.Context, requestID string) (model.AICompletedRepair, error) {
-	receipt, err := e.store.AIReceipt(ctx, requestID)
-	if errors.Is(err, store.ErrNotFound) {
-		return model.AICompletedRepair{}, model.ErrAIReceiptAbsent
-	}
-	if err != nil {
-		return model.AICompletedRepair{}, err
-	}
-	journal, err := e.store.Journal(ctx, receipt.JobID)
-	if err != nil {
-		return model.AICompletedRepair{}, err
-	}
-	if journal.Superseded {
-		return model.AICompletedRepair{}, model.ErrVersionChanged
-	}
-	if journal.Job.State == model.StatusBlocked || journal.Job.State == model.StatusPaused || journal.Job.State == model.StatusConflict {
-		return model.AICompletedRepair{}, model.ErrAIJobBlocked
-	}
-	if journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" {
-		return model.AICompletedRepair{}, model.ErrUnknownResult
-	}
-	validation, err := e.store.AIValidation(ctx, receipt.ValidationID)
-	if err != nil {
-		return model.AICompletedRepair{}, err
-	}
-	return model.AICompletedRepair{Receipt: receipt, FinalSnapshot: journal.ConfirmedSnapshot, InputHash: validation.InputHash, OutputHash: receipt.CandidateHash, ValidationHash: hashAIValue(validation)}, nil
+	return e.store.CompletedAIRepair(ctx, requestID)
 }

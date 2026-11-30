@@ -28,7 +28,7 @@ func ReadHistoryProtectionSnapshot(ctx context.Context, dir string, scope Scope,
 
 // ReadHistoryRetirementSnapshot seals a fully archived Store without opening
 // a writer or accepting a new source. The owning runtime is already stopped.
-func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest) (out model.HistoryProtectionSnapshot, err error) {
+func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope, req model.HistoryProtectionRequest) (out model.HistoryRetirementSnapshot, err error) {
 	err = withReadOnlyProtectedStore(ctx, dir, scope, req, func(s *Store) error {
 		proof, err := s.HistoryProtectionSnapshot(ctx, req)
 		if err != nil {
@@ -44,7 +44,11 @@ func ReadHistoryRetirementSnapshot(ctx context.Context, dir string, scope Scope,
 		if status.Pending != 0 || status.Archived != proof.Protection.Acknowledged {
 			return model.ErrVersionChanged
 		}
-		out = proof
+		evidence, err := s.AIRetirementEvidence(ctx)
+		if err != nil {
+			return err
+		}
+		out = model.HistoryRetirementSnapshot{HistoryProtectionSnapshot: proof, AI: &evidence}
 		return nil
 	})
 	return

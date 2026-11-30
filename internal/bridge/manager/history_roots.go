@@ -21,7 +21,7 @@ type historyRoot struct {
 	Owner         ownership                        `json:"owner"`
 	Source        string                           `json:"source,omitempty"`
 	State         string                           `json:"state"`
-	Retirement    *model.HistoryProtectionSnapshot `json:"retirement,omitempty"`
+	Retirement    *model.HistoryRetirementSnapshot `json:"retirement,omitempty"`
 }
 type historyRootCatalogue struct {
 	Schema       int           `json:"schema"`

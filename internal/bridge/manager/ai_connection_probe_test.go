@@ -1857,6 +1857,12 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 	go func() { done <- m.RunAIRunner(ctx) }()
 	var readback ai.Task
 	var startup error
+	readbackWindow := 6 * time.Second
+	if moved {
+		// The original repository can be visited on the next ten-second
+		// historical scan when startup overlaps the retained owner tick.
+		readbackWindow = 26 * time.Second
+	}
 	require.Eventually(t, func() bool {
 		select {
 		case startup = <-done:
@@ -1874,7 +1880,7 @@ func testNativeHistoricalApplyReadback(t *testing.T, mode string) {
 			ID string `json:"id"`
 		}{task.ID}, &readback)
 		return err == nil && readback.Completed != nil
-	}, 6*time.Second, 30*time.Millisecond, "the retained executing request can finish by exact readback")
+	}, readbackWindow, 100*time.Millisecond, "the retained executing request can finish by exact readback")
 	require.NoError(t, startup)
 	wantState := "completed"
 	if canceled {
