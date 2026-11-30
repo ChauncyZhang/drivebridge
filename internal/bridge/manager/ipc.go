@@ -43,10 +43,14 @@ type envelope struct {
 	Error      *Error          `json:"error,omitempty"`
 }
 type Error struct {
-	Code      string `json:"code"`
-	Retryable bool   `json:"retryable"`
-	Message   string `json:"message"`
+	Validation *model.AIValidationFeedback `json:"validation,omitempty"`
+	Online     *model.OnlineFailure        `json:"online,omitempty"`
+	Code       string                      `json:"code"`
+	Retryable  bool                        `json:"retryable"`
+	Message    string                      `json:"message"`
 }
+
+func (e *Error) AIValidationFeedback() *model.AIValidationFeedback { return e.Validation }
 
 func (e *Error) Error() string     { return e.Code }
 func (e *Error) Is(err error) bool { return errors.Is(errorFromCode(e.Code), err) }
@@ -111,6 +115,9 @@ func (m *Manager) call(ctx context.Context, id model.MountID, route string, inpu
 	ep, key, err := m.readEndpoint(id)
 	if err != nil {
 		return err
+	}
+	if observed, ok := ctx.Value(aiWorkerObservationKey{}).(aiWorkerObservation); ok && observed.scope.MountID == id && ep != observed.endpoint {
+		return ErrInstanceChanged
 	}
 	return callEndpoint(ctx, ep, key, route, input, output)
 }
@@ -192,8 +199,14 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 		listener.Close()
 		return nil, err
 	}
+	releaseOwner, err := lockWorkerInstance(w.spec.Paths.Root, w.instance)
+	if err != nil {
+		listener.Close()
+		return nil, err
+	}
 	ep := endpoint{SchemaVersion: 1, MountID: w.spec.Mount.ID, ConfigFile: m.options.ConfigFile, InstanceID: w.instance, PID: os.Getpid(), Address: "http://" + listener.Addr().String(), KeyRef: "ipc.key"}
 	if err = m.writeEndpoint(w.spec.Mount.ID, ep); err != nil {
+		releaseOwner()
 		listener.Close()
 		return nil, err
 	}
@@ -221,8 +234,10 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 			value, err = w.dispatch(r)
 		}
 		if err != nil {
-			code := errorCode(err)
-			out.Error = &Error{Code: code, Retryable: code == "network" || code == "worker_unavailable", Message: code}
+			out.Error = ErrorInfo(err)
+			if strings.HasPrefix(r.URL.Path, "/ai/") {
+				out.Error = aiWorkerErrorInfo(err)
+			}
 		} else {
 			out.Data, _ = json.Marshal(value)
 		}
@@ -231,6 +246,7 @@ func (m *Manager) serveWorker(w *worker) (func(), error) {
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = server.Serve(listener) }()
 	return func() {
+		defer releaseOwner()
 		_ = server.Close()
 		current, _, err := m.readEndpoint(w.spec.Mount.ID)
 		if err == nil && current.InstanceID == w.instance {
@@ -266,7 +282,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return nil, ErrReadyTimeout
 	}
 	switch r.URL.Path {
-	case "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories":
+	case "/ai/target-owner", "/ai/read-recovery-recheck", "/ai/failure-resolution", "/ai/failures", "/ai/rule-resolutions", "/ai/recovery-progress", "/ai/namespace-target", "/ai/directory-target", "/ai/cancel", "/ai/undo", "/ai/learn", "/ai/rules", "/ai/quarantine", "/ai/recover", "/ai/recovery-receipt", "/ai/descriptors", "/ai/validate", "/ai/apply", "/ai/receipt", "/ai/completed", "/ai/capture", "/link/target", "/link/cache", "/local-metadata/reconcile", "/history/protection-snapshot", "/history/pending", "/history/version-local", "/history/body-local", "/history/pending-bytes", "/history/protection", "/history/sync", "/history/current", "/history/restore", "/upload-copy", "/upload-recover", "/retry", "/draft", "/resolve", "/cache/clean", "/conflict/claim", "/conflict/export", "/conflict", "/refresh-directories", "/refresh-directory":
 		controlCtx, release, err := w.beginControl(ctx)
 		if err != nil {
 			return nil, err
@@ -275,6 +291,291 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		ctx = controlCtx
 	}
 	switch r.URL.Path {
+	case "/ai/target-owner":
+		var in model.AITargetOwnershipRequest
+		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Owner.MountID != w.spec.Mount.ID || in.Owner.ProfileID != w.spec.Profile.ID || in.Owner.IdentityHash != w.spec.Profile.IdentityHash || in.Owner.Root != w.spec.Paths.Root || !validID(in.Owner.Fence) || !validID(in.Owner.ExpectedSource) {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		return s.store.AITargetOwnership(ctx, in)
+	case "/history/protection-snapshot":
+		var in model.HistoryProtectionRequest
+		if decodeInput(r, &in) != nil || in.MountID != w.spec.Mount.ID || in.ProfileID != w.spec.Profile.ID || in.IdentityHash != w.spec.Profile.IdentityHash || in.Root != w.spec.Paths.Root || !validID(in.Fence) || !validID(in.ExpectedSource) {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		// Read the original committed transaction without reference admission:
+		// the authenticated coordinator is holding account exclusion already.
+		return s.store.HistoryProtectionSnapshot(ctx, in)
+	case "/ai/read-recovery-recheck":
+		var in model.AIRecoveryRequest
+		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID || in.Expected.Target.ProfileID != w.spec.Profile.ID || !validID(in.ActionID) {
+			return nil, ErrConfig
+		}
+		if s.readRecoveryRecheckAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.readRecoveryRecheckAI(ctx, in)
+	case "/ai/failure-resolution":
+		var in model.AIFailure
+		if r.Method != "POST" || decodeInput(r, &in) != nil || in.Target.MountID != w.spec.Mount.ID || in.Target.ProfileID != w.spec.Profile.ID {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		return s.store.AIFailureResolution(ctx, in)
+	case "/ai/failures":
+		var in model.AIFailurePageRequest
+		if decodeInput(r, &in) != nil || in.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.store == nil {
+			return nil, ErrUnavailable
+		}
+		return s.store.AIFailuresPage(ctx, in)
+	case "/ai/rule-resolutions":
+		if r.Method != "GET" {
+			return nil, ErrConfig
+		}
+		if s.ruleResolutionsAI == nil {
+			return []model.AIRuleResolution{}, nil
+		}
+		return s.ruleResolutionsAI(ctx)
+	case "/ai/recovery-progress":
+		var in model.AIExpected
+		if decodeInput(r, &in) != nil || in.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.recoveryProgressAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryProgressAI(ctx, in)
+	case "/ai/namespace-target":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		_, entry, err := s.store.AINamespaceContext(ctx, model.AITarget{MountID: w.spec.Mount.ID, NamespaceID: in.ID})
+		if err != nil {
+			return nil, err
+		}
+		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: entry.ID, NamespaceID: in.ID}, nil
+	case "/ai/directory-target":
+		var in struct {
+			Remote string `json:"remote"`
+		}
+		if decodeInput(r, &in) != nil {
+			return nil, ErrConfig
+		}
+		en, err := s.store.EntryByRemote(ctx, in.Remote)
+		if err != nil {
+			return nil, err
+		}
+		if en.Kind != model.KindFolder {
+			return nil, ErrConfig
+		}
+		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: en.ID}, nil
+	case "/ai/cancel":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		return nil, w.manager.withAIConfigAdmission(ctx, func() error { return s.store.CancelAIRequest(ctx, in.ID) })
+	case "/ai/undo":
+		var in model.AIUndoRequest
+		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.undoAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.undoAI(ctx, in)
+	case "/ai/learn":
+		var in model.AILearningEvidence
+		if decodeInput(r, &in) != nil {
+			return nil, ErrConfig
+		}
+		if s.learnAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.learnAI(ctx, in)
+	case "/ai/rules":
+		return s.store.AIRules(ctx)
+	case "/ai/quarantine":
+		var in struct {
+			ID     string `json:"id"`
+			Reason string `json:"reason"`
+		}
+		if decodeInput(r, &in) != nil || len(in.ID) != 64 || len(in.Reason) > 200 {
+			return nil, ErrConfig
+		}
+		if s.quarantineAI == nil {
+			return nil, ErrUnavailable
+		}
+		return nil, s.quarantineAI(ctx, in.ID, in.Reason)
+	case "/ai/descriptors":
+		if s.recoveryDescriptorsAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryDescriptorsAI(), nil
+	case "/ai/recover":
+		var in model.AIRecoveryRequest
+		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.recoveryAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryAI(ctx, in)
+	case "/ai/recovery-receipt":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		if s.recoveryReceiptAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoveryReceiptAI(ctx, in.ID)
+	case "/ai/validate":
+		var in model.AIPlanRequest
+		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.validateAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.validateAI(ctx, in)
+	case "/ai/apply":
+		var in model.AIApplyRequest
+		if decodeInput(r, &in) != nil || in.Expected.Target.MountID != w.spec.Mount.ID {
+			return nil, ErrConfig
+		}
+		if s.applyAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.applyAI(ctx, in)
+	case "/ai/receipt", "/ai/completed":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if decodeInput(r, &in) != nil || !validID(in.ID) {
+			return nil, ErrConfig
+		}
+		if r.URL.Path == "/ai/receipt" {
+			return s.store.AIReceipt(ctx, in.ID)
+		}
+		if s.completeAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.completeAI(ctx, in.ID)
+	case "/ai/capture":
+		var in model.AITarget
+		if decodeInput(r, &in) != nil || in.MountID != w.spec.Mount.ID || !validID(string(in.EntryID)) {
+			return nil, ErrConfig
+		}
+		if s.captureAI == nil {
+			return nil, ErrUnavailable
+		}
+		return s.captureAI(ctx, in)
+	case "/link/target":
+		var in linkTargetRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return readLinkTarget(ctx, s.store, in.Remote)
+	case "/link/cache":
+		var in linkCacheRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return nil, cacheLinkTarget(ctx, s.store, in)
+	case "/local-metadata/reconcile":
+		return s.store.ReconcileSystemMetadata(ctx)
+	case "/history/pending":
+		var in historyLocalRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return localPendingHistory(ctx, s.store, in)
+	case "/history/version-local":
+		var in historyLocalRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return localHistoryVersion(ctx, s.store, in.ID)
+	case "/history/body-local":
+		var in historyLocalRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return localHistoryBody(ctx, s.store, in.ID, in.Role)
+	case "/history/current":
+		var in struct {
+			ID model.EntryID `json:"id"`
+		}
+		if err := decodeInput(r, &in); err != nil || !validID(string(in.ID)) {
+			return nil, ErrConfig
+		}
+		return historyCurrent(ctx, s.store, in.ID)
+	case "/history/restore":
+		var in model.HistoryRestoreRequest
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		return w.restoreHistory(ctx, in)
+	case "/history/protection":
+		if r.Method != "GET" {
+			return nil, ErrConfig
+		}
+		return s.store.HistoryProtection(ctx)
+	case "/history/pending-bytes":
+		if r.Method != "GET" {
+			return nil, ErrConfig
+		}
+		return s.store.PendingHistoryBytes(ctx)
+	case "/history/status":
+		if r.Method != "GET" {
+			return nil, ErrConfig
+		}
+		return w.historyStatus(ctx)
+	case "/history/sync":
+		var in struct{}
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		repo, err := w.manager.historyRepository(ctx, w.spec.Profile.ID)
+		if err != nil {
+			return nil, err
+		}
+		return repo.Ingest(ctx, s.store)
+	case "/refresh-directory":
+		var in struct {
+			Remote *string `json:"remote"`
+		}
+		if r.URL.RawQuery != "" {
+			return nil, ErrConfig
+		}
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		if in.Remote == nil || !model.ValidDirectoryRemote(*in.Remote) {
+			return nil, ErrConfig
+		}
+		if s.refreshDirectory == nil {
+			return nil, ErrDriver
+		}
+		return struct{}{}, s.refreshDirectory(ctx, *in.Remote)
 	case "/refresh-directories":
 		var in struct{}
 		if err := decodeInput(r, &in); err != nil {
@@ -286,7 +587,8 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		return struct{}{}, s.refreshDirectories(ctx)
 	case "/stop", "/recovery/stop":
 		var input struct {
-			Wait int64 `json:"wait_ns"`
+			Wait         int64  `json:"wait_ns"`
+			CancelOrigin string `json:"cancel_origin,omitempty"`
 		}
 		if err := decodeInput(r, &input); err != nil {
 			return nil, err
@@ -294,7 +596,33 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if input.Wait < 0 || time.Duration(input.Wait) > 24*time.Hour {
 			return nil, ErrConfig
 		}
+		if input.CancelOrigin != "" {
+			return struct{}{}, w.stopPolicyOrigin(ctx, time.Duration(input.Wait), r.URL.Path == "/recovery/stop", input.CancelOrigin)
+		}
 		return struct{}{}, w.stopPolicy(ctx, time.Duration(input.Wait), r.URL.Path == "/recovery/stop")
+	case "/upload-recover":
+		var in model.CreateRecoveryRequest
+		if r.URL.RawQuery != "" {
+			return nil, ErrConfig
+		}
+		if err := decodeInput(r, &in); err != nil {
+			return nil, err
+		}
+		if err := ValidateCreateRecoveryRequest(in); err != nil {
+			return nil, err
+		}
+		if s.recoverCreation == nil {
+			return nil, ErrUnavailable
+		}
+		return s.recoverCreation(ctx, in)
+	case "/upload-copy":
+		var in struct {
+			ID model.JobID `json:"id"`
+		}
+		if err := decodeInput(r, &in); err != nil || !validID(string(in.ID)) {
+			return nil, ErrConfig
+		}
+		return pendingUploadCopy(ctx, s.store, in.ID)
 	case "/uploads":
 		if r.Method != "GET" {
 			return nil, ErrConfig

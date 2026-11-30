@@ -1,0 +1,6 @@
+=== RUN   TestProtectedStoreSnapshotRejectsMissingProtocolMetadataWithoutPanic
+    history_protection_protocol_test.go:701: damaged protocol metadata panicked instead of refusing snapshot: runtime error: invalid memory address or nil pointer dereference
+--- FAIL: TestProtectedStoreSnapshotRejectsMissingProtocolMetadataWithoutPanic (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.499s
+FAIL

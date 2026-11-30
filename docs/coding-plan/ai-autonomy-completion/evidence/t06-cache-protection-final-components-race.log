@@ -1,0 +1,478 @@
+# github.com/rclone/rclone/vfs/vfscache.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1637000668/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/vfs.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-2250991819/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestRWFileHandleOpenTests
+=== RUN   TestRWFileHandleOpenTests/writes
+2026/11/28 06:03:34 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3369023578", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1317749491", Modify Window "1ns"
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE
+2026/11/28 06:03:34 ERROR : open-test-file(0xc000558c60): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0005596e0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0005ac1e0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0005acae0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0005e7da0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc00062e8a0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+2026/11/28 06:03:34 ERROR : open-test-file(0xc00062f3e0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc00062fce0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+2026/11/28 06:03:34 ERROR : error listing: directory not found
+2026/11/28 06:03:34 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3369023578: no such file or directory
+2026/11/28 06:03:34 NOTICE: purge failed: directory not found
+=== RUN   TestRWFileHandleOpenTests/full
+2026/11/28 06:03:34 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4222968116", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1715142844", Modify Window "1ns"
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE
+2026/11/28 06:03:34 ERROR : open-test-file(0xc00074a9c0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc00074b500): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL
+2026/11/28 06:03:34 ERROR : open-test-file(0xc000780000): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc000780900): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE
+2026/11/28 06:03:34 ERROR : open-test-file(0xc000821bc0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0008426c0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+2026/11/28 06:03:34 ERROR : open-test-file(0xc000843140): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+2026/11/28 06:03:34 ERROR : open-test-file(0xc0008439e0): Couldn't read size of file
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC
+=== RUN   TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC
+2026/11/28 06:03:34 ERROR : error listing: directory not found
+2026/11/28 06:03:34 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4222968116: no such file or directory
+2026/11/28 06:03:34 NOTICE: purge failed: directory not found
+--- PASS: TestRWFileHandleOpenTests (0.53s)
+    --- PASS: TestRWFileHandleOpenTests/writes (0.27s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/writes/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+    --- PASS: TestRWFileHandleOpenTests/full (0.25s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.02s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_TRUNC (0.01s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_SYNC|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_TRUNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC (0.00s)
+        --- PASS: TestRWFileHandleOpenTests/full/os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_SYNC|os.O_TRUNC (0.00s)
+PASS
+ok  	github.com/rclone/rclone/vfs	3.293s
+=== RUN   TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata
+2026/11/28 06:03:33 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone953136751", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone892818502", Modify Window "1ns"
+--- PASS: TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata (0.03s)
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker
+--- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.36s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.06s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.06s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local (0.04s)
+    --- PASS: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker (0.03s)
+=== RUN   TestProtectedCacheCancellationPreservesWAL
+=== RUN   TestProtectedCacheCancellationPreservesWAL/flush
+=== RUN   TestProtectedCacheCancellationPreservesWAL/archive
+=== RUN   TestProtectedCacheCancellationPreservesWAL/drain
+=== RUN   TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint
+--- PASS: TestProtectedCacheCancellationPreservesWAL (0.60s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/flush (0.14s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/archive (0.16s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/drain (0.16s)
+    --- PASS: TestProtectedCacheCancellationPreservesWAL/namespace-checkpoint (0.14s)
+=== RUN   TestProtectedCacheArchiveReusesExclusiveOwner
+--- PASS: TestProtectedCacheArchiveReusesExclusiveOwner (0.04s)
+=== RUN   TestProtectedCacheWorkerReleasesAdmissionDuringIdle
+--- PASS: TestProtectedCacheWorkerReleasesAdmissionDuringIdle (0.04s)
+=== RUN   TestProtectedCacheDetachedRetirementRetainsExclusiveContext
+--- PASS: TestProtectedCacheDetachedRetirementRetainsExclusiveContext (0.15s)
+=== RUN   TestItemHandleCaching
+2026/11/28 06:03:34 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1864144493", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4074192488", Modify Window "1ns"
+--- PASS: TestItemHandleCaching (1.52s)
+=== RUN   TestItemHandleCachingDisabled
+2026/11/28 06:03:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1966487288", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4151672538", Modify Window "1ns"
+--- PASS: TestItemHandleCachingDisabled (0.02s)
+=== RUN   TestItemHandleCachingReset
+2026/11/28 06:03:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone460584902", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2428509384", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReset (1.52s)
+=== RUN   TestItemHandleCachingReopenDuringGraceClose
+2026/11/28 06:03:37 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3640609072", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1669688821", Modify Window "1ns"
+--- PASS: TestItemHandleCachingReopenDuringGraceClose (0.32s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	6.310s

@@ -1,0 +1,709 @@
+{
+  "source_commit": "e1fac83f8a1cfeb9192d66adcc684af1ce2e6591",
+  "base": "6aeeae45a763d30e6e7fa4d8811dfd2d776fe86d",
+  "goal_status": "active",
+  "scope": "Controlled mkdir integration; full T04/T06-T12 and native gates remain open",
+  "generated_at": "2026-11-30T04:29:01.296764+00:00",
+  "artifacts": [
+    {
+      "file": "mkdir-capability-guard-red.log.gz",
+      "raw_file": "mkdir-capability-guard-red.log",
+      "raw_bytes": 647,
+      "raw_sha256": "1abf18ac024a123c3e4a342b3494ca2b080c71bd0cb149f961da8ae93585af39",
+      "stored_bytes": 229,
+      "stored_sha256": "18608ec37eaf4557ce94003ed96b10cc8aee5e183c28c10727cca5719892309a"
+    },
+    {
+      "file": "mkdir-capability-red.log.gz",
+      "raw_file": "mkdir-capability-red.log",
+      "raw_bytes": 347,
+      "raw_sha256": "309ce9ee240911a6140fe3ca88737d06bced1e4d6d43b44624b546a7f320acd0",
+      "stored_bytes": 224,
+      "stored_sha256": "6bac7285a06eddff774b81226a984ddd356499cae823d8827bf6c3c3d54d9d61"
+    },
+    {
+      "file": "mkdir-capture-red.log.gz",
+      "raw_file": "mkdir-capture-red.log",
+      "raw_bytes": 1131,
+      "raw_sha256": "118f442105e5f70e0a45111514a04148650a67e37bb3d81b740eecb80b319eb3",
+      "stored_bytes": 752,
+      "stored_sha256": "e8019d555dc9c371ebb0d1fa25f2499de3620b4ce2604db6fe78e511f05c2ce0"
+    },
+    {
+      "file": "mkdir-context-and-executor-green.log.gz",
+      "raw_file": "mkdir-context-and-executor-green.log",
+      "raw_bytes": 234,
+      "raw_sha256": "ec6b1c52fd1fa542ddbbca3da4407394f47f03c58faa7ccfcd658a7a4d855631",
+      "stored_bytes": 110,
+      "stored_sha256": "96bc34fd8f6e612162be47df2e82a01873b3d9478b76e4fd924ad4f86a8236f8"
+    },
+    {
+      "file": "mkdir-context-red.log.gz",
+      "raw_file": "mkdir-context-red.log",
+      "raw_bytes": 1788,
+      "raw_sha256": "ba66e915e2702220efc4678e4a21aefabe2c5c5f143a871bfbf26ebb697090e4",
+      "stored_bytes": 468,
+      "stored_sha256": "1df3beb3899707f9e06d4af54188b78314fa40ef1eaf9bd362131774c65997a8"
+    },
+    {
+      "file": "mkdir-final-full.log.gz",
+      "raw_file": "mkdir-final-full.log",
+      "raw_bytes": 4181456,
+      "raw_sha256": "1346b4b4a40f1deac24817cab26ff35f08a9f4280c8f0a7f7192dd2be85ff008",
+      "stored_bytes": 275078,
+      "stored_sha256": "61a8be1070f4e4dd2309e5cc453bf458c399582866fcb37b813f0415b2dcf693"
+    },
+    {
+      "file": "mkdir-final-race.log.gz",
+      "raw_file": "mkdir-final-race.log",
+      "raw_bytes": 2420011,
+      "raw_sha256": "241e97c85a5995f1e64b15356e315dfb5e0f538bd11e200209dddebc8600dd85",
+      "stored_bytes": 159350,
+      "stored_sha256": "148f63849e9838543c2d932d6babf88b425a78f8e840bf7a05c724c6132fe6d9"
+    },
+    {
+      "file": "mkdir-final-ui.log.gz",
+      "raw_file": "mkdir-final-ui.log",
+      "raw_bytes": 6496,
+      "raw_sha256": "182d02ad0d6f36a1448d76c172dbabacd254ce5ae7ba0145588a7d89d4ec0ceb",
+      "stored_bytes": 2548,
+      "stored_sha256": "4c49a76a44405b594650f2110b22aac2e1100b66ba11667b228822be03208dee"
+    },
+    {
+      "file": "mkdir-frozen-source.json.gz",
+      "raw_file": "mkdir-frozen-source.json",
+      "raw_bytes": 229323,
+      "raw_sha256": "f6c52cd043694575614fb2f8040a235185a604425b2007b85b8dc027560ade6a",
+      "stored_bytes": 97467,
+      "stored_sha256": "e1871ed38684d345d8abcde32b67c99db794936b2cab3f967b64cde8da5458ee"
+    },
+    {
+      "file": "mkdir-observer-green.log.gz",
+      "raw_file": "mkdir-observer-green.log",
+      "raw_bytes": 732,
+      "raw_sha256": "3853d02928b61d60941d84ba383d0724104b17062ef8731434176b8c137b0cba",
+      "stored_bytes": 438,
+      "stored_sha256": "0442754100ba5641ce84111b60bf719e3303fcf9d575ac7316767eac00bab3a6"
+    },
+    {
+      "file": "mkdir-observer-probe.log.gz",
+      "raw_file": "mkdir-observer-probe.log",
+      "raw_bytes": 1479,
+      "raw_sha256": "08e6d20e8c34fabad41da8ae6bdef964b84516852f2a4f3c93ea3ade25a59ad5",
+      "stored_bytes": 721,
+      "stored_sha256": "4c38185bf64648e2ffb09c8ca4f49bfb84838f14e078b9111122a8204b2dd55b"
+    },
+    {
+      "file": "mkdir-observer-probe2.log.gz",
+      "raw_file": "mkdir-observer-probe2.log",
+      "raw_bytes": 1550,
+      "raw_sha256": "2ee5d2e6a1ccd41115dfd8c4a726015cb958ce1797c122a7f0a3a1e070a78c1e",
+      "stored_bytes": 747,
+      "stored_sha256": "f797e1433a15a03416f0c949ab3d22c8e51c621047ea03ae642e6b74b3758e80"
+    },
+    {
+      "file": "mkdir-observer-probe3.log.gz",
+      "raw_file": "mkdir-observer-probe3.log",
+      "raw_bytes": 1651,
+      "raw_sha256": "929173186ee5c3e5f78d7cfb4e865bcd75802a91b2ed89b08cb81660cc5fa2bd",
+      "stored_bytes": 795,
+      "stored_sha256": "bd96c37c493e7c60c43e0dfd8e6f8cd1de43319893dd10448b3ec3a62d92e9b5"
+    },
+    {
+      "file": "mkdir-observer-red.log.gz",
+      "raw_file": "mkdir-observer-red.log",
+      "raw_bytes": 680,
+      "raw_sha256": "b7faab300b3671ec1967587284968fca3335096dd83fdbc645603766b8bcedfb",
+      "stored_bytes": 398,
+      "stored_sha256": "9f91865cecb3c1d5bcef360507e80c3ca6de3f4b65d98b3624e4a62c75aafb2f"
+    },
+    {
+      "file": "mkdir-observer-regression.log.gz",
+      "raw_file": "mkdir-observer-regression.log",
+      "raw_bytes": 252,
+      "raw_sha256": "88356173bdafb760f170c837a7a0edfc80f85bd77fffa0196f47d862005132f5",
+      "stored_bytes": 124,
+      "stored_sha256": "566fd8e4b5d74085f4210580a94d9ce2c1cdc83b4aa24d8038da4a3f14fa4b2c"
+    },
+    {
+      "file": "mkdir-original-identity-red.log.gz",
+      "raw_file": "mkdir-original-identity-red.log",
+      "raw_bytes": 2092,
+      "raw_sha256": "08b3281ad2bf1d97685392bfef7fe0540699ffae3519440b814a06190b402c05",
+      "stored_bytes": 591,
+      "stored_sha256": "610ed383c16455ece7faf59213f2975165bd20bca8962f6c8fb97ef7b5c69099"
+    },
+    {
+      "file": "mkdir-original-readback-red.log.gz",
+      "raw_file": "mkdir-original-readback-red.log",
+      "raw_bytes": 1110,
+      "raw_sha256": "c2019d923ae2ae1e39fe53fdbe5fcd9c19f39ca5c8b74c33c07ca45c9b1c8ef3",
+      "stored_bytes": 440,
+      "stored_sha256": "189574a884ad966710735251f776707fc9694f7288979eefd093fbdb91ccd3af"
+    },
+    {
+      "file": "mkdir-parent-optional-red.log.gz",
+      "raw_file": "mkdir-parent-optional-red.log",
+      "raw_bytes": 738,
+      "raw_sha256": "30fa120e4a9680029fd9e1a0132a38aa9d6915de12d91f3c9d7495057a8ac384",
+      "stored_bytes": 443,
+      "stored_sha256": "661dd8f86c6c2a2e0c14c59d2ea15ce982a59c8a37d38698da903a5a799de224"
+    },
+    {
+      "file": "mkdir-policy-red.log.gz",
+      "raw_file": "mkdir-policy-red.log",
+      "raw_bytes": 702,
+      "raw_sha256": "80ddb4d140854a93dd5d168f6b36657ae78c44f8bfd85cf8c9041830f93f8351",
+      "stored_bytes": 272,
+      "stored_sha256": "76306a8410f6b2675359d743672f3181a555b85ee3cb6096eedecbf08a4dd541"
+    },
+    {
+      "file": "mkdir-regression.log.gz",
+      "raw_file": "mkdir-regression.log",
+      "raw_bytes": 178,
+      "raw_sha256": "ebf5eaa7e6228179c3a0bbc714c35ea18043186a2ae2e00fd071edd600f48a70",
+      "stored_bytes": 101,
+      "stored_sha256": "ab921c5153468b8270adcd8f322aa5472e508ccf2c5ee541f1cc1ca73bc59b3a"
+    },
+    {
+      "file": "mkdir-resume-paths-green.log.gz",
+      "raw_file": "mkdir-resume-paths-green.log",
+      "raw_bytes": 114,
+      "raw_sha256": "1b4f1061649c56e4a752ff8c07777c20b6e6b948d4f2dba180c01ee04f924243",
+      "stored_bytes": 84,
+      "stored_sha256": "18c35d9458f90c6780c4a2d992c0254877df8aa5429f39a80332f8971887ad26"
+    },
+    {
+      "file": "mkdir-resume-paths-red.log.gz",
+      "raw_file": "mkdir-resume-paths-red.log",
+      "raw_bytes": 656,
+      "raw_sha256": "0dc61516017906a4f29917b6ceae7f944d3ad25ba30ec39259bd95580dc793da",
+      "stored_bytes": 366,
+      "stored_sha256": "61f6e9f8949d25fdf12712eba9e513eb32d09720210a424ae0bf49b096379c39"
+    },
+    {
+      "file": "mkdir-review-advertisement-red.log.gz",
+      "raw_file": "mkdir-review-advertisement-red.log",
+      "raw_bytes": 865,
+      "raw_sha256": "c3a7c61e3910c596905ae50d28951999b36a46ac16582544c9e631e018ac29f9",
+      "stored_bytes": 415,
+      "stored_sha256": "12cf838a8fe688a9fca4e464bf590dba5f4b6e603c525f5a1bbaf815be60a851"
+    },
+    {
+      "file": "mkdir-review-all-fixes-green.log.gz",
+      "raw_file": "mkdir-review-all-fixes-green.log",
+      "raw_bytes": 235,
+      "raw_sha256": "b1ac8ac23d0a2244eb186c1d02dff4dee75fe6c504ab4ca7ec3ec156bfb87a68",
+      "stored_bytes": 111,
+      "stored_sha256": "805ae118988084ad9e07d18b9fe95940aa52d40eedb64115a780a4c900ef0ea5"
+    },
+    {
+      "file": "mkdir-review-boundaries-red.log.gz",
+      "raw_file": "mkdir-review-boundaries-red.log",
+      "raw_bytes": 1360,
+      "raw_sha256": "176b6069a86c344b663ff449139f3d0c54236fb1a82b582ef40e050bf2a84d4a",
+      "stored_bytes": 624,
+      "stored_sha256": "c656b7db80ebbcb90c29d5f891fc6616f1af64daebba20ae01b94604521d8cf5"
+    },
+    {
+      "file": "mkdir-review-concurrent-resolution-red.log.gz",
+      "raw_file": "mkdir-review-concurrent-resolution-red.log",
+      "raw_bytes": 1065,
+      "raw_sha256": "5ec6a2ec91ac6ee0f635e0b74cb5a32afba8c35ccecff4cd9d5d6193c7d080e0",
+      "stored_bytes": 487,
+      "stored_sha256": "f6f61b14f7f35bb5b81300be6ff5d324c8cbfc46d6df34fb0eb60e73910b2ab9"
+    },
+    {
+      "file": "mkdir-review-continuity-red.log.gz",
+      "raw_file": "mkdir-review-continuity-red.log",
+      "raw_bytes": 3028,
+      "raw_sha256": "908862dacfc4d028fbd5791256e58f60d0b516de378aba75c451973eba7a9d2e",
+      "stored_bytes": 680,
+      "stored_sha256": "7f139026901cb0260b0d5c418da2a6ca86246d10827af8a85b177668ba940136"
+    },
+    {
+      "file": "mkdir-review-final-components.log.gz",
+      "raw_file": "mkdir-review-final-components.log",
+      "raw_bytes": 235,
+      "raw_sha256": "a6904d2133b18fb9b1ae5453bcc4e0b6c47156888c28ddeb4538f31533dad60c",
+      "stored_bytes": 111,
+      "stored_sha256": "18c13cddfb042c2c8ea4ca39e6bc9226ad9824271e89c7c5f0a5fbd2197faf57"
+    },
+    {
+      "file": "mkdir-review-final-green.log.gz",
+      "raw_file": "mkdir-review-final-green.log",
+      "raw_bytes": 235,
+      "raw_sha256": "dcc688af1b06a49c7e58866f253dcf623dd38f016f2d0092c7cf65f4ffde7fc9",
+      "stored_bytes": 109,
+      "stored_sha256": "7b8aa099ad528bf4d588eca3ee31dbfc8d4e2c705b78f004f825fb0c2739e0a1"
+    },
+    {
+      "file": "mkdir-review-fix-pass-complete.log.gz",
+      "raw_file": "mkdir-review-fix-pass-complete.log",
+      "raw_bytes": 235,
+      "raw_sha256": "f60df8b7021f48cf2c9dc3cb1e836a6042e60c997b735b8b019410f43d82fbc6",
+      "stored_bytes": 110,
+      "stored_sha256": "28490268202237b302c598c9413fc8245e7da8d0a450df9f4ec44961ec4707d2"
+    },
+    {
+      "file": "mkdir-review-fix-pass-green.log.gz",
+      "raw_file": "mkdir-review-fix-pass-green.log",
+      "raw_bytes": 438,
+      "raw_sha256": "083b69785000ab2e6c934a3b06a5b2cb0a4c3edf410e848567337b115e7070b0",
+      "stored_bytes": 249,
+      "stored_sha256": "062dd0f4f44ae95f851abbfe0037f62b9be02888220d1dc8b3aace289d8710c7"
+    },
+    {
+      "file": "mkdir-review-legacy-parent-green.log.gz",
+      "raw_file": "mkdir-review-legacy-parent-green.log",
+      "raw_bytes": 120,
+      "raw_sha256": "67075225e7cf3979dd79401e0d5eec6f40bfee93a1a25b2d73254dcec84e571c",
+      "stored_bytes": 91,
+      "stored_sha256": "3abe547a99b105c821f87c7ce28ac88e902102236979b0f7899d80a2346a0251"
+    },
+    {
+      "file": "mkdir-review-legacy-red.log.gz",
+      "raw_file": "mkdir-review-legacy-red.log",
+      "raw_bytes": 967,
+      "raw_sha256": "396231e346774de11b29a26506f33055e1a95853f7208abb0cfc0bb1815c771b",
+      "stored_bytes": 476,
+      "stored_sha256": "c9aa3d710c501c31d6ed8c10b03a6cacd4482f8320ac2e376e9935c2a4decb34"
+    },
+    {
+      "file": "mkdir-review-parent-and-owner-red.log.gz",
+      "raw_file": "mkdir-review-parent-and-owner-red.log",
+      "raw_bytes": 1401,
+      "raw_sha256": "f0712a67f8e69496e58eac64effef59ee89abc7170fc560e0ea395e45f9bb921",
+      "stored_bytes": 450,
+      "stored_sha256": "30552c5fbe380ebaafddee4ed0e7429781375da14286ca2cc69f7aee44403870"
+    },
+    {
+      "file": "mkdir-review-protected-green.log.gz",
+      "raw_file": "mkdir-review-protected-green.log",
+      "raw_bytes": 235,
+      "raw_sha256": "58ee5ad1400f8d6a8d5f9116336c3dd3f20f08b7c5ba28d8ceaf9921172651c8",
+      "stored_bytes": 110,
+      "stored_sha256": "7662b510d16b34fa2170a094e8f7f6d9a3fa531d63fc97fc6db586aad558bfc2"
+    },
+    {
+      "file": "mkdir-review-protected-intake-red.log.gz",
+      "raw_file": "mkdir-review-protected-intake-red.log",
+      "raw_bytes": 1298,
+      "raw_sha256": "c4bf26f2fc4080f74615c42da68d265fce296afe6ac1119dee65fc181fc11010",
+      "stored_bytes": 373,
+      "stored_sha256": "e02413928176b661cbd7ce90734377c6f0a2c83d7e97f5d1d975ca84baf1f37a"
+    },
+    {
+      "file": "mkdir-review-publication-gate-red.log.gz",
+      "raw_file": "mkdir-review-publication-gate-red.log",
+      "raw_bytes": 355,
+      "raw_sha256": "d39f37c8758b059e0f89a13422f77fbeed168f7d970fffc110e234f663c158a5",
+      "stored_bytes": 288,
+      "stored_sha256": "64b58c0749987d2232b5ccaf1707b23aeee4b1147b5ccf4827d76daaaeb07ab9"
+    },
+    {
+      "file": "mkdir-review-stable-identity-red.log.gz",
+      "raw_file": "mkdir-review-stable-identity-red.log",
+      "raw_bytes": 708,
+      "raw_sha256": "f38565119e9e60ef7e38a31656da46fe80d1434213be3e85a91c38695018ebf4",
+      "stored_bytes": 282,
+      "stored_sha256": "0d9085f7b1c84f441ad414c3f931a5208aa3d53252b56ec7e45f8e3ee7294b05"
+    },
+    {
+      "file": "mkdir-shared-executor-green.log.gz",
+      "raw_file": "mkdir-shared-executor-green.log",
+      "raw_bytes": 234,
+      "raw_sha256": "1ec8e40d6eaab0fe000e66800423ff2870b45052803a4353e6aaebe0904417e9",
+      "stored_bytes": 110,
+      "stored_sha256": "5d68130f0f21f75b2563638e168dfa260c4b49b90a195a6ca310719675443c5c"
+    },
+    {
+      "file": "mkdir-target-green.log.gz",
+      "raw_file": "mkdir-target-green.log",
+      "raw_bytes": 178,
+      "raw_sha256": "137333de0332865e05cbbee0674cb0308c041788d659828cd705ba2047750a98",
+      "stored_bytes": 102,
+      "stored_sha256": "4f72486de68e66f20c8121c2acee5781b066373bfd46bed151ddaf0c787e8d99"
+    },
+    {
+      "file": "mkdir-target-red.log.gz",
+      "raw_file": "mkdir-target-red.log",
+      "raw_bytes": 1198,
+      "raw_sha256": "a4a7559835ae972ec5d36c0e5a964a516a60b1356d19213566603171820831c6",
+      "stored_bytes": 443,
+      "stored_sha256": "25961004860fb1dd945e3b4dd59f228ba36a2a082f0614d400f3159e7cd567a0"
+    },
+    {
+      "file": "mkdir-v2-frozen-source.json.gz",
+      "raw_file": "mkdir-v2-frozen-source.json",
+      "raw_bytes": 229443,
+      "raw_sha256": "4ec4bb314196458032e9c34b34a6426cab4e67a56da21f444a46707b29b61e2f",
+      "stored_bytes": 97527,
+      "stored_sha256": "31047df2fb07c47d6cfd83daf4621c6cd007ba77ac63dae1d598b437be0a8265"
+    },
+    {
+      "file": "mkdir-v2-full.log.gz",
+      "raw_file": "mkdir-v2-full.log",
+      "raw_bytes": 4199313,
+      "raw_sha256": "fed5a362ecdfd1f831af1ff11f926e0a317926ed9a8c19da5699f76bbac7d3a1",
+      "stored_bytes": 275963,
+      "stored_sha256": "c3c96928ec7d10887929dad2fe4c2d1443b6bfae5a40a5043154033b5cb1284c"
+    },
+    {
+      "file": "mkdir-v2-race-changed.log.gz",
+      "raw_file": "mkdir-v2-race-changed.log",
+      "raw_bytes": 1188473,
+      "raw_sha256": "53e6d387c92f39e7468cbc54b5f7b04a4e21116f4f745e00e3ee399e1afc2e9e",
+      "stored_bytes": 76042,
+      "stored_sha256": "542e81646bbafff5dd5b03b2ccdaf77bdeffbea4ec27d691940064dc74b936e8"
+    },
+    {
+      "file": "mkdir-v2-race-related.log.gz",
+      "raw_file": "mkdir-v2-race-related.log",
+      "raw_bytes": 165739,
+      "raw_sha256": "935a3810ab51b305cb35f740ac5734bd24eb154c84d737270818eea05c4984c3",
+      "stored_bytes": 9378,
+      "stored_sha256": "ea7efee0d6b1efe8098a24a7494997509ac4cb2c9a527508dd21980e20c3facc"
+    },
+    {
+      "file": "mkdir-v2-ui.log.gz",
+      "raw_file": "mkdir-v2-ui.log",
+      "raw_bytes": 6496,
+      "raw_sha256": "10a8d581eb669f7ecbbd54f3369a785f5607aa8f99787b6a114bae1677a2e72e",
+      "stored_bytes": 2543,
+      "stored_sha256": "f6c1a374f81139baf3036868532f10b995298c64d2c91107de7d9ab3aeb02c87"
+    },
+    {
+      "file": "mkdir-v2-windows-ai.log.gz",
+      "raw_file": "mkdir-v2-windows-ai.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v2-windows-manager.log.gz",
+      "raw_file": "mkdir-v2-windows-manager.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v2-windows-store.log.gz",
+      "raw_file": "mkdir-v2-windows-store.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v2-windows-sync.log.gz",
+      "raw_file": "mkdir-v2-windows-sync.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v3-frozen-source.json.gz",
+      "raw_file": "mkdir-v3-frozen-source.json",
+      "raw_bytes": 229811,
+      "raw_sha256": "205a4d4a20c6a57baa5db32ccc16623d9a65256655e8ee68a28733a45aff840e",
+      "stored_bytes": 97698,
+      "stored_sha256": "bba5da09d92f948e9714bd206989defbdbc106e600dc9e03f62946971ecf2f7f"
+    },
+    {
+      "file": "mkdir-v3-full.json.gz",
+      "raw_file": "mkdir-v3-full.json",
+      "raw_bytes": 291,
+      "raw_sha256": "65176691368e0b05d87c070ccc1bc6f057e0dd96831fb456c9c29f1ee8c9239b",
+      "stored_bytes": 191,
+      "stored_sha256": "6629c2322418c483c406a4b9384649022c27050875e8242246ddc9e0bed58f5e"
+    },
+    {
+      "file": "mkdir-v3-full.log.gz",
+      "raw_file": "mkdir-v3-full.log",
+      "raw_bytes": 4234354,
+      "raw_sha256": "edd9fad284a6a5cb092ffed6f703a814fed7d8b796c8169c9a36ad2b76f8de17",
+      "stored_bytes": 279170,
+      "stored_sha256": "0bbda356aebfa64b70426644dd93238578124f04b0f34c510101bebc8073d69b"
+    },
+    {
+      "file": "mkdir-v3-race.json.gz",
+      "raw_file": "mkdir-v3-race.json",
+      "raw_bytes": 359,
+      "raw_sha256": "3622ecfa352635c83629c01bacb2a4b577dbeb4cc1d87b570b5e860563f0005c",
+      "stored_bytes": 196,
+      "stored_sha256": "c717c07a182fef16046fa5138141e963b21d68a662c979f6dbb5a9ac48cfca3c"
+    },
+    {
+      "file": "mkdir-v3-race.log.gz",
+      "raw_file": "mkdir-v3-race.log",
+      "raw_bytes": 2471875,
+      "raw_sha256": "4815115b8aa66532a542c2481b125aeb7bd825c5b21565d51b24324765f4302f",
+      "stored_bytes": 162736,
+      "stored_sha256": "17cfd2c53f923395f8f157f956de6453799845bef12cfec7f26f74a6523a3f5a"
+    },
+    {
+      "file": "mkdir-v3-ui.json.gz",
+      "raw_file": "mkdir-v3-ui.json",
+      "raw_bytes": 1863,
+      "raw_sha256": "750a7d117e92dd61d7f7a99ad9d2f6d502ab8a43920fe22df5c47c8ba875876c",
+      "stored_bytes": 400,
+      "stored_sha256": "b81cbd6846e8fa60680a09a2f3ab5db88ea13767623fd0834ec6cd947a01b331"
+    },
+    {
+      "file": "mkdir-v3-ui.log.gz",
+      "raw_file": "mkdir-v3-ui.log",
+      "raw_bytes": 6500,
+      "raw_sha256": "071abc9bee9ac8171cb632882ecb980fc68e08ddca60b9e8973140ae7a58b3e9",
+      "stored_bytes": 2548,
+      "stored_sha256": "ae66e1b2f94323dfc8c6c4d3e76dde4e3129a8d93f6874430e2e986e3ba80548"
+    },
+    {
+      "file": "mkdir-v3-windows-ai.json.gz",
+      "raw_file": "mkdir-v3-windows-ai.json",
+      "raw_bytes": 256,
+      "raw_sha256": "1f7af7d98c6fc6eba9f4755746acb2c4e5fad894d20a471bf8544ec649b4f99f",
+      "stored_bytes": 196,
+      "stored_sha256": "2f8b23d58c35d9b48a7f612c8fbed9c705387b4cf1c72a92023153904a98eb11"
+    },
+    {
+      "file": "mkdir-v3-windows-ai.log.gz",
+      "raw_file": "mkdir-v3-windows-ai.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v3-windows-manager.json.gz",
+      "raw_file": "mkdir-v3-windows-manager.json",
+      "raw_bytes": 266,
+      "raw_sha256": "578b1cd81e2c61f4fa2274736b903b3fea423bc973f06d9602264b151654c8b3",
+      "stored_bytes": 200,
+      "stored_sha256": "8623adce63bbf7ef8715497a788cc5f3e2720bf30b33a4ae39cb68cb69fb8610"
+    },
+    {
+      "file": "mkdir-v3-windows-manager.log.gz",
+      "raw_file": "mkdir-v3-windows-manager.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v3-windows-store.json.gz",
+      "raw_file": "mkdir-v3-windows-store.json",
+      "raw_bytes": 262,
+      "raw_sha256": "d910e6079abf6a9d69f94652889e853619c4db82222bf149da4db863067cadbe",
+      "stored_bytes": 200,
+      "stored_sha256": "16cb1dda0a244fb16376820e0b2e3fe737d949b755aaa81f54efc7a01fa16551"
+    },
+    {
+      "file": "mkdir-v3-windows-store.log.gz",
+      "raw_file": "mkdir-v3-windows-store.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-v3-windows-sync.json.gz",
+      "raw_file": "mkdir-v3-windows-sync.json",
+      "raw_bytes": 260,
+      "raw_sha256": "bb22bb81cb16e6fdd66ff8ecf2a7728b9b4818702b426b5dbcf4f9f47e3a4b0a",
+      "stored_bytes": 199,
+      "stored_sha256": "7c242f519c045f543a3a16a4ea4b7f2a89915f50aaf22fde15e0f32ae19b4c51"
+    },
+    {
+      "file": "mkdir-v3-windows-sync.log.gz",
+      "raw_file": "mkdir-v3-windows-sync.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-windows-ai.log.gz",
+      "raw_file": "mkdir-windows-ai.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-windows-manager.log.gz",
+      "raw_file": "mkdir-windows-manager.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-windows-store.log.gz",
+      "raw_file": "mkdir-windows-store.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "file": "mkdir-windows-sync.log.gz",
+      "raw_file": "mkdir-windows-sync.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    }
+  ],
+  "verification": {
+    "mkdir-v3-full": {
+      "name": "mkdir-v3-full",
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "-p",
+        "2",
+        "-count=1",
+        "-timeout=25m",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/..."
+      ],
+      "exit": 0,
+      "seconds": 421.695,
+      "passed": 4247,
+      "skipped": 143,
+      "failed": []
+    },
+    "mkdir-v3-ui": {
+      "name": "mkdir-v3-ui",
+      "command": [
+        "node",
+        "--test",
+        "internal/bridge/ui/testdata/ai-budget.test.cjs",
+        "internal/bridge/ui/testdata/ai-failure-health.test.cjs",
+        "internal/bridge/ui/testdata/ai-waiting.test.cjs",
+        "internal/bridge/ui/testdata/auth-native-timers.test.cjs",
+        "internal/bridge/ui/testdata/auth-recovery-status.test.cjs",
+        "internal/bridge/ui/testdata/auth-view.test.cjs",
+        "internal/bridge/ui/testdata/batch-isolation.test.cjs",
+        "internal/bridge/ui/testdata/batch-stall.test.cjs",
+        "internal/bridge/ui/testdata/batch-view.test.cjs",
+        "internal/bridge/ui/testdata/conversion-rules.test.cjs",
+        "internal/bridge/ui/testdata/diff-view.test.cjs",
+        "internal/bridge/ui/testdata/directory-refresh.test.cjs",
+        "internal/bridge/ui/testdata/discovery-view.test.cjs",
+        "internal/bridge/ui/testdata/global-failure-health.test.cjs",
+        "internal/bridge/ui/testdata/hidden-shared.test.cjs",
+        "internal/bridge/ui/testdata/history-view.test.cjs",
+        "internal/bridge/ui/testdata/mount-management.test.cjs",
+        "internal/bridge/ui/testdata/namespace-recovery.test.cjs",
+        "internal/bridge/ui/testdata/onboarding-flow.test.cjs",
+        "internal/bridge/ui/testdata/online-diagnostics.test.cjs",
+        "internal/bridge/ui/testdata/prepared-open.test.cjs",
+        "internal/bridge/ui/testdata/prepared-stable.test.cjs",
+        "internal/bridge/ui/testdata/recovery-view.test.cjs",
+        "internal/bridge/ui/testdata/remote-deleted-ui.test.cjs",
+        "internal/bridge/ui/testdata/remote-deleted.test.cjs",
+        "internal/bridge/ui/testdata/stable-rows.test.cjs",
+        "internal/bridge/ui/testdata/status-refresh.test.cjs",
+        "internal/bridge/ui/testdata/sync-issues.test.cjs",
+        "internal/bridge/ui/testdata/ui-states.test.cjs"
+      ],
+      "exit": 0,
+      "seconds": 0.679,
+      "passed": 47,
+      "skipped": 0,
+      "failed": []
+    },
+    "mkdir-v3-race": {
+      "name": "mkdir-v3-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "-p",
+        "2",
+        "-count=1",
+        "-timeout=15m",
+        "./internal/bridge/store",
+        "./internal/bridge/sync",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager"
+      ],
+      "exit": 0,
+      "seconds": 414.803,
+      "passed": 2478,
+      "skipped": 64,
+      "failed": []
+    },
+    "mkdir-v3-windows-store": {
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/mkdir-v3-windows-store.test.exe",
+        "./internal/bridge/store"
+      ],
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "CGO_ENABLED": "0",
+      "exit": 0
+    },
+    "mkdir-v3-windows-sync": {
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/mkdir-v3-windows-sync.test.exe",
+        "./internal/bridge/sync"
+      ],
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "CGO_ENABLED": "0",
+      "exit": 0
+    },
+    "mkdir-v3-windows-ai": {
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/mkdir-v3-windows-ai.test.exe",
+        "./internal/bridge/ai"
+      ],
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "CGO_ENABLED": "0",
+      "exit": 0
+    },
+    "mkdir-v3-windows-manager": {
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/mkdir-v3-windows-manager.test.exe",
+        "./internal/bridge/manager"
+      ],
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "CGO_ENABLED": "0",
+      "exit": 0
+    }
+  },
+  "required_cases": 41,
+  "required_missing": [],
+  "frozen_source_mismatches": [],
+  "native_installation_unchanged": true,
+  "real_model_calls": 0,
+  "real_cloud_mutations": 0,
+  "windows_runtime": "Pending hosted CI; four historical failures remain open"
+}

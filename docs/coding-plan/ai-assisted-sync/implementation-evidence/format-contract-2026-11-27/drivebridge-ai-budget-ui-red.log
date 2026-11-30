@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: current daily budget must appear
+
+0 !== 100
+
+    at /Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/ui/testdata/ai-budget.test.cjs:23:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 100,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

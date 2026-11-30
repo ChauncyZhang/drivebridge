@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/cloud"
@@ -33,6 +34,11 @@ func (e *Engine) bind(op model.Operation) (model.Operation, error) {
 	return op, model.ErrUnsupportedContent
 }
 func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error {
+	ctx = withAIBundle(ctx, j.Bundle)
+	codec, codecErr := e.codecForBundle(ctx, j.Bundle)
+	if codecErr != nil {
+		return codecErr
+	}
 	journal, err := e.store.Journal(ctx, j.ID)
 	if err != nil {
 		return err
@@ -56,7 +62,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return err
 		}
-		if err = markdown.VerifyOperation(before, v, op); err != nil {
+		if err = codec.Verify(before, v, op); err != nil {
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return err
 		}
@@ -65,7 +71,12 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		}
 	}
 	drift := 0
+	started := time.Now()
+	quantum, bounded := ctx.Value(quantumKey{}).(dispatchQuantum)
 	for step := 0; step < 10000; step++ {
+		if bounded && step > 0 && (step >= quantum.operations || time.Since(started) >= quantum.duration) {
+			return errDispatchYield
+		}
 		journal, err = e.store.Journal(ctx, j.ID)
 		if err != nil {
 			return err
@@ -111,15 +122,36 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			}
 			return e.pause(ctx, j, checked)
 		}
-		merge, err := markdown.PlanStepWithBase(base, local, baseRemote, current)
-		if journal.HumanResolution {
-			merge, err = markdown.PlanResolvedStepWithBase(base, local, baseRemote, current)
+		var merge model.MergeResult
+		if !journal.HumanResolution && codec.Matches(local, current) {
+			merge = model.MergeResult{Markdown: bytes.Clone(local)}
+		} else if journal.HumanResolution {
+			merge, err = codec.PlanResolvedStepWithBase(base, local, baseRemote, current)
+		} else {
+			var desired []byte
+			var reason string
+			desired, reason, err = e.mergeText(ctx, base, local, current.Markdown)
+			if err != nil {
+				return e.pause(ctx, j, err)
+			}
+			if reason != "" {
+				return e.conflict(ctx, j, sn, reason)
+			}
+			// Git has merged both sides. The captured current snapshot now owns
+			// block identity; retain the baseline IDs so invisible cloud moves
+			// cannot be mistaken for an unchanged equal-content object.
+			merge, err = codec.PlanMerged(desired, baseRemote, current)
 		}
 		if err != nil {
 			return e.pause(ctx, j, err)
 		}
 		if merge.ConflictReason != "" {
-			return e.conflict(ctx, j, sn, merge.ConflictReason)
+			if journal.HumanResolution && merge.ConflictReason != "unsupported_content" {
+				return e.conflict(ctx, j, sn, merge.ConflictReason)
+			}
+			// A clean text merge that cannot map to safe cloud operations is a
+			// conversion problem, never a request to manually merge the text.
+			return e.pause(ctx, j, markdown.ExplainPlanFailure(merge.Markdown, current, merge.ConflictReason))
 		}
 		// A fresh recheck still is not CAS. It narrows the last check/write window.
 		check, checked, err := e.fetchDocProjection(ctx, en.Token, current.ProjectionVersion)
@@ -129,7 +161,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		if current.Revision != checked.Revision || !bytes.Equal(current.XML, checked.XML) {
 			drift++
 			if drift >= 3 {
-				return e.conflict(ctx, j, check, "remote_drift")
+				return e.pause(ctx, j, errRemoteDrift)
 			}
 			continue
 		}
@@ -142,6 +174,10 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			}
 		}
 		op, err := e.bind(merge.Operations[0])
+		if err != nil {
+			return e.pause(ctx, j, err)
+		}
+		op, err = codec.ProjectHash(op, current)
 		if err != nil {
 			return e.pause(ctx, j, err)
 		}
@@ -162,9 +198,9 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		}
 		index := len(journal.Operations)
 		if index == 0 {
-			err = e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired)
+			err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.RecordPlan(ctx, j.ID, []model.Operation{op}, desired) })
 		} else {
-			err = e.store.AppendOperation(ctx, j.ID, op, desired)
+			err = e.admitAIMutation(ctx, j, func(ctx context.Context) error { return e.store.AppendOperation(ctx, j.ID, op, desired) })
 		}
 		if err != nil {
 			return err
@@ -172,7 +208,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 		_, applyErr := e.source.ApplyDoc(ctx, en.Token, current.Revision, []model.Operation{op})
 		if errors.Is(applyErr, cloud.ErrNotDispatched) {
 			result, _ := json.Marshal(stepResult{AfterSnapshot: sn.ID, NotDispatched: true})
-			if err = e.store.RecordOperation(ctx, j.ID, index, result); err != nil {
+			if err = e.store.RecordOperation(context.WithoutCancel(ctx), j.ID, index, result); err != nil {
 				return err
 			}
 			return e.pause(ctx, j, applyErr)
@@ -185,7 +221,7 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return errors.Join(applyErr, err)
 		}
-		if err = markdown.VerifyOperation(current, view, op); err != nil {
+		if err = codec.Verify(current, view, op); err != nil {
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)
 			return errors.Join(applyErr, err)
 		}

@@ -1,0 +1,11 @@
+=== RUN   TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot
+=== RUN   TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot/accepted-blobs
+    history_protection_protocol_test.go:771: missing original database silently adopted as new: <nil>
+=== RUN   TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot/metadata-backup
+    history_protection_protocol_test.go:771: missing original database silently adopted as new: <nil>
+--- FAIL: TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot (0.11s)
+    --- FAIL: TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot/accepted-blobs (0.06s)
+    --- FAIL: TestProtectedStoreMissingDatabaseWithDurableFootprintIsNotANewRoot/metadata-backup (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.790s
+FAIL

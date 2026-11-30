@@ -1,0 +1,22 @@
+[
+  {
+    "mutation": "catalogue_join",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRootCandidatesRetainCatalogueOnlyOriginalRepository/current_moved",
+      "TestAIRootCandidatesRetainCatalogueOnlyOriginalRepository"
+    ],
+    "restored_sha256": "dcdf10a944aa68cfc994863305e2467a60f458304965298a6e93ec1fa845e933"
+  },
+  {
+    "mutation": "generation",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRootCatalogueDiscoveryRechecksActualOriginalGeneration/new_owner",
+      "TestAIRootCatalogueDiscoveryRechecksActualOriginalGeneration/reformatted_original",
+      "TestAIRootCatalogueDiscoveryRechecksActualOriginalGeneration/new_namespace",
+      "TestAIRootCatalogueDiscoveryRechecksActualOriginalGeneration"
+    ],
+    "restored_sha256": "ab44584c9bcd11f53549a690abdbb8e1e8d7856d16bad5e5936a61d22e9a92c8"
+  }
+]

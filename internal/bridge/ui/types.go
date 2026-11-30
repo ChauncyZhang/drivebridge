@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"github.com/rclone/rclone/internal/bridge/auth"
+	"github.com/rclone/rclone/internal/bridge/manager"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -13,27 +14,30 @@ type ProfileView struct {
 	Authorized bool            `json:"authorized"`
 }
 type RemoteView struct {
-	ID          model.RemoteID  `json:"id"`
-	Name        string          `json:"name"`
-	ProfileID   model.ProfileID `json:"profile_id"`
-	FolderToken string          `json:"folder_token"`
+	AccountRoot  bool            `json:"account_root,omitempty"`
+	MountRemoved bool            `json:"mount_removed,omitempty"`
+	ID           model.RemoteID  `json:"id"`
+	Name         string          `json:"name"`
+	ProfileID    model.ProfileID `json:"profile_id"`
+	FolderToken  string          `json:"folder_token"`
 }
 type MountView struct {
-	Archived                         bool              `json:"archived,omitempty"`
-	BackgroundPullExcludedExtensions []string          `json:"background_pull_excluded_extensions"`
-	StatusWarning                    string            `json:"status_warning,omitempty"`
-	StatusUpdatedAt                  string            `json:"status_updated_at,omitempty"`
-	CacheMaxBytes                    int64             `json:"cache_max_bytes"`
-	CacheMaxAge                      string            `json:"cache_max_age"`
-	ID                               model.MountID     `json:"id"`
-	Name                             string            `json:"name"`
-	DisplayName                      string            `json:"display_name,omitempty"`
-	AccountName                      string            `json:"account_name,omitempty"`
-	AccountRoot                      bool              `json:"account_root,omitempty"`
-	ProfileID                        model.ProfileID   `json:"profile_id,omitempty"`
-	RemoteID                         model.RemoteID    `json:"remote_id"`
-	Mountpoint                       string            `json:"mountpoint"`
-	State                            model.MountStatus `json:"state"`
+	Authorization                    *manager.AutomaticLoginView `json:"authorization,omitempty"`
+	Archived                         bool                        `json:"archived,omitempty"`
+	BackgroundPullExcludedExtensions []string                    `json:"background_pull_excluded_extensions"`
+	StatusWarning                    string                      `json:"status_warning,omitempty"`
+	StatusUpdatedAt                  string                      `json:"status_updated_at,omitempty"`
+	CacheMaxBytes                    int64                       `json:"cache_max_bytes"`
+	CacheMaxAge                      string                      `json:"cache_max_age"`
+	ID                               model.MountID               `json:"id"`
+	Name                             string                      `json:"name"`
+	DisplayName                      string                      `json:"display_name,omitempty"`
+	AccountName                      string                      `json:"account_name,omitempty"`
+	AccountRoot                      bool                        `json:"account_root,omitempty"`
+	ProfileID                        model.ProfileID             `json:"profile_id,omitempty"`
+	RemoteID                         model.RemoteID              `json:"remote_id"`
+	Mountpoint                       string                      `json:"mountpoint"`
+	State                            model.MountStatus           `json:"state"`
 }
 type ConfigView struct {
 	Platform   string `json:"platform"`
@@ -47,19 +51,23 @@ type ConfigView struct {
 	Mounts          []MountView   `json:"mounts"`
 }
 type ConflictSummary struct {
-	ID      model.ConflictID `json:"id"`
-	Name    string           `json:"name"`
-	MountID model.MountID    `json:"mount_id"`
+	SourceRevision string           `json:"source_revision,omitempty"`
+	Revision       string           `json:"revision,omitempty"`
+	ID             model.ConflictID `json:"id"`
+	Name           string           `json:"name"`
+	MountID        model.MountID    `json:"mount_id"`
 }
 type StatusView struct {
-	Platform        string            `json:"platform,omitempty"`
-	OpenFolderLabel string            `json:"open_folder_label,omitempty"`
-	CanOpenFolder   bool              `json:"can_open_folder"`
-	Partial         bool              `json:"partial,omitempty"`
-	SchemaVersion   int               `json:"schema_version"`
-	CanRetry        bool              `json:"can_retry"`
-	Mounts          []MountView       `json:"mounts"`
-	Conflicts       []ConflictSummary `json:"conflicts"`
+	CanRefreshDirectories bool              `json:"can_refresh_directories"`
+	Platform              string            `json:"platform,omitempty"`
+	OpenFolderLabel       string            `json:"open_folder_label,omitempty"`
+	CanOpenFolder         bool              `json:"can_open_folder"`
+	Partial               bool              `json:"partial,omitempty"`
+	SchemaVersion         int               `json:"schema_version"`
+	CanRecoverUpload      bool              `json:"can_recover_upload"`
+	CanRetry              bool              `json:"can_retry"`
+	Mounts                []MountView       `json:"mounts"`
+	Conflicts             []ConflictSummary `json:"conflicts"`
 }
 type ConfigRequest struct {
 	MountID                          model.MountID   `json:"mount_id,omitempty"`
@@ -103,6 +111,8 @@ type DiffHunk struct {
 }
 
 type ConflictView struct {
+	Revision                   string           `json:"revision,omitempty"`
+	SourceRevision             string           `json:"source_revision,omitempty"`
 	Reason                     string           `json:"reason"`
 	RemoteDeleted              bool             `json:"remote_deleted"`
 	LocalDeletePending         bool             `json:"local_delete_pending"`
@@ -122,6 +132,9 @@ type ConflictView struct {
 }
 
 // Optional capabilities keep fixture/offline hosts honest about available actions.
+type DirectoryRefreshBackend interface {
+	RefreshDirectory(context.Context, model.MountID, string) error
+}
 type SyncRetrier interface {
 	Retry(context.Context, model.MountID) error
 }
@@ -137,10 +150,14 @@ type ConflictExporter interface {
 	ExportConflict(context.Context, model.ConflictID) (ConflictCopies, error)
 }
 
-// ResolveVersionReader lets the accept-merge endpoint check the stored
-// generation and remote revision without re-reading the cloud. The authoritative
-// cloud recheck is part of Backend.Resolve; reading it twice only serializes two
-// more Feishu round trips per file in a batch.
+// ConflictRefresher is an explicit cloud check. Ordinary Conflict reads durable
+// local captures; preparation and ordinary opening never require cloud access.
+type ConflictRefresher interface {
+	RefreshConflict(context.Context, model.ConflictID) (ConflictInputs, error)
+}
+
+// ResolveVersionReader checks stored versions before Backend.Resolve performs
+// the authoritative cloud recheck.
 type ResolveVersionReader interface {
 	ConflictForResolve(context.Context, model.ConflictID) (ConflictInputs, error)
 }
@@ -164,4 +181,9 @@ type Options struct {
 	Backend               Backend
 	RuntimeDir, ConfigKey string
 	Notifier              Notifier
+}
+
+// UploadRecoverer is available only when a live worker can safely recover a creation.
+type UploadRecoverer interface {
+	RecoverUpload(context.Context, model.MountID, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
 }

@@ -1,0 +1,6 @@
+{
+  "mutation": "omit only durable historical scan cursor publication on final source",
+  "original_sha256": "bc908b1dd1222100b59fec802730b61957e69d9d561b83313da1de8dc420ce19",
+  "exit_code": 1,
+  "restored_sha256": "bc908b1dd1222100b59fec802730b61957e69d9d561b83313da1de8dc420ce19"
+}

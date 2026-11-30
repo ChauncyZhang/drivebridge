@@ -1,0 +1,5 @@
+--- FAIL: TestAILearnOnlyConfirmedThenReuse (0.88s)
+    ai_rules_test.go:92: disabled model also disabled verified local rules online operation failed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.515s
+FAIL

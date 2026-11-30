@@ -41,23 +41,49 @@ func (s *Store) TouchBodyAccess(ctx context.Context, id model.EntryID, at time.T
 }
 
 type cacheGraph struct {
-	entries      []model.Entry
-	jobs         []jobRecord
-	snapshots    []snapshotRecord
-	namespaces   []namespaceRecord
-	creates      []model.CreateOp
-	conflicts    []model.Conflict
-	recoveries   []recoveryRecord
-	publications []publication
+	ai               aiReferences
+	jobSnapshots     map[model.JobID][]model.SnapshotID
+	historySnapshots []model.SnapshotID
+	entries          []model.Entry
+	jobs             []jobRecord
+	snapshots        []snapshotRecord
+	namespaces       []namespaceRecord
+	creates          []model.CreateOp
+	conflicts        []model.Conflict
+	recoveries       []recoveryRecord
+	publications     []publication
 }
 
 func readCacheGraph(tx *bolt.Tx) (g cacheGraph, err error) {
+	g.ai, err = aiReferencesTx(tx)
+	if err != nil {
+		return g, err
+	}
+	g.jobSnapshots = map[model.JobID][]model.SnapshotID{}
 	for _, f := range []func() error{
 		func() error {
-			return each[model.Entry](tx, "entries", func(v model.Entry) error { g.entries = append(g.entries, v); return nil })
+			return each[model.Entry](tx, "entries", func(v model.Entry) error {
+				g.entries = append(g.entries, v)
+				var m Metadata
+				if err := get(tx, "metadata", string(v.ID), &m); err != nil {
+					return err
+				}
+				if m.HistorySnapshot != "" && m.HistoryMediaBody == v.Local {
+					g.historySnapshots = append(g.historySnapshots, m.HistorySnapshot)
+				}
+				return nil
+			})
 		},
 		func() error {
-			return each[jobRecord](tx, "jobs", func(v jobRecord) error { g.jobs = append(g.jobs, v); return nil })
+			return each[jobRecord](tx, "jobs", func(v jobRecord) error {
+				ids, err := jobSnapshotReferences(v)
+				if err != nil {
+					return err
+				}
+				g.jobSnapshots[v.Job.ID] = ids
+				g.jobs = append(g.jobs, v)
+				return nil
+			})
 		},
 		func() error {
 			return each[snapshotRecord](tx, "snapshots", func(v snapshotRecord) error { g.snapshots = append(g.snapshots, v); return nil })
@@ -94,7 +120,7 @@ type cachePrune struct {
 }
 
 func cleanBody(e model.Entry, m Metadata) bool {
-	return e.Kind != model.KindFolder && e.Token != "" && e.Status == model.StatusSynced && e.Local != "" && e.Local == e.LocalCheckpoint && e.Local == e.Visible && e.RemoteCheckpoint != "" && e.Desired == "" && e.FrozenBy == "" && !m.Tombstone && m.VirtualType == "" && m.SafeSavePending == "" && !m.SafeSaveParked && m.SafeSaveOriginal == ""
+	return e.Kind != model.KindFolder && e.Token != "" && e.Status == model.StatusSynced && e.Local != "" && e.Local == e.LocalCheckpoint && e.Local == e.Visible && e.RemoteCheckpoint != "" && e.Desired == "" && e.FrozenBy == "" && !m.Tombstone && m.VirtualType == "" && m.FuseSoftRemove == "" && m.SafeSavePending == "" && !m.SafeSaveParked && m.SafeSaveOriginal == ""
 }
 func namespaceTouches(r namespaceRecord, e model.Entry) bool {
 	if r.Op.SrcID == e.ID || r.Op.DstID == e.ID || r.Op.ResultID == e.ID {
@@ -126,6 +152,12 @@ func namespaceOnlyEntry(r namespaceRecord, id model.EntryID) bool {
 func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots bool) (map[model.BlobID]bool, map[model.SnapshotID]bool) {
 	bs := map[model.BlobID]bool{}
 	ss := map[model.SnapshotID]bool{}
+	for b := range g.ai.blobs {
+		bs[b] = true
+	}
+	for id := range g.ai.snapshots {
+		ss[id] = true
+	}
 	b := func(v model.BlobID) {
 		if v != "" {
 			bs[v] = true
@@ -143,6 +175,9 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 		b(e.Desired)
 		sn(e.RemoteCheckpoint)
 	}
+	for _, id := range g.historySnapshots {
+		sn(id)
+	}
 	for _, e := range g.entries {
 		if e.ID != id {
 			en(e)
@@ -154,7 +189,9 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 			b(j.Job.BaseLocal)
 			b(j.Job.Plan)
 			b(j.Desired)
-			sn(j.Job.BaseRemote)
+			for _, id := range g.jobSnapshots[j.Job.ID] {
+				sn(id)
+			}
 		}
 	}
 	for _, r := range g.namespaces {
@@ -169,6 +206,7 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 	for _, r := range g.creates {
 		if !p.creates[r.ID] {
 			b(r.Input)
+			b(model.BlobID(r.Bundle.ID))
 		}
 	}
 	for _, c := range g.conflicts {
@@ -192,10 +230,9 @@ func (g cacheGraph) references(id model.EntryID, p cachePrune, includeSnapshots 
 	if includeSnapshots {
 		for _, r := range g.snapshots {
 			if !p.snapshots[r.Snapshot.ID] {
-				b(r.Snapshot.XML)
-				b(r.Snapshot.Markdown)
-				b(r.Snapshot.BlockMap)
-				b(r.Snapshot.FileData)
+				for _, blob := range r.Snapshot.Blobs() {
+					b(blob)
+				}
 			}
 		}
 	}
@@ -209,6 +246,15 @@ func (g cacheGraph) evictionPlan(e model.Entry, m Metadata, leases map[model.Blo
 	protectedJobs := map[model.JobID]bool{}
 	protectedNS := map[string]bool{}
 	protectedSN := map[model.SnapshotID]bool{}
+	for id := range g.ai.jobs {
+		protectedJobs[id] = true
+	}
+	for id := range g.ai.namespaces {
+		protectedNS[id] = true
+	}
+	for id := range g.ai.snapshots {
+		protectedSN[id] = true
+	}
 	for _, r := range g.recoveries {
 		protectedJobs[r.JobID] = true
 		protectedNS[r.NamespaceID] = true
@@ -281,6 +327,19 @@ func (g cacheGraph) evictionPlan(e model.Entry, m Metadata, leases map[model.Blo
 	// Only the target token's history is reconstructible here. References from
 	// another entry, pending work, conflict or recovery retain shared snapshots.
 	_, snrefs := g.references(e.ID, p, false)
+	// A second path can still reference a pre-upgrade baseline whose media was
+	// filled by a sibling snapshot. Evicting one path must retain that bundle.
+	liveRevisions := map[string]bool{}
+	for _, r := range g.snapshots {
+		if snrefs[r.Snapshot.ID] {
+			liveRevisions[r.Snapshot.Token+"\x00"+r.Snapshot.Revision] = true
+		}
+	}
+	for _, r := range g.snapshots {
+		if len(r.Snapshot.DocMedia) > 0 && liveRevisions[r.Snapshot.Token+"\x00"+r.Snapshot.Revision] {
+			snrefs[r.Snapshot.ID] = true
+		}
+	}
 	for _, r := range g.snapshots {
 		if r.Snapshot.Token == e.Token && !snrefs[r.Snapshot.ID] {
 			p.snapshots[r.Snapshot.ID] = true
@@ -351,6 +410,12 @@ func (s *Store) CleanCacheCandidates(ctx context.Context) (out []CacheCandidate,
 // file/dirty-cache check. All durable state and blob leases are rechecked here.
 // The placeholder identity and generation remain stable for re-materialization.
 func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedGeneration uint64, expectedAccess ...time.Time) (evicted bool, err error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer admission()
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err = ctx.Err(); err != nil {
@@ -364,6 +429,9 @@ func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedG
 	}
 	var blobs map[model.BlobID]bool
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
 		e, er := entryTx(tx, id)
 		if er != nil {
 			return er
@@ -423,6 +491,9 @@ func (s *Store) EvictCleanEntry(ctx context.Context, id model.EntryID, expectedG
 			return er
 		}
 		if er = ctx.Err(); er != nil {
+			return er
+		}
+		if er = historyProtectedTx(tx, func(b model.BlobID) { delete(p.blobs, b) }); er != nil {
 			return er
 		}
 		blobs = p.blobs

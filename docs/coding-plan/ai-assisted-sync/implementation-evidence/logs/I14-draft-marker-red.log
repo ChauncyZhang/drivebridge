@@ -1,0 +1,8 @@
+--- FAIL: TestAISameByteDraftSaveRetainsExplicitIntent (0.09s)
+    ai_draft_test.go:22: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_draft_test.go:22
+        	Error:      	Should be true
+        	Test:       	TestAISameByteDraftSaveRetainsExplicitIntent
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.693s
+FAIL

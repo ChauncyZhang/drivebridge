@@ -1,0 +1,517 @@
+{
+  "artifacts": [
+    {
+      "source": "t06-root-checkpoints-brief.md",
+      "artifact": "t06-root-checkpoints-brief.md",
+      "raw_bytes": 5570,
+      "stored_bytes": 5570,
+      "raw_sha256": "f4c280e86e31f9869252cb72b8c404c1cdee81eb14675cc351c5c96213eafcd3",
+      "stored_sha256": "f4c280e86e31f9869252cb72b8c404c1cdee81eb14675cc351c5c96213eafcd3",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-compile.json",
+      "artifact": "t06-root-checkpoints-compile.json",
+      "raw_bytes": 97,
+      "stored_bytes": 97,
+      "raw_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "stored_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-compile.log",
+      "artifact": "t06-root-checkpoints-compile.log.gz",
+      "raw_bytes": 0,
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-component-green.jsonl",
+      "artifact": "t06-root-checkpoints-component-green.jsonl.gz",
+      "raw_bytes": 36673,
+      "stored_bytes": 2683,
+      "raw_sha256": "1febdd3cd1e01a5b9de13c0905ee730c0b68ef5a05a37f1c12eaf1febae54837",
+      "stored_sha256": "13f4fb222a0775b8b7d3f919d5a9d4eb2c7bbb60f071d383c2b9e3e591a5321b",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-final-compile.json",
+      "artifact": "t06-root-checkpoints-final-compile.json",
+      "raw_bytes": 97,
+      "stored_bytes": 97,
+      "raw_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "stored_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-compile.log",
+      "artifact": "t06-root-checkpoints-final-compile.log.gz",
+      "raw_bytes": 0,
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-final-component-summary.json",
+      "artifact": "t06-root-checkpoints-final-component-summary.json",
+      "raw_bytes": 113,
+      "stored_bytes": 113,
+      "raw_sha256": "b0e36a34dc22d1925739a385c9e372fd1513710538285a5b32240ff2f1882bf0",
+      "stored_sha256": "b0e36a34dc22d1925739a385c9e372fd1513710538285a5b32240ff2f1882bf0",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-component.jsonl",
+      "artifact": "t06-root-checkpoints-final-component.jsonl.gz",
+      "raw_bytes": 45186,
+      "stored_bytes": 3241,
+      "raw_sha256": "691e97defc8a15c5afc4041b0875876bff49a63822b985e78915b3c4db76db00",
+      "stored_sha256": "a90580205abc23f25ccb7f99d520fcc7c6d21392dbd5fe3450ca3f94a8fa2f29",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-final-frozen-source.json",
+      "artifact": "t06-root-checkpoints-final-frozen-source.json",
+      "raw_bytes": 1411,
+      "stored_bytes": 1411,
+      "raw_sha256": "79db7cfcd9612f0185c723f61bb9a854e0e942e41652d501500854fd655377bb",
+      "stored_sha256": "79db7cfcd9612f0185c723f61bb9a854e0e942e41652d501500854fd655377bb",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-full-summary.json",
+      "artifact": "t06-root-checkpoints-final-full-summary.json",
+      "raw_bytes": 5109,
+      "stored_bytes": 5109,
+      "raw_sha256": "793523d89b9ffc6c773f8a6759119247f1597d9093727ac4642a86329233443b",
+      "stored_sha256": "793523d89b9ffc6c773f8a6759119247f1597d9093727ac4642a86329233443b",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-full.exit",
+      "artifact": "t06-root-checkpoints-final-full.exit",
+      "raw_bytes": 2,
+      "stored_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-full.jsonl",
+      "artifact": "t06-root-checkpoints-final-full.jsonl.gz",
+      "raw_bytes": 3833761,
+      "stored_bytes": 271791,
+      "raw_sha256": "be8613a027061f92a09715a7631b3c1f2634d1b86bce83f12e45849e5751cb0e",
+      "stored_sha256": "128ae0de4ffdca6dd165a8def63f9fbe2a36bf6d6d17ee28f73500707d5cef2f",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-final-race-summary.json",
+      "artifact": "t06-root-checkpoints-final-race-summary.json",
+      "raw_bytes": 406,
+      "stored_bytes": 406,
+      "raw_sha256": "68095efa11c59f68584c67668207a615627608d1d88d72771321b581ae2ea215",
+      "stored_sha256": "68095efa11c59f68584c67668207a615627608d1d88d72771321b581ae2ea215",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-race.exit",
+      "artifact": "t06-root-checkpoints-final-race.exit",
+      "raw_bytes": 2,
+      "stored_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-final-race.jsonl",
+      "artifact": "t06-root-checkpoints-final-race.jsonl.gz",
+      "raw_bytes": 493049,
+      "stored_bytes": 34201,
+      "raw_sha256": "b1ab467a1d4aeca25137fae8c0c0131ed86d4bd1986db31f0e55047bd6b0974c",
+      "stored_sha256": "3b364e52de009ae186476196fd5212940a78a07876d7490dd9e7f6162902010a",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-final-verification.json",
+      "artifact": "t06-root-checkpoints-final-verification.json",
+      "raw_bytes": 4173,
+      "stored_bytes": 4173,
+      "raw_sha256": "93c66248a72f2f3222e0f6b80d5d96e0bb4013553ebe551a26ecb2655d9e15f0",
+      "stored_sha256": "93c66248a72f2f3222e0f6b80d5d96e0bb4013553ebe551a26ecb2655d9e15f0",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-frozen-source.json",
+      "artifact": "t06-root-checkpoints-frozen-source.json",
+      "raw_bytes": 917,
+      "stored_bytes": 917,
+      "raw_sha256": "3e51203da42031f9c059fe0fdb45472569d27d0e4b3fa26ef429538dfddb4a1b",
+      "stored_sha256": "3e51203da42031f9c059fe0fdb45472569d27d0e4b3fa26ef429538dfddb4a1b",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-full-summary.json",
+      "artifact": "t06-root-checkpoints-full-summary.json",
+      "raw_bytes": 5130,
+      "stored_bytes": 5130,
+      "raw_sha256": "fb21d0f0666a98152d2365ecdb3a1ef64a9257d15726db55cadbae722aa2acaa",
+      "stored_sha256": "fb21d0f0666a98152d2365ecdb3a1ef64a9257d15726db55cadbae722aa2acaa",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-full.exit",
+      "artifact": "t06-root-checkpoints-full.exit",
+      "raw_bytes": 2,
+      "stored_bytes": 2,
+      "raw_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-full.jsonl",
+      "artifact": "t06-root-checkpoints-full.jsonl.gz",
+      "raw_bytes": 3795387,
+      "stored_bytes": 269983,
+      "raw_sha256": "f4f86f197fb7c139cff996c077811117381e06e121a222beaf13751110c2bab0",
+      "stored_sha256": "9f24b4dfe37799eebfda5104757806ae41856c5f4942ac1550fad4527da5b124",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-in-place-red-summary.json",
+      "artifact": "t06-root-checkpoints-in-place-red-summary.json",
+      "raw_bytes": 376,
+      "stored_bytes": 376,
+      "raw_sha256": "cdb274c9d09f212229ad15c14db2bb0c054cc245de334f26301797e338aab1a5",
+      "stored_sha256": "cdb274c9d09f212229ad15c14db2bb0c054cc245de334f26301797e338aab1a5",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-in-place-red.jsonl",
+      "artifact": "t06-root-checkpoints-in-place-red.jsonl.gz",
+      "raw_bytes": 4132,
+      "stored_bytes": 518,
+      "raw_sha256": "9d85ce2394c8c77a88d8ec5f3fee13e7a3a24b0ef28177257b38a9b7338daf80",
+      "stored_sha256": "3b58dd64f0098084249a04357324937da8891741d6bc94c0d33e94b434bd5aaf",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-initial-green.jsonl",
+      "artifact": "t06-root-checkpoints-initial-green.jsonl.gz",
+      "raw_bytes": 21479,
+      "stored_bytes": 1819,
+      "raw_sha256": "02490a4b15819e6d9715c81e2e891540cadfec485d08a97075dff3b78146ac61",
+      "stored_sha256": "66a38e0e3ab2cd2bbcd3aa30b8972b53d558c777c708350631692f5451c5adca",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-mutant-both_loss_recovery.jsonl",
+      "artifact": "t06-root-checkpoints-mutant-both_loss_recovery.jsonl.gz",
+      "raw_bytes": 2732,
+      "stored_bytes": 424,
+      "raw_sha256": "90f07d56214529ce33c996efd9a854041a48322bdfeb7044bca26de67cdadced",
+      "stored_sha256": "20dc276746ea27676188311b621202f9f44688c635ae96615f053ea4307fcd95",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-mutant-chain_retention.jsonl",
+      "artifact": "t06-root-checkpoints-mutant-chain_retention.jsonl.gz",
+      "raw_bytes": 4340,
+      "stored_bytes": 531,
+      "raw_sha256": "0916d0601a8d1f6957a9bef5c2d570c9bc56b4fadb041b9f3109116b356f5e9f",
+      "stored_sha256": "d4524bc0e9b40b37770524bb4981aca12f48da73815415d55f164aa2d7d6e06f",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-mutant-predecessor_copy.jsonl",
+      "artifact": "t06-root-checkpoints-mutant-predecessor_copy.jsonl.gz",
+      "raw_bytes": 4138,
+      "stored_bytes": 523,
+      "raw_sha256": "bb9d7b4aa9b23d38e95512404b9815a400194fdd798c32f36bbbc4dc1726e7d9",
+      "stored_sha256": "93d9c60228fd063d2af801eaa54ad6e4155fcea0cfb5b8357acaf877c94e79ab",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-mutations.json",
+      "artifact": "t06-root-checkpoints-mutations.json",
+      "raw_bytes": 1149,
+      "stored_bytes": 1149,
+      "raw_sha256": "46804435ddde837b845dad9214f5806561eed04e9f068e6f6e4535542ff30a2d",
+      "stored_sha256": "46804435ddde837b845dad9214f5806561eed04e9f068e6f6e4535542ff30a2d",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-next-preflight.md",
+      "artifact": "t06-root-checkpoints-next-preflight.md",
+      "raw_bytes": 7135,
+      "stored_bytes": 7135,
+      "raw_sha256": "d2613367cbeaf329845c8cf8c1b6fda645ae867f064499d0fdfedab7bddea828",
+      "stored_sha256": "d2613367cbeaf329845c8cf8c1b6fda645ae867f064499d0fdfedab7bddea828",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-old-compile-without-helper.log",
+      "artifact": "t06-root-checkpoints-old-compile-without-helper.log.gz",
+      "raw_bytes": 0,
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-old-compile.log",
+      "artifact": "t06-root-checkpoints-old-compile.log.gz",
+      "raw_bytes": 0,
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-old-helper-setup-tool-output.txt",
+      "artifact": "t06-root-checkpoints-old-helper-setup-tool-output.txt",
+      "raw_bytes": 620,
+      "stored_bytes": 620,
+      "raw_sha256": "ccc550a81360a2fd6e68f1293153c263e51b6ea0282d074e55af67705de76527",
+      "stored_sha256": "ccc550a81360a2fd6e68f1293153c263e51b6ea0282d074e55af67705de76527",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-old-helper-setup.log",
+      "artifact": "t06-root-checkpoints-old-helper-setup.log.gz",
+      "raw_bytes": 437,
+      "stored_bytes": 299,
+      "raw_sha256": "8dbcafea4dc32bad4738d70cacea6fbf0b6abffeb13e06e27c416f12fd3664c5",
+      "stored_sha256": "5498ae4447dcee430b2d299cb6fc47af2508f3d365073f06e884478de7626a71",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-old-helper.go.txt",
+      "artifact": "t06-root-checkpoints-old-helper.go.txt",
+      "raw_bytes": 1566,
+      "stored_bytes": 1566,
+      "raw_sha256": "d28143b6dc33b065d580304704fd87d91544ef968d00a52c0361742ce7734c58",
+      "stored_sha256": "d28143b6dc33b065d580304704fd87d91544ef968d00a52c0361742ce7734c58",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-old-source.json",
+      "artifact": "t06-root-checkpoints-old-source.json",
+      "raw_bytes": 311,
+      "stored_bytes": 311,
+      "raw_sha256": "98e4e16ab27d14e82f0b07c80b1760d1cc709693737942a9a26e722dabc3de10",
+      "stored_sha256": "98e4e16ab27d14e82f0b07c80b1760d1cc709693737942a9a26e722dabc3de10",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-partial-red-summary.json",
+      "artifact": "t06-root-checkpoints-partial-red-summary.json",
+      "raw_bytes": 418,
+      "stored_bytes": 418,
+      "raw_sha256": "2fa44c0e2f8fa12fe7c05246321ac72769d45e30b9575af97c6c20b8b6289134",
+      "stored_sha256": "2fa44c0e2f8fa12fe7c05246321ac72769d45e30b9575af97c6c20b8b6289134",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-partial-red.jsonl",
+      "artifact": "t06-root-checkpoints-partial-red.jsonl.gz",
+      "raw_bytes": 16886,
+      "stored_bytes": 1397,
+      "raw_sha256": "412686087684d79587e16514ff6dc02fae2cc0d9af375c44376683a67d9d0ed4",
+      "stored_sha256": "205249e532687bd4bc8b1173a2f1dbcbbb9a40f909e3e703eb9ed75c838c62e1",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-process-component-canonical-summary.json",
+      "artifact": "t06-root-checkpoints-process-component-canonical-summary.json",
+      "raw_bytes": 407,
+      "stored_bytes": 407,
+      "raw_sha256": "6d27df899e0024572a993ac1d0d35d93fc04a469e96c86f82b0143816c002831",
+      "stored_sha256": "6d27df899e0024572a993ac1d0d35d93fc04a469e96c86f82b0143816c002831",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-process-component-canonical.jsonl",
+      "artifact": "t06-root-checkpoints-process-component-canonical.jsonl.gz",
+      "raw_bytes": 34504,
+      "stored_bytes": 2527,
+      "raw_sha256": "26be1ba95f2042a6c53aaa3b4943ea6c025ef0da8095f8f417bdcbfb29c9f3e6",
+      "stored_sha256": "0b4cba700d00ce902c95b0ddc9510859b8183c07a94b87d4a34b14c14ee4fbd6",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-process-component-summary.json",
+      "artifact": "t06-root-checkpoints-process-component-summary.json",
+      "raw_bytes": 694,
+      "stored_bytes": 694,
+      "raw_sha256": "09bee6bb2e1e3b53aeeebaed73b78ff89d60997fb4d3bb715b14703916278b3d",
+      "stored_sha256": "09bee6bb2e1e3b53aeeebaed73b78ff89d60997fb4d3bb715b14703916278b3d",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-process-component.jsonl",
+      "artifact": "t06-root-checkpoints-process-component.jsonl.gz",
+      "raw_bytes": 35634,
+      "stored_bytes": 2633,
+      "raw_sha256": "d51e346f5d719aec0fbe794af73add4157479bbfb65eb3b879a364308775913e",
+      "stored_sha256": "c9ef8ca9cd0a265fdd61d3770950b735028bcda7426bd7ea99c4a2dcb68f27e9",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-product-commit.txt",
+      "artifact": "t06-root-checkpoints-product-commit.txt",
+      "raw_bytes": 41,
+      "stored_bytes": 41,
+      "raw_sha256": "8b30b965b236a9abafbbf44608b15b56e9f06181535a69e93107c67bcaefc080",
+      "stored_sha256": "8b30b965b236a9abafbbf44608b15b56e9f06181535a69e93107c67bcaefc080",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-race-summary.json",
+      "artifact": "t06-root-checkpoints-race-summary.json",
+      "raw_bytes": 450,
+      "stored_bytes": 450,
+      "raw_sha256": "9c5860e01ef4bffb2922e67e90b2e95b041bb290f78eff445b4159fc3f909c68",
+      "stored_sha256": "9c5860e01ef4bffb2922e67e90b2e95b041bb290f78eff445b4159fc3f909c68",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-race.exit",
+      "artifact": "t06-root-checkpoints-race.exit",
+      "raw_bytes": 2,
+      "stored_bytes": 2,
+      "raw_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-race.jsonl",
+      "artifact": "t06-root-checkpoints-race.jsonl.gz",
+      "raw_bytes": 493356,
+      "stored_bytes": 34346,
+      "raw_sha256": "7e6e020ab17addf7aeefa8f1ce4f71da06b7573455f5c9243624096a7baaadc3",
+      "stored_sha256": "a4c83bae42d2415fc3376c3fac73e6ef210fc40c385e1a5fc6fdcca60b1cc42a",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-red-summary.json",
+      "artifact": "t06-root-checkpoints-red-summary.json",
+      "raw_bytes": 352,
+      "stored_bytes": 352,
+      "raw_sha256": "6fa64a307659b494c8b3414b376bcf6acd45b78bd16f4917f45182e60216e29f",
+      "stored_sha256": "6fa64a307659b494c8b3414b376bcf6acd45b78bd16f4917f45182e60216e29f",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-red.jsonl",
+      "artifact": "t06-root-checkpoints-red.jsonl.gz",
+      "raw_bytes": 11369,
+      "stored_bytes": 1285,
+      "raw_sha256": "4bb487c2a88b2b173e6138fe6c9709fb7691734d2e8568f83d5f9ec6b2de0806",
+      "stored_sha256": "9011d0ecc0fff9d0821f9e35309e951993452dfd63f38699357288783a4dd723",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-search-diagnostic-summary.json",
+      "artifact": "t06-root-checkpoints-search-diagnostic-summary.json",
+      "raw_bytes": 370,
+      "stored_bytes": 370,
+      "raw_sha256": "4820cb787037dffc9f12579c58a17751c24537633c143f255d9cff9a24dee0af",
+      "stored_sha256": "4820cb787037dffc9f12579c58a17751c24537633c143f255d9cff9a24dee0af",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-search-diagnostic.jsonl",
+      "artifact": "t06-root-checkpoints-search-diagnostic.jsonl.gz",
+      "raw_bytes": 64652,
+      "stored_bytes": 4239,
+      "raw_sha256": "3df5f35dfc44cbc2968a3c4ce451e8c4e460fa0c6657020a48c0d66943fecb0e",
+      "stored_sha256": "c70b6337735b3c416ccb1cad91333700c2e917a2c478edfa10d16aef78dd2ef6",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-search-drained-summary.json",
+      "artifact": "t06-root-checkpoints-search-drained-summary.json",
+      "raw_bytes": 258,
+      "stored_bytes": 258,
+      "raw_sha256": "130da063ff8b1dad442d77b7751e25d7bcd955db159ce0fe6a5f9791f8f87e8f",
+      "stored_sha256": "130da063ff8b1dad442d77b7751e25d7bcd955db159ce0fe6a5f9791f8f87e8f",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-search-drained.jsonl",
+      "artifact": "t06-root-checkpoints-search-drained.jsonl.gz",
+      "raw_bytes": 19067,
+      "stored_bytes": 1094,
+      "raw_sha256": "b809e8b7b48b71576ad38182dbfd333c7ff72b89550fdca3af5a56d7488dda41",
+      "stored_sha256": "1db060b879bff3193fd29740fb00adcf19085c318649f5f26fd2463032cd8747",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-search-mutant.json",
+      "artifact": "t06-root-checkpoints-search-mutant.json",
+      "raw_bytes": 297,
+      "stored_bytes": 297,
+      "raw_sha256": "f726ae2ef8ab17b55a5db22d669fbc18b60ddf6d52e3d3243afe8cea8ea07122",
+      "stored_sha256": "f726ae2ef8ab17b55a5db22d669fbc18b60ddf6d52e3d3243afe8cea8ea07122",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-search-mutant.jsonl",
+      "artifact": "t06-root-checkpoints-search-mutant.jsonl.gz",
+      "raw_bytes": 2223,
+      "stored_bytes": 595,
+      "raw_sha256": "2cc0302ae816a2ea91fa92d8953ec8faf45d15de7abf89f94da47675e9cdebf0",
+      "stored_sha256": "713f72e8c88ef9537fdf36c2f7e6e5c15a35c2d7d533a90a7ec9c97e6874a685",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-search-reproduce-summary.json",
+      "artifact": "t06-root-checkpoints-search-reproduce-summary.json",
+      "raw_bytes": 842,
+      "stored_bytes": 842,
+      "raw_sha256": "ab3137b9f243675f3118659f10afb1f0f140baaeb722dfb78fa86aedc57f032c",
+      "stored_sha256": "ab3137b9f243675f3118659f10afb1f0f140baaeb722dfb78fa86aedc57f032c",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-search-reproduce.jsonl",
+      "artifact": "t06-root-checkpoints-search-reproduce.jsonl.gz",
+      "raw_bytes": 22313,
+      "stored_bytes": 1311,
+      "raw_sha256": "385c81de27c0c8d4992cf3f309ea362c259d660df553370e3afe6819625c74b2",
+      "stored_sha256": "b02a05bbfb69ac23e75d2751044ef1b8f7981250a51514ad424074b66b694165",
+      "compression": "gzip"
+    },
+    {
+      "source": "t06-root-checkpoints-setup-classification.json",
+      "artifact": "t06-root-checkpoints-setup-classification.json",
+      "raw_bytes": 889,
+      "stored_bytes": 889,
+      "raw_sha256": "b6b0ee3a432498c7bd01d746a528fd1a91929ae05691ae17972b4dacaafd4dab",
+      "stored_sha256": "b6b0ee3a432498c7bd01d746a528fd1a91929ae05691ae17972b4dacaafd4dab",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints-summarize.py",
+      "artifact": "t06-root-checkpoints-summarize.py",
+      "raw_bytes": 3077,
+      "stored_bytes": 3077,
+      "raw_sha256": "68f083462075f4d1bde20000b6cd26bdb1ae9e4f5c6dd098d195b4c1b81b9374",
+      "stored_sha256": "68f083462075f4d1bde20000b6cd26bdb1ae9e4f5c6dd098d195b4c1b81b9374",
+      "compression": "none"
+    },
+    {
+      "source": "t06-root-checkpoints.md",
+      "artifact": "t06-root-checkpoints.md",
+      "raw_bytes": 2618,
+      "stored_bytes": 2618,
+      "raw_sha256": "681c1e6b5d3e172b3bb0a41cb7b2ee103e775ad6b7569612e2a4fc29049d3bf0",
+      "stored_sha256": "681c1e6b5d3e172b3bb0a41cb7b2ee103e775ad6b7569612e2a4fc29049d3bf0",
+      "compression": "none"
+    }
+  ]
+}

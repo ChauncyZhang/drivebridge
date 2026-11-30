@@ -1,0 +1,18 @@
+{
+  "source_commit": "f29489d1b8db7170ce64912ee94c8e053b25fa57",
+  "scope": "T03 controlled verification; native/cloud pending",
+  "files": {
+    "t03-binding-pipeline-red.log": "262a6977fcc06e5af5c118120bc5992a37fa44e0e25527da3a1bc815622ddbc7",
+    "t03-content-ipc-red.log": "effaf7eea49d815a1350e4e9071842014f1a093679f9bba9974a65910768f633",
+    "t03-diagnostic-contract.md": "54f882775929caccaef6f801454b7d04df19019cdc4dea24995324d3c1155991",
+    "t03-directory-green.log": "36841b1aba9abdef2f95005a83a7ec33a8740f154e9b07f13b6c196895f8829b",
+    "t03-directory-red.log": "9b32ebf36358eb366584078a377bf08c1cf5ab3fcae8a44d94e733ee6043993b",
+    "t03-facts-green.log": "d7b527cd8d3bfc86585b47432619c6f88a87cf38dba2c030f208e44356e8d8f5",
+    "t03-facts-red.log": "9a9a62a499f96e018ea6cb6411affffdb9d6c661b99d70bb78cab6011668a327",
+    "t03-full-go.log": "505ba685a673cbff3f10fd14f9d9bf541657103f8f7f61f1acbedde4070d09b7",
+    "t03-pipeline-green.log": "a09c12fbd885c1b999b0e090a71114791f23b0a8ade9ad4e4002fde4bb7e9618",
+    "t03-race.log": "1db261e495c21a5ae352858bd0bf9afcbf12a763d5ed29de6f99977180298b20",
+    "t03-target.log": "ca03c35503e5d9d51ec16d673991722172c11e59865092400c91ada202757a92",
+    "t03-utf8-red.log": "66be268cdf76779cff7b5782233487c1a6db1b7b87cfb94e1a37ac47cf910cad"
+  }
+}

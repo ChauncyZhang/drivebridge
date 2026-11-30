@@ -316,16 +316,21 @@ func TestOrdinaryReadbackMismatchNotConfirmed(t *testing.T) {
 		t.Fatal(got)
 	}
 }
-func TestRemoteDriftThreeTimesConflicts(t *testing.T) {
+func TestRemoteDriftThreeTimesDefersWithoutHumanMerge(t *testing.T) {
 	s, e, c, entry := setup(t, model.KindDocx)
 	entry = stageContent(t, s, entry, "alpha changed\n\nbeta two\n")
 	c.drift = true
-	if err := e.SyncEntry(bg, entry.ID); err == nil {
-		t.Fatal("drift accepted")
+	if err := e.SyncEntry(bg, entry.ID); !errors.Is(err, errRemoteDrift) {
+		t.Fatal(err)
 	}
 	conflicts, _ := s.Conflicts(bg)
-	if len(conflicts) != 1 || c.writes != 0 {
-		t.Fatal(conflicts, c.writes)
+	jobs, _ := s.Pending(bg)
+	if len(conflicts) != 0 || c.writes != 0 || len(jobs) != 1 || jobs[0].State != model.StatusPaused {
+		t.Fatal(conflicts, c.writes, jobs)
+	}
+	journal, _ := s.Journal(bg, jobs[0].ID)
+	if journal.ErrorCode != "remote_drift" || !transient(journal.ErrorCode) {
+		t.Fatal(journal.ErrorCode)
 	}
 }
 func TestUnverifiedRouteNeverDispatches(t *testing.T) {
@@ -350,6 +355,12 @@ func TestCreateUnknownNoDuplicate(t *testing.T) {
 	c.loseResponse = true
 	if err = e.SyncEntry(bg, entry.ID); !errors.Is(err, model.ErrUnknownResult) {
 		t.Fatal(err)
+	}
+	if err = e.SyncEntry(bg, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	if observed, _ := s.Entry(bg, entry.ID); observed.Token != "" {
+		t.Fatal("observation bound resource before normal continuation")
 	}
 	if err = e.SyncEntry(bg, entry.ID); err != nil {
 		t.Fatal(err)
@@ -434,7 +445,7 @@ func TestTransientReadBackoffAndExplicitRetry(t *testing.T) {
 	entry = stageContent(t, s, entry, "alpha changed\n\nbeta two\n")
 	clock := time.Unix(100, 0)
 	e.opt.Now = func() time.Time { return clock }
-	c.readErr = errors.New("offline")
+	c.readErr = &larkcli.Error{Type: "network"}
 	if err := e.SyncEntry(bg, entry.ID); err == nil {
 		t.Fatal("read error lost")
 	}
@@ -544,10 +555,11 @@ func TestNamespaceUnknownDeleteDoesNotRepeat(t *testing.T) {
 	if err = s.FinishNamespace(bg, op.ID); err != nil {
 		t.Fatal(err)
 	}
-	for range 2 {
-		if err = e.syncNamespace(bg); !errors.Is(err, model.ErrUnknownResult) {
-			t.Fatal(err)
-		}
+	if err = e.syncNamespace(bg); !errors.Is(err, model.ErrUnknownResult) {
+		t.Fatal(err)
+	}
+	if err = e.syncNamespace(bg); err != nil {
+		t.Fatal("readback must reconcile absence", err)
 	}
 	if c.deletes != 1 {
 		t.Fatal(c.deletes)
@@ -645,6 +657,12 @@ func TestPartialPatchRestartReconcilesPersistedOperation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err = restored.SyncEntry(bg, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	if c.writes != 1 {
+		t.Fatal("unspecified cancellation auto-resumed writes", c.writes)
+	}
+	if err = restored.Retry(bg, entry.ID); err != nil {
 		t.Fatal(err)
 	}
 	if c.writes != 2 {
@@ -810,7 +828,7 @@ func TestNewSaveSupersedesUnsentUnsupportedContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry = stageContent(t, s, entry, "<div>unsupported raw HTML</div>\n")
+	entry = stageContent(t, s, entry, "<div class=protected>unsupported raw HTML</div>\n")
 	if err = e.SyncEntry(bg, entry.ID); err == nil {
 		t.Fatal("unsupported content accepted")
 	}
@@ -829,16 +847,7 @@ func TestNewSaveSupersedesUnsentUnsupportedContent(t *testing.T) {
 }
 
 func TestExplicitManualResolutionCanReplaceAmbiguousSupportedBody(t *testing.T) {
-	s, e, _, entry := setup(t, model.KindDocx)
-	entry = stageContent(t, s, entry, "replacement\n")
-	if err := e.SyncEntry(bg, entry.ID); err == nil {
-		t.Fatal("ambiguous automatic replacement accepted")
-	}
-	conflicts, _ := s.Conflicts(bg)
-	if len(conflicts) != 1 {
-		t.Fatal(conflicts)
-	}
-	conflict := conflicts[0]
+	s, e, _, entry, _, conflict := legacyFormatFixture(t, "replacement\n")
 	if _, _, err := e.Resolve(bg, model.ResolveRequest{ConflictID: conflict.ID, ExpectedGeneration: entry.Generation, ExpectedRemoteRevision: conflict.RemoteRevision, Content: []byte("replacement\n")}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,11 @@
+=== RUN   TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized
+=== RUN   TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized/protected
+    history_protection_protocol_test.go:807: empty original db initialized as new: <nil>
+=== RUN   TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized/legacy
+    history_protection_protocol_test.go:807: empty original db initialized as new: <nil>
+--- FAIL: TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized (0.13s)
+    --- FAIL: TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized/protected (0.08s)
+    --- FAIL: TestProtectedStoreEmptyDatabaseWithDurableBlobsIsNotInitialized/legacy (0.05s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.721s
+FAIL

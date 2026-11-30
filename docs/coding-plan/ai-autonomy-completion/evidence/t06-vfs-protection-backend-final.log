@@ -1,0 +1,4 @@
+=== RUN   TestProtectedOverlayExposesReferenceAdmissionForVFS
+--- PASS: TestProtectedOverlayExposesReferenceAdmissionForVFS (0.18s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	0.476s

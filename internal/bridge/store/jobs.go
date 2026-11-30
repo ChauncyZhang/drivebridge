@@ -15,6 +15,12 @@ import (
 )
 
 type jobRecord struct {
+	ConfirmedSnapshot  model.SnapshotID        `json:"confirmed_snapshot,omitempty"`
+	ResolutionOrigin   string                  `json:"resolution_origin,omitempty"`
+	PolicyRevision     uint64                  `json:"policy_revision,omitempty"`
+	DecisionHash       string                  `json:"decision_hash,omitempty"`
+	Online             *model.OnlineRecord     `json:"online,omitempty"`
+	Diagnostic         *model.SyncDiagnostic   `json:"diagnostic,omitempty"`
 	LocalReceipt       bool                    `json:"local_receipt,omitempty"`
 	StagedAt           time.Time               `json:"staged_at,omitempty"`
 	PreparationRestart bool                    `json:"preparation_restart,omitempty"`
@@ -33,7 +39,15 @@ func jobTx(tx *bolt.Tx, id model.JobID) (j jobRecord, err error) {
 	err = get(tx, "jobs", string(id), &j)
 	return
 }
-func saveJob(tx *bolt.Tx, j jobRecord) error { return put(tx, "jobs", string(j.Job.ID), j) }
+func saveJob(tx *bolt.Tx, j jobRecord) error {
+	if j.Job.State == model.StatusSynced && j.Online != nil {
+		j.Online.Resolved = true
+	}
+	if err := put(tx, "jobs", string(j.Job.ID), j); err != nil {
+		return err
+	}
+	return finalizeAIRuleRetryTx(tx, j)
+}
 func active(st model.Status) bool {
 	return st == model.StatusMerging || st == model.StatusUploading || st == model.StatusAwaitingVerification
 }
@@ -96,6 +110,17 @@ func (s *Store) stageBlob(tx *bolt.Tx, id model.EntryID, expected *uint64, b mod
 	e.Visible = b
 	e.Status = model.StatusQueued
 	j = model.Job{ID: model.JobID(uuid.NewString()), EntryID: e.ID, Generation: e.Generation, Local: b, BaseLocal: e.LocalCheckpoint, BaseRemote: e.RemoteCheckpoint, State: model.StatusQueued}
+	if s.currentAIBundle != nil {
+		j.Bundle, err = s.stagingBundleTx(tx, e)
+		if err != nil {
+			return
+		}
+		if j.Bundle.ID != "" {
+			if err = s.pinAIBundleTx(tx, "job:"+string(j.ID), j.Bundle); err != nil {
+				return
+			}
+		}
+	}
 	if err = saveEntry(tx, e); err != nil {
 		return
 	}
@@ -127,7 +152,10 @@ func liveJobEntry(tx *bolt.Tx, r jobRecord) (model.Entry, error) {
 	if err = get(tx, "metadata", string(e.ID), &metadata); err != nil {
 		return e, err
 	}
-	if metadata.Tombstone {
+	// Namespace intent may be accepted while an admitted predecessor is still
+	// reconciling. Preserve that journal through verification; namespace cloud
+	// dispatch waits for it. Queued/cancelled work cannot enter through this path.
+	if metadata.Tombstone && !active(r.Job.State) {
 		return e, ErrNotFound
 	}
 	return e, nil
@@ -159,6 +187,9 @@ func (s *Store) SupersedeUnsentPredecessors(ctx context.Context, id model.EntryI
 		}
 		if e.FrozenBy != "" {
 			return ErrFrozen
+		}
+		if err := retireObsoleteFormatConflicts(tx, e); err != nil {
+			return err
 		}
 		return supersedeUnsentBefore(tx, id, e.Generation)
 	})
@@ -225,6 +256,12 @@ func (s *Store) StagePreparedBlob(ctx context.Context, id model.EntryID, expecte
 	return
 }
 func (s *Store) Prepare(ctx context.Context, id model.JobID) (model.Job, model.Entry, error) {
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return model.Job{}, model.Entry{}, err
+	}
+	defer admission()
+
 	for {
 		s.mu.Lock()
 		if err := ctx.Err(); err != nil {
@@ -242,6 +279,9 @@ func (s *Store) Prepare(ctx context.Context, id model.JobID) (model.Job, model.E
 		var rec jobRecord
 		var e model.Entry
 		err := s.db.Update(func(tx *bolt.Tx) error {
+			if err := s.checkProtectionTx(tx); err != nil {
+				return err
+			}
 			var err error
 			rec, err = jobTx(tx, id)
 			if err != nil {
@@ -263,12 +303,18 @@ func (s *Store) Prepare(ctx context.Context, id model.JobID) (model.Job, model.E
 			if rec.Job.State != model.StatusQueued {
 				return ErrInvalidState
 			}
+			if managedEntryPending(tx, e.ID) {
+				return ErrBusy
+			}
 			if inflight(tx, e.ID, id) || priorPending(tx, rec.Job) {
 				return ErrBusy
 			}
 			var m Metadata
 			if err = get(tx, "metadata", string(e.ID), &m); err != nil {
 				return err
+			}
+			if m.FuseSoftRemove != "" {
+				return ErrFrozen
 			}
 			if m.Tombstone {
 				return ErrNotFound
@@ -403,6 +449,13 @@ func (s *Store) Job(ctx context.Context, id model.JobID) (j model.Job, err error
 }
 
 type JobJournal struct {
+	Superseded         bool
+	ConfirmedSnapshot  model.SnapshotID
+	ResolutionOrigin   string
+	PolicyRevision     uint64
+	DecisionHash       string
+	Online             *model.OnlineRecord
+	Diagnostic         *model.SyncDiagnostic
 	LocalReceipt       bool
 	StagedAt           time.Time
 	PreparationRestart bool
@@ -418,10 +471,14 @@ type JobJournal struct {
 func (s *Store) Journal(ctx context.Context, id model.JobID) (j JobJournal, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		r, er := jobTx(tx, id)
-		j = JobJournal{LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
+		j = jobJournal(r)
 		return er
 	})
 	return
+}
+
+func jobJournal(r jobRecord) JobJournal {
+	return JobJournal{Superseded: r.Superseded, ConfirmedSnapshot: r.ConfirmedSnapshot, ResolutionOrigin: r.ResolutionOrigin, PolicyRevision: r.PolicyRevision, DecisionHash: r.DecisionHash, Online: r.Online, Diagnostic: r.Diagnostic, LocalReceipt: r.LocalReceipt, StagedAt: r.StagedAt, PreparationRestart: r.PreparationRestart, HumanResolution: r.HumanResolution, ErrorCode: r.ErrorCode, Job: r.Job, Operations: r.Operations, Results: r.Results, Desired: r.Desired}
 }
 func (s *Store) Pending(ctx context.Context) (out []model.Job, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
@@ -468,6 +525,7 @@ func (s *Store) Confirm(ctx context.Context, id model.JobID, actual model.Snapsh
 		if er = s.saveSnapshot(tx, actual); er != nil {
 			return er
 		}
+		r.ConfirmedSnapshot = actual.ID
 		e.LocalCheckpoint = r.Job.Local
 		e.RemoteCheckpoint = actual.ID
 		r.Job.State = model.StatusAwaitingPublish
@@ -526,7 +584,7 @@ func (s *Store) OfferRemote(ctx context.Context, id model.EntryID, generation ui
 		if e.FrozenBy != "" {
 			return ErrFrozen
 		}
-		if hasPending(tx, id) || e.Local != e.LocalCheckpoint {
+		if hasPending(tx, id) || managedEntryPending(tx, id) || e.Local != e.LocalCheckpoint {
 			return ErrBusy
 		}
 		if er = s.saveSnapshot(tx, actual); er != nil {
@@ -554,6 +612,13 @@ func (s *Store) CommitPublication(ctx context.Context, c model.PublishCandidate)
 			return model.ErrVersionChanged
 		}
 		if e.FrozenBy != "" {
+			return ErrFrozen
+		}
+		var metadata Metadata
+		if er = get(tx, "metadata", string(e.ID), &metadata); er != nil {
+			return er
+		}
+		if metadata.FuseSoftRemove != "" {
 			return ErrFrozen
 		}
 		var p publication

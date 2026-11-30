@@ -1,0 +1,103 @@
+package syncer
+
+import (
+	"bytes"
+	"context"
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"strings"
+	"testing"
+)
+
+func TestAINewCreationKeepsPinnedLearnedCodec(t *testing.T) {
+	s, e, source, existing := setup(t, model.KindDocx)
+	defer s.Close()
+	entry, err := s.EnsureEntry(bg, "created.md", model.KindDocx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	settings.Mode = "auto"
+	settings.PolicyRevision = 1
+	settings.AllowedMounts = []model.MountID{existing.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	bundle := markdown.StartupRuleBundle()
+	bundle.Learned = []model.AILearnedRule{{ID: "fixture-mark", Version: 1, Kind: "format", MountID: entry.MountID, EntryID: entry.ID, NodeKind: "docx", Context: "paragraph", Source: "<mark>", Opcode: "unwrap_supported_inline_preserve_text"}}
+	codec, err := markdown.NewCodec(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.PutBlob(bg, bytes.NewReader(codec.Artifact()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.PinAIBundle(bg, "test-create", codec.Ref()); err != nil {
+		t.Fatal(err)
+	}
+	_, job, err := s.Stage(bg, entry.ID, nil, strings.NewReader("created <mark>content</mark>\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.BindAIJobBundle(bg, job.ID, codec.Ref()); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.SyncEntry(bg, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	after, err := s.Entry(bg, entry.ID)
+	if err != nil || after.Status != model.StatusSynced || source.creates != 1 || strings.Contains(source.xml, "mark") {
+		t.Fatal(after, err, source.xml)
+	}
+}
+
+func TestAIPreCreateFormatRepairRequiresNoDispatchedCreation(t *testing.T) {
+	s, e, source, existing := setup(t, model.KindDocx)
+	defer s.Close()
+	entry, err := s.EnsureEntry(bg, "new-ai.md", model.KindDocx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, job, err := s.Stage(bg, entry.ID, nil, strings.NewReader("new <mark>document</mark>\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := config.DefaultAISettings()
+	settings.Mode = "auto"
+	settings.PolicyRevision = 1
+	settings.AllowedMounts = []model.MountID{existing.MountID}
+	e.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	if err = e.SyncEntry(bg, entry.ID); err == nil || source.creates != 0 {
+		t.Fatal("fixture created unsupported input")
+	}
+	capture, err := e.CaptureAI(bg, model.AITarget{MountID: entry.MountID, EntryID: entry.ID, JobID: job.ID})
+	if err != nil || !capture.PreCreate {
+		t.Fatal(capture, err)
+	}
+	var local model.AISource
+	for _, v := range capture.Sources {
+		if v.Ref == "local" {
+			local = v
+		}
+	}
+	response := model.AIResponse{SchemaVersion: "1", Kind: "convert", Assessment: "repairable", Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "local", End: len(local.Body)}, BeforeSHA256: local.SHA256, Replacement: "new document\n"}}}
+	validation, err := e.ValidateAIPlan(bg, model.AIPlanRequest{Expected: capture.Expected, Response: response})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if validation.Phase != "pre_create" || len(validation.Losses) == 0 {
+		t.Fatal("pre-create proof/losses not recorded", validation)
+	}
+	receipt, err := e.ApplyAIPlan(bg, model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: validation.ID, CandidateHash: validation.CandidateHash, Expected: validation.Expected})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = e.SyncEntry(bg, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	proof, err := e.CompletedAIRepair(bg, receipt.RequestID)
+	if err != nil || proof.FinalSnapshot == "" || source.creates != 1 {
+		t.Fatal(proof, err, source.creates)
+	}
+}

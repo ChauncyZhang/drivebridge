@@ -1,0 +1,11 @@
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data
+    history_offline_runtime_test.go:263: initial empty mapping lost stopped semantics: {WaitingForParent:0 CloudSyncInterval: History:<nil> Issues:[] DirectoryIndex:<nil> CacheBytes:<nil> SchemaVersion:0 MountID: Running:false LocalSaved:false VFSPending:0 Queued:0 Inflight:0 Conflicts:0 CloudState: LastError:} invalid history protection scope
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source
+    history_offline_runtime_test.go:259: unbound historical source falsely treated empty: {WaitingForParent:0 CloudSyncInterval: History:<nil> Issues:[] DirectoryIndex:<nil> CacheBytes:<nil> SchemaVersion:0 MountID: Running:false LocalSaved:false VFSPending:0 Queued:0 Inflight:0 Conflicts:0 CloudState: LastError:} invalid history protection scope
+--- FAIL: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped (0.09s)
+    --- FAIL: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data (0.03s)
+    --- FAIL: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.779s
+FAIL

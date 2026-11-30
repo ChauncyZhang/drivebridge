@@ -1,0 +1,31 @@
+{
+  "source_commit": "eae35fea81e1b2919f6ea14f7cd4eee746d9abd1",
+  "scope": "T05 original document operation journal observation crash component; creation/mutable policy/full task and goal acceptance pending",
+  "exit_codes": {
+    "full": 0,
+    "race": 0,
+    "node": 0
+  },
+  "scenarios": {
+    "actual_subprocess_crash_variants": 14,
+    "store_metadata_cas_and_producer_boundaries": 10
+  },
+  "related_race_top_level_passes": 28,
+  "intermediate_logs": [
+    "t05-observe-components.log",
+    "t05-observe-crash-green.log"
+  ],
+  "sha256": {
+    "t05-observe-crash-red.log": "8db8d7b2dc2e28b8d8ff45e98cb43d027fc12d43e18a06c02685d8a10ada31fe",
+    "t05-observe-crash-green.log": "76b238b463325e008d047c63e3240d9d1989d5367972a101809f2afaa5662d82",
+    "t05-observe-components.log": "5e09c6293f9fade347c0ef8f871e19b34cacf0a42e5a8d87025d1511180c77f3",
+    "t05-observe-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-observe-pipeline.log": "26ba38cd2e68c89b068c85d504119e4f4033a1346e5de4c8bd4eb02110126e0d",
+    "t05-observe-full.log": "54fbceb201193081b5d2dc4d1c7afe3726a88370e05224151bf258bf860111f7",
+    "t05-observe-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-observe-race.log": "5f51798113480e67601dca6f7ae992b43659b7667597c22300244705821ec457",
+    "t05-observe-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-observe-node.log": "e2f9ede767970829043c5c796d3b24b89378b61e0cb1e97d5c1f6bb89b3fc3ad",
+    "t05-observe-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

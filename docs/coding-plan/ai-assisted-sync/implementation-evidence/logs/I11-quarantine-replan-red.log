@@ -1,0 +1,5 @@
+--- FAIL: TestAILearnOnlyConfirmedThenReuse (0.85s)
+    ai_rules_test.go:87: quarantine did not expose a replannable paused job merging <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.348s
+FAIL

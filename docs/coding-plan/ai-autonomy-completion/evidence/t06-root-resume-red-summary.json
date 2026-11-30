@@ -1,0 +1,18 @@
+{
+  "log": "t06-root-resume-red.jsonl",
+  "main_pass": 0,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootFirstPublicationActualProcessResume/first_anchor",
+    "TestHistoryRootFirstPublicationActualProcessResume/first_head",
+    "TestHistoryRootFirstPublicationActualProcessResume",
+    "TestHistoryRootCopyActualProcessResumePreservesOriginalProducers/copy_head",
+    "TestHistoryRootCopyActualProcessResumePreservesOriginalProducers/copy_record",
+    "TestHistoryRootCopyActualProcessResumePreservesOriginalProducers",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

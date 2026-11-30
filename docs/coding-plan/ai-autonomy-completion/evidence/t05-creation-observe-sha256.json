@@ -1,0 +1,39 @@
+{
+  "source_commit": "d7a5ebf2bbb09ffe94ea82e988ef636376533b81",
+  "scope": "T05 original CreateOp observation receipt crash component; full T04/T05, apply handoff and T06-T12 pending",
+  "scenarios": {
+    "actual_subprocess_crash_variants": 12,
+    "store_metadata_cas_and_producer_boundaries": 16
+  },
+  "exit_codes": {
+    "green": 0,
+    "race": 0,
+    "node": 0,
+    "full": 1,
+    "full-final": 1,
+    "full-fixed": 0,
+    "discovery-race": 0
+  },
+  "related_race_top_level_passes": 31,
+  "failed_intermediate_gates": {
+    "full": "nonexistent CLI package path; not counted as pass",
+    "full-final": "discovery-only fixture supervisor launched mount worker for AI runner role; test launcher corrected; not counted as pass"
+  },
+  "sha256": {
+    "t05-creation-red.log": "89221fd9b9a119e3d81c11a7b628bb4dcc1a0b3950462ef75fce42384dbf4b1e",
+    "t05-creation-green.log": "9926c801545e34d4c609d4275ccd73e0956e1ea45a469dd4b7702017121d3bfe",
+    "t05-creation-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-creation-race.log": "01b9a43d7785ff1f4da9152cc88f8a920281380a3dfb89964c6316e75cbe8d59",
+    "t05-creation-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-creation-node.log": "f0b26151531fc00a2a8e72e9ad302d097898ec6d316574d600d36a737b93579d",
+    "t05-creation-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-creation-full.log": "6db10b6387a745261ff339046145c6b53cb573014dbca8a818b8897b2508d80f",
+    "t05-creation-full.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t05-creation-full-final.log": "f32d95b0a1f396cbbd4b267c89e044ba00db32dc0a4fa2f016fe0c9320f79a8f",
+    "t05-creation-full-final.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t05-creation-full-fixed.log": "5bf184582d357cd274efcb54449158c145cc3c98fe4ec8f379e864be3f01ce53",
+    "t05-creation-full-fixed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-creation-discovery-race.log": "844a5c3bc678d38e2d29a9e69a2399893430a26b135c973f6bb6a1b053e1191a",
+    "t05-creation-discovery-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

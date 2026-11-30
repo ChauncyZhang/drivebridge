@@ -41,9 +41,14 @@ func (s *Store) prepareSnapshot(sn model.Snapshot) (model.Snapshot, error) {
 	if !canonicalUUID(string(sn.ID)) {
 		return sn, errors.New("invalid snapshot ID")
 	}
-	for _, b := range []model.BlobID{sn.XML, sn.Markdown, sn.BlockMap, sn.FileData} {
+	for _, b := range sn.Blobs() {
 		if err := s.checkBlob(b); err != nil {
 			return sn, err
+		}
+	}
+	for name, b := range sn.DocMedia {
+		if name == "" || b == "" || sn.XML == "" {
+			return sn, errors.New("invalid document media reference")
 		}
 	}
 	if sn.FileData != "" || sn.FileIdentity != nil {
@@ -76,8 +81,13 @@ func (s *Store) saveSnapshot(tx *bolt.Tx, sn model.Snapshot) error {
 	// The earlier preparation check runs outside the Store lock. Recheck when
 	// accepting references so a concurrent clean eviction cannot leave dangling
 	// snapshot edges when callers reuse older immutable blobs.
-	for _, b := range []model.BlobID{sn.XML, sn.Markdown, sn.BlockMap, sn.FileData} {
+	for _, b := range sn.Blobs() {
 		if err := s.checkBlob(b); err != nil {
+			return err
+		}
+	}
+	if sn.Bundle.ID != "" {
+		if err := s.pinAIBundleTx(tx, "snapshot:"+string(sn.ID), sn.Bundle); err != nil {
 			return err
 		}
 	}
@@ -118,6 +128,14 @@ func (s *Store) Snapshot(ctx context.Context, id model.SnapshotID) (sn model.Sna
 	return
 }
 func (s *Store) SaveFileSnapshot(ctx context.Context, token string, identity model.FileIdentity, src io.Reader) (model.Snapshot, error) {
+	sn, err := s.importFileSnapshot(ctx, token, identity, src)
+	if err != nil {
+		return sn, err
+	}
+	return s.SaveSnapshot(ctx, sn)
+}
+
+func (s *Store) importFileSnapshot(ctx context.Context, token string, identity model.FileIdentity, src io.Reader) (model.Snapshot, error) {
 	if token == "" {
 		return model.Snapshot{}, errors.New("missing file token")
 	}
@@ -135,7 +153,7 @@ func (s *Store) SaveFileSnapshot(ctx context.Context, token string, identity mod
 	if err != nil {
 		return model.Snapshot{}, err
 	}
-	return s.SaveSnapshot(ctx, model.Snapshot{Token: token, FileData: b, FileIdentity: &identity, Size: size, ModTime: identity.CompletedAt})
+	return model.Snapshot{Token: token, FileData: b, FileIdentity: &identity, Size: size, ModTime: identity.CompletedAt}, nil
 }
 func (s *Store) AdoptFileSnapshot(ctx context.Context, id model.EntryID, expected uint64, snapshotID model.SnapshotID) (e model.Entry, err error) {
 	err = s.update(ctx, func(tx *bolt.Tx) error {

@@ -1,0 +1,32 @@
+{
+  "source_commit": "99ca35d5f53b592d3c3d596686b37ee401e6efba",
+  "scope": "T05 atomic readonly observation and exact undispatched evidence component; full task/goal acceptance pending",
+  "exit_codes": {
+    "components": 0,
+    "full_bridge_cli": 0,
+    "related_race": 0,
+    "node_47": 0
+  },
+  "scenarios": {
+    "real_process_crash": 20,
+    "read_store_binding": 13,
+    "persisted_source_cooldown": 1,
+    "actual_guarded_not_dispatched_and_partial": 2
+  },
+  "sha256": {
+    "t05-read-crash-red.log": "59584a8cbac0de57ed3c8c186b5b63fe03407e0fe8a957868e5cdce401d6fe6e",
+    "t05-read-binding-red.log": "daa2aa6d1ada4c466628395ec28e72a4210d47f549ff50fd42521b614d112abb",
+    "t05-not-dispatched-red.log": "5b50b03b846b3c074de398d1b6093006bf2600718e8f7f71c17d13a71a82ada4",
+    "t05-verified-then-rejected-red.log": "d32e719c4affe4cfe460a23058523441288b09902d6d6575edc7f369529d1d49",
+    "t05-read-cooldown-red.log": "0b6d971736c0c048f06fcf655ffb4828507ca8cec6cc7ef8349053a9b9704e14",
+    "t05-read-recovery-components.log": "1bd3cc59d8ee36adb024ce485e6c59ef1e571bee64a5063b6f25881812d2fe60",
+    "t05-read-recovery-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recovery-full-go.log": "379250c7b1426d0eb3f4bce592557590bb37996f270dbb193f6b3064c8f3b200",
+    "t05-read-recovery-full-go.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recovery-race.log": "0da4e5d7bf42be744741b1d18d7b1fd62122b637127001216bc4caa3bf2ab5ce",
+    "t05-read-recovery-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recovery-node.log": "8466a22b8f171b40a48485c2aabf3f8f1cd60f1461fbf4c46afd6f2b1d316455",
+    "t05-read-recovery-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recovery.md": "867be1678fdbb9fd6b54255901aca0a2de2f8e9d70f3042364cb73394427d5bc"
+  }
+}

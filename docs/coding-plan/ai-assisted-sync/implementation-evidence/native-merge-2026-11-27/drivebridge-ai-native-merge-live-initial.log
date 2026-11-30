@@ -1,0 +1,16 @@
+Created unique merge baseline: DriveBridge-AI-LocalTest-20261127-merge-07015414.md
+Independent cloud actor changed amount to 110; local changed it to 120. Waiting for automatic AI.
+Automatic merge task: ('queued', '', None)
+Automatic merge task: ('diagnosing', '', None)
+Automatic merge task: ('planning', '', None)
+Automatic merge task: ('validating', '', None)
+Automatic merge task: ('planning', 'candidate_failed_source_format_or_capability_checks_rebuild_minimally', 1)
+Automatic merge task: ('validating', '', 1)
+Automatic merge task: ('planning', 'candidate_failed_source_format_or_capability_checks_rebuild_minimally', 2)
+Automatic merge task: ('validating', '', 2)
+Automatic merge task: ('stopped', 'validation_or_worker_rejected', 2)
+{"state": "failed", "task_id": "ce44c908-5041-4c7e-924e-ca79415e1290", "task_state": "stopped", "matches_expected": false, "remote_revision": "6", "report": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/2026-11-27-native-ai-merge/live-result.json"}
+Traceback (most recent call last):
+  File "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/2026-11-27-native-ai-merge/live_merge.py", line 83, in <module>
+    assert report['state'] == 'completed', 'Real merge did not complete with independently expected content'
+AssertionError: Real merge did not complete with independently expected content

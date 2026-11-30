@@ -1,0 +1,40 @@
+{
+  "full": {
+    "command": [
+      "go",
+      "test",
+      "-count=1",
+      "-json",
+      "./internal/bridge/...",
+      "./cmd/feishu/...",
+      "./vfs/..."
+    ],
+    "cwd": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "env": {
+      "DRIVEBRIDGE_TEST_OLD_HISTORY_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-history-reader.test",
+      "DRIVEBRIDGE_TEST_OLD_STORE_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-store-reader.test",
+      "DRIVEBRIDGE_TEST_OLD_AI_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-reader.test"
+    },
+    "exit_code": 0
+  },
+  "race": {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "-json",
+      "./internal/bridge/platform",
+      "./internal/bridge/ai",
+      "./internal/bridge/manager",
+      "./internal/bridge/sync"
+    ],
+    "cwd": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "env": {
+      "DRIVEBRIDGE_TEST_OLD_HISTORY_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-history-reader.test",
+      "DRIVEBRIDGE_TEST_OLD_STORE_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-store-reader.test",
+      "DRIVEBRIDGE_TEST_OLD_AI_BINARY": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-reader.test"
+    },
+    "exit_code": 0
+  }
+}

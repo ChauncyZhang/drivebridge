@@ -1,0 +1,32 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+    history_protection_test.go:137: profile waiter retained snapshotMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+    history_protection_test.go:137: profile waiter retained snapshotMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+    history_protection_test.go:80: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:80
+        	Error:      	Received unexpected error:
+        	            	symlink or reparse point in private path: /var
+        	Test:       	TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+    history_protection_test.go:80: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:80
+        	Error:      	Received unexpected error:
+        	            	symlink or reparse point in private path: /var
+        	Test:       	TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+    history_protection_test.go:80: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/history_protection_test.go:80
+        	Error:      	Received unexpected error:
+        	            	symlink or reparse point in private path: /var
+        	Test:       	TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+--- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.09s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.02s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.02s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.02s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.02s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.02s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	0.725s
+FAIL

@@ -1,0 +1,6 @@
+Unsupported presentation saved through native filesystem; normal executor sync requested.
+AI phases: []
+AI phases: [('78c9b02b-760e-4d57-a1c6-e36d89dde682', 'unsupported_content', 'queued', '')]
+AI phases: [('78c9b02b-760e-4d57-a1c6-e36d89dde682', 'unsupported_content', 'diagnosing', '')]
+AI phases: [('78c9b02b-760e-4d57-a1c6-e36d89dde682', 'unsupported_content', 'stopped', 'external_condition')]
+Format test state: stopped

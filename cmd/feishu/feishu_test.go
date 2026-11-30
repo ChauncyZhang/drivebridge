@@ -204,3 +204,47 @@ func TestMountAddPersistsCacheRetentionAndRejectsInvalidAge(t *testing.T) {
 		})
 	}
 }
+
+func TestUploadRecoverRejectsUnconfirmedAndMissingSnapshot(t *testing.T) {
+	file := configFixture(t)
+	base := []string{"--bridge-config", file, "upload", "recover", "team", uuid.NewString(), "--json"}
+	cases := [][]string{
+		{"--action", "recreate", "--expected-generation", "1", "--expected-local", strings.Repeat("a", 64)},
+		{"--action", "recheck", "--expected-generation", "1"},
+		{"--action", "retry", "--expected-generation", "1", "--expected-local", strings.Repeat("a", 64)},
+	}
+	for _, flags := range cases {
+		root := NewCommand(CommandOptions{})
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(append(append([]string{}, base...), flags...))
+		if err := root.Execute(); !errors.Is(err, manager.ErrConfig) {
+			t.Fatalf("%v = %v", flags, err)
+		}
+	}
+}
+
+func TestUploadRecoverValidatedRequestRequiresRunningWorker(t *testing.T) {
+	file := configFixture(t)
+	root := NewCommand(CommandOptions{})
+	root.SetOut(&bytes.Buffer{})
+	root.SetErr(&bytes.Buffer{})
+	root.SetArgs([]string{"--bridge-config", file, "upload", "recover", "team", uuid.NewString(), "--action", "recheck", "--expected-generation", "4", "--expected-local", strings.Repeat("a", 64), "--json"})
+	if err := root.Execute(); !errors.Is(err, manager.ErrUnavailable) {
+		t.Fatalf("valid recovery must call running worker: %v", err)
+	}
+}
+
+func TestDirectoryRefreshCLIRequiresAnExplicitScopedPath(t *testing.T) {
+	file := configFixture(t)
+	for _, args := range [][]string{{"mount", "refresh", "team"}, {"mount", "refresh", "team", "--path", "../outside"}, {"mount", "refresh", "team", "--path", "C:/Users"}} {
+		root := NewCommand(CommandOptions{})
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(append([]string{"--bridge-config", file}, args...))
+		err := root.Execute()
+		if err == nil || strings.Contains(err.Error(), "unknown command") {
+			t.Fatal("scoped command missing or invalid input accepted", args, err)
+		}
+	}
+}

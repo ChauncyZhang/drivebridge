@@ -1,0 +1,14 @@
+--- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure (1.66s)
+    --- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure/off (0.34s)
+        ai_intent_policy_test.go:70: read receipt falsely completed original failure after disable off completed <nil>
+    --- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure/review (0.31s)
+        ai_intent_policy_test.go:70: read receipt falsely completed original failure after disable review completed <nil>
+    --- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure/revoked_mount (0.29s)
+        ai_intent_policy_test.go:70: read receipt falsely completed original failure after disable revoked_mount completed <nil>
+    --- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure/canceled (0.39s)
+        ai_intent_policy_test.go:70: read receipt falsely completed original failure after disable canceled completed <nil>
+    --- FAIL: TestConfirmedReadAfterDisableDoesNotCompleteBlockedOriginalFailure/off_then_auto (0.33s)
+        ai_intent_policy_test.go:70: read receipt falsely completed original failure after disable off_then_auto completed <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.297s
+FAIL

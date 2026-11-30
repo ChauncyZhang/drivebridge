@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/context_test.go:12:23: undefined: BuildContext
+internal/bridge/ai/context_test.go:17:10: undefined: BuildContext
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/ai_capture_test.go:17:9: e.deps.AISettings undefined (type Dependencies has no field or method AISettings)
+internal/bridge/sync/ai_capture_test.go:18:17: e.CaptureAI undefined (type *Engine has no field or method CaptureAI)
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

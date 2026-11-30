@@ -1,0 +1,7 @@
+--- FAIL: TestEvaluationStopDoesNotInflateAutonomousCompletion (0.00s)
+    evaluation_test.go:27: required external wait counted as an autonomous repair
+--- FAIL: TestEvaluationRuleReuseNeedsIndependentSecondInput (0.00s)
+    evaluation_test.go:37: first-example inference counted as second-input rule reuse
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.569s
+FAIL

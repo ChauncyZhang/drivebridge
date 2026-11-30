@@ -1,0 +1,6 @@
+=== RUN   TestAIFailureDirectoryEpisodeSurvivesDerivedIndexLoss
+    ai_resolution_test.go:78: directory episode only exists in a rebuildable index <nil>
+--- FAIL: TestAIFailureDirectoryEpisodeSurvivesDerivedIndexLoss (0.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.709s
+FAIL

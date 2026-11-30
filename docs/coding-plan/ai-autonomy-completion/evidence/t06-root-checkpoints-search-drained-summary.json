@@ -1,0 +1,12 @@
+{
+  "log": "t06-root-checkpoints-search-drained.jsonl",
+  "main_pass": 20,
+  "main_skip": 0,
+  "failures": [],
+  "skipped": [],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 11.701
+  },
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

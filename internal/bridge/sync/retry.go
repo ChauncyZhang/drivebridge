@@ -20,9 +20,9 @@ func (e *Engine) now() time.Time {
 	}
 	return time.Now()
 }
-func (e *Engine) deferRetry(id model.JobID, err error) {
-	code := classify(err)
-	if code != "network_or_protocol" && code != "rate_limited" && code != "canceled" {
+func (e *Engine) deferRetry(ctx context.Context, id model.JobID, err error) {
+	code := pauseCode(ctx, err)
+	if !transient(code) {
 		return
 	}
 	e.retryMu.Lock()
@@ -50,13 +50,20 @@ func (e *Engine) retryReady(id model.JobID) bool {
 	return !exists || !e.now().Before(state.Due)
 }
 func transient(code string) bool {
-	return code == "network_or_protocol" || code == "rate_limited" || code == "canceled"
+	return code == "parent_pending" || code == "request_timeout" || code == "network_or_protocol" || code == "rate_limited" || code == "service_unavailable" || code == "remote_drift" || code == "runtime_interrupted" || code == "caller_interrupted"
 }
 
 // Retry reconciles unknown work; it never changes an unknown mutation to queued.
 func (e *Engine) Retry(ctx context.Context, id model.EntryID) error {
-	if err := e.check(ctx); err != nil {
-		return err
+	e.dispatchMu.RLock()
+	dispatcher := e.dispatcher
+	e.dispatchMu.RUnlock()
+	// Admission is local only. The worker still verifies identity before every
+	// pass and the transport guards every mutation, using its bounded context.
+	if dispatcher == nil {
+		if err := e.check(ctx); err != nil {
+			return err
+		}
 	}
 	jobs, err := e.store.Pending(ctx)
 	if err != nil {
@@ -64,6 +71,12 @@ func (e *Engine) Retry(ctx context.Context, id model.EntryID) error {
 	}
 	for _, j := range jobs {
 		if j.EntryID == id {
+			if op, err := e.store.CreateForJob(ctx, j.ID); err == nil && op.NeedsAttention {
+				return nil
+			}
+			if err = e.store.ClearJobOnlinePause(ctx, j.ID); err != nil {
+				return err
+			}
 			if j.State == model.StatusBlocked || j.State == model.StatusPaused {
 				if err = e.store.ResumeJob(ctx, j.ID); err != nil {
 					return err
@@ -75,5 +88,12 @@ func (e *Engine) Retry(ctx context.Context, id model.EntryID) error {
 			break
 		}
 	}
-	return e.SyncEntry(ctx, id)
+	if dispatcher != nil {
+		en, err := e.store.Entry(ctx, id)
+		if err != nil {
+			return err
+		}
+		return dispatcher.manual(ctx, id, en.Generation)
+	}
+	return e.syncEntry(ctx, id, nil, true)
 }

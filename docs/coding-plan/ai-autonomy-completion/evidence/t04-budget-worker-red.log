@@ -1,0 +1,10 @@
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running
+    ai_waiting_test.go:97: incorrect runtime wake for running: {Wait:0x1400041ef08 WaitHistory:[] OutputCorrections:0 OwnerKey:fea96ce63ee80fc4504a95f2d689c53eac3e06a3e1ee75a62f4e801c7f86561e EpisodeID:2f0ae17c-c07c-45ea-b669-6b4dc6daff05 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:0x140001ba700 CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:a1b51e87-35f0-4f78-bbd2-0cc28be68a95 Revision:2 Target:{Type:directory_entry ProfileID:60d453dc-e58f-4ec3-a107-2eb60325d994 RepositoryID: NamespaceID: MountID:961d3780-bbca-49ca-beab-599d068fd733 EntryID:182a8a7c-c4bf-4504-88fa-bccb89028268 JobID: ConflictID: DiagnosticCycle:182a8a7c-c4bf-4504-88fa-bccb89028268} Failure:api_error_unknown InputHash:fb2196106b1f87fe5758ee24f32df4ccf56ff50107fb4075241199705beb2c88 CycleID:57050e3fd3c1748ad56ff8a0ab8d2c61c49b6b544a3b093c6aad4144dce87eb3 State:waiting_condition LastError:budget_exhausted Failures:0 Completed:<nil> Summary: Capture:<nil> Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 11:31:42.100081 +0000 UTC UpdatedAt:2026-11-27 11:31:42.117841 +0000 UTC NextAt:2026-11-26 11:32:12.363743 +0000 UTC} <nil>
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped
+--- FAIL: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan (0.34s)
+    --- FAIL: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running (0.15s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped (0.18s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.070s
+FAIL

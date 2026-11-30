@@ -1,0 +1,6 @@
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/ai_metadata_test.go:29:86: unknown field NamespaceID in struct literal of type model.AITarget
+internal/bridge/sync/ai_metadata_test.go:33:13: capture.RecoveryDomain undefined (type model.AICapture has no field or method RecoveryDomain)
+internal/bridge/sync/ai_metadata_test.go:82:13: capture.RecoveryDomain undefined (type model.AICapture has no field or method RecoveryDomain)
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

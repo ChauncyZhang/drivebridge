@@ -20,7 +20,14 @@ type Request struct {
 	Args  []string
 	Stdin []byte
 	Dir   string
+	// Timeout includes credential-lock waiting and execution. Non-positive values
+	// select the finite business default; an earlier context deadline wins.
+	Timeout time.Duration
 }
+
+const businessTimeout = 2 * time.Minute
+const transferTimeout = 15 * time.Minute
+
 type Response struct {
 	Data     json.RawMessage
 	Warnings []string
@@ -41,11 +48,43 @@ type ManagedOptions struct {
 	Coordinator                   Coordinator
 }
 type Runner struct {
+	beforeRequest                 func(context.Context) error
+	afterRequest                  func(context.Context, error) error
+	providerRequestScope          func(context.Context) string
 	executable, authRef, authRoot string
 	identity                      Identity
+	expectedIdentity              Identity
 	coordinator                   Coordinator
 	managed                       bool
 }
+
+// WithRequestHooks returns an immutable runner copy. Hooks exchange only error
+// facts, never arguments, bodies, or credentials. A rejected preflight cannot
+// turn into an uncertain write because no child has been started.
+func (r *Runner) WithRequestHooks(before func(context.Context) error, after func(context.Context, error) error) *Runner {
+	copy := *r
+	copy.beforeRequest = before
+	copy.afterRequest = after
+	return &copy
+}
+
+// WithProviderRequestScope samples an opaque scope after preflight and under
+// the credential lock. The callback must only read local state.
+func (r *Runner) WithProviderRequestScope(scope func(context.Context) string) *Runner {
+	copy := *r
+	copy.providerRequestScope = scope
+	return &copy
+}
+
+var errRequestBudget = errors.New("CLI request budget elapsed")
+
+type requestCancellation struct {
+	error
+	origin string
+}
+
+func (e *requestCancellation) Unwrap() error              { return e.error }
+func (e *requestCancellation) CancellationOrigin() string { return e.origin }
 
 func validCoordinator(c Coordinator) bool {
 	if c == nil {
@@ -146,26 +185,63 @@ func businessArgs(args []string) ([]string, error) {
 	return out, nil
 }
 func (r *Runner) Run(ctx context.Context, req Request) (resp Response, err error) {
+	timeout := req.Timeout
+	if timeout <= 0 {
+		timeout = businessTimeout
+	}
+	ctx, cancel := context.WithTimeoutCause(ctx, timeout, errRequestBudget)
+	defer cancel()
 	if r.managed && (r.identity.AppID == "" || r.identity.UserOpenID == "") {
-		return resp, ErrIdentity
+		return resp, errors.Join(ErrNotDispatched, ErrIdentity)
 	}
 	args, err := businessArgs(req.Args)
 	if err != nil {
-		return resp, err
+		return resp, errors.Join(ErrNotDispatched, err)
 	}
+	started := false
 	err = r.locked(ctx, false, func() error {
+		if r.beforeRequest != nil {
+			if err := r.beforeRequest(ctx); err != nil {
+				return err
+			}
+		}
 		cmd := r.command(ctx, args, req.Dir)
 		cmd.Stdin = bytes.NewReader(req.Stdin)
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
-		runErr := cmd.Run()
+		var runErr error
+		var providerScope string
+		if r.providerRequestScope != nil {
+			providerScope = r.providerRequestScope(ctx)
+		}
+		requestStarted := time.Now().UTC()
+		started, runErr = runBusinessCommand(cmd)
 		resp, err = decodeResponse(stdout.Bytes(), stderr.Bytes(), runErr)
+		var provider *Error
+		if started && errors.As(err, &provider) && provider.RetryAfter > 0 {
+			provider.RequestStartedAt = requestStarted
+			provider.ProviderRequestScope = providerScope
+		}
 		if ctx.Err() != nil {
-			return ctx.Err()
+			origin := "unspecified_cancel"
+			if errors.Is(context.Cause(ctx), errRequestBudget) {
+				origin = "phase_deadline"
+			} else if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				origin = "parent_deadline"
+			}
+			err = &requestCancellation{error: ctx.Err(), origin: origin}
+		}
+		if started && r.afterRequest != nil {
+			persistCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+			err = errors.Join(err, r.afterRequest(persistCtx, err))
+			stop()
 		}
 		return err
 	})
+	if err != nil && !started {
+		err = errors.Join(ErrNotDispatched, err)
+	}
 	return resp, err
 }
 
@@ -196,6 +272,9 @@ func singleJSON(data []byte, out any) error {
 	return nil
 }
 func (e *wireError) safe() *Error {
+	if e.RetryAfter < 0 || e.RetryAfter > int64((1<<63-1)/int64(time.Second)) {
+		return &Error{Type: "protocol", Subtype: "invalid_retry_after", Cause: ErrProtocol}
+	}
 	code := string(e.Code)
 	if len(code) > 64 {
 		code = ""

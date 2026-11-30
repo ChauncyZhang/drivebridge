@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -45,7 +46,14 @@ func (m *Manager) recordOwner(s mountSpec) error {
 		return auth.ErrUserMissing
 	}
 	o := ownershipFor(m.options.ConfigFile, s)
-	file := filepath.Join(m.ownerDir(), string(s.Mount.ID)+"-"+hashPath(o.Root)+".json")
+	return m.recordOwnership(o)
+}
+func (m *Manager) recordOwnership(o ownership) error {
+	if err := validateInstallationOwner(o); err != nil {
+		return err
+	}
+	other := &Manager{domain: m.domain, options: Options{ConfigFile: o.ConfigFile}}
+	file := filepath.Join(other.ownerDir(), string(o.Scope.MountID)+"-"+hashPath(o.Root)+".json")
 	return atomicJSON(file, o)
 }
 func (m *Manager) owners(ctx context.Context) ([]ownership, error) {
@@ -188,6 +196,15 @@ func (m *Manager) acquireRefs(ctx context.Context, refs []auth.Reference, allowP
 			cleanup()
 		}
 	}()
+	identities := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		identities = append(identities, ref.IdentityHash)
+	}
+	ctx, admission, err := m.admitHistoryIdentities(ctx, identities)
+	if err != nil {
+		return nil, errors.Join(auth.ErrReferencesBusy, err)
+	}
+	releases = append(releases, admission)
 	seen := map[string]bool{}
 	seenRoots := map[string]store.Scope{}
 	sort.Slice(refs, func(i, j int) bool { return refs[i].ConfigFile < refs[j].ConfigFile })
@@ -268,7 +285,7 @@ func (m *Manager) acquireRefs(ctx context.Context, refs []auth.Reference, allowP
 			if pending, err := offlineCachePending(o); err != nil || (pending && !allowPending) {
 				return nil, auth.ErrReferencesBusy
 			}
-			if _, err = os.Stat(filepath.Join(o.Root, "store.db")); os.IsNotExist(err) {
+			if _, err = other.prepareHistoryStore(ctx, o, false); errors.Is(err, errNoState) {
 				continue
 			} else if err != nil {
 				return nil, auth.ErrReferencesBusy
@@ -276,14 +293,11 @@ func (m *Manager) acquireRefs(ctx context.Context, refs []auth.Reference, allowP
 			if err = store.ValidateDirectory(ctx, o.Root, o.Scope); err != nil {
 				return nil, auth.ErrReferencesBusy
 			}
-			s, err := store.Open(o.Root)
+			s, err := other.openHistoryStore(ctx, o, store.Options{}, false)
 			if err != nil {
 				return nil, auth.ErrReferencesBusy
 			}
 			releases = append(releases, func() { _ = s.Close() })
-			if err = s.BindScope(ctx, o.Scope); err != nil {
-				return nil, auth.ErrReferencesBusy
-			}
 			if pending, err := durablePending(ctx, s); err != nil || (pending && !allowPending) {
 				return nil, auth.ErrReferencesBusy
 			}

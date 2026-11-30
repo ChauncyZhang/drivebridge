@@ -1,0 +1,44 @@
+=== RUN   TestDesktopQuiescencePreservesIntent
+--- PASS: TestDesktopQuiescencePreservesIntent (0.18s)
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+--- PASS: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.12s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+--- PASS: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.08s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+--- PASS: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.18s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.04s)
+=== RUN   TestProtectedOfflineCallbackUsesInheritedOwner
+--- PASS: TestProtectedOfflineCallbackUsesInheritedOwner (0.09s)
+=== RUN   TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner
+--- PASS: TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner (0.08s)
+=== RUN   TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof
+--- PASS: TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof (0.14s)
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source
+--- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped (0.11s)
+    --- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data (0.03s)
+    --- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source (0.08s)
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+--- PASS: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.13s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.34s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+--- PASS: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (0.12s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+--- PASS: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (0.08s)
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+--- PASS: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (0.15s)
+=== RUN   TestProtectedWorkerMissingIdentityStillRequiresLogin
+--- PASS: TestProtectedWorkerMissingIdentityStillRequiresLogin (0.02s)
+=== RUN   TestQuiescenceStopsMountAndExcludesWorkerStarts
+--- PASS: TestQuiescenceStopsMountAndExcludesWorkerStarts (0.18s)
+=== RUN   TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen
+--- PASS: TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen (0.21s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	2.851s
+=== RUN   TestManagerOpenMountFolderOnlyOpensConfiguredRunningMounts
+--- PASS: TestManagerOpenMountFolderOnlyOpensConfiguredRunningMounts (0.02s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ui	1.120s

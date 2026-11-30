@@ -1,0 +1,10 @@
+=== RUN   TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof
+    history_offline_runtime_test.go:209: verified offline root became unaccounted at install: called=false invalid product configuration: owner directory has no valid root reference: invalid product configuration
+        stat /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof2712171230/001/global/worker-state/769491265bd50e36770b5d1cbdad2d2cc027dd9bb73a7f55f7fc6f002e8e5c84/config.ref: no such file or directory
+--- FAIL: TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof (0.10s)
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+    history_worker_runtime_test.go:179: private directory belongs to another configuration: /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint3577309320/001/state
+--- FAIL: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (0.13s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.915s
+FAIL

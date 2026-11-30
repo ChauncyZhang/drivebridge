@@ -1,0 +1,16 @@
+=== RUN   TestProtectedCacheServiceDoesNotRetainConstructorOwner
+=== RUN   TestProtectedCacheServiceDoesNotRetainConstructorOwner/managed
+=== RUN   TestProtectedCacheServiceDoesNotRetainConstructorOwner/legacy-enable
+--- PASS: TestProtectedCacheServiceDoesNotRetainConstructorOwner (0.07s)
+    --- PASS: TestProtectedCacheServiceDoesNotRetainConstructorOwner/managed (0.04s)
+    --- PASS: TestProtectedCacheServiceDoesNotRetainConstructorOwner/legacy-enable (0.04s)
+=== RUN   TestProtectedCacheAsyncWritebackDoesNotRetainConstructorOwner
+--- PASS: TestProtectedCacheAsyncWritebackDoesNotRetainConstructorOwner (0.02s)
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem/managed
+=== RUN   TestProtectedCacheConstructorAdmissionBeforeFilesystem/legacy-enable
+--- PASS: TestProtectedCacheConstructorAdmissionBeforeFilesystem (0.21s)
+    --- PASS: TestProtectedCacheConstructorAdmissionBeforeFilesystem/managed (0.11s)
+    --- PASS: TestProtectedCacheConstructorAdmissionBeforeFilesystem/legacy-enable (0.11s)
+PASS
+ok  	github.com/rclone/rclone/vfs/vfscache	0.828s

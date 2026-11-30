@@ -1,0 +1,5 @@
+--- FAIL: TestNativeAIAutonomy (0.00s)
+    ai_native_test.go:21: required acceptance gate missing: set DRIVEBRIDGE_NATIVE=1 only in an explicitly authorized environment
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/integration	0.873s
+FAIL

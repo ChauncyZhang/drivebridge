@@ -1,0 +1,6 @@
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+    history_worker_runtime_test.go:194: failed alias startup replaced live authenticated endpoint open /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint1228031922/001/state/mounts/245cba22-0df8-4d34-9a65-4ad09251946b/ipc.json: no such file or directory
+--- FAIL: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (0.38s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.950s
+FAIL

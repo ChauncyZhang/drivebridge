@@ -1,0 +1,36 @@
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+--- PASS: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.13s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+--- PASS: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.07s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+--- PASS: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.18s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.03s)
+=== RUN   TestProtectedOfflineCallbackUsesInheritedOwner
+--- PASS: TestProtectedOfflineCallbackUsesInheritedOwner (0.11s)
+=== RUN   TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource
+--- PASS: TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource (0.20s)
+=== RUN   TestHistoryStoreOpenUpgradesOriginalLegacyProducer
+--- PASS: TestHistoryStoreOpenUpgradesOriginalLegacyProducer (0.13s)
+=== RUN   TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot
+--- PASS: TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot (0.09s)
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending
+--- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning (0.15s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent (0.08s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending (0.07s)
+=== RUN   TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration
+--- PASS: TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration (0.04s)
+=== RUN   TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected
+--- PASS: TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected (0.11s)
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+--- PASS: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.13s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.26s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+--- PASS: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (0.14s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+--- PASS: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (0.09s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	2.466s

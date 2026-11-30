@@ -1,0 +1,18 @@
+{
+  "log": "t06-root-checkpoints-final-race.jsonl",
+  "main_pass": 304,
+  "main_skip": 1,
+  "failures": [],
+  "skipped": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootCheckpointCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 420.904
+  },
+  "race_warnings": 0,
+  "nonjson_lines": [],
+  "exit": 0
+}

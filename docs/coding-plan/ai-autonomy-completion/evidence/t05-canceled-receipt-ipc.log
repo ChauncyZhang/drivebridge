@@ -1,0 +1,6 @@
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_canceled
+--- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (0.25s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_canceled (0.25s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.161s

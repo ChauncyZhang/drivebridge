@@ -1,0 +1,25 @@
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/auth_required
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/permission_denied
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/connection_error
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/transport_error
+    waiting_observation_test.go:116: external condition still requires manual restart: {OriginalFailure:0x14000446540 Resolution:<nil> ResolvedFrom: Wait:0x14000466508 WaitHistory:[] OutputCorrections:0 OwnerKey:464541f6ea0e08ded93b0731e04cfd7fd57ef5b0f1c0c8f66490198926a79ef0 EpisodeID:episode-1 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState:diagnosing Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:16500d18-137c-4e1b-8d9c-b2bcc5a878d8 Revision:1 Target:{Type:file_entry ProfileID:profile RepositoryID: NamespaceID: MountID:mount EntryID:entry-1 JobID:job-1 ConflictID: DiagnosticCycle:} Failure:unsupported_content InputHash:evidence-1 CycleID:937fcbc26d6229ddef226ba46b57210da5a604072f1fe502dc453d335e3be930 State:waiting_condition LastError:external_condition Failures:0 Completed:<nil> Summary:captured condition requires recheck Capture:0x14000466288 Response:0x1400043e270 Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 12:29:11.151364 +0000 UTC UpdatedAt:2026-11-27 12:29:11.151364 +0000 UTC NextAt:0001-01-01 00:00:00 +0000 UTC} <nil>
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/tls_error
+    waiting_observation_test.go:116: external condition still requires manual restart: {OriginalFailure:0x14000446fc0 Resolution:<nil> ResolvedFrom: Wait:0x14000466008 WaitHistory:[] OutputCorrections:0 OwnerKey:464541f6ea0e08ded93b0731e04cfd7fd57ef5b0f1c0c8f66490198926a79ef0 EpisodeID:episode-1 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState:diagnosing Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:0d141853-48e7-4407-bbd3-ace22012d2ab Revision:1 Target:{Type:file_entry ProfileID:profile RepositoryID: NamespaceID: MountID:mount EntryID:entry-1 JobID:job-1 ConflictID: DiagnosticCycle:} Failure:unsupported_content InputHash:evidence-1 CycleID:937fcbc26d6229ddef226ba46b57210da5a604072f1fe502dc453d335e3be930 State:waiting_condition LastError:external_condition Failures:0 Completed:<nil> Summary:captured condition requires recheck Capture:0x14000466a08 Response:0x140004a0000 Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 12:29:11.226379 +0000 UTC UpdatedAt:2026-11-27 12:29:11.226379 +0000 UTC NextAt:0001-01-01 00:00:00 +0000 UTC} <nil>
+=== RUN   TestPipelineExternalWaitRequiresChangedObjectEvidence/unknown_result
+--- FAIL: TestPipelineExternalWaitRequiresChangedObjectEvidence (0.69s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/auth_required (0.15s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/permission_denied (0.13s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/connection_error (0.13s)
+    --- FAIL: TestPipelineExternalWaitRequiresChangedObjectEvidence/transport_error (0.08s)
+    --- FAIL: TestPipelineExternalWaitRequiresChangedObjectEvidence/tls_error (0.09s)
+    --- PASS: TestPipelineExternalWaitRequiresChangedObjectEvidence/unknown_result (0.12s)
+=== RUN   TestPipelineCooldownMaximumRetryAfterCannotOverflow
+    waiting_observation_test.go:168: retry duration overflow bypassed the server cooldown diagnosing <nil>
+--- FAIL: TestPipelineCooldownMaximumRetryAfterCannotOverflow (0.09s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.997s
+testing: warning: no tests to run
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.055s [no tests to run]
+FAIL

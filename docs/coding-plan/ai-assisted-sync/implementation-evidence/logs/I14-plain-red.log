@@ -1,0 +1,5 @@
+--- FAIL: TestAIPlainFormatCannotDropText (0.15s)
+    ai_plain_validation_test.go:35: plain Markdown format repair erased a paragraph
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.702s
+FAIL

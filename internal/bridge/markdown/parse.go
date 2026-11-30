@@ -24,6 +24,7 @@ const MaxMarkdownBytes = 10 * 1024 * 1024
 type ContentError struct{ Reason, Detail string }
 
 func (e *ContentError) Error() string { return e.Reason + ": " + e.Detail }
+func (e *ContentError) Unwrap() error { return model.ErrUnsupportedContent }
 func unsupported(s string) error      { return &ContentError{"unsupported_content", s} }
 
 // Options supplies transport-owned context. ReferenceMap is retained, never replayed.
@@ -60,8 +61,13 @@ func parser() goldmark.Markdown {
 }
 
 // Encode returns an XML body fragment, with no title, IDs, or resource references.
-func Encode(b []byte) ([]byte, error) {
-	a, e := parseMarkdown(b, nil)
+func (codec *Codec) Encode(b []byte) ([]byte, error) {
+	transformed, transformErr := codec.applyLearned(b)
+	if transformErr != nil {
+		return nil, transformErr
+	}
+	b = transformed
+	a, e := codec.parseMarkdown(b, nil)
 	if e != nil {
 		return nil, e
 	}
@@ -84,17 +90,28 @@ func Encode(b []byte) ([]byte, error) {
 
 // Each span owns its last content-line terminator, but not following blank lines.
 // Positions come from goldmark's source positions, not rendered text/rune indices.
-func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
+func (codec *Codec) parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 	if e := validate(b); e != nil {
 		return nil, e
 	}
 	trimmed := bytes.TrimSpace(b)
-	if bytes.HasPrefix(trimmed, []byte("---\n")) || bytes.HasPrefix(trimmed, []byte("---\r\n")) || bytes.HasPrefix(trimmed, []byte("+++\n")) {
-		return nil, unsupported("front matter")
+	if bytes.HasPrefix(trimmed, []byte("+++\n")) || bytes.HasPrefix(trimmed, []byte("+++\r\n")) {
+		return nil, unsupported("TOML front matter")
 	}
-	root := parser().Parser().Parse(text.NewReader(b))
+	frontEnd, err := yamlFrontMatterEnd(b)
+	if err != nil {
+		return nil, err
+	}
+	root := parser().Parser().Parse(text.NewReader(maskYAMLFrontMatter(b, frontEnd)))
 	var a []atom
+	if frontEnd > 0 {
+		x := yamlFrontMatterXML(b[:frontEnd])
+		a = append(a, atom{Block: model.Block{Kind: "pre", Start: 0, End: frontEnd, Hash: yamlFrontMatterHash(b[:frontEnd])}, xml: x})
+	}
 	for n := root.FirstChild(); n != nil; n = n.NextSibling() {
+		if codec.spacingBreak(n, b) {
+			continue
+		}
 		if list, ok := n.(*ast.List); ok {
 			p := "ul"
 			if list.IsOrdered() {
@@ -111,6 +128,9 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 		return nil, &ContentError{"merge_complexity", "too many blocks"}
 	}
 	for i := range a {
+		if a[i].node == nil {
+			continue
+		}
 		pos := a[i].node.Pos()
 		if pos < 0 || pos > len(b) {
 			return nil, unsupported("missing source position")
@@ -121,6 +141,9 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 		a[i].Start = pos
 	}
 	for i := range a {
+		if a[i].node == nil {
+			continue
+		}
 		end := len(b)
 		if i+1 < len(a) {
 			end = a[i+1].Start
@@ -156,7 +179,7 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 		if matched {
 			continue
 		}
-		x, e := nodeXML(a[i].node, b)
+		x, e := codec.nodeXML(a[i].node, b)
 		if e != nil {
 			return nil, e
 		}
@@ -184,7 +207,7 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 				break
 			}
 		}
-		if !covered && len(line) > 0 {
+		if !covered && len(line) > 0 && !codec.compatibleSpacing(line) {
 			return nil, unsupported("unmapped source (reference definition or unsupported syntax)")
 		}
 		i += j
@@ -193,11 +216,11 @@ func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
 }
 func nodeKind(n ast.Node) string {
 	switch v := n.(type) {
-	case *ast.Paragraph, *ast.TextBlock:
+	case *ast.Paragraph, *ast.TextBlock, *ast.HTMLBlock:
 		return "p"
 	case *ast.Heading:
 		return fmt.Sprintf("h%d", v.Level)
-	case *ast.FencedCodeBlock:
+	case *ast.FencedCodeBlock, *ast.CodeBlock:
 		return "pre"
 	case *ast.Blockquote:
 		return "blockquote"
@@ -208,4 +231,10 @@ func nodeKind(n ast.Node) string {
 	default:
 		return strings.ToLower(n.Kind().String())
 	}
+}
+func Encode(b []byte) ([]byte, error) {
+	return defaultCodec().Encode(b)
+}
+func parseMarkdown(b []byte, d *model.DocView) ([]atom, error) {
+	return defaultCodec().parseMarkdown(b, d)
 }

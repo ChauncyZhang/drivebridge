@@ -1,0 +1,7 @@
+{
+  "base": "3df2cb559c9f54b76317e74d8382d8d3bedbbc1f",
+  "files": {
+    "internal/bridge/manager/ai_rules.go": "e7bb3117daf6c79a156e5dd0f07e55133a3f128a3c3ccab853fbf4be1766ccae",
+    "internal/bridge/manager/ai_quarantine_test.go": "013d09cc70e24eadbd07067af6b8a942e1bc30e32a9277c9ee516dafeb148f6c"
+  }
+}

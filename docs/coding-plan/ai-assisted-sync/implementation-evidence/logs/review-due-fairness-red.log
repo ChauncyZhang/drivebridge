@@ -1,0 +1,5 @@
+--- FAIL: TestAIDueIndexDoesNotStarveOverdueReadbackWithNewPlans (0.04s)
+    repository_test.go:177: overdue readback was starved by zero-time new plans <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.587s
+FAIL

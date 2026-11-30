@@ -1,0 +1,18 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/update
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/rename
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch
+--- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks (4.25s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/update (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/rename (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh (0.59s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog (0.66s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch (0.61s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	4.786s

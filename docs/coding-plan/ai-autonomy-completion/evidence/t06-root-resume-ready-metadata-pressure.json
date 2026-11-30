@@ -1,0 +1,14 @@
+{
+  "exit": 0,
+  "owned_metadata_rounds": [
+    25646,
+    25948,
+    25878,
+    25806
+  ],
+  "pressure_errors": [],
+  "restored": {
+    "internal/bridge/manager/desktop_ipc_test.go": "0cc75dd7bfe8d267dd68b8edcbaddebb67555bc3f374a84536248f623a2c81a2",
+    "internal/bridge/manager/ai_observation_test.go": "59de6da51ec3ef64e9a83893b067e49205b1ad62d35e2ac95e2032bc828bbf29"
+  }
+}

@@ -1,0 +1,32 @@
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/valid
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_generation
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_token
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_generation
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_token
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_account
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_name
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_original_route
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/live_route_changed
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/unconfirmed_dispatch
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/local_ack_only
+--- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute (1.05s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/valid (0.09s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_generation (0.08s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_token (0.07s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_generation (0.08s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_token (0.07s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_account (0.09s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_name (0.07s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_original_route (0.11s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/live_route_changed (0.19s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/unconfirmed_dispatch (0.11s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/local_ack_only (0.10s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	2.793s
+=== RUN   TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady
+    ai_namespace_resolution_test.go:146: unbound parent lost its dependency classification identity changed
+--- FAIL: TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady (0.16s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.460s
+FAIL

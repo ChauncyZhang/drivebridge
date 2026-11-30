@@ -16,14 +16,17 @@ type automaticAuthBackend interface {
 
 func publicAutomaticLogin(view manager.AutomaticLoginView) manager.AutomaticLoginView {
 	switch view.State {
-	case "waiting_authorization", "opening_login", "waiting_login", "ready", "failed":
+	case "waiting_authorization", "opening_login", "waiting_login", "mounting", "ready", "failed":
 	default:
 		view.State = "failed"
 	}
 	switch view.Error {
-	case "", "unauthorized", "identity_changed", "driver_unavailable", "pending", "starting", "config", "network", "operation_failed", "mount_archived", "expired", "canceled", "auth_reconcile_failed", "stale", "partial", "unsupported", "needs_runtime", "needs_browser", "needs_login", "browser_disconnected":
+	case "", "credential_unavailable", "unauthorized", "identity_changed", "driver_unavailable", "pending", "starting", "config", "network", "operation_failed", "mount_archived", "expired", "canceled", "auth_reconcile_failed", "stale", "partial", "unsupported", "needs_runtime", "needs_browser", "needs_login", "browser_disconnected":
 	default:
 		view.Error = "operation_failed"
+	}
+	if view.State != "waiting_authorization" {
+		view.Flow.URL = ""
 	}
 	if view.Flow.URL != "" && !safeHTTPS(view.Flow.URL) {
 		view.Flow.URL = ""
@@ -32,6 +35,23 @@ func publicAutomaticLogin(view manager.AutomaticLoginView) manager.AutomaticLogi
 	}
 	return view
 }
+
+// Project each account's workflow independently. Copy the slice and progress so
+// polling cannot mutate cached backend snapshots or expose another profile's link.
+func publicMounts(mounts []MountView) []MountView {
+	out := make([]MountView, len(mounts))
+	copy(out, mounts)
+	for i := range out {
+		progress := out[i].Authorization
+		out[i].Authorization = nil
+		if progress != nil && !out[i].Archived && out[i].ProfileID != "" && progress.ProfileID == out[i].ProfileID {
+			safe := publicAutomaticLogin(*progress)
+			out[i].Authorization = &safe
+		}
+	}
+	return out
+}
+
 func (h *Host) authProgress(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		method(w, "POST")

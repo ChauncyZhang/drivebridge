@@ -69,6 +69,7 @@ type Dependencies struct {
 	Account        *AccountOptions
 }
 type Fs struct {
+	directorySchedule directorySchedule
 	deletionCommit    func(context.Context, model.Entry, func() (bool, error)) error
 	store             *store.Store
 	source            Source
@@ -86,6 +87,16 @@ type Fs struct {
 	activityMu        sync.Mutex
 	active            map[model.EntryID]time.Time
 	listed            map[model.EntryID]bool
+	docMediaMu        sync.Mutex
+	docMediaFlights   map[model.SnapshotID]*docMediaFlight
+	docMediaStates    map[model.SnapshotID]docMediaState
+	docMediaQueue     chan model.Entry
+	docMediaCancel    context.CancelFunc
+	docMediaDone      chan struct{}
+	docMediaClosed    bool
+	docManifestMu     sync.Mutex
+	docManifests      map[model.SnapshotID][]model.DocAsset
+	docManifestOrder  []model.SnapshotID
 	materialMu        sync.Mutex
 	materializing     map[model.EntryID]*materialization
 }
@@ -95,7 +106,7 @@ type materialization struct {
 	err    error
 }
 
-var defaultTemps = []string{".DS_Store", "Thumbs.db", "*.swp", "*.swo", ".~*", "._*"}
+var defaultTemps = []string{".DS_Store", "Thumbs.db", "*.swp", "*.swo", "*~", "*~.*", ".~*", "._*"}
 
 // NSDocument safe-save containers have a precise name; arbitrary .tmp or .sb
 // user documents remain syncable. Only directory entries and their descendants
@@ -141,7 +152,12 @@ func New(d Dependencies) (fs.Fs, error) {
 	}
 	f := &Fs{store: d.Store, source: source, scope: sc, patterns: patterns, refreshing: make(map[model.EntryID]*directoryRefresh), directoryFailures: make(map[model.EntryID]bool), warmSeen: make(map[model.EntryID]bool), warmQueued: make(map[model.EntryID]bool), materializing: make(map[model.EntryID]*materialization), active: make(map[model.EntryID]time.Time), listed: make(map[model.EntryID]bool)}
 	f.deletionCommit = d.DeletionCommit
-	f.features = &fs.Features{CanHaveEmptyDirectories: true, Move: f.Move}
+	f.features = &fs.Features{CanHaveEmptyDirectories: true, Move: f.Move, Shutdown: f.Shutdown}
+	if d.TempPatterns == nil {
+		if _, err := d.Store.ReconcileSystemMetadata(context.Background()); err != nil {
+			return nil, err
+		}
+	}
 	if _, err = d.Store.ObserveEntry(context.Background(), store.Observation{Remote: "", Kind: model.KindFolder, Token: sc.FolderToken}); err != nil {
 		return nil, err
 	}
@@ -179,7 +195,8 @@ func (f *Fs) LocalOnly(remote string) bool {
 func (f *Fs) localOnlyPath(remote string, kind model.Kind) bool {
 	parts := strings.Split(remote, "/")
 	for i, component := range parts {
-		if safeSaveDirectory.MatchString(component) && (i < len(parts)-1 || kind == model.KindFolder) {
+		isSaveDirectory := safeSaveDirectory.MatchString(component) || component == "(A Document Being Saved By Typora)"
+		if isSaveDirectory && (i < len(parts)-1 || kind == model.KindFolder) {
 			return true
 		}
 	}
@@ -274,6 +291,7 @@ func (f *Fs) List(ctx context.Context, dir string) (fs.DirEntries, error) {
 			return nil, err
 		}
 		if len(known) > 0 {
+			_ = f.queueDirectoryRefresh(parent, metadata, false)
 			return f.cachedDirectory(ctx, parent)
 		}
 		if err := f.refreshDirectory(ctx, dir, true); err != nil {
@@ -290,6 +308,9 @@ func (f *Fs) List(ctx context.Context, dir string) (fs.DirEntries, error) {
 				return nil, err
 			}
 		}
+	}
+	if !metadata.DirectoryCachedAt.IsZero() {
+		_ = f.queueDirectoryRefresh(parent, metadata, false)
 	}
 	return f.cachedDirectory(ctx, parent)
 }
@@ -331,7 +352,7 @@ func (f *Fs) cachedDirectory(ctx context.Context, parent model.Entry) (fs.DirEnt
 			result = append(result, o)
 		}
 	}
-	assets, err := f.docAssets(ctx, parent.Remote)
+	assets, err := f.readDocAssets(ctx, parent.Remote, true)
 	if err != nil {
 		return nil, err
 	}
@@ -343,6 +364,9 @@ func (f *Fs) cachedDirectory(ctx context.Context, parent model.Entry) (fs.DirEnt
 }
 
 func (f *Fs) observeItems(ctx context.Context, dir, parentToken string, items []larkcli.DriveItem) error {
+	return f.observeDirectoryItems(ctx, dir, parentToken, items, nil)
+}
+func (f *Fs) observeDirectoryItems(ctx context.Context, dir, parentToken string, items []larkcli.DriveItem, expected *model.Entry) error {
 	existing, err := f.store.Entries(ctx, dir)
 	if err != nil {
 		return err
@@ -416,14 +440,21 @@ func (f *Fs) observeItems(ctx context.Context, dir, parentToken string, items []
 		}
 		rows = append(rows, r)
 	}
+	observations := make([]store.Observation, 0, len(rows))
 	for _, r := range rows {
-		if r.skip {
-			continue
+		if !r.skip {
+			observations = append(observations, store.Observation{Remote: r.remote, Kind: r.kind, Token: r.item.Token, CloudName: r.item.Name, SourceURL: r.item.URL, ModTime: r.mtime, VirtualType: r.virtualType})
 		}
-		if _, err = f.store.ObserveEntry(ctx, store.Observation{Remote: r.remote, Kind: r.kind, Token: r.item.Token, CloudName: r.item.Name, SourceURL: r.item.URL, ModTime: r.mtime, VirtualType: r.virtualType}); err != nil {
+	}
+	if expected != nil {
+		return f.store.AdoptDirectory(ctx, *expected, observations)
+	}
+	for _, o := range observations {
+		if _, err = f.store.ObserveEntry(ctx, o); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 func (f *Fs) find(ctx context.Context, remote string) (model.Entry, error) {
@@ -433,6 +464,18 @@ func (f *Fs) find(ctx context.Context, remote string) (model.Entry, error) {
 	e, err := f.store.EntryByRemote(ctx, remote)
 	if !errors.Is(err, store.ErrNotFound) {
 		return e, err
+	}
+	// A warm directory already owns its complete filename index. A negative
+	// lookup during editor creation must not rebuild every sibling object and
+	// image reference just to confirm a name is absent.
+	if parent, readErr := f.store.EntryByRemote(ctx, parentPath(remote)); readErr == nil && parent.Kind == model.KindFolder {
+		metadata, readErr := f.store.Metadata(ctx, parent.ID)
+		if readErr != nil {
+			return model.Entry{}, readErr
+		}
+		if !metadata.DirectoryCachedAt.IsZero() {
+			return model.Entry{}, store.ErrNotFound
+		}
 	}
 	if _, err = f.List(ctx, parentPath(remote)); err != nil {
 		return model.Entry{}, err
@@ -476,29 +519,11 @@ func (f *Fs) Put(ctx context.Context, in io.Reader, src fs.ObjectInfo, options .
 	}
 	// Existing mappings are authoritative. Unknown local paths are creations,
 	// not a reason to perform network I/O on a durable local write.
-	resumedSafeSave := false
-	e, err := f.store.EntryByRemote(ctx, src.Remote())
-	if errors.Is(err, store.ErrNotFound) {
-		if err = f.requireParent(ctx, parentPath(src.Remote())); err != nil {
-			return nil, err
-		}
-		existing, err := f.store.Entries(ctx, parentPath(src.Remote()))
-		if err != nil {
-			return nil, err
-		}
-		for _, x := range existing {
-			if foldName(x.Remote) == foldName(src.Remote()) {
-				return nil, errors.New("local name collides after normalization")
-			}
-		}
-		e, resumedSafeSave, err = f.store.ResumeSafeSave(ctx, src.Remote(), newKind(src.Remote()))
-		if err == nil && !resumedSafeSave {
-			e, err = f.store.EnsureEntry(ctx, src.Remote(), newKind(src.Remote()))
-		}
-	}
+	e, err := f.admitLocalWrite(ctx, src.Remote())
 	if err != nil {
 		return nil, err
 	}
+
 	if e.Kind == model.KindFolder {
 		return nil, fs.ErrorIsDir
 	}

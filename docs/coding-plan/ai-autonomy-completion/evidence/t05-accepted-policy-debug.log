@@ -1,0 +1,7 @@
+--- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (0.70s)
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (0.70s)
+        ai_apply_policy_pipeline_test.go:123: progress convert  <nil> target true generation true identity true policy true kind true failure unsupported_content
+        ai_apply_policy_pipeline_test.go:125: accepted original repair not handed to current policy verifying accepted_repair_revalidation_pending <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.191s
+FAIL

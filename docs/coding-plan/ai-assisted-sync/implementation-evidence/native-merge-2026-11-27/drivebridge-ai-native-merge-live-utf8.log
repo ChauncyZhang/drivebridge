@@ -1,0 +1,10 @@
+Created unique merge baseline: DriveBridge-AI-LocalTest-20261127-merge-05e466ae.md
+Independent cloud actor changed amount to 110; local changed it to 120. Waiting for automatic AI.
+Automatic merge task: ('queued', '', None)
+Automatic merge task: ('diagnosing', '', None)
+Automatic merge task: ('planning', '', None)
+Automatic merge task: ('validating', '', None)
+Automatic merge task: ('executing', '', None)
+Automatic merge task: ('verifying', 'awaiting_readback', None)
+Automatic merge task: ('completed', '', None)
+{"state": "completed", "task_id": "d24d526a-afd0-4613-afec-6c8402eec91e", "task_state": "completed", "matches_expected": true, "remote_revision": "10", "report": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/2026-11-27-native-ai-merge/live-utf8-result.json"}

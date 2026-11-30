@@ -16,6 +16,7 @@ import (
 	"github.com/rclone/rclone/fs/hash"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 const docAssetsDirectory = ".drivebridge-assets"
@@ -44,6 +45,7 @@ func (f *Fs) ValidateManagedOpen(_ context.Context, remote string, write bool) e
 	if write && isDocAssetPath(remote) {
 		return fs.ErrorPermissionDenied
 	}
+
 	return nil
 }
 
@@ -74,11 +76,19 @@ type docAssetReference struct {
 	asset   model.DocAsset
 	owner   model.Entry
 	modTime time.Time
+	blob    model.BlobID
+	size    int64
 }
 
 // docAssets reads only immutable sidecars bound to current accepted checkpoints
 // in this Store. Merely saving an unrelated/unpublished snapshot grants nothing.
 func (f *Fs) docAssets(ctx context.Context, parent string) (map[string]docAssetReference, error) {
+	return f.readDocAssets(ctx, parent, false)
+}
+
+// A normal directory listing only needs to know whether the reserved asset
+// directory exists; stop at the first verified reference without statting media.
+func (f *Fs) readDocAssets(ctx context.Context, parent string, firstOnly bool) (map[string]docAssetReference, error) {
 	if _, err := f.directory(ctx, parent); err != nil {
 		return nil, err
 	}
@@ -92,32 +102,110 @@ func (f *Fs) docAssets(ctx context.Context, parent string) (map[string]docAssetR
 	}
 	result := make(map[string]docAssetReference)
 	for _, e := range entries {
-		if e.Kind != model.KindDocx || e.Token == "" || e.RemoteCheckpoint == "" || !policy.allows(e.Remote) {
+		if e.Kind != model.KindDocx || !policy.allows(e.Remote) {
 			continue
 		}
-		sn, err := f.store.Snapshot(ctx, e.RemoteCheckpoint)
+		assetMetadata, err := f.store.Metadata(ctx, e.ID)
 		if err != nil {
 			return nil, err
 		}
-		if sn.Token != e.Token || sn.BlockMap == "" {
+		checkpoint := e.RemoteCheckpoint
+		restoredAssets := assetMetadata.HistorySnapshot != "" && assetMetadata.HistoryMediaBody == e.Local
+		if restoredAssets {
+			checkpoint = assetMetadata.HistorySnapshot
+		}
+		if checkpoint == "" {
 			continue
 		}
-		r, err := f.store.ReadBlob(ctx, sn.BlockMap)
+		sn, err := f.store.Snapshot(ctx, checkpoint)
 		if err != nil {
 			return nil, err
 		}
-		var sidecar model.DocSidecar
-		err = json.NewDecoder(r).Decode(&sidecar)
-		closeErr := r.Close()
+		if (!restoredAssets && sn.Token != e.Token) || sn.BlockMap == "" {
+			continue
+		}
+		assets, err := f.verifiedDocAssets(ctx, sn)
 		if err != nil {
 			return nil, err
 		}
-		if closeErr != nil {
-			return nil, closeErr
-		}
-		if sidecar.ProjectionVersion != 2 || len(sidecar.Assets) == 0 || sn.XML == "" {
+		if len(assets) == 0 {
 			continue
 		}
+		metadata, err := f.store.Metadata(ctx, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		if metadata.Tombstone || restoredAssets && (metadata.HistorySnapshot != checkpoint || metadata.HistoryMediaBody != e.Local) {
+			continue
+		}
+		current, err := f.store.Entry(ctx, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		if current.Remote != e.Remote || current.Token != e.Token || current.RemoteCheckpoint != e.RemoteCheckpoint {
+			continue
+		}
+		if firstOnly && len(assets) > 0 {
+			asset := assets[0]
+			result[path.Join(parent, asset.Path)] = docAssetReference{asset: asset, owner: e}
+			return result, nil
+		}
+		cached := sn.DocMedia
+		if len(cached) < len(assets) {
+			cached, err = f.store.CachedDocMedia(ctx, sn.Token, sn.Revision)
+			if err != nil {
+				return nil, err
+			}
+		}
+		for _, asset := range assets {
+			remote := path.Join(parent, asset.Path)
+			ref := docAssetReference{asset: asset, owner: e, modTime: metadata.ModTime, size: -1}
+			if b := cached[asset.Path]; b != "" {
+				r, readErr := f.store.ReadBlob(ctx, b)
+				if readErr == nil {
+					info, statErr := r.(interface{ Stat() (os.FileInfo, error) }).Stat()
+					closeErr := r.Close()
+					if statErr != nil {
+						return nil, statErr
+					}
+					if closeErr != nil {
+						return nil, closeErr
+					}
+					ref.blob, ref.size = b, info.Size()
+				} else if !errors.Is(readErr, os.ErrNotExist) {
+					return nil, readErr
+				}
+			}
+			result[remote] = ref
+		}
+	}
+	return result, nil
+}
+
+// verifiedDocAssets caches the immutable XML/sidecar agreement, never the
+// mutable entry authority or body leases. Each caller still revalidates its
+// accepted checkpoint, tombstone and history restore state.
+func (f *Fs) verifiedDocAssets(ctx context.Context, sn model.Snapshot) ([]model.DocAsset, error) {
+	f.docManifestMu.Lock()
+	assets, ok := f.docManifests[sn.ID]
+	f.docManifestMu.Unlock()
+	if ok {
+		return assets, nil
+	}
+	r, err := f.store.ReadBlob(ctx, sn.BlockMap)
+	if err != nil {
+		return nil, err
+	}
+	var sidecar model.DocSidecar
+	err = json.NewDecoder(r).Decode(&sidecar)
+	closeErr := r.Close()
+	if err != nil {
+		return nil, err
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	if sidecar.ProjectionVersion == 2 && len(sidecar.Assets) > 0 && sn.XML != "" {
 		raw, err := f.store.ReadBlob(ctx, sn.XML)
 		if err != nil {
 			return nil, err
@@ -130,38 +218,37 @@ func (f *Fs) docAssets(ctx context.Context, parent string) (map[string]docAssetR
 		if closeErr != nil {
 			return nil, closeErr
 		}
-		view, err := markdown.DecodeWithOptions(xml, sn.Revision, markdown.Options{ProjectionVersion: 2, SourceURL: sidecar.SourceURL, ReferenceMap: sidecar.ReferenceMap})
-		if err != nil {
-			continue
-		}
-		originalAssets := make(map[model.DocAsset]bool, len(view.Assets))
-		for _, asset := range view.Assets {
-			originalAssets[asset] = true
-		}
-		metadata, err := f.store.Metadata(ctx, e.ID)
-		if err != nil {
-			return nil, err
-		}
-		if metadata.Tombstone {
-			continue
-		}
-		current, err := f.store.Entry(ctx, e.ID)
-		if err != nil {
-			return nil, err
-		}
-		if current.Remote != e.Remote || current.Token != e.Token || current.RemoteCheckpoint != e.RemoteCheckpoint {
-			continue
-		}
-		for _, asset := range sidecar.Assets {
-			if !originalAssets[asset] || asset.Token == "" || strings.ContainsAny(asset.Token, "/\\:\x00 \t\n\r") || asset.Path != markdown.AssetPath(asset.Token, asset.Name, asset.MIME) {
-				continue
+		view, decodeErr := markdown.DecodeWithOptions(xml, sn.Revision, markdown.Options{ProjectionVersion: 2, SourceURL: sidecar.SourceURL, ReferenceMap: sidecar.ReferenceMap})
+		if decodeErr == nil {
+			original := make(map[model.DocAsset]bool, len(view.Assets))
+			for _, asset := range view.Assets {
+				original[asset] = true
 			}
-			remote := path.Join(parent, asset.Path)
-			result[remote] = docAssetReference{asset: asset, owner: e, modTime: metadata.ModTime}
+			for _, asset := range sidecar.Assets {
+				if original[asset] && asset.Token != "" && !strings.ContainsAny(asset.Token, "/\\:\x00 \t\n\r") && asset.Path == markdown.AssetPath(asset.Token, asset.Name, asset.MIME) {
+					assets = append(assets, asset)
+				}
+			}
 		}
 	}
-	return result, nil
+	f.docManifestMu.Lock()
+	defer f.docManifestMu.Unlock()
+	if f.docManifests == nil {
+		f.docManifests = make(map[model.SnapshotID][]model.DocAsset)
+	}
+	if existing, ok := f.docManifests[sn.ID]; ok {
+		return existing, nil
+	}
+	const manifestLimit = 128
+	if len(f.docManifestOrder) == manifestLimit {
+		delete(f.docManifests, f.docManifestOrder[0])
+		f.docManifestOrder = f.docManifestOrder[1:]
+	}
+	f.docManifests[sn.ID] = assets
+	f.docManifestOrder = append(f.docManifestOrder, sn.ID)
+	return assets, nil
 }
+
 func (f *Fs) listDocAssets(ctx context.Context, remote string) (fs.DirEntries, error) {
 	parent, directory, ok := assetDirectoryParent(remote)
 	if !ok {
@@ -179,7 +266,7 @@ func (f *Fs) listDocAssets(ctx context.Context, remote string) (fs.DirEntries, e
 	}
 	result := make(fs.DirEntries, 0, len(assets))
 	for name, ref := range assets {
-		result = append(result, &docAssetObject{f: f, remote: name, ref: ref, size: -1})
+		result = append(result, &docAssetObject{f: f, remote: name, ref: ref, size: ref.size})
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Remote() < result[j].Remote() })
 	return result, nil
@@ -206,7 +293,7 @@ func (f *Fs) newDocAsset(ctx context.Context, remote string) (*docAssetObject, e
 	if !ok {
 		return nil, fs.ErrorObjectNotFound
 	}
-	return &docAssetObject{f: f, remote: remote, ref: ref, size: -1}, nil
+	return &docAssetObject{f: f, remote: remote, ref: ref, size: ref.size}, nil
 }
 
 type docAssetObject struct {
@@ -247,21 +334,25 @@ func (o *docAssetObject) Open(ctx context.Context, opts ...fs.OpenOption) (io.Re
 	if current.ref.asset.Token != o.ref.asset.Token {
 		return nil, fs.ErrorObjectNotFound
 	}
-	source, ok := o.f.source.(DocMediaSource)
-	if !ok {
-		return nil, model.ErrUnsupportedContent
+	if current.ref.blob == "" {
+		// Upgrade pre-existing caches as one document bundle, not a standalone
+		// image download. New documents always arrive with complete bodies.
+		if err := o.f.ensureDocImages(ctx, current.ref.owner); err != nil {
+			return nil, err
+		}
+		current, err = o.f.newDocAsset(ctx, o.remote)
+		if err != nil {
+			return nil, err
+		}
 	}
-	r, err := source.OpenDocMedia(ctx, o.ref.asset.Token)
+	if current.ref.blob == "" {
+		return nil, store.ErrNotFound
+	}
+	r, err := o.f.store.ReadBlob(ctx, current.ref.blob)
 	if err != nil {
 		return nil, err
 	}
-	if r == nil {
-		return nil, errors.New("media source returned no body")
-	}
-	r, size, err := sizedDocMedia(ctx, r)
-	if err != nil {
-		return nil, err
-	}
+	size := current.ref.size
 	o.mu.Lock()
 	o.size = size
 	o.mu.Unlock()

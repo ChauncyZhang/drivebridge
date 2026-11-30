@@ -1,0 +1,11 @@
+{
+  "source_commit": "6f6e5d79e4475f99dc56c2af3f17cec7a91e6f32",
+  "verified_tracked_blobs": 5519,
+  "helper_sha256": "07dd6db3eee7396a2d7c6da079365abe368907494ac8b44358b14bee85b0fa01",
+  "binary_sha256": "6e66c9122f95d38499bd019551d582c4368707eee7f4b0c8ecd5187daa262788",
+  "binary": ".superpowers/sdd/development-ai-autonomy-completion/old-ai3-6f6e-reader.test",
+  "extra_source": [
+    "internal/bridge/ai/codex_old_membership_helper_test.go"
+  ],
+  "actual_acceptance": "old producer/live writer/after-backup append/after-floor refusal in repository_membership_process_test.go"
+}

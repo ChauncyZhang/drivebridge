@@ -1,0 +1,86 @@
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact
+=== RUN   TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean
+--- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints (11.72s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/open (1.24s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/pin (1.28s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/lease (1.28s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/ingest (1.52s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/list (1.24s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/read (1.28s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/diff (1.38s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/compact (1.23s)
+    --- PASS: TestHistoryProtectionPublicationBlocksRepositoryEntryPoints/clean (1.27s)
+=== RUN   TestHistoryProtectionBlockedOpenDoesNotCreateRepository
+--- PASS: TestHistoryProtectionBlockedOpenDoesNotCreateRepository (0.26s)
+=== RUN   TestHistoryProtectionWaitPrecedesLeaseRegistration
+--- PASS: TestHistoryProtectionWaitPrecedesLeaseRegistration (0.81s)
+=== RUN   TestHistoryProtectionWaitsOutsideOriginalHistoryLock
+--- PASS: TestHistoryProtectionWaitsOutsideOriginalHistoryLock (0.78s)
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+--- PASS: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (1.87s)
+=== RUN   TestHistoryProtectionActualOpenedWorkerWaitsForPublisher
+--- PASS: TestHistoryProtectionActualOpenedWorkerWaitsForPublisher (0.87s)
+=== RUN   TestHistoryProtectionWorkerHelper
+    protection_test.go:389: controlled worker subprocess only
+--- SKIP: TestHistoryProtectionWorkerHelper (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	16.737s
+=== RUN   TestManagerHistoryUsesAccountDomainAcrossConfigurations
+--- PASS: TestManagerHistoryUsesAccountDomainAcrossConfigurations (0.53s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.084s
+=== RUN   TestHistoryProtectionNestedExclusiveOwnerDoesNotReenterOSLock
+--- PASS: TestHistoryProtectionNestedExclusiveOwnerDoesNotReenterOSLock (0.09s)
+=== RUN   TestHistoryProtectionSharedAdmissionRejectsUpgrade
+--- PASS: TestHistoryProtectionSharedAdmissionRejectsUpgrade (0.00s)
+=== RUN   TestHistoryProtectionNestedOperationsRetainParentLockUntilFinished
+--- PASS: TestHistoryProtectionNestedOperationsRetainParentLockUntilFinished (0.09s)
+=== RUN   TestHistoryProtectionContextDoesNotAuthorizeAnotherScope
+--- PASS: TestHistoryProtectionContextDoesNotAuthorizeAnotherScope (0.18s)
+=== RUN   TestHistoryProtectionCanceledContextCannotReuseAdmission
+--- PASS: TestHistoryProtectionCanceledContextCannotReuseAdmission (0.09s)
+=== RUN   TestHistoryProtectionSharedWritersAndExclusivePublication
+--- PASS: TestHistoryProtectionSharedWritersAndExclusivePublication (0.34s)
+=== RUN   TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes
+--- PASS: TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes (0.15s)
+=== RUN   TestHistoryProtectionContextOnlyBoundsAcquisition
+--- PASS: TestHistoryProtectionContextOnlyBoundsAcquisition (0.09s)
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-""
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock
+--- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths (0.01s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock (0.01s)
+=== RUN   TestHistoryProtectionAcrossRealProcesses
+=== RUN   TestHistoryProtectionAcrossRealProcesses/worker-before-publisher
+=== RUN   TestHistoryProtectionAcrossRealProcesses/publisher-before-worker
+=== RUN   TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart
+--- PASS: TestHistoryProtectionAcrossRealProcesses (0.40s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/worker-before-publisher (0.11s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/publisher-before-worker (0.10s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart (0.18s)
+=== RUN   TestHistoryProtectionProcessHelper
+    history_protection_test.go:320: subprocess only
+--- SKIP: TestHistoryProtectionProcessHelper (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/platform	2.368s

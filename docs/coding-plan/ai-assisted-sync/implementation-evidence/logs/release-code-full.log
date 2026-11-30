@@ -1,0 +1,30 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	5.171s
+ok  	github.com/rclone/rclone/internal/bridge/auth	42.592s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	14.810s
+ok  	github.com/rclone/rclone/internal/bridge/config	5.619s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	4.085s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	0.969s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	3.120s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	62.014s
+ok  	github.com/rclone/rclone/internal/bridge/integration	197.721s
+--- FAIL: TestDesktopStopSerializesWithAutomaticStart (2.07s)
+    desktop_test.go:150: stop raced away: [] context deadline exceeded
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	172.107s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	3.107s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	12.646s
+ok  	github.com/rclone/rclone/internal/bridge/model	2.884s
+ok  	github.com/rclone/rclone/internal/bridge/online	2.470s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	7.911s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	117.453s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	1.308s
+ok  	github.com/rclone/rclone/internal/bridge/platform	1.657s
+ok  	github.com/rclone/rclone/internal/bridge/store	156.865s
+ok  	github.com/rclone/rclone/internal/bridge/sync	252.848s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.981s
+ok  	github.com/rclone/rclone/internal/bridge/ui	17.726s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	10.824s
+FAIL

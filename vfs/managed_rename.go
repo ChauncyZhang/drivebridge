@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/fs"
+	"github.com/rclone/rclone/internal/bridge/model"
 )
 
 // A RenameManaged error after durable namespace commit must implement
@@ -19,6 +20,13 @@ type ManagedRenamer interface {
 	FinishManagedRename(context.Context, string) error
 	AbortManagedRename(context.Context, string) error
 }
+
+type ManagedCheckpointBinder interface {
+	BindManagedNamespace(context.Context, string, []model.ManagedCheckpoint) error
+}
+type managedNamespaceCommitter interface {
+	CommitManagedRename(context.Context, string, []model.ManagedCheckpoint) (fs.Object, error)
+}
 type managedCommittedError struct{ error }
 
 func (e *managedCommittedError) Committed() bool { return true }
@@ -27,7 +35,15 @@ func committed(err error) bool {
 	var c interface{ Committed() bool }
 	return errors.As(err, &c) && c.Committed()
 }
-func (m *managedState) reserveRename(src, dst string) (*reservation, error) {
+
+// Removing one path has the same admission boundary as replacing that path:
+// existing immutable readers may survive, writers remain excluded, and new
+// opens wait until local namespace publication finishes.
+func (m *managedState) reserveRemove(name string, allowReaders bool) (*reservation, error) {
+	return m.reserveRename(name, name, allowReaders)
+}
+
+func (m *managedState) reserveRename(src, dst string, allowReaders bool) (*reservation, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.paused > 0 {
@@ -35,7 +51,10 @@ func (m *managedState) reserveRename(src, dst string) (*reservation, error) {
 	}
 	src, dst = managedPath(src), managedPath(dst)
 	for a := range m.handles {
-		if a.blocks(dst, true) || a.blocks(src, false) {
+		if !a.ready && (related(src, a.path) || related(dst, a.path)) {
+			return nil, ErrExternalUpdateBusy
+		}
+		if a.blocks(dst, !allowReaders) || a.blocks(src, false) {
 			return nil, ErrExternalUpdateBusy
 		}
 	}
@@ -48,6 +67,9 @@ func (m *managedState) reserveRename(src, dst string) (*reservation, error) {
 	}
 	r := &reservation{m, []string{src, dst}}
 	m.reservations[r] = struct{}{}
+	if allowReaders {
+		m.namespacePublications[r] = make(chan struct{})
+	}
 	return r, nil
 }
 
@@ -57,12 +79,19 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if d.vfs.Opt.ReadOnly {
 		return EROFS
 	}
+	ctx, admission, e := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if e != nil {
+		return e
+	}
+	defer admission()
 	src, dst := path.Join(d.Path(), oldName), path.Join(dest.Path(), newName)
 	if src == dst {
 		return nil
 	}
 	m := d.vfs.managed.Load()
-	r, e := m.reserveRename(src, dst)
+	_, checkpointNamespace := d.vfs.f.(ManagedCheckpointBinder)
+	checkpointNamespace = checkpointNamespace && d.vfs.cache != nil && d.vfs.cache.UsesManagedCheckpointArchive()
+	r, e := m.reserveRename(src, dst, checkpointNamespace)
 	if e != nil {
 		return e
 	}
@@ -70,6 +99,8 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	defer func() {
 		if !committedState || err == nil {
 			r.release()
+		} else {
+			r.failNamespaceWaiters()
 		}
 	}()
 	renamer, ok := d.vfs.f.(ManagedRenamer)
@@ -83,19 +114,47 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if n.IsDir() && strings.HasPrefix(dst, src+"/") {
 		return EINVAL
 	}
-	tx, e := renamer.BeginManagedRename(d.vfs.ctx, src, dst)
+	tx, e := renamer.BeginManagedRename(ctx, src, dst)
 	if e != nil {
 		return e
 	}
 	defer func() {
 		if err != nil && !committedState {
-			err = errors.Join(err, renamer.AbortManagedRename(d.vfs.ctx, tx))
+			err = errors.Join(err, renamer.AbortManagedRename(ctx, tx))
 		}
 	}()
 	cache := d.vfs.cache
-	if cache != nil {
+	binder, bindsCheckpoints := d.vfs.f.(ManagedCheckpointBinder)
+	committer, atomicCommit := d.vfs.f.(managedNamespaceCommitter)
+	var inputs []model.ManagedCheckpoint
+	fastNamespace := bindsCheckpoints && cache != nil && cache.UsesManagedCheckpointArchive()
+	// Exclude background imports through the complete namespace transaction,
+	// including Finish and cache publication, not merely the snapshot drain.
+	if cache != nil && !fastNamespace {
+		release := cache.BlockManagedArchives()
+		defer release()
+	}
+	if fastNamespace {
 		for _, p := range []string{src, dst} {
-			e = cache.FlushManagedTree(d.vfs.ctx, p, func(name string, o fs.Object) {
+			refs, release, err := cache.PinManagedNamespaceTree(ctx, p)
+			if err != nil {
+				return err
+			}
+			defer func() {
+				if !committedState || err == nil {
+					release()
+				}
+			}()
+			inputs = append(inputs, refs...)
+		}
+		if !atomicCommit {
+			if e = binder.BindManagedNamespace(ctx, tx, inputs); e != nil {
+				return e
+			}
+		}
+	} else if cache != nil {
+		for _, p := range []string{src, dst} {
+			e = cache.FlushManagedTree(ctx, p, func(name string, o fs.Object) {
 				if f, ok := d.vfs.root.cachedNode(name).(*File); ok {
 					f.setObject(o)
 					f.setSize(o.Size())
@@ -106,7 +165,12 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 			}
 		}
 	}
-	o, e := renamer.RenameManaged(d.vfs.ctx, tx)
+	var o fs.Object
+	if fastNamespace && atomicCommit {
+		o, e = committer.CommitManagedRename(ctx, tx, inputs)
+	} else {
+		o, e = renamer.RenameManaged(ctx, tx)
+	}
 	if e != nil {
 		committedState = committed(e)
 		return e
@@ -120,7 +184,7 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 			if n.IsFile() {
 				return o, nil
 			}
-			return d.vfs.f.NewObject(d.vfs.ctx, name)
+			return d.vfs.f.NewObject(ctx, name)
 		}
 		if e = cache.RenameManagedTree(src, dst, resolve); e != nil {
 			return &managedCommittedError{e}
@@ -149,7 +213,7 @@ func (d *Dir) managedRename(oldName, newName string, dest *Dir) (err error) {
 	if e = d.SetModTime(time.Now()); e != nil {
 		return &managedCommittedError{e}
 	}
-	if e = renamer.FinishManagedRename(d.vfs.ctx, tx); e != nil {
+	if e = renamer.FinishManagedRename(ctx, tx); e != nil {
 		return &managedCommittedError{e}
 	}
 	return nil

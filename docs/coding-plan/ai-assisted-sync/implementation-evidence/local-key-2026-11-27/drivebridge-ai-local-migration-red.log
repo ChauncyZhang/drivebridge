@@ -1,0 +1,5 @@
+--- FAIL: TestAIInvalidMigrationHasNoFileSideEffects (0.05s)
+    ai_settings_test.go:121: invalid migration wrote key files
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.812s
+FAIL

@@ -1,0 +1,20 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write
+    history_protection_test.go:142: profile waiter retained snapshotMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate
+    history_protection_test.go:142: profile waiter retained snapshotMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush
+    history_protection_test.go:133: cache producer bypassed account admission <nil>
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive
+    history_protection_test.go:154: profile waiter retained stageMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint
+    history_protection_test.go:133: cache producer bypassed account admission <nil>
+--- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.29s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/write (0.07s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/truncate (0.08s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/flush (0.06s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/archive (0.04s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/namespace-checkpoint (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	0.820s
+FAIL

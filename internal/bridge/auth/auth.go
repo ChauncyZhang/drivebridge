@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/onlinecooldown"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/lib/larkcli"
 )
@@ -88,6 +89,8 @@ type retainedFlow struct {
 	finalErr   error
 }
 type Service struct {
+	cooldownMu       sync.Mutex
+	cooldowns        map[string]*onlinecooldown.Coordinator
 	options          Options
 	domain, configID string
 	profiles         ProfileStore
@@ -166,7 +169,23 @@ func (s *Service) runner(e enrollment) (protocol, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.factory(larkcli.EnrollmentOptions{Executable: s.options.Executable, AuthRoot: root, AuthRef: e.AuthRef, AppID: e.AppID, Coordinator: s.coordinator})
+	expected := larkcli.Identity{Brand: e.Brand, AppID: e.AppID}
+	if e.ExpectedHash != "" {
+		registry, err := s.readRegistry()
+		if err != nil {
+			return nil, err
+		}
+		for _, record := range registry.Identities {
+			if record.IdentityHash == e.ExpectedHash && record.AppID == e.AppID && record.Brand == e.Brand {
+				expected.UserOpenID = record.UserOpenID
+				break
+			}
+		}
+		if expected.UserOpenID == "" {
+			return nil, model.ErrIdentityChanged
+		}
+	}
+	return s.factory(larkcli.EnrollmentOptions{Executable: s.options.Executable, AuthRoot: root, AuthRef: e.AuthRef, AppID: e.AppID, ExpectedIdentity: expected, Coordinator: s.coordinator})
 }
 func (s *Service) Start(ctx context.Context, id model.ProfileID) (AuthFlow, error) {
 	return s.start(ctx, id, false)
@@ -419,6 +438,12 @@ func (s *Service) Complete(ctx context.Context, id string) (Identity, error) {
 	}
 	verified, err := driver.VerifyIdentity(ctx)
 	if err != nil {
+		if errors.Is(err, larkcli.ErrIdentity) {
+			return fail(model.ErrIdentityChanged)
+		}
+		if errors.Is(err, larkcli.ErrAuthRequired) || errors.Is(err, larkcli.ErrCredentialStorage) || errors.Is(err, larkcli.ErrVerification) {
+			return fail(errors.Join(ErrNeedsReconcile, err))
+		}
 		return fail(ErrNeedsReconcile)
 	}
 	identity, err := s.validateIdentity(e, verified)
@@ -606,8 +631,11 @@ func (s *Service) Reconcile(ctx context.Context, id model.ProfileID) (Identity, 
 	}
 	v, err := driver.VerifyIdentity(ctx)
 	if err != nil {
-		if !errors.Is(err, larkcli.ErrIdentity) {
-			return Identity{}, ErrNeedsReconcile
+		if errors.Is(err, larkcli.ErrIdentity) {
+			return Identity{}, model.ErrIdentityChanged
+		}
+		if !errors.Is(err, larkcli.ErrAuthRequired) {
+			return Identity{}, errors.Join(ErrNeedsReconcile, err)
 		}
 		e.State = "app_ready"
 		r.Enrollments[i] = e
@@ -639,7 +667,7 @@ func (s *Service) Status(ctx context.Context, id model.ProfileID) (Identity, err
 	if err != nil {
 		return Identity{}, err
 	}
-	driver, err := s.factory(larkcli.EnrollmentOptions{Executable: s.options.Executable, AuthRef: b.AuthRef, AuthRoot: b.AuthRoot, AppID: b.AppID, Coordinator: s.coordinator})
+	driver, err := s.factory(larkcli.EnrollmentOptions{Executable: s.options.Executable, AuthRef: b.AuthRef, AuthRoot: b.AuthRoot, AppID: b.AppID, ExpectedIdentity: larkcli.Identity{Brand: b.Brand, AppID: b.AppID, UserOpenID: b.UserOpenID}, Coordinator: s.coordinator})
 	if err != nil {
 		return Identity{}, err
 	}
@@ -647,6 +675,9 @@ func (s *Service) Status(ctx context.Context, id model.ProfileID) (Identity, err
 	if err != nil {
 		if errors.Is(err, larkcli.ErrIdentity) {
 			return Identity{}, model.ErrIdentityChanged
+		}
+		if errors.Is(err, larkcli.ErrAuthRequired) {
+			return Identity{}, errors.Join(ErrUserMissing, err)
 		}
 		return Identity{}, err
 	}
@@ -661,7 +692,11 @@ func (s *Service) ManagedRunner(ctx context.Context, id model.ProfileID) (*larkc
 	if err != nil {
 		return nil, err
 	}
-	return larkcli.NewManaged(larkcli.ManagedOptions{Executable: s.options.Executable, AuthRef: binding.AuthRef, AuthRoot: binding.AuthRoot, Identity: larkcli.Identity{Brand: identity.Brand, AppID: identity.AppID, UserOpenID: identity.UserOpenID}, Coordinator: s.coordinator})
+	runner, err := larkcli.NewManaged(larkcli.ManagedOptions{Executable: s.options.Executable, AuthRef: binding.AuthRef, AuthRoot: binding.AuthRoot, Identity: larkcli.Identity{Brand: identity.Brand, AppID: identity.AppID, UserOpenID: identity.UserOpenID}, Coordinator: s.coordinator})
+	if err != nil {
+		return nil, err
+	}
+	return s.withOnlinePolicy(ctx, id, binding, runner)
 }
 func (s *Service) Cancel(ctx context.Context, id string) error {
 	if err := ctx.Err(); err != nil {

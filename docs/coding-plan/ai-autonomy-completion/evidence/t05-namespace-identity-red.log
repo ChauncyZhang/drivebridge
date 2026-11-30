@@ -1,0 +1,8 @@
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read
+    ai_namespace_resolution_test.go:107: unproven or unrelated namespace outcome became completion identity_changes_during_read
+--- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition (0.12s)
+    --- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read (0.12s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.953s
+FAIL

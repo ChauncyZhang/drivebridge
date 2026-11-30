@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,9 +11,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
+	syncer "github.com/rclone/rclone/internal/bridge/sync"
 )
 
 type mountRuntime interface {
@@ -26,18 +31,39 @@ type mountRuntime interface {
 	CachePaths() (string, string)
 }
 type workerServices struct {
+	ruleResolutionsAI     func(context.Context) ([]model.AIRuleResolution, error)
+	recoveryProgressAI    func(context.Context, model.AIExpected) (model.AIRecoveryProgress, error)
+	recoveryReceiptAI     func(context.Context, string) (model.AICompletedRecovery, error)
+	readRecoveryRecheckAI func(context.Context, model.AIRecoveryRequest) (model.AIReadRecoveryObservation, error)
+	undoAI                func(context.Context, model.AIUndoRequest) (model.AIApplyReceipt, error)
+
+	learnAI      func(context.Context, model.AILearningEvidence) ([]model.AIRuleRecord, error)
+	quarantineAI func(context.Context, string, string) error
+
+	recoveryAI            func(context.Context, model.AIRecoveryRequest) (model.AIActionResult, error)
+	recoveryDescriptorsAI func() []ai.ActionDescriptor
+
+	validateAI         func(context.Context, model.AIPlanRequest) (model.AIValidation, error)
+	applyAI            func(context.Context, model.AIApplyRequest) (model.AIApplyReceipt, error)
+	completeAI         func(context.Context, string) (model.AICompletedRepair, error)
+	captureAI          func(context.Context, model.AITarget) (model.AICapture, error)
+	recoverCreation    func(context.Context, model.CreateRecoveryRequest) (model.CreateRecoveryResult, error)
+	restoreHistory     func(context.Context, model.HistoryRestoreRequest, io.Reader, *store.HistoryRestoreBundle) (model.HistoryRestoreResult, error)
 	directoryStatus    func(context.Context) (model.DirectoryIndexStatus, error)
 	cacheBytes         func() (int64, bool)
 	store              *store.Store
 	runtime            mountRuntime
 	run                func(context.Context) error
+	syncNow            func(context.Context) error
 	resolve            func(context.Context, model.ResolveRequest) error
 	retry              func(context.Context) error
 	refreshConflict    func(context.Context, model.ConflictID) (model.Conflict, error)
 	refreshDirectories func(context.Context) error
+	refreshDirectory   func(context.Context, string) error
 	resumeCredentials  func(context.Context) error
 }
 type worker struct {
+	historyState model.HistoryStatus
 	manager      *Manager
 	spec         mountSpec
 	instance     string
@@ -48,9 +74,9 @@ type worker struct {
 	stopping     bool
 	stopped      chan struct{}
 	stopOnce     sync.Once
-	engineCancel context.CancelFunc
+	engineCancel context.CancelCauseFunc
 	engineDone   chan struct{}
-	controls     map[uint64]context.CancelFunc
+	controls     map[uint64]context.CancelCauseFunc
 	controlNext  uint64
 	controlWG    sync.WaitGroup
 }
@@ -76,6 +102,19 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	}
 	if spec.Mount.Archived {
 		return ErrArchived
+	}
+	if spec.Profile.IdentityHash == "" {
+		return auth.ErrUserMissing
+	}
+	serviceCtx := platform.WithoutHistoryProtection(ctx)
+	ctx, startupAdmission, err := platform.AdmitHistoryProtection(ctx, m.domain, spec.Profile.IdentityHash, true)
+	if err != nil {
+		return err
+	}
+	defer startupAdmission()
+	owner := ownershipFor(m.options.ConfigFile, spec)
+	if _, err = m.prepareHistoryStore(ctx, owner, true); err != nil {
+		return err
 	}
 	l, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
@@ -118,7 +157,7 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	if current.Archived {
 		return ErrArchived
 	}
-	w := &worker{manager: m, spec: spec, instance: uuid.NewString(), stopped: make(chan struct{}), controls: map[uint64]context.CancelFunc{}}
+	w := &worker{manager: m, spec: spec, instance: uuid.NewString(), stopped: make(chan struct{}), controls: map[uint64]context.CancelCauseFunc{}}
 	m.mu.Lock()
 	m.workers[id] = w
 	m.mu.Unlock()
@@ -136,20 +175,37 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 	if err = m.recordOwner(spec); err != nil {
 		return err
 	}
+	aliases, err := m.lockHistoryRootAliases(ctx, owner)
+	if err != nil {
+		return err
+	}
+	defer aliases()
+	cleanRetiredWorkerInstanceLocks(spec.Paths.Root)
 	server, err := m.serveWorker(w)
 	if err != nil {
 		return err
 	}
 	defer server()
-	services, err := m.factory(ctx, spec)
+	services, err := m.factory(context.WithValue(ctx, workerCooldownContextKey{}, w.instance), spec)
 	if err != nil {
+		w.recordError(err)
+		return err
+	}
+	defer func() { _ = services.runtime.Close(); _ = services.store.Close() }()
+	// Only a current protected producer may become ready. Read its original
+	// transaction and persist the root/source handshake before exposing services.
+	snapshot, err := services.store.HistoryProtectionSnapshot(ctx, historyOwnerSnapshotRequest(owner, uuid.NewString(), ""))
+	if err != nil {
+		w.recordError(err)
+		return err
+	}
+	if _, err = m.bindHistoryRoot(ctx, owner, snapshot.Protection.Source); err != nil {
 		w.recordError(err)
 		return err
 	}
 	w.mu.Lock()
 	w.services = services
 	w.mu.Unlock()
-	defer func() { _ = services.runtime.Close(); _ = services.store.Close() }()
 	data, meta := services.runtime.CachePaths()
 	if err = atomicJSON(filepath.Join(spec.Paths.Root, "cache-manifest.json"), cacheManifest{SchemaVersion: 1, MountID: id, DataRoot: data, MetaRoot: meta}); err != nil {
 		w.recordError(err)
@@ -163,9 +219,19 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 			return err
 		}
 	}
-	engineCtx, cancel := context.WithCancel(context.Background())
+	if err = resumeUserStoppedWork(ctx, services.store); err != nil {
+		w.recordError(err)
+		_ = services.runtime.Unmount()
+		return err
+	}
+	aliases()
+	startupAdmission()
+	ctx = serviceCtx
+	engineCtx, cancel := context.WithCancelCause(context.Background())
 	w.engineCancel = cancel
 	w.engineDone = make(chan struct{})
+	historyDone := make(chan struct{})
+	go func() { defer close(historyDone); w.runHistory(engineCtx) }()
 	go func() {
 		defer close(w.engineDone)
 		if services.run != nil {
@@ -174,16 +240,24 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 			}
 		}
 	}()
-	defer func() { cancel(); w.closeControls(); <-w.engineDone }()
+	defer func() {
+		cancel(online.CancellationCause("runtime_shutdown"))
+		w.closeControls()
+		<-w.engineDone
+		<-historyDone
+	}()
 	w.mu.Lock()
 	w.ready = true
 	w.mu.Unlock()
 	release()
 	release = nil
 	w.log("ready")
+	go m.superviseAIRunner(engineCtx, id, 30*time.Second)
+
 	select {
 	case <-ctx.Done():
 		w.log("worker_interrupted")
+		cancel(online.CancellationCause("runtime_shutdown"))
 		_ = services.runtime.Unmount()
 		return ctx.Err()
 	case <-w.stopped:
@@ -206,9 +280,9 @@ func (w *worker) recordError(err error) {
 }
 func (w *worker) status(ctx context.Context) (model.MountStatus, error) {
 	w.mu.Lock()
-	services, ready, last := w.services, w.ready, w.lastError
+	services, ready, last, historyState := w.services, w.ready, w.lastError, w.historyState
 	w.mu.Unlock()
-	out := model.MountStatus{SchemaVersion: 1, MountID: w.spec.Mount.ID, Running: ready, CloudState: "starting", LastError: last}
+	out := model.MountStatus{CloudSyncInterval: syncer.BackgroundSyncInterval.String(), SchemaVersion: 1, MountID: w.spec.Mount.ID, Running: ready, CloudState: "starting", LastError: last}
 	if services == nil {
 		return out, nil
 	}
@@ -217,6 +291,10 @@ func (w *worker) status(ctx context.Context) (model.MountStatus, error) {
 		return out, err
 	}
 	out.Running = ready
+	out.History = &historyState
+	if !ready {
+		out.LastError = last
+	}
 	if last != "" {
 		out.LastError = last
 	}
@@ -225,6 +303,33 @@ func (w *worker) status(ctx context.Context) (model.MountStatus, error) {
 	}
 	_, writers, _ := services.runtime.Activity()
 	out.LocalSaved = out.VFSPending == 0 && writers == 0
+	if local, ok := services.runtime.(interface{ LocalSaveStatus() (bool, int, []string) }); ok {
+		var preparing int
+		var failed []string
+		out.LocalSaved, preparing, failed = local.LocalSaveStatus()
+		out.Queued += preparing
+		if preparing > 0 && out.CloudState == "synced" {
+			out.CloudState = "queued"
+		}
+		for _, name := range failed {
+			out.Issues = append(out.Issues, model.SyncIssue{Name: name, Code: "local_archive_failed", State: model.StatusBlocked, LocalSaved: out.LocalSaved})
+		}
+		if len(failed) > 0 {
+			out.LastError = "local_archive_failed"
+			out.CloudState = "blocked"
+		}
+	}
+	if local, ok := services.runtime.(interface{ LocalSaveFailures() []string }); ok {
+		failed := local.LocalSaveFailures()
+		for _, name := range failed {
+			out.Issues = append(out.Issues, model.SyncIssue{Name: name, Code: "local_save_failed", State: model.StatusBlocked, LocalSaved: false})
+		}
+		if len(failed) > 0 {
+			out.LocalSaved = false
+			out.LastError = "local_save_failed"
+			out.CloudState = "blocked"
+		}
+	}
 	if services.cacheBytes != nil {
 		if bytes, ok := services.cacheBytes(); ok {
 			out.CacheBytes = &bytes
@@ -241,6 +346,25 @@ func (w *worker) stop(ctx context.Context, wait time.Duration) error {
 	return w.stopPolicy(ctx, wait, false)
 }
 func (w *worker) stopPolicy(ctx context.Context, wait time.Duration, preserve bool) error {
+	origin := "runtime_shutdown"
+	if w.manager != nil {
+		state, err := w.manager.readDesktopState()
+		if err != nil {
+			return err
+		}
+		if state != nil {
+			if desired, recorded := state.Desired[w.spec.Mount.ID]; recorded && !desired {
+				origin = "user_stop"
+			}
+		}
+	}
+	return w.stopPolicyOrigin(ctx, wait, preserve, origin)
+}
+
+func (w *worker) stopPolicyOrigin(ctx context.Context, wait time.Duration, preserve bool, origin string) error {
+	if origin != "user_stop" && origin != "runtime_shutdown" {
+		return ErrConfig
+	}
 	w.mu.Lock()
 	if w.stopping || !w.ready || w.services == nil {
 		w.mu.Unlock()
@@ -250,7 +374,7 @@ func (w *worker) stopPolicy(ctx context.Context, wait time.Duration, preserve bo
 	services := w.services
 	if preserve {
 		for _, cancel := range w.controls {
-			cancel()
+			cancel(online.CancellationCause(origin))
 		}
 	}
 	w.mu.Unlock()
@@ -270,6 +394,9 @@ func (w *worker) stopPolicy(ctx context.Context, wait time.Duration, preserve bo
 	defer deadline.Stop()
 	tick := time.NewTicker(20 * time.Millisecond)
 	defer tick.Stop()
+	stopDrain := func() {}
+	draining := false
+	defer func() { stopDrain() }()
 	for {
 		status, err := w.status(ctx)
 		if err != nil {
@@ -281,6 +408,10 @@ func (w *worker) stopPolicy(ctx context.Context, wait time.Duration, preserve bo
 		creates, crErr := services.store.PendingCreates(ctx)
 		if pubErr != nil || nsErr != nil || crErr != nil {
 			return ErrPending
+		}
+		if !preserve && wait > 0 && !draining && services.syncNow != nil && (status.Queued > 0 || status.Inflight > 0 || len(publications) > 0 || len(names) > 0 || len(creates) > 0) {
+			stopDrain = startStopSyncDrain(ctx, services.syncNow)
+			draining = true
 		}
 		w.mu.Lock()
 		controls := len(w.controls)
@@ -296,7 +427,8 @@ func (w *worker) stopPolicy(ctx context.Context, wait time.Duration, preserve bo
 		case <-tick.C:
 		}
 	}
-	w.engineCancel()
+	stopDrain()
+	w.engineCancel(online.CancellationCause(origin))
 	<-w.engineDone
 	if err := services.runtime.Unmount(); err != nil {
 		keepPaused = true
@@ -338,6 +470,9 @@ func (m *Manager) startAdmitted(readyCtx context.Context, id model.MountID) (mod
 	args := []string{"feishu", "--bridge-config", m.options.ConfigFile}
 	if cli != "" {
 		args = append(args, "--lark-cli", cli)
+	}
+	if m.options.GitExecutable != "" {
+		args = append(args, "--git-executable", m.options.GitExecutable)
 	}
 	args = append(args, "_worker", "--mount-id", string(id))
 	tick := time.NewTicker(20 * time.Millisecond)
@@ -422,14 +557,18 @@ func (m *Manager) Stop(ctx context.Context, id model.MountID, wait time.Duration
 	if _, err = m.desktopIntent(ctx, id, &disabled, false); err != nil {
 		return err
 	}
-	return m.stopAdmitted(ctx, id, wait)
+	return m.stopAdmittedOrigin(ctx, id, wait, "user_stop")
 }
 
 // stopAdmitted performs a safe maintenance stop without changing user intent.
 // Its caller already holds lifecycle admission, which must not be re-entered.
 func (m *Manager) stopAdmitted(ctx context.Context, id model.MountID, wait time.Duration) error {
+	return m.stopAdmittedOrigin(ctx, id, wait, "runtime_shutdown")
+}
+
+func (m *Manager) stopAdmittedOrigin(ctx context.Context, id model.MountID, wait time.Duration, origin string) error {
 	var out struct{}
-	err := m.call(ctx, id, "/stop", map[string]int64{"wait_ns": int64(wait)}, &out)
+	err := m.call(ctx, id, "/stop", map[string]any{"wait_ns": int64(wait), "cancel_origin": origin}, &out)
 	if err != nil && !errors.Is(err, ErrUnavailable) && !os.IsNotExist(err) {
 		return err
 	}
@@ -438,7 +577,7 @@ func (m *Manager) stopAdmitted(ctx context.Context, id model.MountID, wait time.
 	if err = m.waitOffline(finishCtx, id); err != nil {
 		return errors.Join(ErrPending, err)
 	}
-	status, err := m.Status(ctx, id)
+	status, err := m.statusAdmitted(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -472,17 +611,23 @@ func (w *worker) beginControl(parent context.Context) (context.Context, func(), 
 	if !w.ready || w.stopping {
 		return nil, nil, ErrPending
 	}
-	ctx, cancel := context.WithCancel(parent)
+	ctx, cancel := context.WithCancelCause(online.WithCancelOrigin(parent, "caller_gone"))
 	w.controlNext++
 	id := w.controlNext
 	if w.controls == nil {
-		w.controls = map[uint64]context.CancelFunc{}
+		w.controls = map[uint64]context.CancelCauseFunc{}
 	}
 	w.controls[id] = cancel
 	w.controlWG.Add(1)
 	var once sync.Once
 	return ctx, func() {
-		once.Do(func() { cancel(); w.mu.Lock(); delete(w.controls, id); w.mu.Unlock(); w.controlWG.Done() })
+		once.Do(func() {
+			cancel(online.CancellationCause("caller_gone"))
+			w.mu.Lock()
+			delete(w.controls, id)
+			w.mu.Unlock()
+			w.controlWG.Done()
+		})
 	}, nil
 }
 func (w *worker) closeControls() {
@@ -490,8 +635,56 @@ func (w *worker) closeControls() {
 	w.stopping = true
 	w.ready = false
 	for _, cancel := range w.controls {
-		cancel()
+		cancel(online.CancellationCause("runtime_shutdown"))
 	}
 	w.mu.Unlock()
 	w.controlWG.Wait()
+}
+
+// Starting a stopped mount is explicit continuation of its user-stop intent.
+// Resume only that restriction; dispatched work retains its verification state.
+func resumeUserStoppedWork(ctx context.Context, s *store.Store) error {
+	jobs, err := s.Pending(ctx)
+	if err != nil {
+		return err
+	}
+	for _, job := range jobs {
+		j, err := s.Journal(ctx, job.ID)
+		if err != nil {
+			return err
+		}
+		if j.Online == nil {
+			continue
+		}
+		last := j.Online.Last
+		if j.Online.PausedReason != "cancel_user_stop" && (last == nil || last.Cause != "canceled" || last.CancelOrigin != "user_stop") {
+			continue
+		}
+		if err = s.ClearJobOnlinePause(ctx, job.ID); err != nil {
+			return err
+		}
+		if (job.State == model.StatusBlocked || job.State == model.StatusPaused) && j.ErrorCode == "canceled" {
+			if err = s.ResumeJob(ctx, job.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return s.ResumeStoppedNamespaces(ctx)
+}
+
+func (m *Manager) superviseAIRunner(ctx context.Context, id model.MountID, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		if settings, er := m.loadAISettings(ctx); er == nil && shouldSuperviseAIRunner(settings, id) {
+			call, stop := context.WithTimeout(ctx, 10*time.Second)
+			_ = m.EnsureAIRunner(call)
+			stop()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

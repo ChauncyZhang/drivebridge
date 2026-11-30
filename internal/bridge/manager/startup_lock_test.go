@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,6 +31,16 @@ func TestWorkerStartupWaitsForShortOfflineStatusOwnership(t *testing.T) {
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
 	}
+	// Complete the first legacy-to-protected migration before measuring a
+	// resumed worker's one-second wait/readiness bound. Migration has its own
+	// original-producer tests and is not the short offline reader in this case.
+	s, err = m.openHistoryStore(context.Background(), ownershipFor(m.ConfigFile(), spec), store.Options{}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
 	readerLock, err := privateLock(m.runtimeLockPath(id))
 	if err != nil {
 		t.Fatal(err)
@@ -40,8 +51,16 @@ func TestWorkerStartupWaitsForShortOfflineStatusOwnership(t *testing.T) {
 	defer readerLock.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
+	waiting := &startupClaimWaitContext{Context: ctx, waiting: make(chan struct{})}
 	done := make(chan error, 1)
-	go func() { done <- m.RunWorker(ctx, id) }()
+	go func() { done <- m.RunWorker(waiting, id) }()
+	select {
+	case <-waiting.waiting:
+	case err = <-done:
+		t.Fatalf("worker exited before its contended runtime claim: %v", err)
+	case <-ctx.Done():
+		t.Fatal("worker did not reach its contended runtime claim", ctx.Err())
+	}
 	select {
 	case err = <-done:
 		t.Fatalf("short offline reader defeated worker startup: %v", err)
@@ -92,6 +111,21 @@ func TestWorkerStartupDoesNotTakeLiveWorkerOwnership(t *testing.T) {
 	}
 }
 
+// Preflight can legitimately take longer than a tiny deadline without ever
+// reaching runtime ownership. The bounded runtime claim queries its parent's
+// deadline after TryLock fails. Earlier lifecycle/account admissions query Done,
+// so observing Done would signal before the actual runtime contention.
+type startupClaimWaitContext struct {
+	context.Context
+	waiting chan struct{}
+	once    sync.Once
+}
+
+func (c *startupClaimWaitContext) Deadline() (time.Time, bool) {
+	c.once.Do(func() { close(c.waiting) })
+	return c.Context.Deadline()
+}
+
 func TestWorkerStartupClaimHonorsCancellation(t *testing.T) {
 	m, id, _, _ := fixture(t, nil)
 	lock, err := privateLock(m.runtimeLockPath(id))
@@ -102,10 +136,21 @@ func TestWorkerStartupClaimHonorsCancellation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lock.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	err = m.RunWorker(ctx, id)
-	if !errors.Is(err, ErrPending) || !errors.Is(err, context.DeadlineExceeded) {
+	waiting := &startupClaimWaitContext{Context: ctx, waiting: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() { done <- m.RunWorker(waiting, id) }()
+	select {
+	case <-waiting.waiting:
+	case <-time.After(2 * time.Second):
+		cancel()
+		<-done
+		t.Fatal("startup did not reach its contended runtime claim")
+	}
+	cancel()
+	err = <-done
+	if !errors.Is(err, ErrPending) || !errors.Is(err, context.Canceled) {
 		t.Fatalf("claim did not preserve cancellation: %v", err)
 	}
 	if m.localWorker(id) != nil {

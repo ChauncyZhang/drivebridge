@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 )
@@ -30,6 +31,7 @@ var (
 
 type Options struct {
 	ConfigFile, CLIExecutable, Executable string
+	GitExecutable                         string
 	ReadyTimeout                          time.Duration
 }
 type mountSpec struct {
@@ -47,31 +49,32 @@ type dependencies struct {
 	lifecycleLease func(context.Context) (func(), error)
 }
 type Manager struct {
-	options           Options
-	domain            string
-	factory           workerFactory
-	spawn             func(context.Context, []string, string) (int, error)
-	startLease        func(context.Context) (func(), error)
-	lifecycleLease    func(context.Context) (func(), error)
-	mu                sync.Mutex
-	workers           map[model.MountID]*worker
-	auth              *auth.Service
-	ctx               context.Context
-	cancel            context.CancelFunc
-	discoveryMu       sync.Mutex
-	discoverySessions map[model.ProfileID]discoverySession
-	discoveryFactory  discoverySessionFactory
-	discoveryClosing  bool
-	discoveryLogins   map[model.ProfileID]context.CancelFunc
-	discoveryWG       sync.WaitGroup
-	automaticMu       sync.Mutex
-	automaticClosing  bool
-	automaticWG       sync.WaitGroup
-	automaticProfiles map[model.ProfileID]*automaticLogin
-	automaticFlows    map[string]*automaticLogin
-	automaticDeps     *automaticLoginDependencies
-	closeOnce         sync.Once
-	closeErr          error
+	historyRepositories map[model.ProfileID]historyRepositoryCache
+	options             Options
+	domain              string
+	factory             workerFactory
+	spawn               func(context.Context, []string, string) (int, error)
+	startLease          func(context.Context) (func(), error)
+	lifecycleLease      func(context.Context) (func(), error)
+	mu                  sync.Mutex
+	workers             map[model.MountID]*worker
+	auth                *auth.Service
+	ctx                 context.Context
+	cancel              context.CancelFunc
+	discoveryMu         sync.Mutex
+	discoverySessions   map[model.ProfileID]discoverySession
+	discoveryFactory    discoverySessionFactory
+	discoveryClosing    bool
+	discoveryLogins     map[model.ProfileID]context.CancelFunc
+	discoveryWG         sync.WaitGroup
+	automaticMu         sync.Mutex
+	automaticClosing    bool
+	automaticWG         sync.WaitGroup
+	automaticProfiles   map[model.ProfileID]*automaticLogin
+	automaticFlows      map[string]*automaticLogin
+	automaticDeps       *automaticLoginDependencies
+	closeOnce           sync.Once
+	closeErr            error
 }
 
 func New(o Options) (*Manager, error) { return newManager(o, dependencies{}) }
@@ -85,6 +88,13 @@ func newManager(o Options, d dependencies) (*Manager, error) {
 	}
 	o.ConfigFile, err = filepath.Abs(o.ConfigFile)
 	if err != nil {
+		return nil, err
+	}
+	rules, err := markdown.LoadConversionRules(markdown.ConversionRulesPath(o.ConfigFile))
+	if err != nil {
+		return nil, err
+	}
+	if err = markdown.ConfigureConversionRules(rules); err != nil {
 		return nil, err
 	}
 	if o.Executable == "" {
@@ -263,19 +273,27 @@ func privateLock(path string) (*flock.Flock, error) {
 	}
 	return flock.New(path), nil
 }
-func (m *Manager) updateConfig(ctx context.Context, update func(*config.Config) error) error {
+func (m *Manager) configWriterLock(ctx context.Context) (func(), error) {
 	l, err := privateLock(m.options.ConfigFile + ".manager.lock")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ok, err := l.TryLockContext(ctx, 10*time.Millisecond)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
-		return ErrPending
+		return nil, ErrPending
 	}
-	defer l.Unlock()
+	return func() { _ = l.Unlock() }, nil
+}
+
+func (m *Manager) updateConfig(ctx context.Context, update func(*config.Config) error) error {
+	unlock, err := m.configWriterLock(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
 		return err
@@ -297,7 +315,10 @@ func (m *Manager) updateConfig(ctx context.Context, update func(*config.Config) 
 // before a desktop host creates runtime files there. It follows the same lifecycle,
 // manager/config, and private-root lock order as other public config writers.
 func (m *Manager) InitializeConfig(ctx context.Context) error {
-	return m.admittedConfigUpdate(ctx, func(*config.Config) error { return nil })
+	if err := m.admittedConfigUpdate(ctx, func(*config.Config) error { return nil }); err != nil {
+		return err
+	}
+	return markdown.EnsureConversionRulesFile(m.options.ConfigFile)
 }
 
 func (m *Manager) AddProfile(ctx context.Context, name, brand string) (model.Profile, error) {
@@ -347,7 +368,7 @@ func (p profileStore) Profile(ctx context.Context, id model.ProfileID) (model.Pr
 	return p.m.ResolveProfile(ctx, string(id))
 }
 func (p profileStore) Bind(ctx context.Context, id model.ProfileID, ref, hash string) error {
-	return p.m.updateConfig(ctx, func(c *config.Config) error {
+	err := p.m.updateConfig(ctx, func(c *config.Config) error {
 		for i := range c.Profiles {
 			if c.Profiles[i].ID == id {
 				c.Profiles[i].AuthRef = ref
@@ -357,6 +378,10 @@ func (p profileStore) Bind(ctx context.Context, id model.ProfileID, ref, hash st
 		}
 		return ErrConfig
 	})
+	if err != nil || ref == "" || hash == "" {
+		return err
+	}
+	return p.m.recordAICredentialEpoch(ctx, id, hash)
 }
 
 var RequiredScopes = []string{"drive:drive.metadata:readonly", "drive:file:download", "drive:file:upload", "space:folder:create", "space:document:move", "space:document:delete", "docx:document:readonly", "docx:document:create", "docx:document:write_only", "search:docs:read"}
@@ -395,7 +420,8 @@ func atomicJSON(path string, v any) error {
 		_, err = f.Write(append(b, '\n'))
 	}
 	if err == nil {
-		err = f.Sync()
+		// Announce a potentially blocking filesystem sync to the scheduler.
+		err = platform.SyncFile(f)
 	}
 	closeErr := f.Close()
 	if err != nil {

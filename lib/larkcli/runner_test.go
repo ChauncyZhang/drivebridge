@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -48,6 +49,19 @@ func TestCLIProcess(t *testing.T) {
 
 	case "config-metadata":
 		fmt.Print(`{"appId":"cli_app","brand":"feishu","appSecret":"SECRET"}`)
+	case "identity-missing", "identity-storage", "identity-verification", "identity-expired", "identity-changed":
+		users := map[string]string{
+			"identity-missing":      `{"status":"missing","openId":"user","available":false}`,
+			"identity-storage":      `{"status":"error","openId":"user","available":false,"error":{"type":"internal","subtype":"storage","message":"SECRET"}}`,
+			"identity-verification": `{"status":"verify_failed","openId":"user","available":false,"verified":false,"message":"SECRET","error":{"type":"network","subtype":"transport","retryable":true}}`,
+			"identity-expired":      `{"status":"verify_failed","openId":"user","available":false,"verified":false,"error":{"type":"authentication","subtype":"user_auth_required"}}`,
+			"identity-changed":      `{"status":"missing","openId":"user","available":false}`,
+		}
+		app := "cli_app"
+		if scenario == "identity-changed" {
+			app = "other_app"
+		}
+		fmt.Print(`{"appId":"` + app + `","brand":"feishu","identities":{"user":` + users[scenario] + `}}`)
 	case "identity-metadata":
 		fmt.Print(`{"appId":"cli_app","brand":"feishu","identities":{"user":{"openId":"user","verified":true,"available":true,"scope":"doc:read","expiresAt":"2030-01-01T00:00:00Z"}}}`)
 	case "enrollment", "enrollment-failed":
@@ -82,6 +96,30 @@ func TestCLIProcess(t *testing.T) {
 		emit(string(v))
 	case "cancel":
 		time.Sleep(time.Minute)
+	case "descendant":
+		if len(args) > 0 && args[0] == "grandchild" {
+			_ = os.WriteFile(args[1]+".ready", []byte("ready"), 0600)
+			time.Sleep(700 * time.Millisecond)
+			_ = os.WriteFile(args[1], []byte("late write"), 0600)
+			break
+		}
+		cmd := exec.Command(os.Args[0], "-test.run=TestCLIProcess", "--", "grandchild", args[0])
+		if runtime.GOOS == "windows" {
+			// The marker-aware TestMain supplies test flags for the copied .exe.
+			cmd = exec.Command(os.Args[0], "grandchild", args[0])
+		}
+		cmd.Env = append(os.Environ(), "DB_TEST_SCENARIO=descendant")
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if cmd.Start() != nil {
+			os.Exit(98)
+		}
+		for {
+			if _, err := os.Stat(args[0] + ".ready"); err == nil {
+				break
+			}
+			time.Sleep(time.Millisecond)
+		}
+		emit(`{}`)
 	case "invalid":
 		fmt.Print(`{"ok":true,"identity":"tenant","data":{}}`)
 	default:
@@ -358,5 +396,49 @@ func TestUnresolvedStderrIdentityStillPreservesTypedFailure(t *testing.T) {
 	var typed *Error
 	if !errors.As(err, &typed) || typed.Code != "999" || !typed.Retryable {
 		t.Fatal("unresolved typed failure discarded", err)
+	}
+}
+
+// A missing token or failed verification must never masquerade as a changed account.
+func TestVerifyIdentityClassifiesUnavailableUser(t *testing.T) {
+	for _, name := range []string{"missing", "storage", "verification", "expired"} {
+		t.Run(name, func(t *testing.T) {
+			r, _ := NewEnrollment(EnrollmentOptions{Executable: testExecutable(t, "identity-"+name), AuthRef: "ref", AuthRoot: t.TempDir(), AppID: "cli_app", Coordinator: new(testCoordinator)})
+			_, err := r.VerifyIdentity(context.Background())
+			if err == nil || errors.Is(err, ErrIdentity) {
+				t.Fatalf("%s was reported as identity mismatch: %v", name, err)
+			}
+			want := map[string]error{"missing": ErrAuthRequired, "storage": ErrCredentialStorage, "expired": ErrAuthRequired, "verification": ErrVerification}[name]
+			if !errors.Is(err, want) {
+				t.Fatalf("%s: %v", name, err)
+			}
+			var typed *Error
+			if errors.As(err, &typed) && strings.Contains(fmt.Sprintf("%+v", *typed), "SECRET") {
+				t.Fatal("raw typed diagnostic leaked")
+			}
+			if strings.Contains(fmt.Sprintf("%+v", err), "SECRET") {
+				t.Fatal("raw diagnostics leaked")
+			}
+		})
+	}
+}
+
+func TestVerifyIdentityRejectsChangedAccountEvenWhenUnavailable(t *testing.T) {
+	r, _ := NewEnrollment(EnrollmentOptions{Executable: testExecutable(t, "identity-changed"), AuthRef: "ref", AuthRoot: t.TempDir(), AppID: "cli_app", Coordinator: new(testCoordinator)})
+	if _, err := r.VerifyIdentity(context.Background()); !errors.Is(err, ErrIdentity) {
+		t.Fatal(err)
+	}
+}
+
+func TestEnrollmentExpectedIdentityCannotAuthorizeBusinessRequests(t *testing.T) {
+	r, err := NewEnrollment(EnrollmentOptions{Executable: "must-not-run", AuthRef: "ref", AuthRoot: t.TempDir(), AppID: "app", ExpectedIdentity: Identity{AppID: "app", Brand: "feishu", UserOpenID: "user"}, Coordinator: new(testCoordinator)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.ManagedIdentity(); ok {
+		t.Fatal("expected identity became business authorization")
+	}
+	if _, err = r.Run(context.Background(), Request{Args: []string{"drive"}}); !errors.Is(err, ErrIdentity) {
+		t.Fatal("lifecycle runner dispatched business request", err)
 	}
 }

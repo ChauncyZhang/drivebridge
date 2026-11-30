@@ -1,0 +1,8 @@
+{
+  "exit": 1,
+  "behavior_failures": [
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount"
+  ],
+  "restored_conflicts_sha256": "c63d60c2dce70416805ce6bd51372d52b68cc88553e18cecd728c54f4448c088",
+  "status_source_sha256": "6909c3ca9cba26df9fd27a3f23dafeae169b583068cadb528304c0b2d5eb440b"
+}

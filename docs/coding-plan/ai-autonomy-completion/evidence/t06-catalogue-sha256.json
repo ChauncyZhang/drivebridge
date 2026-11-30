@@ -1,0 +1,61 @@
+{
+  "source_commit": "be3f2fd56847cf120ec9b27f201aaa546700ef14",
+  "scope": "T06 catalogue component only; profile barrier Store6 AI3 rolling ownership and whole goal pending",
+  "new_scenarios": 11,
+  "old_process_groups": [
+    "already-open old Repository",
+    "old process newly started after migration",
+    "old process restarted after actual publication"
+  ],
+  "old_source": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "final_exit_codes": {
+    "components-pure-legacy": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0
+  },
+  "race_top_level_passes": 23,
+  "explicit_old_binary_env_in_final_gates": true,
+  "non_final_notes": {
+    "body-fixture-error": "Git object0444 refused injection, not valid RED; corrected only owned fixture chmod",
+    "components": "failed old fixture injection before correction, not a pass",
+    "components-final": "before pure old producer fixture enhancement",
+    "old-processes": "earlier actual old process success before old-only Store seeding; final gates use pure old producer"
+  },
+  "sha256": {
+    "t06-catalogue-backup-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-backup-red.log": "1170cb534bda4591c45e09925dd72e761c8fcd5d75d9fbcfe9b8e0c124e9874f",
+    "t06-catalogue-body-fixture-error.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-body-fixture-error.log": "34b8bd612345bf892a7d49fc1c790964e4b82755222416b6574e09d4420a0672",
+    "t06-catalogue-body-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-body-red.log": "0d83b3d0474d31f274002a4e2c095ea4a9d9a45de2e1b9f25e1900382a025338",
+    "t06-catalogue-components-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-components-final.log": "772d108b147b256762418f44ba8f9d3607bbf248d0f94b7e1b1908e63b9a63b7",
+    "t06-catalogue-components-pure-legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-components-pure-legacy.log": "d1b3f284c7f1ec3169e6fcc281a2e41b4e028f7b10f6b9ac7789eb1c6360d00a",
+    "t06-catalogue-components.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-components.log": "174dccdd45123662a66f39421a9b294cf9fba36a965d7cd4f396f45f3d1f3445",
+    "t06-catalogue-final-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-final-green.log": "104b79904af4922daac1d62b9948571caccd3a7c2d718740b782f4924d5a80d3",
+    "t06-catalogue-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-full.log": "489c60087b569050e01b512512ab123eb001ba52c7bee54a76181b23997118de",
+    "t06-catalogue-git-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-git-red.log": "0efd3321c663d75b5795d64048055b57f4890a5ae6fb3f98f628783e3c71dade",
+    "t06-catalogue-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-green.log": "1f2a6081521dd4fa9a71f2de31bdc9460d6e68e721227b6cc5228fa07f4e9045",
+    "t06-catalogue-identity-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-identity-red.log": "146dce19e1cff6d9d335541b95d1535d59124793a976a59f6928d38431d15af6",
+    "t06-catalogue-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-node.log": "d21ba85d1032e73587bd129a1d07f6343587d28e4216bba386502f644bc952ae",
+    "t06-catalogue-old-processes.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-old-processes.log": "581bce4ebd08d1048e16f26724af47196363db7e0dbbce2e034233d2a7dbbe62",
+    "t06-catalogue-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-catalogue-race.log": "fd10e58787c0e8d8612142583e2dcbabff69484e878da569f23d3717fcac9d2e",
+    "t06-catalogue-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-catalogue-red.log": "038b2fda9b009e00e8886b8e9f7637a4c359ff300289328677a0c0b6d3d7f749",
+    "t06-old-reader-manifest.json": "fa4da897dc298c02f5a20f005474efa82203db42602cf1098680d18fe97c072c",
+    "t06-old-reader-pure-legacy-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "t06-old-reader-pure-legacy-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-old-source.log": "69b262567afb23a9d608520a17f16b7a9e8bc131982d6269e012428594edf0b7"
+  }
+}

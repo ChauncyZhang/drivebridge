@@ -1,0 +1,5 @@
+--- FAIL: TestAIContextUsesReadableText (0.00s)
+    client_test.go:124: model received base64 instead of document text
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.516s
+FAIL

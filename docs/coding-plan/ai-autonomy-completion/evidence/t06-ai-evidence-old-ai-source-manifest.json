@@ -1,0 +1,11 @@
+{
+  "production_source": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "tracked_diff_empty": true,
+  "helper_sha256": "16e6e98cbe97212eba695693f323045c9a0330e2b62a550fcc3e28142dd600d1",
+  "binary_sha256": "cfae35290316deb4820129b6eb01c43f27804a8615392866ab22151646f65d4f",
+  "fixture_directory": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-selfprobe-8h6suljv",
+  "produce_exit": 0,
+  "original_reopen_exit": 0,
+  "tasks": 4,
+  "scope": "controlled metadata, original calls/plans/entry-cycle reservations and immutable artifact; no model/cloud/F3"
+}

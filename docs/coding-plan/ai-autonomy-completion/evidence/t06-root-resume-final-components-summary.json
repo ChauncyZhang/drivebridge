@@ -1,0 +1,21 @@
+{
+  "log": "t06-root-resume-final-components.jsonl",
+  "main_pass": 39,
+  "main_skip": 2,
+  "failures": [],
+  "skipped": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootCheckpointCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootResumeCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 26.506
+  },
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

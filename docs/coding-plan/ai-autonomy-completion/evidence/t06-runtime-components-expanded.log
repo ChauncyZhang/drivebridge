@@ -1,0 +1,58 @@
+=== RUN   TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite
+--- PASS: TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite (0.04s)
+=== RUN   TestLegacyStoreOpenCannotIgnoreExpectedHistorySource
+--- PASS: TestLegacyStoreOpenCannotIgnoreExpectedHistorySource (0.01s)
+=== RUN   TestProtectedStoreRefusesChangedProducerSourceBeforeAcceptance
+--- PASS: TestProtectedStoreRefusesChangedProducerSourceBeforeAcceptance (0.05s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	0.657s
+=== RUN   TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners
+--- PASS: TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners (0.14s)
+=== RUN   TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership
+--- PASS: TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership (0.16s)
+=== RUN   TestProtectedCredentialGuardRefusesMissingKnownStore
+--- PASS: TestProtectedCredentialGuardRefusesMissingKnownStore (0.06s)
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+--- PASS: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.10s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+--- PASS: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.07s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+--- PASS: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.16s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.03s)
+=== RUN   TestProtectedOfflineCallbackUsesInheritedOwner
+--- PASS: TestProtectedOfflineCallbackUsesInheritedOwner (0.09s)
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup
+--- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup (0.30s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured (0.12s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup (0.17s)
+=== RUN   TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource
+--- PASS: TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource (0.10s)
+=== RUN   TestHistoryStoreOpenUpgradesOriginalLegacyProducer
+--- PASS: TestHistoryStoreOpenUpgradesOriginalLegacyProducer (0.10s)
+=== RUN   TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot
+--- PASS: TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot (0.06s)
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending
+--- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning (0.17s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent (0.06s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending (0.11s)
+=== RUN   TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration
+--- PASS: TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration (0.06s)
+=== RUN   TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected
+--- PASS: TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected (0.09s)
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+--- PASS: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.13s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.21s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+--- PASS: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (0.10s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+--- PASS: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (0.07s)
+=== RUN   TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState
+--- PASS: TestInstallationLeaseStopsOtherConfigAndRetainsAcceptedState (0.33s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	3.089s

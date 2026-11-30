@@ -16,10 +16,21 @@ import uuid
 import zipfile
 import zlib
 import plistlib
+import importlib.util
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
+_git_spec = importlib.util.spec_from_file_location('drivebridge_git_runtime', HERE / 'git_runtime.py')
+git_runtime = importlib.util.module_from_spec(_git_spec)
+_git_spec.loader.exec_module(git_runtime)
+_mac_spec = importlib.util.spec_from_file_location('drivebridge_macos_app', HERE / 'macos_app.py')
+macos_app = importlib.util.module_from_spec(_mac_spec)
+_mac_spec.loader.exec_module(macos_app)
+
 SESSION_APP = 'libexec/DriveBridge Session.app'
+LINK_APP = 'libexec/DriveBridge Link Service.app'
+LINK_PLIST = LINK_APP + '/Contents/Info.plist'
+LINK_BINARY = LINK_APP + '/Contents/MacOS/drivebridge-link-service'
 SESSION_BINARY = SESSION_APP + '/Contents/MacOS/drivebridge-session-host'
 SESSION_PLIST = SESSION_APP + '/Contents/Info.plist'
 SESSION_BUNDLE_ID = 'org.drivebridge.sessionhost'
@@ -87,15 +98,35 @@ def check_commands(binary, target, cli_only):
     run([binary, 'feishu', '--help'])
     if not cli_only:
         command = 'mount2' if target == 'linux' else 'mount'
-        if not re.search(r'(?m)^\s+' + command + r'\s', root):
+        help_text = run([binary, command, '--help'])
+        visible = re.search(r'(?m)^\s+' + command + r'\s', root)
+        # mount2 is deliberately hidden from root help. Cobra can also return
+        # root help for an unknown topic, so require this command's own usage.
+        own_usage = re.search(r'(?m)^\s+\S+\s+' + re.escape(command) + r'(?:\s|$)', help_text)
+        if not visible and not own_usage:
             raise ValueError('binary lacks required mount command: ' + command)
-        run([binary, command, '--help'])
+    check_ai_runner(binary)
+
+
+def check_ai_runner(binary):
+    help_text = run([binary, 'feishu', '_ai_runner', '--help'])
+    if not re.search(r'(?m)^\s+\S+\s+feishu\s+_ai_runner(?:\s|$)', help_text):
+        raise ValueError('binary lacks the required hidden AI runner')
+
+
+def check_edition(binary, edition):
+    if edition is None:
+        return
+    if json.loads(run([binary, 'feishu', 'edition'])).get('edition') != edition:
+        raise ValueError('compiled binary edition does not match package edition')
 
 
 def desktop_files(target):
     if target == 'darwin':
         return {'licenses/desktop.LICENSES', 'DriveBridge.app/Contents/MacOS/drivebridge-desktop',
-                'DriveBridge.app/Contents/Info.plist', 'DriveBridge.app/Contents/Resources/drivebridge.icns'}
+                'DriveBridge.app/Contents/MacOS/drivebridge-launcher',
+                'DriveBridge.app/Contents/Info.plist', 'DriveBridge.app/Contents/Resources/drivebridge.icns',
+                LINK_PLIST, LINK_BINARY, LINK_APP + '/Contents/Resources/drivebridge.icns'}
     if target == 'windows':
         return {'licenses/desktop.LICENSES', 'bin/drivebridge-desktop.exe'}
     return {'licenses/desktop.LICENSES', 'bin/drivebridge-desktop', 'share/applications/org.drivebridge.desktop.desktop',
@@ -121,6 +152,12 @@ def required_files(target, desktop=False):
 def validate_payload(root, target, desktop=False, arch=None):
     root = Path(root)
     required = required_files(target, desktop)
+    git_root = root / 'libexec/git'
+    if git_root.exists():
+        runtime = git_runtime.verify(git_root, target, arch)
+        required |= {'libexec/git/runtime.json'} | {'libexec/git/' + name for name in runtime['files']}
+        check_binary(git_root / ('bin/git.exe' if target == 'windows' else 'bin/git'), target, arch)
+
     found = set()
     for path in sorted(root.rglob('*')):
         rel = path.relative_to(root).as_posix()
@@ -132,12 +169,12 @@ def validate_payload(root, target, desktop=False, arch=None):
             raise ValueError('nonregular payload: ' + rel)
         if rel == 'manifest.json':
             continue
-        allowed_plist = target == 'darwin' and (rel == SESSION_PLIST or desktop and rel == 'DriveBridge.app/Contents/Info.plist')
+        allowed_plist = target == 'darwin' and (rel == SESSION_PLIST or desktop and rel in ('DriveBridge.app/Contents/Info.plist', LINK_PLIST))
         if (path.suffix in ('.plist', '.service', '.task') or 'startup' in path.name.lower()) and not allowed_plist:
             raise ValueError('duplicate/unmanaged startup item: ' + rel)
         allowed_runtime = target == 'windows' and rel == 'libexec/lark/package/bin/lark-cli.exe'
         allowed_signature = target == 'darwin' and (rel == SESSION_APP + '/Contents/_CodeSignature/CodeResources' or
-                                                    desktop and rel == 'DriveBridge.app/Contents/_CodeSignature/CodeResources')
+                                                    desktop and rel in ('DriveBridge.app/Contents/_CodeSignature/CodeResources', LINK_APP + '/Contents/_CodeSignature/CodeResources'))
         if rel not in required and not allowed_runtime and not allowed_signature:
             raise ValueError('unapproved payload file (accounts/config are never copied): ' + rel)
         if path.stat().st_size == 0:
@@ -154,7 +191,7 @@ def validate_payload(root, target, desktop=False, arch=None):
                     tail = combined[match.start():]
                     # stage() admits these vendor paths only from checksum-verified archives;
                     # verify_files() additionally binds every byte to the manifest inventory.
-                    vendor = rel in ('libexec/lark/lark-cli', 'libexec/lark/lark-cli.exe', 'libexec/lark/package/bin/lark-cli.exe', 'libexec/node/node.exe')
+                    vendor = rel.startswith('libexec/git/bin/') or rel in ('libexec/lark/lark-cli', 'libexec/lark/lark-cli.exe', 'libexec/lark/package/bin/lark-cli.exe', 'libexec/node/node.exe')
                     example = rel in ('bin/drivebridge', 'bin/drivebridge.exe', 'bin/drivebridge-desktop', 'bin/drivebridge-desktop.exe', 'DriveBridge.app/Contents/MacOS/drivebridge-desktop') and any(
                         tail.startswith(sample) and len(tail) > len(sample) and tail[len(sample):len(sample)+1] in (b' ', b'\n', b'\"', b')')
                         for sample in PRODUCT_HELP_EXAMPLES)
@@ -203,6 +240,8 @@ def check_release(manifest, evidence):
     if manifest.get('upgrade_guard') != 'lifecycle_lease':
         raise ValueError('release blocked: installer lifecycle lease not integrated')
     check_native_evidence(manifest, evidence)
+    if not manifest.get('history', {}).get('git_runtime'):
+        raise ValueError('release blocked: bundled Git history runtime missing')
 
 
 def check_native_evidence(manifest, evidence):
@@ -286,6 +325,7 @@ def stage(args):
     suffix = '.exe' if args.platform == 'windows' else ''
     check_binary(args.binary, args.platform, args.arch)
     check_commands(args.binary, args.platform, args.cli_only)
+    check_edition(args.binary, getattr(args, 'edition', None))
     stage_session_host(root, args.platform, args.arch, args.session_host_binary, args.version,
                        getattr(args, 'session_host_licenses', None))
     native = root / ('libexec/lark/lark-cli' + suffix)
@@ -330,7 +370,12 @@ def stage(args):
     if getattr(args, 'desktop', False):
         if not args.desktop_binary:
             raise ValueError('desktop mode requires a native desktop binary')
-        stage_desktop(root, args.platform, args.arch, args.desktop_binary, args.version)
+        stage_desktop(root, args.platform, args.arch, args.desktop_binary, args.version,
+                      launcher=getattr(args, 'desktop_launcher_binary', None))
+    if getattr(args, 'git_runtime', None):
+        git_runtime.stage(args.git_runtime, root / 'libexec/git', args.platform, args.arch)
+    elif not args.unsigned:
+        raise ValueError('release requires --git-runtime; users must not need a separate Git installation')
     validate_payload(root, args.platform, getattr(args, 'desktop', False), args.arch)
 
 
@@ -403,7 +448,7 @@ def icon_png():
     return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(rows))) + chunk(b'IEND', b'')
 
 
-def stage_desktop(root, target, arch, binary, version):
+def stage_desktop(root, target, arch, binary, version, launcher=None):
     check_binary(binary, target, arch)
     if target == 'windows':
         check_windows_gui_binary(binary, arch)
@@ -419,8 +464,12 @@ def stage_desktop(root, target, arch, binary, version):
     copy_file(binary, root / relative)
     copy_file(HERE / 'desktop.LICENSES', root / 'licenses/desktop.LICENSES')
     if target == 'darwin':
+        if launcher is None:
+            raise ValueError('macOS desktop requires the native Services launcher')
+        check_binary(launcher, target, arch)
         contents = root / 'DriveBridge.app/Contents'
-        info = {'CFBundleExecutable': 'drivebridge-desktop', 'CFBundleIdentifier': 'org.drivebridge.desktop',
+        copy_file(launcher, contents / 'MacOS/drivebridge-launcher')
+        info = {'CFBundleExecutable': 'drivebridge-launcher', 'CFBundleIdentifier': 'org.drivebridge.desktop',
                 'CFBundleName': 'DriveBridge', 'CFBundleDisplayName': 'DriveBridge', 'CFBundlePackageType': 'APPL',
                 'CFBundleShortVersionString': version, 'CFBundleVersion': version,
                 'LSUIElement': True, 'CFBundleIconFile': 'drivebridge.icns', 'NSHighResolutionCapable': True,
@@ -430,6 +479,12 @@ def stage_desktop(root, target, arch, binary, version):
         resource.parent.mkdir(parents=True)
         png = icon_png()
         resource.write_bytes(b'icns' + struct.pack('>I', 16 + len(png)) + b'ic08' + struct.pack('>I', 8 + len(png)) + png)
+        helper = root / LINK_APP
+        macos_app.bundle(helper, launcher, 'org.drivebridge.linkservice', 'DriveBridge Link Service', version, 'drivebridge-link-service', agent=True)
+        helper_info = dict(info, CFBundleExecutable='drivebridge-link-service', CFBundleIdentifier='org.drivebridge.linkservice',
+                           CFBundleName='DriveBridge Link Service', CFBundleDisplayName='DriveBridge Link Service', NSServices=macos_app.services())
+        (helper / 'Contents/Info.plist').write_bytes(plistlib.dumps(helper_info))
+        shutil.copy2(resource, helper / 'Contents/Resources/drivebridge.icns')
     elif target == 'linux':
         icon = root / 'share/icons/hicolor/256x256/apps/drivebridge.png'
         icon.parent.mkdir(parents=True)
@@ -441,6 +496,7 @@ def stage_desktop(root, target, arch, binary, version):
 
 def manifest(args):
     root = Path(args.root)
+    check_edition(root / ('bin/drivebridge.exe' if args.platform == 'windows' else 'bin/drivebridge'), getattr(args, 'edition', None))
     check_mode(args.cli_only, args.unsigned, getattr(args, 'desktop', False))
     validate_payload(root, args.platform, getattr(args, 'desktop', False), args.arch)
     tools = json.loads(Path(args.tools).read_text())
@@ -448,6 +504,7 @@ def manifest(args):
         raise ValueError('tool versions must be recorded')
     lock = json.loads((HERE / 'runtime-lock.json').read_text())
     manifest = {'schema_version': 1, 'product': 'DriveBridge', 'version': args.version,
+                'edition': getattr(args, 'edition', 'full'),
                 'platform': args.platform, 'architecture': args.arch, 'desktop': getattr(args, 'desktop', False),
                 'go_version': run(['go', 'version']), 'tools': tools,
                 'runtime': lock, 'cli_binding': {'upstream_sha256': cli_asset(lock, args.platform, args.arch)['native_sha256'], 'artifact_sha256': sha(root / ('libexec/lark/lark-cli.exe' if args.platform == 'windows' else 'libexec/lark/lark-cli'))}, 'vendor_metadata': {'embedded_ci_prefixes': [p.decode() for p in VENDOR_CI_PREFIXES], 'policy': 'Only checksum-verified vendor executables may retain upstream CI source paths; bytes are never rewritten.', 'product_help_examples': [p.decode() for p in PRODUCT_HELP_EXAMPLES]}, 'mount': not args.cli_only,
@@ -460,6 +517,9 @@ def manifest(args):
                 'release_blockers': ['native installation, upgrade, driver and mount evidence required', 'native installer lease environment/identity/lifetime propagation not verified'],
                 'licenses': sorted(p.relative_to(root).as_posix() for p in (root / 'licenses').iterdir()),
                 'files': inventory(root)}
+    manifest['history'] = {'git_runtime': (root / 'libexec/git/runtime.json').is_file(), 'verification': 'not_verified'}
+    if manifest['history']['git_runtime']:
+        manifest['history']['git_version'] = git_runtime.verify(root / 'libexec/git', args.platform, args.arch)['version']
     if args.signature == 'unsigned_test':
         manifest['release_blockers'].append('unsigned test artifact')
     if args.cli_only:
@@ -509,6 +569,23 @@ def render(args):
             ET.SubElement(component, '{%s}Shortcut' % ns, Id='DriveBridgeDesktopShortcut', Name='DriveBridge', Target='[INSTALLFOLDER]bin\\drivebridge-desktop.exe', WorkingDirectory='INSTALLFOLDER')
             ET.SubElement(component, '{%s}RegistryValue' % ns, Root='HKCU', Key='Software\\DriveBridge\\Installer', Name='DesktopShortcut', Type='integer', Value='1', KeyPath='yes')
             ET.SubElement(group, '{%s}ComponentRef' % ns, Id='DesktopShortcut')
+            for kind in ('*', 'Directory'):
+                suffix = 'File' if kind == '*' else 'Directory'
+                component = ET.SubElement(directory, '{%s}Component' % ns, Id='LinkMenu' + suffix,
+                                          Guid=str(uuid.uuid5(component_namespace, 'link-menu-' + kind)))
+                key = 'Software\\Classes\\' + kind + '\\shell\\DriveBridge.CopyFeishuLink'
+                registry = ET.SubElement(component, '{%s}RegistryKey' % ns, Root='HKCU', Key=key, ForceDeleteOnUninstall='yes')
+                for name, value in ((None, '复制飞书分享链接'), ('MultiSelectModel', 'Single'),
+                                    ('Icon', '[INSTALLFOLDER]bin\\drivebridge-desktop.exe')):
+                    attrs = dict(Type='string', Value=value)
+                    if name is not None:
+                        attrs['Name'] = name
+                    else:
+                        attrs['KeyPath'] = 'yes'
+                    ET.SubElement(registry, '{%s}RegistryValue' % ns, **attrs)
+                ET.SubElement(component, '{%s}RegistryValue' % ns, Root='HKCU', Key=key + '\\command', Type='string',
+                              Value='"[INSTALLFOLDER]bin\\drivebridge-desktop.exe" feishu link --copy --path "%1"')
+                ET.SubElement(group, '{%s}ComponentRef' % ns, Id='LinkMenu' + suffix)
         first = tree.find('.//{%s}Component' % ns)
         if first is None:
             raise ValueError('empty installer payload')
@@ -518,10 +595,20 @@ def render(args):
     else:
         if args.template == 'windows.iss' and (root / 'bin/drivebridge-desktop.exe').is_file():
             template = template.replace('[Registry]', '[Icons]\nName: "{userdesktop}\\DriveBridge"; Filename: "{app}\\bin\\drivebridge-desktop.exe"; WorkingDir: "{app}"\n\n[Registry]')
+            entries = []
+            for kind in ('*', 'Directory'):
+                key = 'Software\\Classes\\' + kind + '\\shell\\DriveBridge.CopyFeishuLink'
+                entries += [
+                    f'Root: HKCU; Subkey: "{key}"; ValueType: string; ValueData: "复制飞书分享链接"; Flags: uninsdeletekey',
+                    f'Root: HKCU; Subkey: "{key}"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Single"',
+                    f'Root: HKCU; Subkey: "{key}"; ValueType: string; ValueName: "Icon"; ValueData: "{{app}}\\bin\\drivebridge-desktop.exe"',
+                    f'Root: HKCU; Subkey: "{key}\\command"; ValueType: string; ValueData: """{{app}}\\bin\\drivebridge-desktop.exe"" feishu link --copy --path ""%1"""',
+                ]
+            template = template.replace('[Registry]', '[Registry]\n' + '\n'.join(entries))
         for key, value in replacements.items():
             # All platform template parameters are paths/version under build control, not shell commands.
             template = template.replace(key, value)
-        out.write_text(template)
+        out.write_text(template, encoding='utf-8-sig' if args.template == 'windows.iss' else 'utf-8')
 
 
 def main():
@@ -537,17 +624,21 @@ def main():
         p.add_argument('--desktop', action='store_true')
         p.add_argument('--unsigned', action='store_true')
         if name == 'stage':
+            p.add_argument('--edition', choices=['feishu', 'full'], default='full')
             for key in ('root', 'repo', 'binary', 'lark-package', 'lark-native-archive'):
                 p.add_argument('--' + key, required=True)
+            p.add_argument('--git-runtime')
             p.add_argument('--session-host-binary')
             p.add_argument('--session-host-licenses')
             p.add_argument('--desktop-binary')
+            p.add_argument('--desktop-launcher-binary')
             p.add_argument('--version', default='0.0.0')
             p.add_argument('--node-archive')
             p.add_argument('--consume-binary', action='store_true')
             p.add_argument('--signed-cli')
             p.add_argument('--cli-upstream-sha')
         if name == 'manifest':
+            p.add_argument('--edition', choices=['feishu', 'full'], default='full')
             for key in ('root', 'version', 'tools'):
                 p.add_argument('--' + key, required=True)
             p.add_argument('--signature', choices=['signed', 'unsigned_test'], required=True)

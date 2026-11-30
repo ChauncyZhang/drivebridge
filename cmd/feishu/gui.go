@@ -2,13 +2,10 @@ package feishu
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -40,15 +37,12 @@ func runGUI(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	state, err := platform.StateDir()
+	runtimeDir, key, err := m.ManagementUIRuntime(command.Context())
 	if err != nil {
 		return err
 	}
-	sum := sha256.Sum256([]byte(filepath.Clean(m.ConfigFile())))
-	key := hex.EncodeToString(sum[:])
 	ctx, cancel := signal.NotifyContext(command.Context(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	runtimeDir := filepath.Join(state, "ui")
 	options := ui.Options{Backend: backend, RuntimeDir: runtimeDir, ConfigKey: key}
 	if guiNoOpenBrowser {
 		options.Notifier = quietGUI{}

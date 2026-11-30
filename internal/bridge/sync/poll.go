@@ -3,6 +3,7 @@ package syncer
 import (
 	"context"
 	"errors"
+	"maps"
 	"sync"
 	"time"
 
@@ -16,6 +17,8 @@ func (e *Engine) Run(ctx context.Context) error {
 	// loop so one slow download cannot delay another entry's durable job.
 	refreshCtx, cancelRefresh := context.WithCancel(ctx)
 	refreshDone := make(chan struct{})
+	cacheDone := make(chan struct{})
+	go func() { defer close(cacheDone); e.backfillDocImages(refreshCtx) }()
 	go func() {
 		defer close(refreshDone)
 		e.refreshActive(refreshCtx)
@@ -23,23 +26,38 @@ func (e *Engine) Run(ctx context.Context) error {
 	defer func() {
 		cancelRefresh()
 		<-refreshDone
+		<-cacheDone
+	}()
+	dispatcher := newBackgroundDispatcher(ctx, e)
+	e.dispatchMu.Lock()
+	e.dispatcher = dispatcher
+	e.dispatchMu.Unlock()
+	defer func() {
+		dispatcher.close()
+		e.dispatchMu.Lock()
+		if e.dispatcher == dispatcher {
+			e.dispatcher = nil
+		}
+		e.dispatchMu.Unlock()
 	}()
 	jobs := time.NewTicker(time.Second)
 	defer jobs.Stop()
 	dirs := time.NewTicker(e.opt.DirectoryInterval)
 	defer dirs.Stop()
 	for {
-		if err := e.cycle(ctx); err != nil && ctx.Err() != nil {
+		if err := dispatcher.tick(); err != nil && ctx.Err() != nil {
 			return ctx.Err()
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case r := <-dispatcher.results:
+			dispatcher.completed(r)
+		case r := <-dispatcher.requests:
+			dispatcher.accept(r)
 		case <-jobs.C:
 		case <-dirs.C:
-			if e.deps.RefreshDirectories != nil {
-				_ = e.deps.RefreshDirectories(ctx)
-			}
+			dispatcher.metadataWanted = true
 		}
 	}
 }
@@ -70,6 +88,20 @@ func (e *Engine) refreshActive(ctx context.Context) {
 }
 
 func (e *Engine) cycle(ctx context.Context) error {
+	return e.cycleWithPolicy(ctx, false)
+}
+func (e *Engine) cycleWithPolicy(ctx context.Context, skipWriteBack bool) error {
+	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.cycleGate:
+	}
+	defer func() { e.cycleGate <- struct{}{} }()
 	if err := e.check(ctx); err != nil {
 		return err
 	}
@@ -77,8 +109,6 @@ func (e *Engine) cycle(ctx context.Context) error {
 	if e.backgroundShouldYield() {
 		return nil
 	}
-	// Namespace intent precedes dependent content, particularly new parent folders.
-	namespaceErr := e.syncNamespace(ctx)
 	jobs, err := e.store.Pending(ctx)
 	if err != nil {
 		return err
@@ -95,8 +125,12 @@ func (e *Engine) cycle(ctx context.Context) error {
 	}
 	e.retryMu.Unlock()
 	ids := map[model.EntryID]bool{}
+	cutoffs := map[model.EntryID]uint64{}
 	for _, j := range jobs {
 		ids[j.EntryID] = true
+		if j.Generation > cutoffs[j.EntryID] {
+			cutoffs[j.EntryID] = j.Generation
+		}
 	}
 	publications, err := e.store.PendingPublications(ctx)
 	if err != nil {
@@ -104,7 +138,13 @@ func (e *Engine) cycle(ctx context.Context) error {
 	}
 	for _, p := range publications {
 		ids[p.EntryID] = true
+		if p.ExpectedGeneration > cutoffs[p.EntryID] {
+			cutoffs[p.EntryID] = p.ExpectedGeneration
+		}
 	}
+	// Capture durable content before namespace network calls. A save arriving
+	// after this boundary cannot join a file's pass during the current cycle.
+	namespaceErr := e.syncNamespace(ctx)
 	sem := make(chan struct{}, e.opt.Concurrency)
 	var wg sync.WaitGroup
 	for id := range ids {
@@ -115,7 +155,12 @@ func (e *Engine) cycle(ctx context.Context) error {
 		case sem <- struct{}{}:
 		}
 		wg.Add(1)
-		go func() { defer wg.Done(); defer func() { <-sem }(); _ = e.SyncEntry(ctx, id) }()
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			cutoff := cutoffs[id]
+			_ = e.syncEntry(ctx, id, &cutoff, skipWriteBack)
+		}()
 	}
 	wg.Wait()
 	if e.deps.OnConflict != nil {
@@ -137,7 +182,7 @@ func (e *Engine) RefreshEntry(ctx context.Context, id model.EntryID) error {
 	if err := e.check(ctx); err != nil {
 		return err
 	}
-	unlock, err := e.entryLock(ctx, id)
+	ctx, unlock, err := e.entryLock(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -186,7 +231,7 @@ func (e *Engine) RefreshEntry(ctx context.Context, id model.EntryID) error {
 		if err != nil {
 			return err
 		}
-		if en.Kind == model.KindDocx && sn.Revision == prior.Revision && sn.Markdown == prior.Markdown && sn.BlockMap == prior.BlockMap {
+		if en.Kind == model.KindDocx && sn.Revision == prior.Revision && sn.Markdown == prior.Markdown && sn.BlockMap == prior.BlockMap && maps.Equal(sn.DocMedia, prior.DocMedia) {
 			return nil
 		}
 		if en.Kind == model.KindFile && sn.FileData == prior.FileData {

@@ -1,0 +1,17 @@
+{
+  "source_commit": "9adc0ce657005bcc236f53632476d1ff483fa534",
+  "scope": "T04 proof/UI component only; other events and native/cloud gates pending",
+  "files": {
+    "t04-followup-proof.md": "66b930abdd0d0a12ebffe4a3c17f1e154ee25b2356027bb6b204ba59653bb659",
+    "t04-proof-bypass-red.log": "34e983ac1af085aaea690230ca8cd87d573459bf46c3645e576fd73efe9f5e19",
+    "t04-proof-chain.log": "9c34c823faca7b109e8c54a183ecde7cebad1244f82aa67920b0883ee035bb3f",
+    "t04-proof-episode-red.log": "cc939dfe437152bcda89b796de3550ac27b413487c5b7cb1b92f1755afdc4295",
+    "t04-proof-full-go.log": "6ae5dae66ad967056eb2048e7b4413904a82709cd918a45640c488e23b596095",
+    "t04-proof-index-red.log": "ab92b8cfe9028c6fd02c15f340110b82179e92eca9ece2ccf8d5ea5effe7398e",
+    "t04-proof-interface-red.log": "1ed4cf1c3e3ce0f2c45b97a79607e76851e3d072b111411bbd08e7289bed5850",
+    "t04-proof-node.log": "9d6044c4a04472b8ce3cab84f24354291e61cab1e4388123faaf262641340479",
+    "t04-proof-race.log": "1aa75e7e5938915b259536ba1f7642809c219e43bd36b249140cacd30627a25b",
+    "t04-proof-target.log": "96b727ff4364d3252f67db81bd5c25f1b6b3e49366d256d112a2f4fb256e93e7",
+    "t04-proof-ui-red.log": "bf3cf031efe4ac7592decf0f79d7a64ee5a4b3a8214aff3bac1afd4f8c2d6018"
+  }
+}

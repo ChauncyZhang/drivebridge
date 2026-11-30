@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/markdown [github.com/rclone/rclone/internal/bridge/markdown.test]
+internal/bridge/markdown/codec_rules_test.go:11:48: undefined: Codec
+internal/bridge/markdown/codec_rules_test.go:15:12: undefined: NewCodec
+internal/bridge/markdown/codec_rules_test.go:15:21: undefined: RuleBundle
+internal/bridge/markdown/codec_rules_test.go:24:35: undefined: Codec
+internal/bridge/markdown/codec_rules_test.go:34:15: undefined: Codec
+internal/bridge/markdown/codec_rules_test.go:39:14: undefined: Codec
+FAIL	github.com/rclone/rclone/internal/bridge/markdown [build failed]
+FAIL

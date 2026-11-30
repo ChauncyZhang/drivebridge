@@ -14,6 +14,9 @@ func operation(kind, id, after string, p model.OperationPayload) model.Operation
 // Retain known current metadata without copying unknown structures or IDs. Table
 // layout is grafted only when its shape still matches, otherwise block the edit.
 func replacementXML(old, new atom) (string, error) {
+	return replacementXMLMode(old, new, false)
+}
+func replacementXMLMode(old, new atom, allowTableResize bool) (string, error) {
 	if old.Kind != new.Kind {
 		return "", unsupported("structural replacement")
 	}
@@ -26,7 +29,7 @@ func replacementXML(old, new atom) (string, error) {
 		return "", unsupported("replacement XML")
 	}
 	a, b := roots[0], fresh[0]
-	if a.tag == "pre" && b.tag == "pre" {
+	if a.tag == "pre" && b.tag == "pre" && !isYAMLFrontMatterNode(a) && !isYAMLFrontMatterNode(b) {
 		oc, nc := elements(a), elements(b)
 		if len(oc) == 1 && len(nc) == 1 {
 			oldCode, newCode := plainText(oc[0]), plainText(nc[0])
@@ -38,11 +41,28 @@ func replacementXML(old, new atom) (string, error) {
 			}
 		}
 	}
-	b = unprojectCode(a, b)
+	if !isYAMLFrontMatterNode(a) {
+		b = unprojectCode(a, b)
+	}
 	if a.tag != b.tag {
 		return "", unsupported("parent shape")
 	}
-	if e = graft(a, b); e != nil {
+	if allowTableResize && a.tag == "table" && b.tag == "table" {
+		// Decode approval is deliberately rechecked before replacing a whole
+		// table. Rich/merged/resource tables must never take this route.
+		if _, err := xmlMarkdown(a); err != nil {
+			return "", err
+		}
+		if _, err := xmlMarkdown(b); err != nil {
+			return "", err
+		}
+		for _, c := range elements(a) {
+			if c.tag == "colgroup" && len(elements(c)) == tableColumns(b) {
+				b.kids = append([]*xnode{c}, b.kids...)
+				break
+			}
+		}
+	} else if e = graft(a, b); e != nil {
 		return "", e
 	}
 	return serialize(b), nil
@@ -53,7 +73,7 @@ func graft(a, b *xnode) error {
 	switch a.tag {
 	case "pre":
 		for _, x := range a.attrs {
-			if x.Name.Local == "caption" || x.Name.Local == "wrap" {
+			if (x.Name.Local == "caption" && b.attr("caption") == "" && !isYAMLFrontMatterNode(a)) || (x.Name.Local == "wrap" && b.attr("wrap") == "") {
 				b.attrs = append(b.attrs, x)
 			}
 		}
@@ -135,4 +155,18 @@ func serialize(n *xnode) string {
 	}
 	b.WriteString("</" + n.tag + ">")
 	return b.String()
+}
+
+func tableColumns(n *xnode) int {
+	for _, section := range elements(n) {
+		if section.tag != "thead" && section.tag != "tbody" {
+			continue
+		}
+		for _, row := range elements(section) {
+			if row.tag == "tr" {
+				return len(elements(row))
+			}
+		}
+	}
+	return 0
 }

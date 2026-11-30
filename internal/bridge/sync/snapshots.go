@@ -8,8 +8,10 @@ import (
 	"io"
 
 	"github.com/rclone/rclone/internal/bridge/cloud"
+	"github.com/rclone/rclone/internal/bridge/doccache"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
 )
 
 func (e *Engine) read(ctx context.Context, id model.BlobID) ([]byte, error) {
@@ -31,7 +33,12 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if d.Token == "" || d.Revision == "" || len(d.Warnings) > 0 {
 		return model.Snapshot{}, model.DocView{}, model.ErrUnsupportedContent
 	}
-	v, err := markdown.DecodeWithOptions(d.XML, d.Revision, markdown.Options{ProjectionVersion: version, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
+	codec, codecErr := e.codecForContext(ctx)
+	if codecErr != nil {
+		return model.Snapshot{}, model.DocView{}, codecErr
+	}
+	ref, _ := ctx.Value(aiBundleContextKey{}).(model.AIBundleRef)
+	v, err := codec.Decode(d.XML, d.Revision, markdown.Options{ProjectionVersion: version, SourceURL: d.SourceURL, ReferenceMap: d.ReferenceMap})
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
@@ -43,7 +50,7 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
-	side, err := json.Marshal(model.DocSidecar{ProjectionVersion: v.ProjectionVersion, Assets: v.Assets, Blocks: v.Blocks, SourceURL: v.SourceURL, ReferenceMap: v.ReferenceMap})
+	side, err := json.Marshal(model.DocSidecar{Bundle: ref, ProjectionVersion: v.ProjectionVersion, Assets: v.Assets, Blocks: v.Blocks, SourceURL: v.SourceURL, ReferenceMap: v.ReferenceMap})
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
@@ -51,7 +58,11 @@ func (e *Engine) saveDocProjection(ctx context.Context, d cloud.Document, versio
 	if err != nil {
 		return model.Snapshot{}, v, err
 	}
-	sn, err := e.store.SaveSnapshot(ctx, model.Snapshot{Token: d.Token, Revision: d.Revision, XML: x, Markdown: m, BlockMap: b, Size: int64(len(v.Markdown))})
+	sn, err := doccache.Prepare(ctx, e.store, e.source, model.Snapshot{Bundle: ref, Token: d.Token, Revision: d.Revision, XML: x, Markdown: m, BlockMap: b, Size: int64(len(v.Markdown))}, v.Assets)
+	if err != nil {
+		return model.Snapshot{}, v, err
+	}
+	sn, err = e.store.SaveSnapshot(ctx, sn)
 	return sn, v, err
 }
 func (e *Engine) loadDoc(ctx context.Context, id model.SnapshotID) (model.Snapshot, model.DocView, error) {
@@ -77,10 +88,17 @@ func (e *Engine) loadDoc(ctx context.Context, id model.SnapshotID) (model.Snapsh
 	if version == 0 {
 		version = 1
 	}
-	if version != 1 && version != 2 {
+	if version != 1 && version != 2 && version != 3 {
 		return sn, model.DocView{}, model.ErrUnsupportedContent
 	}
-	v, err := markdown.DecodeWithOptions(x, sn.Revision, markdown.Options{ProjectionVersion: version, SourceURL: b.SourceURL, ReferenceMap: b.ReferenceMap})
+	if sn.Bundle != b.Bundle {
+		return sn, model.DocView{}, store.ErrIntegrity
+	}
+	codec, codecErr := e.codecForBundle(ctx, sn.Bundle)
+	if codecErr != nil {
+		return sn, model.DocView{}, codecErr
+	}
+	v, err := codec.Decode(x, sn.Revision, markdown.Options{ProjectionVersion: version, SourceURL: b.SourceURL, ReferenceMap: b.ReferenceMap})
 	if err != nil {
 		return sn, v, err
 	}
@@ -102,6 +120,9 @@ func (e *Engine) fetchDocProjection(ctx context.Context, token string, version i
 	if err != nil {
 		return model.Snapshot{}, model.DocView{}, err
 	}
+	if version == 2 && markdown.HasYAMLFrontMatterXML(d.XML) {
+		version = 3
+	}
 	return e.saveDocProjection(ctx, d, version)
 }
 
@@ -119,6 +140,10 @@ func (e *Engine) fetchEntryDoc(ctx context.Context, entry model.Entry) (model.Sn
 	return e.fetchDocProjection(ctx, entry.Token, version)
 }
 func (e *Engine) observeFile(ctx context.Context, token string) (model.Snapshot, error) {
+	return e.observeFileForAIRead(ctx, token, "")
+}
+
+func (e *Engine) observeFileForAIRead(ctx context.Context, token, actionID string) (model.Snapshot, error) {
 	o, err := e.source.ObserveFile(ctx, token)
 	if err != nil {
 		return model.Snapshot{}, err
@@ -130,7 +155,12 @@ func (e *Engine) observeFile(ctx context.Context, token string) (model.Snapshot,
 	if o.Token != token || o.Size < 0 {
 		return model.Snapshot{}, model.ErrIdentityChanged
 	}
-	sn, err := e.store.SaveFileSnapshot(ctx, token, o.Identity, o.Reader)
+	var sn model.Snapshot
+	if actionID != "" {
+		sn, err = e.store.SaveAIRecoveryFileSnapshot(ctx, actionID, token, o.Identity, o.Reader, o.Size)
+	} else {
+		sn, err = e.store.SaveFileSnapshot(ctx, token, o.Identity, o.Reader)
+	}
 	if err != nil {
 		return sn, err
 	}

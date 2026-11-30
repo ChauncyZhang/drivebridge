@@ -1,0 +1,3 @@
+0.2.40 auto mode ready; local file key reference preserved.
+Product probe queued: 4408b30b-73c1-4644-af04-f6f7866fb2f6
+{"version": "0.2.40", "model": "gpt-6.1-sol", "endpoint": "https://api.openai.com/v1/responses", "probe_task_id": "4408b30b-73c1-4644-af04-f6f7866fb2f6", "state": "completed", "last_error": "", "summary": "Responses 协议和自动处理能力检查通过"}

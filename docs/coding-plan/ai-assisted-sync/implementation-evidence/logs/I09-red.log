@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/ai_apply_test.go:42:14: e.ValidateAIPlan undefined (type *Engine has no field or method ValidateAIPlan)
+internal/bridge/sync/ai_apply_test.go:50:20: e.ApplyAIPlan undefined (type *Engine has no field or method ApplyAIPlan)
+internal/bridge/sync/ai_apply_test.go:54:18: e.ApplyAIPlan undefined (type *Engine has no field or method ApplyAIPlan)
+internal/bridge/sync/ai_apply_test.go:83:16: e.ApplyAIPlan undefined (type *Engine has no field or method ApplyAIPlan)
+internal/bridge/sync/ai_apply_test.go:94:17: e.ApplyAIPlan undefined (type *Engine has no field or method ApplyAIPlan)
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

@@ -1,0 +1,6 @@
+=== RUN   TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite
+    history_protection_protocol_test.go:52: unrelated producer upgraded/opened: <nil>
+--- FAIL: TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite (0.05s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.650s
+FAIL

@@ -121,7 +121,7 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 	addMount.Flags().String("cache-max-age", defaults.CacheMaxAge, "Unused synced body retention; 0h uses only the capacity budget")
 	addMount.Flags().String("macos-backend", "", "macOS mount backend: kernel or fskit (empty keeps the default)")
 	addMount.Flags().StringSlice("background-pull-exclude", defaults.BackgroundPullExcludedExtensions, "Suffixes excluded from background body refresh; explicit reads and local uploads remain enabled")
-	addMount.Flags().String("write-back", defaults.WriteBack, "Local write-back delay")
+	addMount.Flags().String("write-back", defaults.WriteBack, "Legacy local cache delay; cloud sync runs in fixed 5-minute cycles")
 	addMount.Flags().Bool("notify", true, "Notify about conflicts when a desktop is available")
 	addMount.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
 		r, err := m.ResolveRemote(ctx, flagString(addMount, "remote"))
@@ -151,18 +151,21 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 	mount.AddCommand(addMount)
 	for _, kind := range []string{"remove", "restore"} {
 		kind := kind
-		entry := &cobra.Command{Use: kind + " NAME", Args: exactArgs(1), Short: "Hide or restore this computer's mount configuration without deleting cloud files"}
+		entry := &cobra.Command{Use: kind + " NAME", Args: exactArgs(1), Short: "Delete a clean local mapping and caches, or restore a legacy archived mapping; cloud files remain"}
 		entry.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
 			v, err := m.ResolveMount(ctx, args[0])
 			if err != nil {
+				if kind == "remove" && errors.Is(err, manager.ErrConfig) {
+					return map[string]bool{"deleted": true}, m.DeleteMount(ctx, model.MountID(args[0]))
+				}
 				return nil, err
 			}
 			if kind == "remove" {
-				err = m.ArchiveMount(ctx, v.ID)
+				err = m.DeleteMount(ctx, v.ID)
 			} else {
 				err = m.RestoreMount(ctx, v.ID)
 			}
-			return map[string]any{"archived": kind == "remove", "data_preserved": true}, err
+			return map[string]any{"deleted": kind == "remove", "cloud_files_preserved": true, "history_preserved": true}, err
 		})
 		mount.AddCommand(entry)
 	}
@@ -274,8 +277,23 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 		})
 		mount.AddCommand(c)
 	}
+	refreshDirectory := &cobra.Command{Use: "refresh NAME --path RELATIVE", Short: "Refresh one cloud directory listing (empty path selects mount root)", Args: exactArgs(1)}
+	refreshDirectory.Flags().String("path", "", "Mount-relative directory using / separators")
+	_ = refreshDirectory.MarkFlagRequired("path")
+	refreshDirectory.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
+		v, err := m.ResolveMount(ctx, args[0])
+		if err != nil {
+			return nil, err
+		}
+		remote := flagString(refreshDirectory, "path")
+		if err = m.RefreshDirectory(ctx, v.ID, remote); err != nil {
+			return nil, err
+		}
+		return map[string]any{"queued": true, "remote": remote}, nil
+	})
+	mount.AddCommand(refreshDirectory)
 	root.AddCommand(mount)
-	upload := &cobra.Command{Use: "upload", Short: "Inspect or reconcile queued cloud writes"}
+	upload := &cobra.Command{Use: "upload", Short: "Inspect queued cloud writes or request a background retry"}
 	for _, action := range []string{"status", "retry"} {
 		action := action
 		c := &cobra.Command{Use: action + " NAME", Args: exactArgs(1)}
@@ -287,10 +305,32 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 			if action == "status" {
 				return m.UploadStatus(ctx, v.ID)
 			}
-			return map[string]bool{"reconciled": true}, m.Retry(ctx, v.ID)
+			return map[string]bool{"accepted": true}, m.Retry(ctx, v.ID)
 		})
 		upload.AddCommand(c)
 	}
+	recoverUpload := &cobra.Command{Use: "recover NAME JOB", Short: "Recheck an uncertain creation or explicitly recreate from the latest local version", Args: exactArgs(2)}
+	recoverUpload.Flags().String("action", "", "recheck or recreate")
+	recoverUpload.Flags().Uint64("expected-generation", 0, "Current entry generation from mount status")
+	recoverUpload.Flags().String("expected-local", "", "Current local SHA-256 from mount status")
+	recoverUpload.Flags().Bool("confirm-recreate", false, "Confirm a new creation; an older cloud copy may exist elsewhere")
+	recoverUpload.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
+		generation, err := recoverUpload.Flags().GetUint64("expected-generation")
+		if err != nil {
+			return nil, manager.ErrConfig
+		}
+		confirmed, _ := recoverUpload.Flags().GetBool("confirm-recreate")
+		req := model.CreateRecoveryRequest{JobID: model.JobID(args[1]), Action: flagString(recoverUpload, "action"), ExpectedGeneration: generation, ExpectedLocal: model.BlobID(flagString(recoverUpload, "expected-local")), ConfirmRecreate: confirmed}
+		if err := manager.ValidateCreateRecoveryRequest(req); err != nil {
+			return nil, err
+		}
+		v, err := m.ResolveMount(ctx, args[0])
+		if err != nil {
+			return nil, err
+		}
+		return m.RecoverUpload(ctx, v.ID, req)
+	})
+	upload.AddCommand(recoverUpload)
 	root.AddCommand(upload)
 	conflict := &cobra.Command{Use: "conflict", Short: "Inspect conflicts, open the merge UI, or submit an explicit merge"}
 	conflict.AddCommand(&cobra.Command{Use: "list NAME", Args: exactArgs(1), RunE: commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
@@ -435,6 +475,9 @@ func installCommands(root *cobra.Command, o CommandOptions) {
 		return nil, m.RunWorker(ctx, model.MountID(flagString(worker, "mount-id")))
 	})
 	root.AddCommand(worker)
+	aiRunner := &cobra.Command{Use: "_ai_runner", Hidden: true, Args: exactArgs(0)}
+	aiRunner.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, _ []string) (any, error) { return nil, m.RunAIRunner(ctx) })
+	root.AddCommand(aiRunner)
 }
 func authorize(ctx context.Context, c *cobra.Command, a *auth.Service, id model.ProfileID, recovery bool) (any, error) {
 	for {

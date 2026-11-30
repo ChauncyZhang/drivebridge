@@ -1,0 +1,6 @@
+=== RUN   TestHistorySnapshotWaitClassificationSurvivesIPC
+    history_snapshot_test.go:343: snapshot wait misclassified: waiting_protection_snapshot exit1
+--- FAIL: TestHistorySnapshotWaitClassificationSurvivesIPC (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.583s
+FAIL

@@ -1,0 +1,32 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	29.902s
+ok  	github.com/rclone/rclone/internal/bridge/auth	31.093s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	5.906s
+ok  	github.com/rclone/rclone/internal/bridge/config	4.700s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	2.388s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	0.711s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	0.906s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	42.892s
+ok  	github.com/rclone/rclone/internal/bridge/integration	111.057s
+--- FAIL: TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue (155.55s)
+    ai_failure_discovery_test.go:159: seeded 10000 healthy +100 failed source objects in 2m29.316456209s
+    manager_test.go:119: worker exited: active handles or unconfirmed data prevent operation
+    ai_failure_discovery_test.go:231: pure discovery used UI status or invoked model
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	235.638s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	2.849s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	8.720s
+ok  	github.com/rclone/rclone/internal/bridge/model	0.455s
+ok  	github.com/rclone/rclone/internal/bridge/online	0.376s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	3.155s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	66.016s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	1.008s
+ok  	github.com/rclone/rclone/internal/bridge/platform	0.449s
+ok  	github.com/rclone/rclone/internal/bridge/store	128.804s
+ok  	github.com/rclone/rclone/internal/bridge/sync	251.532s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.480s
+ok  	github.com/rclone/rclone/internal/bridge/ui	10.027s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	7.008s
+FAIL

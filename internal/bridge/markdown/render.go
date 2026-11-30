@@ -13,11 +13,18 @@ import (
 )
 
 func esc(s string) string { var b bytes.Buffer; _ = xml.EscapeText(&b, []byte(s)); return b.String() }
-func nodeXML(n ast.Node, src []byte) (string, error) {
+func (codec *Codec) nodeXML(n ast.Node, src []byte) (string, error) {
+	return nodeXMLWithRules(n, src, codec.rules)
+}
+func nodeXMLWithRules(n ast.Node, src []byte, rules *ConversionRules) (result string, err error) {
+	defer func() { err = locateContent(err, n, src) }()
 	children := func() (string, error) {
 		var b strings.Builder
+		if err := validateBasicHTMLChildren(n, src, rules); err != nil {
+			return "", err
+		}
 		for c := n.FirstChild(); c != nil; c = c.NextSibling() {
-			s, e := nodeXML(c, src)
+			s, e := nodeXMLWithRules(c, src, rules)
 			if e != nil {
 				return "", e
 			}
@@ -35,7 +42,7 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 		raw := v.Segment.Value(src)
 		// Formula delimiters outside code are outside the editable subset.
 		for i, c := range raw {
-			if c == '$' && (i == 0 || raw[i-1] != '\\') {
+			if c == '$' && (i == 0 || raw[i-1] != '\\') && (rules == nil || !rules.safeDefaults["ordinary-dollar-text"] || !ordinaryDollar(raw, i)) {
 				return "", unsupported("formula delimiter")
 			}
 		}
@@ -45,9 +52,43 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 		if v.HardLineBreak() {
 			b.WriteString("<br/>")
 		} else if v.SoftLineBreak() {
-			b.WriteString("\n")
+			// Feishu discards literal XML text newlines; CommonMark soft
+			// breaks render as whitespace, so preserve the word boundary.
+			b.WriteByte(' ')
 		}
 		return b.String(), nil
+	case *ast.RawHTML:
+		if rules != nil && rules.safeDefaults["basic-inline-html"] {
+			if _, _, tag, ok := basicHTMLTag(v.Segments.Value(src)); ok {
+				return tag, nil
+			}
+		}
+		context := "paragraph"
+		for parent := n.Parent(); parent != nil; parent = parent.Parent() {
+			if _, ok := parent.(*east.TableCell); ok {
+				context = "table"
+				break
+			}
+		}
+		converted, ok := rules.lookup(v.Segments.Value(src), context)
+		if !ok {
+			return "", unsupported("RawHTML")
+		}
+		return converted.xml, nil
+	case *ast.HTMLBlock:
+		if rules != nil && (rules.safeDefaults["simple-html-paragraph"] || rules.safeDefaults["basic-inline-html"]) {
+			if converted, ok := safeHTMLBlock(v, src, rules); ok {
+				return converted, nil
+			}
+		}
+		converted, ok := rules.lookup(bytes.TrimSpace(v.Lines().Value(src)), "paragraph")
+		if !ok || v.HasClosure() {
+			return "", unsupported("HTMLBlock")
+		}
+		if converted.spacing {
+			return "", nil
+		}
+		return "<p>" + converted.xml + "</p>", nil
 	case *ast.String:
 		return esc(string(v.Value)), nil
 	case *ast.Paragraph:
@@ -68,6 +109,12 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 			b.WriteString(strings.ReplaceAll(s, "\n", " "))
 		}
 		return "<code>" + esc(b.String()) + "</code>", nil
+	case *ast.CodeBlock:
+		if rules == nil || !rules.safeDefaults["indented-code"] {
+			return "", unsupported("CodeBlock")
+		}
+		code := strings.ReplaceAll(string(v.Lines().Value(src)), "\r\n", "\n")
+		return "<pre><code>" + strings.ReplaceAll(esc(code), "&#xA;", "<br/>") + "</code></pre>", nil
 	case *ast.FencedCodeBlock:
 		lang := string(v.Language(src))
 		if strings.EqualFold(lang, "mermaid") {
@@ -108,6 +155,10 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 		}
 		url := string(v.Destination)
 		if !safeURL(url) {
+			if readableRelativeURL(url) {
+				label, err := children()
+				return label + " (" + esc(url) + ")", err
+			}
 			return "", unsupported("unsafe link URL")
 		}
 		return wrap(`a href="` + esc(url) + `"`)
@@ -126,7 +177,7 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 			if _, ok := c.(*east.TableHeader); !ok && c == v.FirstChild().NextSibling() {
 				b.WriteString("</thead><tbody>")
 			}
-			s, e := nodeXML(c, src)
+			s, e := nodeXMLWithRules(c, src, rules)
 			if e != nil {
 				return "", e
 			}
@@ -157,4 +208,8 @@ func nodeXML(n ast.Node, src []byte) (string, error) {
 func safeURL(s string) bool {
 	l := strings.ToLower(strings.TrimSpace(s))
 	return strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "mailto:") || strings.HasPrefix(l, "#")
+}
+func nodeXML(n ast.Node,
+	src []byte) (string, error) {
+	return defaultCodec().nodeXML(n, src)
 }

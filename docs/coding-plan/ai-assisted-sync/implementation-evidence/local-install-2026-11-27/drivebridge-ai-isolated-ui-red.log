@@ -1,0 +1,6 @@
+--- FAIL: TestIndependentConfigUIRunsBesideDefaultHost (0.08s)
+    app_test.go:73: independent UI collided with default host: operation_failed
+    app_test.go:61: UI host already running
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/desktop	1.003s
+FAIL

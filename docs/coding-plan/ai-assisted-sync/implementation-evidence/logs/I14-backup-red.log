@@ -1,0 +1,9 @@
+--- FAIL: TestAIStageRequiresPreparedUpgradeBackup (0.05s)
+    ai_records_test.go:97: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_records_test.go:97
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestAIStageRequiresPreparedUpgradeBackup
+        	Messages:   	foreground save must not upgrade without a lifecycle backup
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.157s
+FAIL

@@ -1,0 +1,9 @@
+=== RUN   TestHistoryProtectionBlockedOpenDoesNotCreateRepository
+    protection_test.go:114: cold open touched repository before admission: <nil>
+--- FAIL: TestHistoryProtectionBlockedOpenDoesNotCreateRepository (0.14s)
+=== RUN   TestHistoryProtectionWaitPrecedesLeaseRegistration
+    protection_test.go:154: lease registered before profile admission: 1 <nil>
+--- FAIL: TestHistoryProtectionWaitPrecedesLeaseRegistration (0.81s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	1.415s
+FAIL

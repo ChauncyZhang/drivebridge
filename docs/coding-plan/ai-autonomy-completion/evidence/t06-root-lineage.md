@@ -1,0 +1,11 @@
+# T06 independent root lineage and original owner coverage
+
+The manager now checkpoints complete membership in an independent journal before primary publication. Losing the entire primary catalogue and its witnesses restores both original protected producers, retaining their sources, accepted jobs and bodies. An immutable receipt in each original producer binds its source, scope and catalogue genesis before exposure. Both journals missing with surviving modern producer facts cannot create a new instance, including requests through another config/root.
+
+Original recorded owners across configs/state directories join the catalogue. A valid but rewound mirror cannot omit a later verified producer. Receipt-less legacy owners remain pending with no permission to create a missing historical DB; the original protected Store handshake preserves their actual source and accepted job. This is recorded Store-owner coverage, not a complete global Store+AI/probe/profile/source or fresh protection certificate.
+
+Root floor3 rejects old floor2 writers on healthy committed metadata. Two actual older binaries produce original schema1/2 data; upgrade preserves raw pairs, all old checkpoint bytes, sources, body and queue. Previous9b16 source matches5361 tracked blobs with only an added test helper. Actual mirror-only exit77 and three publication exit76 seams resume original prepared intents without duplicates. Six deliberate mutations fail at behavioral assertions and restore exactly.
+
+Verification: full Bridge + CLI + VFS **1917 main tests pass,25 skip**; full manager race **313 pass,1 subprocess-helper skip, no data races**; Windows/Linux manager compilation **2 pass**. Components32pass/1helper skip and old schema1 focused compatibility pass. Source8/design hashes remain unchanged throughout final gates. Raw REDs, final logs, old source manifest and raw/stored artifact checksums are retained.
+
+Still required: original complete global Store+AI/source/probe/scope/alias/bootstrap/quota/reference/native protected3 composition/final coordinator and T07-T12. Early first-publication/partial-copy and corrupt-journal recovery remain fail-closed without full recovery proof. No actual model/cloud/native/installation or user settings/Keychain changes; original main/formal unchanged. See next-preflight for the complete remaining scope.

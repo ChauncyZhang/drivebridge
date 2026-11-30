@@ -1,0 +1,5 @@
+--- FAIL: TestAIFormatProofKeepsOpaqueResourcesByteExact (0.00s)
+    transform_proof_test.go:38: unchanged opaque resource blocked a known minimal repair {false   []} unsupported_content: Image
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/markdown	0.565s
+FAIL

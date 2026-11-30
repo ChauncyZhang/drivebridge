@@ -1,0 +1,8 @@
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+    history_snapshot_test.go:153: unreachable live runtime owner was bypassed: {Snapshot:{SchemaVersion:1 ProfileID:6c26b388-b1ae-48b7-a266-68b8aa78b63e MountID:06892849-3bab-492d-a21a-f2b41b39399d IdentityHash:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Root:/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwnersr2681714526/001/state/mounts/06892849-3bab-492d-a21a-f2b41b39399d ScopeHash:749828b7e5cf5c522565cb9f6d96bfedecac18ec422e652f23701b9062558827 Instance:d545a7b4-f0dc-42d0-b870-5dd24da5eded Revision:2 Fence:a12d439f-2043-40e8-abe2-d68afc66a444 Protection:{Source:ce357962-f05e-47fa-92b8-1b140724dd99 Acknowledged:0 Versions:[]}} WorkerInstance: Offline:true} <nil>
+--- FAIL: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.04s)
+    --- FAIL: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.634s
+FAIL

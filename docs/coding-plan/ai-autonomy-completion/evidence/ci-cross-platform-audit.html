@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-autonomy-completion-native-shared-ci · 代码审核</title>
+<style>
+:root{color-scheme:light;--ink:#182329;--muted:#566870;--line:#dce3e6;--paper:#f4f6f5;--accent:#0c675e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:1440px;margin:auto;padding:40px 28px 72px}header{border-top:5px solid var(--accent);padding-top:22px}.eyebrow{letter-spacing:.12em;color:var(--accent);font:12px ui-monospace,monospace}h1{font-size:30px;line-height:1.25;margin:12px 0}h2{font-size:18px;margin:30px 0 12px}.meta{color:var(--muted)}.verdict{display:inline-block;padding:5px 14px;border-radius:4px;font-weight:700}.ready{background:#d9eee6;color:#17573c}.needs-fixes{background:#fae0dc;color:#8e2820}.inconclusive{background:#faedcc;color:#74530b}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}.tile{border:1px solid var(--line);background:white;padding:16px}.tile b{font:30px ui-monospace,monospace;display:block}.tile span{color:var(--muted)}section{background:white;border:1px solid var(--line);padding:18px 20px;margin-top:16px}section h2:first-child{margin-top:0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{font-weight:650;background:#edf2ef}td{min-width:100px}tr[data-severity=P0]{border-left:4px solid #a62922}tr[data-severity=P1]{border-left:4px solid #c8601b}tr[data-severity=P2]{border-left:4px solid #c59b28}tr[data-severity=P3]{border-left:4px solid #6e8391}pre{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.filters{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}select{font:inherit;padding:4px;border:1px solid var(--line)}ul{padding-left:22px}.legend,footer{color:var(--muted);font-size:12px}summary{cursor:pointer;font-weight:650}@media(max-width:650px){main{padding:24px 12px}.tiles{grid-template-columns:repeat(2,1fr)}section{padding:12px}h1{font-size:25px}}@media print{.filters{display:none}main{padding:0}.scroll{overflow:visible}section{break-inside:avoid}body{background:white}}
+</style>
+<style>
+.filters label{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}.filters select{min-width:0;max-width:100%;flex:1}
+.cell{max-height:280px;min-width:100px;max-width:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{.cell{max-height:none;max-width:none;overflow:visible}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">CODING-PLAN / AUDIT</div><h1>ai-autonomy-completion-native-shared-ci 代码审核</h1><span class="verdict needs-fixes">需修复</span><p class="meta">同模型新上下文复审 · 生成于 2026-11-29T04:41:52+00:00</p><p>Current main passed macOS shared CI but failed four Windows manager timing gates. Previous Windows failures were repaired; runtime parity is not yet verified. The full original plan, including the newly observed empty-Before mkdir capture case, is incomplete. Overall full-feature/native acceptance remains inconclusive.</p></header>
+<div class="tiles"><div class="tile"><b>0</b><span>P0 未关闭</span></div><div class="tile"><b>1</b><span>P1 未关闭</span></div><div class="tile"><b>0</b><span>P2 未关闭</span></div><div class="tile"><b>0</b><span>P3 未关闭</span></div></div>
+<section><h2>目标与实际检查范围</h2><pre>{
+  &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+  &quot;base&quot;: &quot;f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca&quot;,
+  &quot;head&quot;: &quot;729a7f5dfaff1653566b9e481922b6d45dd677bd&quot;
+}</pre><p>Current main integration and shared business behavior after actual macOS/Windows CI. One original fresh whole-branch reviewer plus the same retained reviewer for CI repairs. Not full original feature-plan, driver, GUI or live-cloud acceptance.</p></section>
+<section><h2>验证缺口与恢复条件</h2><ul><li><strong>关键：</strong>Actual Windows suite is failed, including a required AI wake parent. Runtime parity is not yet verified.</li><li><strong>关键：</strong>Native WinFsp/FUSE/GUI, real cloud/model and installation acceptance remain unverified by this shared CI.</li><li><strong>一般：</strong>Old-executable actor tests needing local historical binaries are explicitly skipped in hosted CI; their skips are retained, never counted as passes.</li><li><strong>关键：</strong>Full original R/V/S/T feature plan remains incomplete. This integrates currently verified work under explicit user authorization.</li><li><strong>关键：</strong>Empty-Before mkdir target/capture integration is a known remaining functional gap. Installed0.2.43 live read-only target lookup returned unavailable; current-main end-to-end closure remains unverified. No real user data is published with these CI artifacts.</li></ul></section>
+<section><h2>需求覆盖</h2><div class="scroll"><table><thead><tr><th scope="col">需求</th><th scope="col">覆盖</th><th scope="col">依据</th></tr></thead><tbody><tr><td><div class="cell">U-SHARED-LOGIC</div></td><td><div class="cell">partial</div></td><td><div class="cell">Same Go/UI workflow on both systems. macOS1999 mainPASS/54skip and UI47PASS; Windows1994 mainPASS/68skip/4FAIL and UI not run. Shared source is not proof of runtime equivalence.</div></td></tr><tr><td><div class="cell">U-WINDOWS-SHARED-RUNTIME</div></td><td><div class="cell">partial</div></td><td><div class="cell">Run46222234935 at source 729a7f5dfaff1653566b9e481922b6d45dd677bd; previous failures passed, but four current manager timing gates fail. One of14 required parents did not pass.</div></td></tr><tr><td><div class="cell">U-NATIVE-DRIVER-GUI</div></td><td><div class="cell">partial</div></td><td><div class="cell">CGO_ENABLED=0 shared suites do not exercise mounted WinFsp/FUSE, desktop GUI, live cloud/model or installation acceptance.</div></td></tr><tr><td><div class="cell">U-MKDIR-AI-CAPTURE</div></td><td><div class="cell">partial</div></td><td><div class="cell">New local diagnosis found original mkdir with no Before rows cannot obtain an AI target in installed0.2.43. Current main namespace capture still matches Before rows; ResultID-bound integration and native acceptance remain T04 work. CI success does not close this case.</div></td></tr><tr><td><div class="cell">ORIGINAL-FULL-PLAN</div></td><td><div class="cell">partial</div></td><td><div class="cell">Full R01-R12/V01-V22/S01-S44/T01-T12 scope unchanged: T04/T06 partial, T07-T12 pending.</div></td></tr></tbody></table></div></section>
+<section><h2>问题、争议与处置</h2><p class="legend">P0 紧急严重 · P1 高影响 · P2 一般 · P3 低影响；是否阻塞单独判断。true 已验证成立；false 已验证不成立；unverified 未能验证。fixed 保留已修复问题，not-an-issue 保留被推翻意见。</p>
+<div class="filters"><label>严重度 <select id="severity"><option value="">全部</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label><label>处置 <select id="status"><option value="">全部</option><option value="open">未关闭</option><option value="fixed">已修复</option><option value="not-an-issue">非问题</option></select></label><label>来源 <select id="source"><option value="">全部</option><option value="Actual Windows CI and same retained reviewer">Actual Windows CI and same retained reviewer</option><option value="Actual hosted Windows runner">Actual hosted Windows runner</option><option value="Independent whole-branch review">Independent whole-branch review</option><option value="One fresh reviewer and actual original producer binaries">One fresh reviewer and actual original producer binaries</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>ID</th><th>严重度</th><th>阻塞</th><th>类型</th><th>问题</th><th>场景</th><th>位置</th><th>来源</th><th>核验</th><th>处置</th><th>证据 / 方法</th><th>动作</th></tr></thead><tbody id="findings"><tr data-severity="P1" data-status="fixed" data-source="One fresh reviewer and actual original producer binaries"><td><div class="cell">I1</div></td><td><div class="cell">P1</div></td><td><div class="cell">阻塞</div></td><td><div class="cell">compatibility</div></td><td><div class="cell">Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence</div></td><td><div class="cell">Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.</div></td><td><div class="cell">internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go</div></td><td><div class="cell">One fresh reviewer and actual original producer binaries</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Three exact original GC golden fixtures and checksums&quot;,
+  &quot;Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original&quot;,
+  &quot;Store/manager positive and negative tests, full/race final gates0&quot;
+]</div></td><td><div class="cell">Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection.</div></td></tr><tr data-severity="P1" data-status="fixed" data-source="Actual Windows CI and same retained reviewer"><td><div class="cell">I2</div></td><td><div class="cell">P1</div></td><td><div class="cell">阻塞</div></td><td><div class="cell">data-integrity</div></td><td><div class="cell">Windows lazy Lstat identity could observe a replacement as the original opened source</div></td><td><div class="cell">Real original-file swap test failed on Windows; lazy file ID could combine old metadata with replacement identity.</div></td><td><div class="cell">internal/bridge/ai/repository_bootstrap.go</div></td><td><div class="cell">Actual Windows CI and same retained reviewer</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;First Windows run actual RED&quot;,
+  &quot;Same-handle O_RDONLY Stat/Close with original handle and named-path checks retained&quot;,
+  &quot;Final AI full race203 PASS&quot;,
+  &quot;Final paired CI: original-file swap tests actualPASS on both systems&quot;
+]</div></td><td><div class="cell">Read initial identity and metadata from one actual file handle; do not lazily identify a later pathname.</div></td></tr><tr data-severity="P1" data-status="open" data-source="Actual hosted Windows runner"><td><div class="cell">I3</div></td><td><div class="cell">P1</div></td><td><div class="cell">阻塞</div></td><td><div class="cell">verification</div></td><td><div class="cell">Four Windows manager readiness/concurrency gates still fail</div></td><td><div class="cell">Hosted Windows run46222234935 failed TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence, TestDesktopStopSerializesWithAutomaticStart, TestHistoryRootsConcurrentRegistrationPreservesEveryRevision and TestWorkerStartupDoesNotTakeLiveWorkerOwnership.</div></td><td><div class="cell">internal/bridge/manager tests and native startup/ownership path</div></td><td><div class="cell">Actual hosted Windows runner</div></td><td><div class="cell">true</div></td><td><div class="cell">open</div></td><td><div class="cell">[
+  &quot;Windows Go exit1,1994 mainPASS/68skip/4FAIL&quot;,
+  &quot;Required AI wake parent failed in four child scenarios at the original2s readiness gate&quot;,
+  &quot;Desktop/concurrent-registration/live-worker checks exceeded their original contexts; no timeout was raised to claim success&quot;
+]</div></td><td><div class="cell">Measure the actual Windows startup/ownership critical path, retain original bounds and cancellation/identity assertions, then rerun paired CI. Root cause is not yet established.</div></td></tr><tr data-severity="P3" data-status="fixed" data-source="Independent whole-branch review"><td><div class="cell">M1</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">verification</div></td><td><div class="cell">Windows package shared suite omitted independent AI package</div></td><td><div class="cell">Windows workflow did not exercise standalone AI package.</div></td><td><div class="cell">.github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml</div></td><td><div class="cell">Independent whole-branch review</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Windows suite includes internal/bridge/ai&quot;,
+  &quot;Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked&quot;,
+  &quot;Run46222234935: macOS14 requiredPASS and UI47PASS; Windows13 requiredPASS/one failed parent. Full raw outputs retained.&quot;
+]</div></td><td><div class="cell">AI package included and paired hosted CI now actually executes. Overall Windows gate is still failed, not a native success claim.</div></td></tr><tr data-severity="P3" data-status="fixed" data-source="Actual Windows CI and same retained reviewer"><td><div class="cell">M2</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">test-portability</div></td><td><div class="cell">POSIX shell and open-file/locked-byte assumptions prevented equivalent Windows verification</div></td><td><div class="cell">Shell fixture could not launch; Windows sharing/locking and closed Stat error differ from Unix.</div></td><td><div class="cell">internal/bridge/cloud/*_test.go; ai/repository_bootstrap_test.go; store/history_protection_offline_test.go; manager/ai_catalogue_discovery_test.go; vfs/vfscache/grace_generation_test.go</div></td><td><div class="cell">Actual Windows CI and same retained reviewer</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Native managed subprocess fixture on both systems&quot;,
+  &quot;Exact Windows32/33 errors only; original-byte and generation assertions retained&quot;,
+  &quot;All former failing parents actualPASS on third paired CI; other manager gates still fail&quot;
+]</div></td><td><div class="cell">Use native subprocesses and equivalent OS-observable invariants without skipping Windows cases.</div></td></tr><tr data-severity="P3" data-status="fixed" data-source="Actual Windows CI and same retained reviewer"><td><div class="cell">M3</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">verification</div></td><td><div class="cell">Fixture preparation mixed bulk durable setup and initial migration into unrelated timing assertions</div></td><td><div class="cell">Windows seed took1283.71s; later two1s contexts expired while setup/migration ran.</div></td><td><div class="cell">manager/ai_failure_discovery_test.go; history_offline_runtime_test.go; startup_lock_test.go</div></td><td><div class="cell">Actual Windows CI and same retained reviewer</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Production AdoptDirectory retains10100 children and100 failures; second Windows run6.95s&quot;,
+  &quot;Original1s,40ms and fixture2s limits unchanged; initial source preparation precedes the timed phase&quot;,
+  &quot;Contended-claim handshake; actual wait-removal testFAIL and exact SHA restore followed by15 racePASS&quot;,
+  &quot;Third paired CI includes both original one-second cases passing; other readiness/concurrency gates still fail&quot;
+]</div></td><td><div class="cell">Separate first initialization from the measured operation and explicitly observe real runtime contention.</div></td></tr></tbody></table></div></section>
+<section><h2>实际验证结果</h2><div class="scroll"><table><thead><tr><th scope="col">命令</th><th scope="col">必需</th><th scope="col">结果</th><th scope="col">退出码</th><th scope="col">证据 / 未运行原因</th></tr></thead><tbody><tr><td><div class="cell">CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual macOS)</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">Run46222234935;1999 mainPASS/54skip,14 requiredPASS</div></td></tr><tr><td><div class="cell">CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual Windows)</div></td><td><div class="cell">True</div></td><td><div class="cell">failed</div></td><td><div class="cell">1</div></td><td><div class="cell">Run46222234935;1994 mainPASS/68skip/4FAIL,13 requiredPASS/one failed parent; raw Go log</div></td></tr><tr><td><div class="cell">node --test &lt;all sorted internal/bridge/ui/testdata/*.test.cjs&gt; (actual macOS)</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">47PASS/0FAIL/0skip; raw UI log</div></td></tr><tr><td><div class="cell">node --test &lt;all sorted internal/bridge/ui/testdata/*.test.cjs&gt; (actual Windows)</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">Workflow skipped this step after its Go step failed. Not counted as PASS.</div></td></tr><tr><td><div class="cell">go test -race -json ./internal/bridge/ai -count=1 -timeout=10m</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">Final product code at059d938e, unchanged in729a7f5d;203PASS/26skip; local-final-ai-race.jsonl</div></td></tr><tr><td><div class="cell">related manager race5 rounds, bounded-wait removal RED, exact source restore and restored3-case race5 rounds</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">60PASS; mutation runner confirms real testFAIL(exit1) and restored exactSHA; restored15PASS. Raw logs and runtime-claim-wait-mutation.json retained.</div></td></tr><tr><td><div class="cell">Native WinFsp/FUSE mounting, desktop GUI, live model/cloud and installation acceptance</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">Separate full-plan/native gates; not exercised by hosted shared-business CI.</div></td></tr></tbody></table></div></section>
+<section><details><summary>完整记录、历史问题与审查者信息（已脱敏）</summary><pre>{
+  &quot;kind&quot;: &quot;audit&quot;,
+  &quot;work_id&quot;: &quot;ai-autonomy-completion-native-shared-ci&quot;,
+  &quot;target&quot;: {
+    &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+    &quot;base&quot;: &quot;f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca&quot;,
+    &quot;head&quot;: &quot;729a7f5dfaff1653566b9e481922b6d45dd677bd&quot;
+  },
+  &quot;mode&quot;: &quot;same-model&quot;,
+  &quot;completed&quot;: true,
+  &quot;scope&quot;: &quot;Current main integration and shared business behavior after actual macOS/Windows CI. One original fresh whole-branch reviewer plus the same retained reviewer for CI repairs. Not full original feature-plan, driver, GUI or live-cloud acceptance.&quot;,
+  &quot;verdict&quot;: &quot;needs-fixes&quot;,
+  &quot;requirements&quot;: [
+    {
+      &quot;id&quot;: &quot;U-SHARED-LOGIC&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;Same Go/UI workflow on both systems. macOS1999 mainPASS/54skip and UI47PASS; Windows1994 mainPASS/68skip/4FAIL and UI not run. Shared source is not proof of runtime equivalence.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;U-WINDOWS-SHARED-RUNTIME&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;Run46222234935 at source 729a7f5dfaff1653566b9e481922b6d45dd677bd; previous failures passed, but four current manager timing gates fail. One of14 required parents did not pass.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;U-NATIVE-DRIVER-GUI&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;CGO_ENABLED=0 shared suites do not exercise mounted WinFsp/FUSE, desktop GUI, live cloud/model or installation acceptance.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;U-MKDIR-AI-CAPTURE&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;New local diagnosis found original mkdir with no Before rows cannot obtain an AI target in installed0.2.43. Current main namespace capture still matches Before rows; ResultID-bound integration and native acceptance remain T04 work. CI success does not close this case.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;ORIGINAL-FULL-PLAN&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;Full R01-R12/V01-V22/S01-S44/T01-T12 scope unchanged: T04/T06 partial, T07-T12 pending.&quot;
+    }
+  ],
+  &quot;findings&quot;: [
+    {
+      &quot;id&quot;: &quot;I1&quot;,
+      &quot;type&quot;: &quot;compatibility&quot;,
+      &quot;title&quot;: &quot;Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence&quot;,
+      &quot;scenario&quot;: &quot;Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.&quot;,
+      &quot;location&quot;: &quot;internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go&quot;,
+      &quot;source&quot;: &quot;One fresh reviewer and actual original producer binaries&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: true,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Three exact original GC golden fixtures and checksums&quot;,
+        &quot;Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original&quot;,
+        &quot;Store/manager positive and negative tests, full/race final gates0&quot;
+      ],
+      &quot;action&quot;: &quot;Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;M1&quot;,
+      &quot;type&quot;: &quot;verification&quot;,
+      &quot;title&quot;: &quot;Windows package shared suite omitted independent AI package&quot;,
+      &quot;scenario&quot;: &quot;Windows workflow did not exercise standalone AI package.&quot;,
+      &quot;location&quot;: &quot;.github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml&quot;,
+      &quot;source&quot;: &quot;Independent whole-branch review&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Windows suite includes internal/bridge/ai&quot;,
+        &quot;Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked&quot;,
+        &quot;Run46222234935: macOS14 requiredPASS and UI47PASS; Windows13 requiredPASS/one failed parent. Full raw outputs retained.&quot;
+      ],
+      &quot;action&quot;: &quot;AI package included and paired hosted CI now actually executes. Overall Windows gate is still failed, not a native success claim.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;I2&quot;,
+      &quot;type&quot;: &quot;data-integrity&quot;,
+      &quot;title&quot;: &quot;Windows lazy Lstat identity could observe a replacement as the original opened source&quot;,
+      &quot;scenario&quot;: &quot;Real original-file swap test failed on Windows; lazy file ID could combine old metadata with replacement identity.&quot;,
+      &quot;location&quot;: &quot;internal/bridge/ai/repository_bootstrap.go&quot;,
+      &quot;source&quot;: &quot;Actual Windows CI and same retained reviewer&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: true,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;First Windows run actual RED&quot;,
+        &quot;Same-handle O_RDONLY Stat/Close with original handle and named-path checks retained&quot;,
+        &quot;Final AI full race203 PASS&quot;,
+        &quot;Final paired CI: original-file swap tests actualPASS on both systems&quot;
+      ],
+      &quot;action&quot;: &quot;Read initial identity and metadata from one actual file handle; do not lazily identify a later pathname.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;M2&quot;,
+      &quot;type&quot;: &quot;test-portability&quot;,
+      &quot;title&quot;: &quot;POSIX shell and open-file/locked-byte assumptions prevented equivalent Windows verification&quot;,
+      &quot;scenario&quot;: &quot;Shell fixture could not launch; Windows sharing/locking and closed Stat error differ from Unix.&quot;,
+      &quot;location&quot;: &quot;internal/bridge/cloud/*_test.go; ai/repository_bootstrap_test.go; store/history_protection_offline_test.go; manager/ai_catalogue_discovery_test.go; vfs/vfscache/grace_generation_test.go&quot;,
+      &quot;source&quot;: &quot;Actual Windows CI and same retained reviewer&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Native managed subprocess fixture on both systems&quot;,
+        &quot;Exact Windows32/33 errors only; original-byte and generation assertions retained&quot;,
+        &quot;All former failing parents actualPASS on third paired CI; other manager gates still fail&quot;
+      ],
+      &quot;action&quot;: &quot;Use native subprocesses and equivalent OS-observable invariants without skipping Windows cases.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;M3&quot;,
+      &quot;type&quot;: &quot;verification&quot;,
+      &quot;title&quot;: &quot;Fixture preparation mixed bulk durable setup and initial migration into unrelated timing assertions&quot;,
+      &quot;scenario&quot;: &quot;Windows seed took1283.71s; later two1s contexts expired while setup/migration ran.&quot;,
+      &quot;location&quot;: &quot;manager/ai_failure_discovery_test.go; history_offline_runtime_test.go; startup_lock_test.go&quot;,
+      &quot;source&quot;: &quot;Actual Windows CI and same retained reviewer&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Production AdoptDirectory retains10100 children and100 failures; second Windows run6.95s&quot;,
+        &quot;Original1s,40ms and fixture2s limits unchanged; initial source preparation precedes the timed phase&quot;,
+        &quot;Contended-claim handshake; actual wait-removal testFAIL and exact SHA restore followed by15 racePASS&quot;,
+        &quot;Third paired CI includes both original one-second cases passing; other readiness/concurrency gates still fail&quot;
+      ],
+      &quot;action&quot;: &quot;Separate first initialization from the measured operation and explicitly observe real runtime contention.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;I3&quot;,
+      &quot;type&quot;: &quot;verification&quot;,
+      &quot;title&quot;: &quot;Four Windows manager readiness/concurrency gates still fail&quot;,
+      &quot;scenario&quot;: &quot;Hosted Windows run46222234935 failed TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence, TestDesktopStopSerializesWithAutomaticStart, TestHistoryRootsConcurrentRegistrationPreservesEveryRevision and TestWorkerStartupDoesNotTakeLiveWorkerOwnership.&quot;,
+      &quot;location&quot;: &quot;internal/bridge/manager tests and native startup/ownership path&quot;,
+      &quot;source&quot;: &quot;Actual hosted Windows runner&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: true,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;evidence&quot;: [
+        &quot;Windows Go exit1,1994 mainPASS/68skip/4FAIL&quot;,
+        &quot;Required AI wake parent failed in four child scenarios at the original2s readiness gate&quot;,
+        &quot;Desktop/concurrent-registration/live-worker checks exceeded their original contexts; no timeout was raised to claim success&quot;
+      ],
+      &quot;action&quot;: &quot;Measure the actual Windows startup/ownership critical path, retain original bounds and cancellation/identity assertions, then rerun paired CI. Root cause is not yet established.&quot;
+    }
+  ],
+  &quot;tests&quot;: [
+    {
+      &quot;command&quot;: &quot;CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual macOS)&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;Run46222234935;1999 mainPASS/54skip,14 requiredPASS&quot;
+    },
+    {
+      &quot;command&quot;: &quot;CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual Windows)&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;failed&quot;,
+      &quot;exit_code&quot;: 1,
+      &quot;evidence&quot;: &quot;Run46222234935;1994 mainPASS/68skip/4FAIL,13 requiredPASS/one failed parent; raw Go log&quot;
+    },
+    {
+      &quot;command&quot;: &quot;node --test &lt;all sorted internal/bridge/ui/testdata/*.test.cjs&gt; (actual macOS)&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;47PASS/0FAIL/0skip; raw UI log&quot;
+    },
+    {
+      &quot;command&quot;: &quot;node --test &lt;all sorted internal/bridge/ui/testdata/*.test.cjs&gt; (actual Windows)&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;Workflow skipped this step after its Go step failed. Not counted as PASS.&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -race -json ./internal/bridge/ai -count=1 -timeout=10m&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;Final product code at059d938e, unchanged in729a7f5d;203PASS/26skip; local-final-ai-race.jsonl&quot;
+    },
+    {
+      &quot;command&quot;: &quot;related manager race5 rounds, bounded-wait removal RED, exact source restore and restored3-case race5 rounds&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;60PASS; mutation runner confirms real testFAIL(exit1) and restored exactSHA; restored15PASS. Raw logs and runtime-claim-wait-mutation.json retained.&quot;
+    },
+    {
+      &quot;command&quot;: &quot;Native WinFsp/FUSE mounting, desktop GUI, live model/cloud and installation acceptance&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;Separate full-plan/native gates; not exercised by hosted shared-business CI.&quot;
+    }
+  ],
+  &quot;gaps&quot;: [
+    {
+      &quot;description&quot;: &quot;Actual Windows suite is failed, including a required AI wake parent. Runtime parity is not yet verified.&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;Native WinFsp/FUSE/GUI, real cloud/model and installation acceptance remain unverified by this shared CI.&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;Old-executable actor tests needing local historical binaries are explicitly skipped in hosted CI; their skips are retained, never counted as passes.&quot;,
+      &quot;critical&quot;: false
+    },
+    {
+      &quot;description&quot;: &quot;Full original R/V/S/T feature plan remains incomplete. This integrates currently verified work under explicit user authorization.&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;Empty-Before mkdir target/capture integration is a known remaining functional gap. Installed0.2.43 live read-only target lookup returned unavailable; current-main end-to-end closure remains unverified. No real user data is published with these CI artifacts.&quot;,
+      &quot;critical&quot;: true
+    }
+  ],
+  &quot;summary&quot;: &quot;Current main passed macOS shared CI but failed four Windows manager timing gates. Previous Windows failures were repaired; runtime parity is not yet verified. The full original plan, including the newly observed empty-Before mkdir capture case, is incomplete. Overall full-feature/native acceptance remains inconclusive.&quot;,
+  &quot;reviewers&quot;: [
+    {
+      &quot;id&quot;: &quot;/root/merge_main_cross_platform_review&quot;,
+      &quot;mode&quot;: &quot;same-model fresh original branch review; same retained context for CI repairs&quot;,
+      &quot;report&quot;: &quot;merge-main-audit.json; ci-cross-platform-summary.json (incremental-review.md.gz and phase-review.md.gz)&quot;,
+      &quot;completed&quot;: true
+    }
+  ],
+  &quot;decisions&quot;: [
+    &quot;User2026-11-29 explicitly requested all current work merged locally now, overriding previous wait-until-T12 merge timing only.&quot;,
+    &quot;No remote publication, install or real API call inferred from this local merge request.&quot;,
+    &quot;User explicitly authorized pushing current main to LeoCeasar/drivebridge and running paired hosted CI. No installation or real API access inferred.&quot;
+  ]
+}</pre></details></section>
+<footer><p>本地离线报告。当前记录和格式校验不替代事实核验。未发现问题不代表未检查的路径没有风险。</p></footer>
+</main><script>
+function filterRows(){const severity=document.getElementById('severity').value;const status=document.getElementById('status').value;const source=document.getElementById('source').value;document.querySelectorAll('#findings tr[data-severity]').forEach(row=>{row.hidden=Boolean((severity&&row.dataset.severity!==severity)||(status&&row.dataset.status!==status)||(source&&row.dataset.source!==source));});}
+['severity','status','source'].forEach(id=>document.getElementById(id).addEventListener('change',filterRows));
+</script></body></html>

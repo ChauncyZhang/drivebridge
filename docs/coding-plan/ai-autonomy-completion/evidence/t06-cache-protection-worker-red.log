@@ -1,0 +1,14 @@
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain
+    history_protection_test.go:186: profile waiter retained archiveMu
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local
+    history_protection_test.go:177: cache producer bypassed account admission <nil>
+=== RUN   TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker
+    history_protection_test.go:186: profile waiter retained archiveMu
+--- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks (0.19s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/drain (0.09s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/retry-local (0.06s)
+    --- FAIL: TestProtectedCacheAdmissionPrecedesItemAndArchiveLocks/worker (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	0.785s
+FAIL

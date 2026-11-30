@@ -10,6 +10,8 @@ import (
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"io"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -28,6 +30,27 @@ func (s *Store) Validate(ctx context.Context) error {
 	return nil
 }
 func (s *Store) validate(ctx context.Context) error {
+	return s.validateSupported(ctx, false)
+}
+
+func (s *Store) validateSupported(ctx context.Context, allowLegacy bool) error {
+	return s.validateSupportedMode(ctx, allowLegacy, false)
+}
+
+// ValidateForStartup admits only available bytes from an independently sealed
+// legacy quarantine. It does not authorize removal, compaction or cache eviction;
+// those callers must continue to use the strict Validate/protection interfaces.
+func (s *Store) ValidateForStartup(ctx context.Context) error {
+	if s.protection == nil || s.protection.upgrade.LegacyAIReferencesSHA256 == "" {
+		return s.Validate(ctx)
+	}
+	if err := s.validateSupportedMode(ctx, false, true); err != nil {
+		return errors.Join(ErrIntegrity, err)
+	}
+	return nil
+}
+
+func (s *Store) validateSupportedMode(ctx context.Context, allowLegacy, startup bool) error {
 	refs := make(map[model.BlobID]bool)
 	snapRefs := make(map[model.SnapshotID]bool)
 	entries := make(map[model.EntryID]model.Entry)
@@ -50,13 +73,58 @@ func (s *Store) validate(ctx context.Context) error {
 		}
 	}
 	err := s.view(ctx, func(tx *bolt.Tx) error {
+		meta := tx.Bucket([]byte("meta"))
+		if meta == nil {
+			return errors.New("missing bucket meta")
+		}
+		version := string(meta.Get([]byte("schema_version")))
+		legacy := allowLegacy && version == "1"
+		if version != "2" && version != "3" && version != "4" && version != "5" && !protectedStoreSchema(version) && !legacy {
+			return errors.New("unknown store schema")
+		}
 		for _, b := range buckets {
+			if (legacy && strings.HasPrefix(b, "history_")) || (version != "5" && !protectedStoreSchema(version) && strings.HasPrefix(b, "ai_")) {
+				continue
+			}
 			if tx.Bucket([]byte(b)) == nil {
 				return fmt.Errorf("missing bucket %s", b)
 			}
 		}
-		if string(tx.Bucket([]byte("meta")).Get([]byte("schema_version"))) != "1" {
-			return errors.New("unknown store schema")
+		if !legacy {
+			if startup || allowLegacy && !protectedStoreSchema(version) {
+				if startup {
+					if s.protection == nil {
+						return ErrIntegrity
+					}
+					if err := s.checkProtectionTx(tx); err != nil {
+						return err
+					}
+					if err := auditSealedLegacyAIReferencesTx(ctx, tx, s.dir, s.protection.upgrade); err != nil {
+						return err
+					}
+				}
+				ai, err := legacyAIReferenceAuditTx(ctx, tx, s.dir)
+				if err != nil {
+					return err
+				}
+				for b := range ai.blobs {
+					mark(b)
+				}
+				if err := historyContentProtectedTx(tx, mark); err != nil {
+					return err
+				}
+			} else if err := historyProtectedTx(tx, mark); err != nil {
+				return err
+			}
+			pendingSaves, err := managedEntriesTx(tx)
+			if err != nil {
+				return err
+			}
+			for _, id := range pendingSaves {
+				if _, err := entryTx(tx, id); err != nil {
+					return err
+				}
+			}
 		}
 		var bound Scope
 		if er := get(tx, "meta", "scope", &bound); er != nil {
@@ -64,6 +132,21 @@ func (s *Store) validate(ctx context.Context) error {
 		}
 		if bound != s.scope {
 			return model.ErrIdentityChanged
+		}
+		if protectedStoreSchema(version) {
+			var record protectionUpgradeRecord
+			if err := get(tx, "meta", "history_protection_upgrade", &record); err != nil {
+				return err
+			}
+			if err := validateProtectionRecord(record, bound); err != nil {
+				return err
+			}
+			if version != strconv.Itoa(protectionReaderFloor(record)) {
+				return ErrIntegrity
+			}
+			if !canonicalUUID(string(meta.Get([]byte("history_protection_instance")))) {
+				return ErrIntegrity
+			}
 		}
 		if er := each[model.Entry](tx, "entries", func(e model.Entry) error {
 			entries[e.ID] = e
@@ -73,6 +156,9 @@ func (s *Store) validate(ctx context.Context) error {
 				return er
 			}
 			metadata[e.ID] = m
+			if m.HistorySnapshot != "" && m.HistoryMediaBody == e.Local {
+				snapRefs[m.HistorySnapshot] = true
+			}
 			if !canonicalUUID(string(e.ID)) || e.MountID != bound.MountID || e.ProfileID != bound.ProfileID || !validKind(e.Kind) || m.FirstObserved.IsZero() || m.ModTime.IsZero() {
 				return errors.New("invalid entry identity or metadata")
 			}
@@ -103,10 +189,9 @@ func (s *Store) validate(ctx context.Context) error {
 				return errors.New("invalid immutable snapshot")
 			}
 			snapshots[sn.ID] = sn
-			mark(sn.XML)
-			mark(sn.Markdown)
-			mark(sn.BlockMap)
-			mark(sn.FileData)
+			for _, blob := range sn.Blobs() {
+				mark(blob)
+			}
 			return nil
 		}); er != nil {
 			return er
@@ -124,8 +209,14 @@ func (s *Store) validate(ctx context.Context) error {
 			mark(j.BaseLocal)
 			mark(j.Plan)
 			mark(r.Desired)
-			if j.BaseRemote != "" {
-				snapRefs[j.BaseRemote] = true
+			ids, er := jobSnapshotReferences(r)
+			if er != nil {
+				return er
+			}
+			for _, id := range ids {
+				if id != "" {
+					snapRefs[id] = true
+				}
 			}
 			if len(r.Operations) != len(j.OperationIDs) || (len(r.Operations) > 0 && j.Plan == "") {
 				return errors.New("plan operation journal mismatch")
@@ -305,5 +396,10 @@ func ValidateDirectory(ctx context.Context, dir string, expected Scope) error {
 	}
 	defer db.Close()
 	s := &Store{db: db, dir: dir, bound: true, scope: expected, leases: make(map[model.BlobID]int)}
-	return s.Validate(ctx)
+	// An installer must be able to audit a supported old store before its first
+	// writer performs migration. Never migrate data during this read-only gate.
+	if err := s.validateSupported(ctx, true); err != nil {
+		return errors.Join(ErrIntegrity, err)
+	}
+	return nil
 }

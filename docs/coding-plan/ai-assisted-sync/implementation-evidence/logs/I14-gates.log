@@ -1,0 +1,10 @@
+=== RUN   TestAIAutonomousEndToEnd
+--- PASS: TestAIAutonomousEndToEnd (2.58s)
+=== RUN   TestLiveAIAutonomy
+    ai_live_test.go:26: UNVERIFIED: DRIVEBRIDGE_LIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestLiveAIAutonomy (0.00s)
+=== RUN   TestNativeAIAutonomy
+    ai_native_test.go:21: UNVERIFIED: DRIVEBRIDGE_NATIVE disabled; skipped tests are not native/live release evidence
+--- SKIP: TestNativeAIAutonomy (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/integration	3.604s

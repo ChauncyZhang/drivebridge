@@ -1,0 +1,11 @@
+=== RUN   TestContentPlanningDoesNotRequireRecoveryCapability
+    diagnostic_evidence_test.go:252: format planning was blocked by an unrelated recovery capability
+--- FAIL: TestContentPlanningDoesNotRequireRecoveryCapability (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.674s
+=== RUN   TestAIUTF8PatchFeedbackSurvivesWorkerIPC
+    ai_errors_test.go:45: actual range rejection lost its actionable field across IPC
+--- FAIL: TestAIUTF8PatchFeedbackSurvivesWorkerIPC (0.00s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.664s
+FAIL

@@ -1,0 +1,7 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.574s
+ok  	github.com/rclone/rclone/internal/bridge/store	1.029s
+--- FAIL: TestAIRulePromotesOnlyAfterTwoConfirmedDistinctDocuments (1.23s)
+    ai_promotion_test.go:130: promoted child survived parent quarantine
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	3.050s
+FAIL

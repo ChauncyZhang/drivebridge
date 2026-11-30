@@ -1,0 +1,8 @@
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload
+=== RUN   TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/unique
+    ai_recovery_creation_test.go:92: verified original creation lacks its original recovery proof identity changed
+--- FAIL: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload (0.29s)
+    --- FAIL: TestAIRecoveryCreationUsesUniqueVerifiedOriginalCandidateWithoutReupload/unique (0.29s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.152s
+FAIL

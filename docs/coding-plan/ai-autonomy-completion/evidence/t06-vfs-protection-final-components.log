@@ -1,0 +1,24 @@
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/open
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/unlink
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rmdir
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/remove-all
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/delete-check
+--- PASS: TestProtectedManagedAdmissionPrecedesPathReservations (0.10s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.03s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/open (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/unlink (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/rmdir (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/remove-all (0.01s)
+    --- PASS: TestProtectedManagedAdmissionPrecedesPathReservations/delete-check (0.01s)
+=== RUN   TestProtectedManagedOpenReleasesAccountAdmissionBeforeHandleClose
+--- PASS: TestProtectedManagedOpenReleasesAccountAdmissionBeforeHandleClose (0.01s)
+PASS
+ok  	github.com/rclone/rclone/vfs	1.050s

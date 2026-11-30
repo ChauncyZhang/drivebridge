@@ -1,0 +1,68 @@
+package manager
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/store"
+)
+
+func TestOldRootProtocolProcess(t *testing.T) {
+	path := os.Getenv("DRIVEBRIDGE_OLD_ROOT_REQUEST")
+	if path == "" {
+		t.Skip("old subprocess helper")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var request struct {
+		Domain string
+		Owner  ownership
+		Mode   string
+	}
+	if err = json.Unmarshal(raw, &request); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{domain: request.Domain, options: Options{ConfigFile: request.Owner.ConfigFile}}
+	s, err := m.openHistoryStore(context.Background(), request.Owner, store.Options{}, request.Mode == "produce")
+	if request.Mode == "refuse" {
+		if s != nil {
+			s.Close()
+		}
+		if !errors.Is(err, ErrHistoryProtectionSnapshot) {
+			t.Fatalf("old writer accepted new root protocol: %v", err)
+		}
+		os.Exit(75)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := s.EnsureEntry(context.Background(), "old-accepted.txt", model.KindFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, job, err := s.Stage(context.Background(), e.ID, nil, strings.NewReader("original old root producer body"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.HistoryProtection(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = atomicJSON(path+".result", struct {
+		Entry  model.Entry
+		Job    model.Job
+		Source string
+	}{e, job, p.Source}); err != nil {
+		t.Fatal(err)
+	}
+}

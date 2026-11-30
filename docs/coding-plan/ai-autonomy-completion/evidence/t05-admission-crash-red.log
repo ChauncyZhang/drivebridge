@@ -1,0 +1,10 @@
+--- FAIL: TestAIJobAdmissionCrashResumesOnlyOriginalJob (8.40s)
+    --- FAIL: TestAIJobAdmissionCrashResumesOnlyOriginalJob/retry_not_dispatched/intent (0.35s)
+        ai_job_admission_crash_test.go:156: durable original job stranded after crash blocked
+    --- FAIL: TestAIJobAdmissionCrashResumesOnlyOriginalJob/replan_latest/intent (0.34s)
+        ai_job_admission_crash_test.go:156: durable original job stranded after crash blocked
+    --- FAIL: TestAIJobAdmissionCrashResumesOnlyOriginalJob/resume_dependency/intent (0.25s)
+        ai_job_admission_crash_test.go:156: durable original job stranded after crash blocked
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	8.889s
+FAIL

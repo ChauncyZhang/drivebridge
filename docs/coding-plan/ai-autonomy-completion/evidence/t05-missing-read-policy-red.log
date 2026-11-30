@@ -1,0 +1,33 @@
+--- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything (0.20s)
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/policy_changed (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline queued <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/off (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline canceled <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/review (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline verifying <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/revoked_mount (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline canceled <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/apply/canceled (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline verifying <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/policy_changed (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline queued <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/off (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline canceled <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/review (0.03s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline verifying_recovery <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/revoked_mount (0.02s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline canceled <nil>
+    --- FAIL: TestPolicyChangeVerifiesSavedIntentBeforeDiscardingOrSendingAnything/recovery/canceled (0.03s)
+        intent_policy_test.go:49: saved intent discarded, retried, or lost its deadline verifying_recovery <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.784s
+--- FAIL: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit (0.68s)
+    --- FAIL: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/document (0.19s)
+        ai_read_missing_test.go:28: never-delivered read still stranded waiting_condition <nil>
+    --- FAIL: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/binary (0.26s)
+        ai_read_missing_test.go:28: never-delivered read still stranded waiting_condition <nil>
+    --- FAIL: TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAudit/policy_changed (0.23s)
+        ai_read_missing_test.go:28: never-delivered read still stranded waiting_condition <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.233s
+FAIL

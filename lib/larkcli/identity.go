@@ -3,6 +3,7 @@ package larkcli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"time"
 )
 
@@ -16,12 +17,16 @@ type IdentityMetadata struct {
 }
 
 func (r *Runner) lifecycleJSON(ctx context.Context, args []string, out any) error {
-	return r.locked(ctx, r.managed && r.identity.AppID == "", func() error {
+	ctx, cancel := context.WithTimeout(ctx, businessTimeout)
+	defer cancel()
+	started := false
+	err := r.locked(ctx, r.managed && r.identity.AppID == "", func() error {
 		cmd := r.command(ctx, args, "")
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
-		err := cmd.Run()
+		var err error
+		started, err = runBusinessCommand(cmd)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -34,6 +39,10 @@ func (r *Runner) lifecycleJSON(ctx context.Context, args []string, out any) erro
 		}
 		return singleJSON(stdout.Bytes(), out)
 	})
+	if err != nil && !started {
+		return errors.Join(ErrNotDispatched, err)
+	}
+	return err
 }
 func (r *Runner) InspectConfig(ctx context.Context) (ConfigMetadata, error) {
 	var raw struct {
@@ -60,11 +69,13 @@ func (r *Runner) VerifyIdentity(ctx context.Context) (IdentityMetadata, error) {
 		Brand      string `json:"brand"`
 		Identities *struct {
 			User *struct {
-				OpenID    string `json:"openId"`
-				Verified  *bool  `json:"verified"`
-				Available bool   `json:"available"`
-				Scope     string `json:"scope"`
-				ExpiresAt string `json:"expiresAt"`
+				Status    string     `json:"status"`
+				Error     *wireError `json:"error"`
+				OpenID    string     `json:"openId"`
+				Verified  *bool      `json:"verified"`
+				Available bool       `json:"available"`
+				Scope     string     `json:"scope"`
+				ExpiresAt string     `json:"expiresAt"`
 			} `json:"user"`
 		} `json:"identities"`
 	}
@@ -75,11 +86,34 @@ func (r *Runner) VerifyIdentity(ctx context.Context) (IdentityMetadata, error) {
 		return IdentityMetadata{}, ErrProtocol
 	}
 	u := raw.Identities.User
-	if raw.AppID == "" || (raw.Brand != "feishu" && raw.Brand != "lark") || u.OpenID == "" || u.Verified == nil || !*u.Verified || !u.Available {
+	if raw.AppID == "" || (raw.Brand != "feishu" && raw.Brand != "lark") {
+		return IdentityMetadata{}, ErrProtocol
+	}
+	// Compare known identifiers before readiness: an unavailable different account
+	// must still fail closed as an identity change. Missing evidence is not a change.
+	expected := r.identity
+	if r.expectedIdentity.AppID != "" {
+		expected = r.expectedIdentity
+	}
+	if (expected.AppID != "" && expected.AppID != raw.AppID) || (expected.UserOpenID != "" && u.OpenID != "" && expected.UserOpenID != u.OpenID) || (expected.Brand != "" && expected.Brand != raw.Brand) {
 		return IdentityMetadata{}, ErrIdentity
 	}
-	if (r.identity.AppID != "" && r.identity.AppID != raw.AppID) || (r.identity.UserOpenID != "" && r.identity.UserOpenID != u.OpenID) || (r.identity.Brand != "" && r.identity.Brand != raw.Brand) {
-		return IdentityMetadata{}, ErrIdentity
+	if u.Status == "missing" || u.Status == "not_configured" {
+		return IdentityMetadata{}, ErrAuthRequired
+	}
+	if u.Error != nil {
+		safe := u.Error.safe()
+		switch {
+		case safe.Subtype == "storage":
+			return IdentityMetadata{}, errors.Join(ErrCredentialStorage, safe)
+		case safe.Type == "authentication" || safe.Type == "authorization":
+			return IdentityMetadata{}, errors.Join(ErrAuthRequired, safe)
+		default:
+			return IdentityMetadata{}, errors.Join(ErrVerification, safe)
+		}
+	}
+	if u.OpenID == "" || u.Verified == nil || !*u.Verified || !u.Available {
+		return IdentityMetadata{}, ErrVerification
 	}
 	out := IdentityMetadata{Identity: Identity{AppID: raw.AppID, Brand: raw.Brand, UserOpenID: u.OpenID}, Verified: true, Scope: u.Scope}
 	if u.ExpiresAt != "" {

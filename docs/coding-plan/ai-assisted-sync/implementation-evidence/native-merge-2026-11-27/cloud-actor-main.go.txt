@@ -1,0 +1,49 @@
+package main
+import(
+ "context";"encoding/json";"fmt";"os";"strings";"time"
+ "github.com/rclone/rclone/internal/bridge/cloud"
+ "github.com/rclone/rclone/internal/bridge/config"
+ "github.com/rclone/rclone/internal/bridge/manager"
+ "github.com/rclone/rclone/internal/bridge/markdown"
+ "github.com/rclone/rclone/internal/bridge/model"
+)
+func fail(stage string,err error){if err!=nil {fmt.Fprintln(os.Stderr,stage+": "+manager.ErrorInfo(err).Code);os.Exit(1)}}
+func main(){
+ if len(os.Args)<2 || !strings.HasPrefix(os.Args[1],"DriveBridge-AI-LocalTest-20261127-merge-") {fmt.Println("owned test document name required");os.Exit(1)}
+ name:=strings.TrimSuffix(os.Args[1],".md");ctx,cancel:=context.WithTimeout(context.Background(),75*time.Second);defer cancel()
+ cfg:="/Users/rrong/Library/Application Support/DriveBridge AI Test/config.json";exe:="/Users/rrong/Applications/DriveBridge AI Test/.payload/libexec/lark/lark-cli"
+ m,err:=manager.New(manager.Options{ConfigFile:cfg,CLIExecutable:exe,Executable:"/Users/rrong/Applications/DriveBridge AI Test/.payload/bin/drivebridge"});fail("manager",err);defer m.Close()
+ c,err:=config.Load(cfg);fail("config",err)
+ var remote model.Remote;for _,r:=range c.Remotes {if r.Name=="AI 复用旧测试目录"{remote=r;break}};if remote.ID==""{fail("scoped folder",manager.ErrConfig)}
+ a,err:=m.Auth(ctx);fail("identity service",err);binding,err:=a.Resolve(ctx,remote.ProfileID);fail("binding",err);runner,err:=a.ManagedRunner(ctx,remote.ProfileID);fail("managed runner",err)
+ grants,_,err:=manager.VerifiedCLICapabilities(exe);fail("capabilities",err)
+ temp,err:=os.MkdirTemp("","drivebridge-ai-test-read-");fail("temp",err);defer os.RemoveAll(temp)
+ client,err:=cloud.New(runner,cloud.Options{TempDir:temp,Capabilities:grants,CheckIdentity:func(ctx context.Context)error{now,e:=a.Resolve(ctx,remote.ProfileID);if e!=nil{return e};if now.IdentityHash!=binding.IdentityHash{return model.ErrIdentityChanged};return nil}});fail("client",err)
+ rows,err:=client.List(ctx,remote.FolderToken);fail("list",err)
+ token:="";for _,r:=range rows {if (r.Name==name || r.Name==name+".md") && r.Type=="docx" {if token!=""{fail("ambiguous name",manager.ErrConfig)};token=r.Token}}
+ if token=="" {matches:=[]map[string]string{};for _,r:=range rows {if strings.HasPrefix(r.Name,"DriveBridge-AI-"){matches=append(matches,map[string]string{"name":r.Name,"type":r.Type})}};json.NewEncoder(os.Stdout).Encode(map[string]any{"found":false,"entries":len(rows),"owned_matches":matches});return}
+ doc,err:=client.FetchDoc(ctx,token,"");fail("fetch",err);view,err:=markdown.Decode(doc.XML,doc.Revision);fail("decode",err)
+ if len(os.Args)>3 && os.Args[2]=="remote-set" {
+  desired,err:=os.ReadFile(os.Args[3]);fail("actor target",err)
+  if !strings.HasPrefix(string(view.Markdown),"AI merge amount 100\n") || !strings.HasPrefix(string(desired),"AI merge amount 110\n") || !strings.Contains(string(desired),"Remote note REMOTE-ONLY") {fail("owned baseline precondition",manager.ErrConfig)}
+  stages:=[][]byte{[]byte(strings.Replace(string(view.Markdown),"amount 100","amount 110",1)),desired}
+  for _,stage:=range stages {
+   plan,err:=markdown.PlanMergedStep(stage,view);fail("remote actor plan",err)
+   if plan.ConflictReason=="" && len(plan.Operations)==0 {continue}
+   if plan.ConflictReason!="" || len(plan.Operations)!=1 || plan.Operations[0].Kind!=model.OperationBlockReplace {fmt.Fprintf(os.Stderr,"rejected actor plan: reason=%s operations=%d\n",plan.ConflictReason,len(plan.Operations));fail("single replace required",manager.ErrConfig)}
+   op:=plan.Operations[0];bound:=false
+   for _,g:=range grants {if g.Verified && g.Descriptor.Kind==op.Kind {op.CapabilityID=g.Descriptor.ID;op.Route=g.Descriptor.Route;bound=true;break}}
+   if !bound {fail("verified replace capability missing",manager.ErrConfig)}
+   // Each fresh-state operation is attempted exactly once. Unknown outcomes
+   // exit this actor; they never enter a retry loop.
+   _,err=client.ApplyDoc(ctx,token,doc.Revision,[]model.Operation{op});fail("remote actor apply; not retried",err)
+   doc,err=client.FetchDoc(ctx,token,"");fail("remote actor independent readback",err);view,err=markdown.Decode(doc.XML,doc.Revision);fail("remote actor decode",err)
+  }
+  codec,err:=markdown.NewCodec(markdown.StartupRuleBundle());fail("actor codec",err)
+  if !codec.Matches(desired,view) {fail("remote actor readback mismatch",manager.ErrConfig)}
+ }
+
+ result:=map[string]any{"found":true,"token":token,"revision":doc.Revision,"markdown":string(view.Markdown),"entries":len(rows)}
+ if len(os.Args)>3 && os.Args[2]=="expected" {want,err:=os.ReadFile(os.Args[3]);fail("expected test text",err);codec,err:=markdown.NewCodec(markdown.StartupRuleBundle());fail("expected codec",err);result["matches_expected"]=codec.Matches(want,view)}
+ json.NewEncoder(os.Stdout).Encode(result)
+}

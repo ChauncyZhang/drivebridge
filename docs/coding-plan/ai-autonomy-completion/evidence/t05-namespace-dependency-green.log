@@ -1,0 +1,86 @@
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/valid
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_generation
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_token
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_generation
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_token
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_account
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_name
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_original_route
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/live_route_changed
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/unconfirmed_dispatch
+=== RUN   TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/local_ack_only
+--- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute (1.03s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/valid (0.09s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_generation (0.08s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_token (0.07s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_generation (0.07s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_parent_token (0.09s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_account (0.08s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_name (0.10s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/wrong_original_route (0.10s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/live_route_changed (0.11s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/unconfirmed_dispatch (0.12s)
+    --- PASS: TestNamespaceDestinationConfirmationBindsOriginalEntryParentAndRoute/local_ack_only (0.11s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	1.418s
+=== RUN   TestAINamespaceUnknownIsDiagnosedWithoutReplay
+--- PASS: TestAINamespaceUnknownIsDiagnosedWithoutReplay (0.13s)
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete
+--- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition (0.88s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/rename (0.14s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/already_at_destination (0.13s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/still_no_permission (0.12s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_name_replacement (0.12s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_unavailable (0.11s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/identity_changes_during_read (0.11s)
+    --- PASS: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/unknown_delete (0.16s)
+=== RUN   TestAINamespaceProgressCannotUseFileJoblessCompletion
+--- PASS: TestAINamespaceProgressCannotUseFileJoblessCompletion (0.13s)
+=== RUN   TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady
+--- PASS: TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady (0.14s)
+=== RUN   TestPartialPatchResumesWithoutDuplicate
+--- PASS: TestPartialPatchResumesWithoutDuplicate (0.40s)
+=== RUN   TestPartialPatchRestartReconcilesPersistedOperation
+--- PASS: TestPartialPatchRestartReconcilesPersistedOperation (0.45s)
+=== RUN   TestNamespaceOnlineListFailureKeepsPhaseAndNoDispatch
+--- PASS: TestNamespaceOnlineListFailureKeepsPhaseAndNoDispatch (0.06s)
+=== RUN   TestNamespaceOnlineUnknownDeleteThenAuthRetainsUnknownAndResolves
+--- PASS: TestNamespaceOnlineUnknownDeleteThenAuthRetainsUnknownAndResolves (0.09s)
+=== RUN   TestNamespaceOnlineIdentityFailureBeforeDispatch
+--- PASS: TestNamespaceOnlineIdentityFailureBeforeDispatch (0.05s)
+=== RUN   TestNamespaceOnlineRenameResolvesOnlyAfterAcknowledged
+--- PASS: TestNamespaceOnlineRenameResolvesOnlyAfterAcknowledged (0.06s)
+=== RUN   TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry
+=== RUN   TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry/user_stop
+=== RUN   TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry/unspecified_cancel
+--- PASS: TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry (0.17s)
+    --- PASS: TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry/user_stop (0.09s)
+    --- PASS: TestNamespaceOnlineCanceledUndispatchedWriteWaitsForExplicitRetry/unspecified_cancel (0.08s)
+=== RUN   TestNamespaceOnlineCanceledUnknownFolderObservesWithoutRemainingRename
+--- PASS: TestNamespaceOnlineCanceledUnknownFolderObservesWithoutRemainingRename (0.10s)
+=== RUN   TestUnknownDeleteReconcilesAbsenceWithoutReplaying
+--- PASS: TestUnknownDeleteReconcilesAbsenceWithoutReplaying (0.11s)
+=== RUN   TestUnknownDeleteDoesNotBlockIndependentMkdir
+--- PASS: TestUnknownDeleteDoesNotBlockIndependentMkdir (0.17s)
+=== RUN   TestUnknownDeleteFailedListingKeepsJournal
+--- PASS: TestUnknownDeleteFailedListingKeepsJournal (0.10s)
+=== RUN   TestNamespaceFailureKeepsRelatedPathsOrdered
+--- PASS: TestNamespaceFailureKeepsRelatedPathsOrdered (0.16s)
+=== RUN   TestUnknownDeleteRejectsParentChangeDuringReadback
+--- PASS: TestUnknownDeleteRejectsParentChangeDuringReadback (0.12s)
+=== RUN   TestUnknownDeleteUsesOriginalParentAfterReplacement
+--- PASS: TestUnknownDeleteUsesOriginalParentAfterReplacement (0.11s)
+=== RUN   TestUnknownDeleteBlocksProviderTokenAlias
+--- PASS: TestUnknownDeleteBlocksProviderTokenAlias (0.09s)
+=== RUN   TestNamespaceFairnessAcrossMetadataPasses
+--- PASS: TestNamespaceFairnessAcrossMetadataPasses (0.16s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	4.223s

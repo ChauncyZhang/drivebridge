@@ -1,0 +1,11 @@
+{
+  "internal/bridge/overlay/history_protection_test.go": "fb450d7a60f8c10a311869b7cfca159288fcd3d2b66949b8ae922790830fb22d",
+  "internal/bridge/overlay/local_snapshots.go": "9362524b684769c4f0d6cb6df4cc1531b362401dc7aaaa4ad3db2579ab45c8ee",
+  "vfs/dir.go": "8446f4924bea80e34bdb874f1a382ae2d2942bd2b1859478e277f68b8cc5852b",
+  "vfs/external_update.go": "1e633dfabb0863aff773b19138647548c1df6692c3e5d4ba61de45430d27995e",
+  "vfs/file.go": "5aafe4045cdcbce609cb37698c8d1792dda67df5c62560f17dc707ca1ac04b8a",
+  "vfs/history_protection_test.go": "bfd6a9421b6508a9d31cbecc58f133adf86b897a15e5eeeabde87c8655bcff87",
+  "vfs/managed_references.go": "f6000a0f768f5cc48c9c81e81c62d617a96e66f15295af93aa87f7a952d7b009",
+  "vfs/managed_remove.go": "d1743cad6a0aa57bc45d45be37cbd708ff4804e4283845b5e19a7456ed4bfc7b",
+  "vfs/managed_rename.go": "c1951f6f736c441496b824edfc0be5c8cc88df12b25bcaaae2794edbd90175e4"
+}

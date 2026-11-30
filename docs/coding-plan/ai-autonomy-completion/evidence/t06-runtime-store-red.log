@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_store_test.go:22:11: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:24:163: c.Roots[0].InitialAbsent undefined (type historyRoot has no field or method InitialAbsent)
+internal/bridge/manager/history_store_test.go:28:10: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:42:10: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:43:83: c.Roots[0].InitialAbsent undefined (type historyRoot has no field or method InitialAbsent)
+internal/bridge/manager/history_store_test.go:52:11: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:56:22: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:68:17: c.Roots[0].InitialAbsent undefined (type historyRoot has no field or method InitialAbsent)
+internal/bridge/manager/history_store_test.go:70:12: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:78:14: m.openHistoryStore undefined (type *Manager has no field or method openHistoryStore)
+internal/bridge/manager/history_store_test.go:78:14: too many errors
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

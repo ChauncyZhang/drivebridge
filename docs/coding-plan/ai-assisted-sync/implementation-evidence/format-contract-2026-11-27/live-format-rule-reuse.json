@@ -1,0 +1,39 @@
+{
+  "version": "0.2.40",
+  "model_mode_during_reuse": "off",
+  "new_ai_tasks": 0,
+  "rules_count": 3,
+  "samples": [
+    {
+      "name": "DriveBridge-AI-LocalTest-20261127-4dd45f26.md",
+      "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-4dd45f26.md",
+      "input": "AI format 300 <mark>third independent value</mark>\n\nShared topic: baseline.\n",
+      "case": "changed input, same-document learned rule",
+      "expected_file": "/Users/rrong/Library/Application Support/DriveBridge AI Test/DriveBridge-AI-LocalTest-20261127-4dd45f26.md.rule-reuse-expected.md",
+      "independent_cloud_readback": {
+        "entries": 10,
+        "found": true,
+        "markdown": "AI format 300 third independent value\n\nShared topic\\: baseline\\.\n",
+        "matches_expected": true,
+        "revision": "5",
+        "token": "L3CodYBqso4Fbyx6zSRcw0u7nOe"
+      }
+    },
+    {
+      "name": "DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md",
+      "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md",
+      "input": "AI format 100 <mark>first value</mark>\n\nShared topic: baseline.\n",
+      "case": "unchanged original blocked input, newly promoted same-kind rule",
+      "expected_file": "/Users/rrong/Library/Application Support/DriveBridge AI Test/DriveBridge-AI-LocalTest-20261127-5bf4ac8f.md.rule-reuse-expected.md",
+      "independent_cloud_readback": {
+        "entries": 10,
+        "found": true,
+        "markdown": "AI format 100 first value\n\nShared topic\\: baseline\\.\n",
+        "matches_expected": true,
+        "revision": "4",
+        "token": "E0ZPdF5UJoC08Nx9eVkc6JyEnug"
+      }
+    }
+  ],
+  "trigger": "ordinary save/fsync and one product retry; existing budget not cleared"
+}

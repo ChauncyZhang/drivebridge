@@ -1,0 +1,27 @@
+{
+  "observed_at_utc": "2026-11-27T10:48:28.287269+00:00",
+  "installed_version": "0.2.43",
+  "method": "Authenticated live worker read-only status and unsupported failure-page request; no mount DB access or cloud/model calls.",
+  "native_failure_page_error": "config",
+  "native_failure_page_schema": null,
+  "running": true,
+  "file_cloud_state": "synced",
+  "file_issues": 0,
+  "directory_failed": 7,
+  "directory_recent_states": [
+    "queued",
+    "queued",
+    "queued",
+    "queued",
+    "queued",
+    "queued",
+    "queued",
+    "queued"
+  ],
+  "directory_api_code": "1061007",
+  "history_bytes": 5826251534,
+  "history_budget_bytes": 5368709120,
+  "history_maintenance_error": "history_timeout",
+  "scope_envelope_verified": true,
+  "product_validation": "Old native protocol boundary only; current7-failure handling and new native candidate are not verified."
+}

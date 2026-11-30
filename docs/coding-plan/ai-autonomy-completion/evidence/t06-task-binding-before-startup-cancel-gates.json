@@ -1,0 +1,12 @@
+{
+  "full_exit": 1,
+  "full_failure": "TestWorkerStartupClaimHonorsCancellation expected ErrPending+DeadlineExceeded; actual DeadlineExceeded before claim",
+  "race_exit": 0,
+  "worker_go_sha256": "14ce6b31293e7010fc081632219f32e4a219b5dfa8f86fad45d41cfe1d376b5f",
+  "no_source_edits_during_gates": true,
+  "handles_terminal": [
+    59777,
+    74181,
+    50114
+  ]
+}

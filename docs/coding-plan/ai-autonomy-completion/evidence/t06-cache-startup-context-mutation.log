@@ -1,0 +1,11 @@
+=== RUN   TestHistoryProtectionDetachedServiceCannotBorrowLiveOwner
+    history_protection_admission_test.go:35: service borrowed an operation's authority <nil>
+--- FAIL: TestHistoryProtectionDetachedServiceCannotBorrowLiveOwner (0.01s)
+=== RUN   TestHistoryProtectionDetachedServicePreservesContextContract
+--- PASS: TestHistoryProtectionDetachedServicePreservesContextContract (0.01s)
+=== RUN   TestHistoryProtectionDetachedServiceDropsEntireOwnerChain
+    history_protection_admission_test.go:80: history protection admission expired
+--- FAIL: TestHistoryProtectionDetachedServiceDropsEntireOwnerChain (0.01s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/platform	0.562s
+FAIL

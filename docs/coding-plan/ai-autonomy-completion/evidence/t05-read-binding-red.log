@@ -1,0 +1,33 @@
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/admission_observed
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/existing_intent_observed
+    ai_read_recovery_test.go:100: original actual observation missing its atomic receipt <nil> unknown result
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/binary_observed
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_size
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_resource
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/new_generation
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/corrupt_snapshot
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/mutation_descriptor
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/empty_input
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_account
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/canceled
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/legacy_binding
+=== RUN   TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_stored_action
+    ai_read_recovery_test.go:111: invalid observation created a completed receipt wrong_stored_action <nil> <nil>
+--- FAIL: TestAIReadObservationCommitsOnlyOriginalVerifiedResult (1.08s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/admission_observed (0.07s)
+    --- FAIL: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/existing_intent_observed (0.09s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/binary_observed (0.09s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_size (0.08s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_resource (0.07s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/new_generation (0.16s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/corrupt_snapshot (0.08s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/mutation_descriptor (0.07s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/empty_input (0.07s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_account (0.07s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/canceled (0.07s)
+    --- PASS: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/legacy_binding (0.07s)
+    --- FAIL: TestAIReadObservationCommitsOnlyOriginalVerifiedResult/wrong_stored_action (0.08s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	2.715s
+FAIL

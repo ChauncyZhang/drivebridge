@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/format_contract_test.go:14:52: undefined: model.AIValidationFeedback
+internal/bridge/ai/format_contract_test.go:21:8: undefined: repairPlanHash
+internal/bridge/ai/format_contract_test.go:22:42: undefined: repairPlanHash
+internal/bridge/ai/format_contract_test.go:29:10: next.BudgetStop undefined (type Task has no field or method BudgetStop)
+internal/bridge/ai/format_contract_test.go:33:10: next.BudgetStop undefined (type Task has no field or method BudgetStop)
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

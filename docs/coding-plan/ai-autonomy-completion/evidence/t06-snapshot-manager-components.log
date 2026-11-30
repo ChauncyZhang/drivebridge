@@ -1,0 +1,32 @@
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance
+--- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (0.09s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance (0.00s)
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline
+--- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.13s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.05s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store (0.04s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline (0.04s)
+=== RUN   TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig
+--- PASS: TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig (0.07s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	0.870s

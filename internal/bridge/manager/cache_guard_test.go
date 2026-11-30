@@ -10,7 +10,10 @@ import (
 )
 
 func TestOfflineCacheManifestAcceptsLongPathRoots(t *testing.T) {
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	o := ownership{Root: root, VFSRoot: filepath.Join(root, "vfs")}
 	o.Scope.MountID = model.MountID("fixture")
 	manifest := cacheManifest{SchemaVersion: 1, MountID: o.Scope.MountID,

@@ -1,0 +1,28 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/update
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/rename
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/media
+--- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks (4.89s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/update (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime (0.58s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/rename (0.61s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh (0.66s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize (0.61s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch (0.58s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/media (0.65s)
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh
+--- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance (0.56s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update (0.22s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename (0.17s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh (0.17s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	5.991s

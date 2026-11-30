@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/manager
+internal/bridge/manager/ai_ipc.go:80:41: undefined: hashConfig
+internal/bridge/manager/ai_ipc.go:123:21: issue.ErrorCode undefined (type "github.com/rclone/rclone/internal/bridge/model".SyncIssue has no field or method ErrorCode)
+internal/bridge/manager/ai_ipc.go:131:104: issue.ConflictID undefined (type "github.com/rclone/rclone/internal/bridge/model".SyncIssue has no field or method ConflictID)
+internal/bridge/manager/ai_runner.go:38:45: undefined: hashConfig
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.473s
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL	github.com/rclone/rclone/cmd/feishu [build failed]
+FAIL

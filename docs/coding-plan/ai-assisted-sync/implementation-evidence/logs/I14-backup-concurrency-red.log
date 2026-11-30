@@ -1,0 +1,5 @@
+--- FAIL: TestAIUpgradeBlobCopyDoesNotBlockForegroundSave (0.57s)
+    ai_backup_concurrency_test.go:46: backup blob copy held the foreground Store lock
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.209s
+FAIL

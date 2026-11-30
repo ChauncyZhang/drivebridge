@@ -93,7 +93,10 @@ func (b localReadBackend) ConflictForResolve(_ context.Context, id model.Conflic
 
 func startWith(t *testing.T, backend Backend) (*Host, *http.Client, string) {
 	t.Helper()
-	d := t.TempDir()
+	d, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	h, err := Start(ctx, Options{Backend: backend, RuntimeDir: filepath.Join(d, "ui"), ConfigKey: "fixture"})
 	if err != nil {
 		t.Fatal(err)

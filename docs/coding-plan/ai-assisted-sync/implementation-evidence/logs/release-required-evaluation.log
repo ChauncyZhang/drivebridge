@@ -1,0 +1,5 @@
+--- FAIL: TestAIModelEvaluation (0.00s)
+    ai_evaluation_test.go:20: required acceptance gate missing: set DRIVEBRIDGE_AI_EVALUATE=1 only in an explicitly authorized environment
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/integration	1.176s
+FAIL

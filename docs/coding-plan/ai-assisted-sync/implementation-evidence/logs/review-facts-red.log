@@ -1,0 +1,5 @@
+--- FAIL: TestAIMergeCannotInventInlineCodeOrNonHTTPDestinations (0.00s)
+    merge_test.go:130: invented protected fact accepted `inventedCommand()`
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.464s
+FAIL

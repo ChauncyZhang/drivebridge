@@ -1,0 +1,342 @@
+{
+  "product_commit": "184bc8c4c2758b96083f0cc3e51d51bc09898261",
+  "source_files": 6,
+  "scope": "readonly original repository bootstrap/RPC; no native protected3/global quota/adoption/reference coordinator integration",
+  "artifacts": [
+    {
+      "file": "t06-ai-bootstrap-compile-linux-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-bootstrap-compile-linux-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-bootstrap-compile-windows-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-bootstrap-compile-windows-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-bootstrap-components.jsonl.gz",
+      "original_sha256": "5ca3e6bfd39d9e52c8351baf8756ea2dd474408f7ae7a83fed0941ded0bd1ec1",
+      "stored_sha256": "5c562cd91f371a66f2d5b68771c073a3959a0975d73443206c73a9332e8d6706",
+      "original_bytes": 37130,
+      "stored_bytes": 2340
+    },
+    {
+      "file": "t06-ai-bootstrap-final-components.jsonl.gz",
+      "original_sha256": "3d65984da2be48a01a1438347b7fc8603a10c150c0d01ee66c8da328d6b5cced",
+      "stored_sha256": "c9967fc21efbe612b966b6ad6e8c4de81fe227c6962404ca1bc2d2850680f7e4",
+      "original_bytes": 40032,
+      "stored_bytes": 2545
+    },
+    {
+      "file": "t06-ai-bootstrap-first-green.jsonl.gz",
+      "original_sha256": "3b1d23debe0eff1179d06b98888535101d301145e5f1260e5e0b219c2b410a3f",
+      "stored_sha256": "7059e6b282ed97a38b3587b77d60fceba8b9d6c43995161fbe964e0511f6e106",
+      "original_bytes": 22358,
+      "stored_bytes": 1652
+    },
+    {
+      "file": "t06-ai-bootstrap-frozen-source.json",
+      "original_sha256": "8365a2ebc50625c4121fc4bb9fae8acd423dc9f86e248f0bbd6fec7b95e7ec25",
+      "stored_sha256": "8365a2ebc50625c4121fc4bb9fae8acd423dc9f86e248f0bbd6fec7b95e7ec25",
+      "original_bytes": 887,
+      "stored_bytes": 887
+    },
+    {
+      "file": "t06-ai-bootstrap-full-ai.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-bootstrap-full-ai.jsonl.gz",
+      "original_sha256": "f86d3ddde51ff6f518287de463bb8f1d4f290cc524c4cc8aba0bc08990389d03",
+      "stored_sha256": "0e190d056e4327d9cbefa6d58846fc746903cee3241e5ff63ecb6632777d3f23",
+      "original_bytes": 514584,
+      "stored_bytes": 31513
+    },
+    {
+      "file": "t06-ai-bootstrap-gates.json",
+      "original_sha256": "5f9af36d53718f823503d3cd4280721756c20aed55458a8d802c6e631bb5cf7a",
+      "stored_sha256": "5f9af36d53718f823503d3cd4280721756c20aed55458a8d802c6e631bb5cf7a",
+      "original_bytes": 2072,
+      "stored_bytes": 2072
+    },
+    {
+      "file": "t06-ai-bootstrap-generation.jsonl.gz",
+      "original_sha256": "cdc0bb4667d07edc61b745bc1f715bbe90f9c46da753f81aded9b8dd84ec9ba8",
+      "stored_sha256": "0523ef700cc4ad36215280f112e6bd58e76b06d222c8deddad88554ed2bd071d",
+      "original_bytes": 39153,
+      "stored_bytes": 2537
+    },
+    {
+      "file": "t06-ai-bootstrap-manager-red.jsonl.gz",
+      "original_sha256": "84dd43801b571614f6e2ad0ebdd09d5b2c9739c9e89ae33771f143b4636381fc",
+      "stored_sha256": "1f89a03dacb8d6a4fb5604f85bc6ba1219f8987d79833214508d9daa9cf42e35",
+      "original_bytes": 16966,
+      "stored_bytes": 1260
+    },
+    {
+      "file": "t06-ai-bootstrap-manager.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-bootstrap-manager.jsonl.gz",
+      "original_sha256": "f02af04beee38d88343ced6346cdbce183b2806e7dae5d14493d2119ec22556a",
+      "stored_sha256": "072b8be5d25b3c0aa6ae54bb53e2f08ab88bcd337e25bb5cddf05b8e5f025d18",
+      "original_bytes": 202543,
+      "stored_bytes": 12753
+    },
+    {
+      "file": "t06-ai-bootstrap-mutant-endpoint_generation.jsonl.gz",
+      "original_sha256": "979be4ccd75333d1d7bb70deab012323027b034dcd938f1d8ed969da8bd720e8",
+      "stored_sha256": "05fb85d8c832bb29ccf57b6adc85c8d0f31961d45c3e68e65743ca774025a31a",
+      "original_bytes": 3862,
+      "stored_bytes": 545
+    },
+    {
+      "file": "t06-ai-bootstrap-mutant-opened_file.jsonl.gz",
+      "original_sha256": "033b8f67e481ee0dfddb831d31af7372eb6e623d60b0ac720453c9c4d8921dd5",
+      "stored_sha256": "230d14d5549dbdf3995c08cec8f03b57e7fc85aa58ab95f18ae21f5ebce5adb9",
+      "original_bytes": 2854,
+      "stored_bytes": 529
+    },
+    {
+      "file": "t06-ai-bootstrap-mutant-original_revision.jsonl.gz",
+      "original_sha256": "71ea8657cdd406beb108323028ccc60b784ce3cc811e3f4fd3ba13bb07c9870d",
+      "stored_sha256": "c6ff3bdeffc543b0f34a43b63add98aaa70d15775a02f6d4b467408c67f94e67",
+      "original_bytes": 2781,
+      "stored_bytes": 489
+    },
+    {
+      "file": "t06-ai-bootstrap-mutations.json",
+      "original_sha256": "69ac9c8d811450055514429fd1f4cf31be93cc666f55c3922a7f8b03d4274051",
+      "stored_sha256": "69ac9c8d811450055514429fd1f4cf31be93cc666f55c3922a7f8b03d4274051",
+      "original_bytes": 848,
+      "stored_bytes": 848
+    },
+    {
+      "file": "t06-ai-bootstrap-next-preflight.md",
+      "original_sha256": "b7b8b870fb2e37e33042599df04a2e06b2114b2077f062b93236cb1097e42aad",
+      "stored_sha256": "b7b8b870fb2e37e33042599df04a2e06b2114b2077f062b93236cb1097e42aad",
+      "original_bytes": 5289,
+      "stored_bytes": 5289
+    },
+    {
+      "file": "t06-ai-bootstrap-open-handle-red.jsonl.gz",
+      "original_sha256": "2eaf1521bcc9250b5ca7965ffd4eec9ec26ff312f7b1dce410a439271b7a32b6",
+      "stored_sha256": "0ed93bb7ac070a6e8371dc9946ac95e256389c12e6f68351c58f2d17459bc16a",
+      "original_bytes": 2857,
+      "stored_bytes": 527
+    },
+    {
+      "file": "t06-ai-bootstrap-race-ai.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-bootstrap-race-ai.jsonl.gz",
+      "original_sha256": "b50a676ea7808a690d6b603c4ec7a54700f11b2a94d5229ff13f7b29ce6145a4",
+      "stored_sha256": "81f3e01e4cbb531cad3752ed518382b76380b94643cf069747135d463f75495d",
+      "original_bytes": 515050,
+      "stored_bytes": 32056
+    },
+    {
+      "file": "t06-ai-bootstrap-race-manager.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-bootstrap-race-manager.jsonl.gz",
+      "original_sha256": "9ec3ef85a395114f192cfbaa6f179cd916369af4dc042a4de515cccbddb7a42f",
+      "stored_sha256": "be3833e346d0dd587d3fe8808931c135ed46cce491d59daef4f77f9f1c96e318",
+      "original_bytes": 202961,
+      "stored_bytes": 12990
+    },
+    {
+      "file": "t06-ai-bootstrap-red.jsonl.gz",
+      "original_sha256": "18f48af6aafaa8cf7cf1121f9a3a390650c3bb1d35b88036e07695d4e2e17619",
+      "stored_sha256": "d7b12b16f336a0610baff3ab1bb2ca8a4d0f0c700db7d3866a759ce7207cb338",
+      "original_bytes": 25850,
+      "stored_bytes": 1871
+    }
+  ],
+  "gates": [
+    {
+      "gate": "full-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/ai",
+        "-count=1",
+        "-timeout=8m"
+      ]
+    },
+    {
+      "gate": "manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/manager",
+        "-run",
+        "^(TestAI|TestManagerAI|TestRuleHistorySupervisor|TestProtectedWorker|TestInstallation|TestHistoricalConfig)",
+        "-count=1",
+        "-timeout=8m"
+      ]
+    },
+    {
+      "gate": "race-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/ai",
+        "-count=1",
+        "-timeout=8m"
+      ]
+    },
+    {
+      "gate": "race-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/manager",
+        "-run",
+        "^(TestAI|TestManagerAI|TestRuleHistorySupervisor|TestProtectedWorker|TestInstallation|TestHistoricalConfig)",
+        "-count=1",
+        "-timeout=8m"
+      ]
+    },
+    {
+      "gate": "compile-windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-windows-ai.test.exe",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "compile-windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-windows-manager.test.exe",
+        "./internal/bridge/manager"
+      ]
+    },
+    {
+      "gate": "compile-linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-linux-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "compile-linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-bootstrap-linux-manager.test",
+        "./internal/bridge/manager"
+      ]
+    }
+  ],
+  "full-ai": {
+    "main_tests": {
+      "pass": 176,
+      "skip": 5
+    },
+    "failures": [],
+    "skipped_tests": [
+      "TestAIEvidencePruneCrashHelper",
+      "TestHistoricalTaskScanCrashHelper",
+      "TestFailureIntakeCrashHelper",
+      "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "TestTargetBindingCrashHelper"
+    ]
+  },
+  "manager": {
+    "main_tests": {
+      "pass": 74
+    },
+    "failures": [],
+    "skipped_tests": []
+  },
+  "race-ai": {
+    "main_tests": {
+      "pass": 176,
+      "skip": 5
+    },
+    "failures": [],
+    "skipped_tests": [
+      "TestAIEvidencePruneCrashHelper",
+      "TestHistoricalTaskScanCrashHelper",
+      "TestFailureIntakeCrashHelper",
+      "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "TestTargetBindingCrashHelper"
+    ]
+  },
+  "race-manager": {
+    "main_tests": {
+      "pass": 74
+    },
+    "failures": [],
+    "skipped_tests": []
+  },
+  "final-components": {
+    "main_tests": {
+      "pass": 11
+    },
+    "failures": [],
+    "skipped_tests": []
+  }
+}

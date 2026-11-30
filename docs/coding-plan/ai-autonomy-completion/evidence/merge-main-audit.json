@@ -1,0 +1,155 @@
+{
+  "kind": "audit",
+  "work_id": "ai-autonomy-completion-main-merge",
+  "target": {
+    "repo": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "base": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+    "head": "75fd594b1f002a121f1d6e7c4d1427f1d0b09a6a"
+  },
+  "mode": "same-model",
+  "completed": true,
+  "scope": "Current branch candidate for the explicitly requested local main merge; shared AI/Store/manager/runtime and platform adapters, actual original GC compatibility, frozen full/race and builds. Not an exhaustive review of all rclone backends and not full-plan completion.",
+  "verdict": "inconclusive",
+  "requirements": [
+    {
+      "id": "U-SHARED-LOGIC",
+      "status": "implemented",
+      "evidence": "Shared Go business pipeline, platform adapters only, same14 required CI parents; macOS full Go passed and both applications built."
+    },
+    {
+      "id": "U-WINDOWS-RUNTIME",
+      "status": "partial",
+      "evidence": "Windows cross-build passed, actual Windows run unavailable; source parity is not native runtime proof."
+    },
+    {
+      "id": "ORIGINAL-FULL-PLAN",
+      "status": "partial",
+      "evidence": "execution-status.json: T04/T06 partial, T07–T12 pending; user authorized integrating current verified work now."
+    }
+  ],
+  "findings": [
+    {
+      "id": "I1",
+      "type": "compatibility",
+      "title": "Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence",
+      "scenario": "Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.",
+      "location": "internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go",
+      "source": "One fresh reviewer and actual original producer binaries",
+      "severity": "P1",
+      "blocking": true,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Three exact original GC golden fixtures and checksums",
+        "Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original",
+        "Store/manager positive and negative tests, full/race final gates0"
+      ],
+      "action": "Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection."
+    },
+    {
+      "id": "M1",
+      "type": "verification",
+      "title": "Windows package shared suite omitted independent AI package",
+      "scenario": "Windows workflow did not exercise standalone AI package.",
+      "location": ".github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml",
+      "source": "Independent whole-branch review",
+      "severity": "P3",
+      "blocking": false,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Windows suite includes internal/bridge/ai",
+        "Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked"
+      ],
+      "action": "Added AI suite and paired hosted CI; actual Windows execution is still an explicit gap."
+    }
+  ],
+  "tests": [
+    {
+      "command": "go test -json ./lib/larkcli ./backend/feishu ./cmd/desktop ./internal/bridge/... ./cmd/feishu ./vfs/... -count=1 -timeout=20m",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate full"
+    },
+    {
+      "command": "go test -race -json ./internal/bridge/platform ./internal/bridge/ai ./internal/bridge/store ./internal/bridge/manager ./internal/bridge/sync -count=1 -timeout=20m",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate race"
+    },
+    {
+      "command": "go test -c ./internal/bridge/ai -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-ai.test",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate windows-ai"
+    },
+    {
+      "command": "go test -c ./internal/bridge/store -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-store.test",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate windows-store"
+    },
+    {
+      "command": "go test -c ./internal/bridge/manager -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-manager.test",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate windows-manager"
+    },
+    {
+      "command": "go test -c ./internal/bridge/platform -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-platform.test",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate windows-platform"
+    },
+    {
+      "command": "go build -trimpath -tags cmount,desktop,drivebridge_feishu -ldflags -s -w -H=windowsgui -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-desktop.exe .",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate windows-desktop"
+    },
+    {
+      "command": "go build -trimpath -tags cmount,desktop,drivebridge_feishu -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-darwin-desktop .",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "merge-main-summary.json; actual final gate darwin-desktop"
+    },
+    {
+      "command": "native Windows shared AI CI / WinFsp / GUI",
+      "required": true,
+      "status": "not-run",
+      "exit_code": null,
+      "evidence": "No Windows VM/runner exposed locally; no remote push or CI dispatch performed."
+    }
+  ],
+  "gaps": [
+    {
+      "description": "Native Windows execution/WinFsp/GUI not performed. Cannot conclude tested runtime equivalence from cross-compilation.",
+      "critical": true
+    },
+    {
+      "description": "Full original feature plan remains incomplete; this audit concerns integration of currently verified code.",
+      "critical": true
+    }
+  ],
+  "summary": "No remaining known code-merge blocker in reviewed changes; candidate source and builds verified. Overall readiness remains inconclusive for complete feature/native Windows claims.",
+  "reviewers": [
+    {
+      "id": "/root/merge_main_cross_platform_review",
+      "mode": "same-model fresh context",
+      "report": "merge-main-review.md.gz",
+      "completed": true
+    }
+  ],
+  "decisions": [
+    "User2026-11-29 explicitly requested all current work merged locally now, overriding previous wait-until-T12 merge timing only.",
+    "No remote publication, install or real API call inferred from this local merge request."
+  ]
+}

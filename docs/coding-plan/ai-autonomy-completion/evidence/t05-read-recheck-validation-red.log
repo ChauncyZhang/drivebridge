@@ -1,0 +1,8 @@
+--- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion (0.37s)
+    --- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion/unknown_plan (0.02s)
+        read_recheck_test.go:101: malformed/unready observation advanced original action unknown_plan executing_recovery
+    --- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion/contradictory_plan (0.02s)
+        read_recheck_test.go:101: malformed/unready observation advanced original action contradictory_plan executing_recovery
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.846s
+FAIL

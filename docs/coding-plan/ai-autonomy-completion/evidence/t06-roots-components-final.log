@@ -1,0 +1,24 @@
+=== RUN   TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource
+--- PASS: TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource (0.14s)
+=== RUN   TestHistoryRootsRetainHistoricalAndArchivedMembers
+--- PASS: TestHistoryRootsRetainHistoricalAndArchivedMembers (0.10s)
+=== RUN   TestHistoryRootsSerializeBeforeRegistryLocks
+--- PASS: TestHistoryRootsSerializeBeforeRegistryLocks (0.14s)
+=== RUN   TestHistoryRootsRejectConflictingAliasesAndDuplicateSource
+--- PASS: TestHistoryRootsRejectConflictingAliasesAndDuplicateSource (0.12s)
+=== RUN   TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess
+--- PASS: TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess (0.12s)
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin
+--- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership (0.16s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue (0.10s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin (0.07s)
+=== RUN   TestHistoryRootsRejectCorruptedAliasSource
+--- PASS: TestHistoryRootsRejectCorruptedAliasSource (0.10s)
+=== RUN   TestHistoryRootsConcurrentRegistrationPreservesEveryRevision
+--- PASS: TestHistoryRootsConcurrentRegistrationPreservesEveryRevision (0.24s)
+=== RUN   TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster
+--- PASS: TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster (0.15s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.874s

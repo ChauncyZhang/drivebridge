@@ -1,0 +1,247 @@
+{
+  "command": [
+    "go",
+    "test",
+    "-count=1",
+    "-json",
+    "./internal/bridge/...",
+    "./cmd/feishu/...",
+    "./vfs/..."
+  ],
+  "exit": 0,
+  "seconds": 379.35,
+  "frozen": true,
+  "counts": {
+    "pass": 1810,
+    "skip": 19
+  },
+  "failed": [],
+  "skipped": [
+    "github.com/rclone/rclone/internal/bridge/ai:TestFailureIntakeCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/integration:TestAIModelEvaluation",
+    "github.com/rclone/rclone/internal/bridge/integration:TestLiveAIAutonomy",
+    "github.com/rclone/rclone/internal/bridge/integration:TestNativeAIAutonomy",
+    "github.com/rclone/rclone/internal/bridge/integration:TestNativeDirectoryFreshness",
+    "github.com/rclone/rclone/internal/bridge/integration:TestLiveFeishuFileObservations",
+    "github.com/rclone/rclone/internal/bridge/integration:TestLiveFeishuFullAcceptanceGate",
+    "github.com/rclone/rclone/internal/bridge/integration:TestNativeMount",
+    "github.com/rclone/rclone/internal/bridge/platform:TestHistoryProtectionProcessHelper",
+    "github.com/rclone/rclone/vfs:TestRcPollInterval",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAICreationObservationCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/history:TestHistoryProtectionWorkerHelper",
+    "github.com/rclone/rclone/vfs:TestCaseSensitivity",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestWriteFileAppend",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestSymlinks",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestWriteFileAppend",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToFile",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveFileToSymlink",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveSymlinkToDirectory",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestSymlinks/MoveDirectoryToSymlink",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=off,Links=true/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestDirRewind",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIJobAdmissionCrashHelper",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestWriteFileAppend",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestSymlinks",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=minimal/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestSymlinks",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=writes/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestSymlinks",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestSymlinks",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms/TestMknod",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestDirRewind",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMount",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestRoot",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestReadFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDoubleClose",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestWriteFileDup",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToFile",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveFileToSymlink",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveSymlinkToDirectory",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestSymlinks/MoveDirectoryToSymlink",
+    "github.com/rclone/rclone/vfs:TestFunctional/CacheMode=full,WriteBack=100ms,Links=true/TestMknod",
+    "github.com/rclone/rclone/internal/bridge/store:TestProtectedStoreCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIObserveRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIReadRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestAIDirectoryRecoveryCrashHelper",
+    "github.com/rclone/rclone/internal/bridge/sync:TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate"
+  ],
+  "packages": [
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/config",
+      "Action": "pass",
+      "Elapsed": 3.079
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/discovery",
+      "Action": "pass",
+      "Elapsed": 0.96
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/desktopstartup",
+      "Action": "pass",
+      "Elapsed": 1.323
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/desktop",
+      "Action": "pass",
+      "Elapsed": 2.301
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/cloud",
+      "Action": "pass",
+      "Elapsed": 11.177
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/model",
+      "Action": "pass",
+      "Elapsed": 2.008
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/online",
+      "Action": "pass",
+      "Elapsed": 3.406
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/markdown",
+      "Action": "pass",
+      "Elapsed": 4.419
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Action": "pass",
+      "Elapsed": 21.43
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/onlinecooldown",
+      "Action": "pass",
+      "Elapsed": 5.198
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/migrate",
+      "Action": "pass",
+      "Elapsed": 8.243
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/auth",
+      "Action": "pass",
+      "Elapsed": 25.638
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/ownedlogin",
+      "Action": "pass",
+      "Elapsed": 1.2389999999999999
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Action": "pass",
+      "Elapsed": 3.781
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/tray",
+      "Action": "pass",
+      "Elapsed": 1.244
+    },
+    {
+      "Package": "github.com/rclone/rclone/cmd/feishu",
+      "Action": "pass",
+      "Elapsed": 9.371
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/ui",
+      "Action": "pass",
+      "Elapsed": 11.456
+    },
+    {
+      "Package": "github.com/rclone/rclone/vfs/vfscache/writeback",
+      "Action": "pass",
+      "Elapsed": 3.759
+    },
+    {
+      "Package": "github.com/rclone/rclone/vfs/vfscommon",
+      "Action": "pass",
+      "Elapsed": 0.763
+    },
+    {
+      "Package": "github.com/rclone/rclone/vfs/vfscache/downloaders",
+      "Action": "pass",
+      "Elapsed": 23.381
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/overlay",
+      "Action": "pass",
+      "Elapsed": 78.655
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Action": "pass",
+      "Elapsed": 117.463
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/history",
+      "Action": "pass",
+      "Elapsed": 124.83
+    },
+    {
+      "Package": "github.com/rclone/rclone/vfs",
+      "Action": "pass",
+      "Elapsed": 75.024
+    },
+    {
+      "Package": "github.com/rclone/rclone/vfs/vfscache",
+      "Action": "pass",
+      "Elapsed": 76.478
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/store",
+      "Action": "pass",
+      "Elapsed": 186.028
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/manager",
+      "Action": "pass",
+      "Elapsed": 359.363
+    },
+    {
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Action": "pass",
+      "Elapsed": 338.467
+    }
+  ]
+}

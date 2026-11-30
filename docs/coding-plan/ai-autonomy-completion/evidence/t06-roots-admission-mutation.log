@@ -1,0 +1,9 @@
+=== RUN   TestHistoryRootsSerializeBeforeRegistryLocks
+    history_roots_test.go:134: root change crossed account exclusion: <nil>
+--- FAIL: TestHistoryRootsSerializeBeforeRegistryLocks (0.12s)
+=== RUN   TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster
+    history_roots_test.go:349: root appeared before admission: <nil>
+--- FAIL: TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster (0.09s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.753s
+FAIL

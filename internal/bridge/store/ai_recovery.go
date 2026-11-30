@@ -1,0 +1,231 @@
+package store
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
+	"time"
+)
+
+type aiRecoveryRecord struct {
+	StartedAt                 time.Time
+	BeforeDirectoryVerifiedAt time.Time
+	ReadBinding               string
+	JobBinding                string
+	NamespaceBinding          string
+	ObservationSnapshot       model.SnapshotID
+	Request                   model.AIRecoveryRequest
+	Result                    model.AIActionResult
+	Completed                 *model.AICompletedRecovery
+}
+
+// BeginAIRecovery is an immutable intent, committed before any action executes.
+func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest, observation ...AIReadObservation) (result model.AIActionResult, started bool, err error) {
+	if uuid.Validate(req.ActionID) != nil || len(req.ActionHash) != 64 || len(observation) > 1 {
+		return result, false, ErrIntegrity
+	}
+	var observed model.Snapshot
+	if len(observation) == 1 {
+		if observation[0].owner != s || observation[0].snapshot.ID == "" {
+			return result, false, ErrIntegrity
+		}
+		observed = observation[0].snapshot
+	}
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		if tx.Bucket([]byte("meta")).Get([]byte("ai_canceled:"+req.ActionID)) != nil {
+			return model.ErrVersionChanged
+		}
+		if req.RecipeID != "" {
+			var rule model.AIRuleRecord
+			if er := get(tx, "ai_rules", req.RecipeID, &rule); er != nil {
+				return er
+			}
+			if rule.Quarantined {
+				return model.ErrVersionChanged
+			}
+		}
+		b := tx.Bucket([]byte("ai_recovery_receipts"))
+		var old aiRecoveryRecord
+		if raw := b.Get([]byte(req.ActionID)); raw != nil {
+			if json.Unmarshal(raw, &old) != nil {
+				return ErrIntegrity
+			}
+			if old.Request.ActionID != req.ActionID || old.Result.ActionID != req.ActionID {
+				return ErrIntegrity
+			}
+			if old.Request.ActionHash != req.ActionHash {
+				return model.ErrVersionChanged
+			}
+			if observed.ID != "" && old.Completed == nil {
+				if err := completeAIReadTx(tx, &old, observed); err != nil {
+					return err
+				}
+				if err := put(tx, "ai_recovery_receipts", req.ActionID, old); err != nil {
+					return err
+				}
+			}
+			result = old.Result
+			return nil
+		}
+		args := req.Action.Arguments
+		args.DiagnosticCycle = req.Expected.Target.DiagnosticCycle
+		raw, _ := json.Marshal([]any{req.Expected.InputHash, req.Expected.Target, req.Action.DescriptorID, req.Action.DescriptorVersion, args})
+		sum := sha256.Sum256(raw)
+		key := []byte("ai_action_input:" + hex.EncodeToString(sum[:]))
+		if previous := tx.Bucket([]byte("meta")).Get(key); previous != nil && string(previous) != req.ActionID {
+			return model.ErrAIRepeatedAction
+		}
+		if err := tx.Bucket([]byte("meta")).Put(key, []byte(req.ActionID)); err != nil {
+			return err
+		}
+		result = model.AIActionResult{ActionID: req.ActionID, Outcome: "pending"}
+		var before Metadata
+		if req.Action.DescriptorID == "refresh_directory" {
+			if err := get(tx, "metadata", string(req.Expected.Target.EntryID), &before); err != nil {
+				return err
+			}
+		}
+		record := aiRecoveryRecord{Request: req, Result: result, StartedAt: time.Now().UTC(), BeforeDirectoryVerifiedAt: before.DirectoryVerifiedAt}
+		if aiReadDescriptor(req.Action.DescriptorID) {
+			record.ReadBinding, _, err = aiReadBindingTx(tx, req)
+			if err != nil {
+				return err
+			}
+		}
+		if req.Expected.Target.NamespaceID != "" {
+			var proof AINamespaceObservation
+			proof, err = aiNamespaceObservationTx(tx, req)
+			if err != nil {
+				return err
+			}
+			if !proof.work.ActionPending || !proof.work.Dispatched || proof.work.Step != "rename" {
+				return model.ErrUnknownResult
+			}
+			if aiNamespaceInputHash(req.Expected, proof.work) != req.Expected.InputHash {
+				return model.ErrVersionChanged
+			}
+			record.NamespaceBinding = proof.binding
+		} else if aiJobRecoveryDescriptor(req.Action.DescriptorID) {
+			record.JobBinding, err = aiJobRecoveryBindingTx(tx, req)
+			if err != nil {
+				return err
+			}
+		}
+		if observed.ID != "" {
+			if err := completeAIReadTx(tx, &record, observed); err != nil {
+				return err
+			}
+		}
+		started, result = true, record.Result
+		return put(tx, "ai_recovery_receipts", req.ActionID, record)
+	})
+	return
+}
+
+// ResolveAIDirectoryRecovery verifies and stores the original postcondition in
+// one transaction. It performs no cloud operation and never restarts an action.
+// Legacy records without admission evidence conservatively remain unknown.
+func (s *Store) ResolveAIDirectoryRecovery(ctx context.Context, id string) (out model.AICompletedRecovery, err error) {
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		var record aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &record); err != nil {
+			return err
+		}
+		if record.Completed != nil {
+			out = *record.Completed
+			return nil
+		}
+		r := record.Request
+		if record.StartedAt.IsZero() || r.ActionID != id || r.ActionHash != r.Digest() || len(r.Expected.InputHash) != 64 || r.Action.DescriptorID != "refresh_directory" || r.Action.DescriptorVersion != 1 || r.Expected.Target.NamespaceID != "" || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" {
+			return model.ErrUnknownResult
+		}
+		if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
+			return model.ErrUnknownResult
+		}
+		var scope Scope
+		if err := get(tx, "meta", "scope", &scope); err != nil {
+			return err
+		}
+		if scope.MountID != r.Expected.Target.MountID || r.Expected.Target.ProfileID != "" && r.Expected.Target.ProfileID != scope.ProfileID {
+			return model.ErrIdentityChanged
+		}
+		en, err := entryTx(tx, r.Expected.Target.EntryID)
+		if err != nil {
+			return err
+		}
+		var metadata Metadata
+		if err = get(tx, "metadata", string(en.ID), &metadata); err != nil {
+			return err
+		}
+		if en.Kind != model.KindFolder || en.Generation != r.Expected.Generation || en.FrozenBy != "" || metadata.Tombstone || hashAIFailure([]any{scope, en.ID, en.Token, en.Remote}) != r.Expected.IdentityDigest {
+			return model.ErrVersionChanged
+		}
+		if !metadata.DirectoryVerifiedAt.After(record.StartedAt) || !metadata.DirectoryVerifiedAt.After(record.BeforeDirectoryVerifiedAt) {
+			return model.ErrUnknownResult
+		}
+		if online := metadata.DirectoryOnline; online != nil {
+			if !online.Resolved || online.CycleID == "" || online.CycleID != r.Expected.Target.DiagnosticCycle || online.Last != nil && !metadata.DirectoryVerifiedAt.After(online.Last.At) {
+				return model.ErrUnknownResult
+			}
+		} else if r.Expected.Target.DiagnosticCycle != string(en.ID) {
+			return model.ErrUnknownResult
+		}
+		after := hashAIFailure(struct {
+			Entry      model.EntryID
+			VerifiedAt time.Time
+		}{en.ID, metadata.DirectoryVerifiedAt})
+		out = model.AICompletedRecovery{ActionID: id, DescriptorID: r.Action.DescriptorID, DescriptorVersion: r.Action.DescriptorVersion, Expected: r.Expected, BeforeEvidenceHash: r.Expected.InputHash, AfterEvidenceHash: after, Outcome: "completed", CompletedAt: metadata.DirectoryVerifiedAt}
+		out.VerificationHash = hashAIFailure([]any{r.ActionHash, out.BeforeEvidenceHash, out.AfterEvidenceHash})
+		record.Completed = &out
+		record.Result = model.AIActionResult{ActionID: id, Outcome: "completed", EvidenceRefs: []string{out.VerificationHash}}
+		return put(tx, "ai_recovery_receipts", id, record)
+	})
+	return
+}
+func (s *Store) FinishAIRecovery(ctx context.Context, id string, result model.AIActionResult, completed *model.AICompletedRecovery) error {
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		var old aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &old); err != nil {
+			return err
+		}
+		if old.Completed != nil {
+			return nil
+		}
+		if result.ActionID != id || completed != nil && (completed.ActionID != id || result.Outcome != "completed") {
+			return ErrIntegrity
+		}
+		old.Result = result
+		old.Completed = completed
+		return put(tx, "ai_recovery_receipts", id, old)
+	})
+}
+func (s *Store) AIRecoveryReceipt(ctx context.Context, id string) (out model.AICompletedRecovery, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var old aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &old); err != nil {
+			return err
+		}
+		if old.Completed == nil {
+			return model.ErrUnknownResult
+		}
+		out = *old.Completed
+		return nil
+	})
+	return
+}
+
+func (s *Store) AIRecoveryIntent(ctx context.Context, id string) (out model.AIRecoveryRequest, err error) {
+	err = s.view(ctx, func(tx *bolt.Tx) error {
+		var r aiRecoveryRecord
+		if err := get(tx, "ai_recovery_receipts", id, &r); err != nil {
+			return err
+		}
+		out = r.Request
+		return nil
+	})
+	return
+}

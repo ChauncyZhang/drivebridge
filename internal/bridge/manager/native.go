@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"io"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -13,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"bytes"
 	_ "github.com/rclone/rclone/backend/local"
 	"github.com/rclone/rclone/cmd/mountlib"
 	"github.com/rclone/rclone/fs"
@@ -20,6 +22,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/overlay"
 	"github.com/rclone/rclone/internal/bridge/platform"
@@ -109,15 +112,18 @@ type nativeRuntime struct {
 	v               *vfs.VFS
 	point           *mountlib.MountPoint
 	closeOnce       sync.Once
+	closeErr        error
 	unmountOnce     sync.Once
 	unmountErr      error
 	adapterShutdown bool
 }
 
-func (n *nativeRuntime) Activity() (int, int, int)     { return n.v.ManagedActivity() }
-func (n *nativeRuntime) StopActivity() (int, int, int) { return n.v.ManagedStopActivity() }
-func (n *nativeRuntime) CachePending() bool            { return n.v.ManagedCachePending() }
-func (n *nativeRuntime) Pause() (func(), error)        { return n.v.PauseManagedAdmission() }
+func (n *nativeRuntime) Activity() (int, int, int)              { return n.v.ManagedActivity() }
+func (n *nativeRuntime) StopActivity() (int, int, int)          { return n.v.ManagedStopActivity() }
+func (n *nativeRuntime) CachePending() bool                     { return n.v.ManagedCachePending() }
+func (n *nativeRuntime) LocalSaveStatus() (bool, int, []string) { return n.v.ManagedLocalSaveStatus() }
+func (n *nativeRuntime) LocalSaveFailures() []string            { return n.v.ManagedLocalSaveFailures() }
+func (n *nativeRuntime) Pause() (func(), error)                 { return n.v.PauseManagedAdmission() }
 func (n *nativeRuntime) Unmount() error {
 	n.unmountOnce.Do(func() {
 		n.mu.Lock()
@@ -143,8 +149,13 @@ func (n *nativeRuntime) Close() error {
 		if !adapterShutdown {
 			n.v.Shutdown()
 		}
+		// The filesystem's media worker owns the Store too. Join it while
+		// RunWorker still owns the open Store, including adapter-led unmounts.
+		if features := n.v.Fs().Features(); features != nil && features.Shutdown != nil {
+			n.closeErr = features.Shutdown(context.Background())
+		}
 	})
-	return nil
+	return n.closeErr
 }
 func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServices, error) {
 	engineName, mount, err := selectMount()
@@ -166,6 +177,11 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	runner, err := a.ManagedRunner(ctx, spec.Profile.ID)
 	if err != nil {
 		return nil, err
+	}
+	if instance, _ := ctx.Value(workerCooldownContextKey{}).(string); instance != "" {
+		runner = runner.WithProviderRequestScope(func(ctx context.Context) string {
+			return m.providerCooldownScope(ctx, spec, instance)
+		})
 	}
 	exe, err := ResolveCLI(m.options.CLIExecutable, m.options.Executable)
 	if err != nil {
@@ -198,7 +214,14 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	if err != nil {
 		return nil, err
 	}
-	s, err := store.Open(spec.Paths.Root)
+	startupCodec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	if err != nil {
+		return nil, err
+	}
+	s, err := m.openHistoryStore(ctx, ownershipFor(m.options.ConfigFile, spec), store.Options{CurrentAIBundle: func() model.AIBundleRef { return startupCodec.Ref() }, UseLearnedAIBundle: func() bool {
+		settings, er := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		return er == nil && settings.UseLearnedRules
+	}}, true)
 	if err != nil {
 		return nil, err
 	}
@@ -208,10 +231,17 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 			_ = s.Close()
 		}
 	}()
-	if err = s.BindScope(ctx, ownershipFor(m.options.ConfigFile, spec).Scope); err != nil {
+	if err = s.ValidateForStartup(ctx); err != nil {
 		return nil, err
 	}
-	if err = s.Validate(ctx); err != nil {
+	// Prepared once under the worker lifecycle, before exposing foreground saves.
+	if err = s.EnsureAIUpgradeBackup(ctx); err != nil {
+		return nil, err
+	}
+	if _, err = s.PutBlob(ctx, bytes.NewReader(startupCodec.Artifact())); err != nil {
+		return nil, err
+	}
+	if err = s.PinAIBundle(ctx, "staging-default:"+startupCodec.Ref().ID, startupCodec.Ref()); err != nil {
 		return nil, err
 	}
 	account, err := m.accountOptions(ctx, spec)
@@ -225,6 +255,11 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return nil, err
 	}
 	overlayFS := f.(*overlay.Fs)
+	defer func() {
+		if !success {
+			_ = overlayFS.Shutdown(context.Background())
+		}
+	}()
 	if _, err = f.List(ctx, ""); err != nil {
 		return nil, err
 	}
@@ -307,7 +342,15 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		native.Unmount()
 		return nil, ErrConfig
 	}
-	engine, err := syncer.New(syncer.Dependencies{DeletionCommit: deletionCommit, CheckIdentity: func(ctx context.Context) error {
+	engine, err := syncer.New(syncer.Dependencies{AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
+		en, er := s.Entry(ctx, id)
+		if er != nil {
+			return er
+		}
+		return overlayFS.RefreshDirectory(ctx, en.Remote)
+	}, AIRequestAllowed: m.allowedAIRequest, AIAllowedRules: m.allowedAIRules, AIAdmission: m.withAIConfigAdmission, AISettings: m.loadAISettings, BeforeCreateRecovery: func(ctx context.Context, en model.Entry) error {
+		return m.archiveCreationRecovery(ctx, spec.Profile.ID, s, en)
+	}, DeletionCommit: deletionCommit, CheckIdentity: func(ctx context.Context) error {
 		binding, err := a.Resolve(ctx, spec.Profile.ID)
 		if err != nil {
 			return err
@@ -327,15 +370,17 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 			return allowed, err
 		}
 		return backgroundPullAllowed(ctx, m.LoadConfig, s.Entry, spec.Mount.ID, id)
-	}, ShouldSync: overlayFS.ShouldSync, ShouldSyncPath: overlayFS.SyncPathAllowed, LocalOnly: overlayFS.LocalOnly, ActiveEntries: overlayFS.ActiveEntries}, syncer.Options{WriteBack: duration, PollInterval: poll, DirectoryInterval: dirs})
+	}, ShouldSync: overlayFS.ShouldSync, ShouldSyncPath: overlayFS.SyncPathAllowed, LocalOnly: overlayFS.LocalOnly, ActiveEntries: overlayFS.ActiveEntries}, syncer.Options{PollInterval: poll, DirectoryInterval: dirs})
 	if err != nil {
 		native.Unmount()
 		return nil, err
 	}
-	indexWake := make(chan struct{}, 1)
-	indexedRun := metadataIndexedRun(engine.Run, func(ctx context.Context) error {
+	indexWake := overlayFS.DirectoryRefreshWake()
+	indexedRun := directoryIndexedRun(engine.Run, func(ctx context.Context) error {
 		return overlayFS.WarmDirectoriesWithNotify(ctx, v.NotifyManagedDirectoryChanged)
-	}, dirs, indexWake)
+	}, func(ctx context.Context) error {
+		return overlayFS.RefreshRequestedDirectories(ctx, v.NotifyManagedDirectoryChanged)
+	}, overlayFS.DirectoryRefreshDelay, dirs, indexWake)
 	var cacheObserved atomic.Int64
 	cacheObserved.Store(-1)
 	backgroundRun := metadataIndexedRun(indexedRun, func(ctx context.Context) error {
@@ -346,16 +391,32 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return err
 	}, 5*time.Minute)
 	success = true
-	return &workerServices{store: s, runtime: native, run: backgroundRun, cacheBytes: func() (int64, bool) { n := cacheObserved.Load(); return n, n >= 0 }, directoryStatus: func(ctx context.Context) (model.DirectoryIndexStatus, error) {
-		stats, err := overlayFS.DirectoryStatus(ctx)
-		return model.DirectoryIndexStatus{Known: stats.Known, Cached: stats.Cached, Refreshing: stats.Refreshing, Failed: stats.Failed}, err
-	}, refreshConflict: engine.RefreshConflict, refreshDirectories: func(ctx context.Context) error {
-		if err := overlayFS.RefreshCatalog(ctx); err != nil {
-			return err
+	return &workerServices{readRecoveryRecheckAI: engine.RecheckAIReadRecovery, ruleResolutionsAI: engine.AIRuleResolutions, recoveryProgressAI: engine.AIRecoveryProgress, recoveryReceiptAI: engine.AIRecoveryReceipt, undoAI: engine.UndoAIPlan, learnAI: engine.LearnAIResult, quarantineAI: engine.QuarantineAIRule, recoveryAI: engine.ExecuteAIRecovery, recoveryDescriptorsAI: engine.AIRecoveryDescriptors, validateAI: engine.ValidateAIPlan, applyAI: engine.ApplyAIPlan, completeAI: engine.CompletedAIRepair, captureAI: engine.CaptureAI, restoreHistory: func(ctx context.Context, req model.HistoryRestoreRequest, body io.Reader, bundle *store.HistoryRestoreBundle) (out model.HistoryRestoreResult, err error) {
+		allowed, e := overlayFS.SyncPathAllowed(ctx, req.ExpectedPath)
+		if e != nil {
+			return out, e
 		}
-		select {
-		case indexWake <- struct{}{}:
-		default:
+		if !allowed {
+			return out, model.ErrUnsupportedContent
+		}
+		err = v.TryExternalUpdate(ctx, req.ExpectedPath, func() (fs.Object, error) {
+			var e error
+			out, e = s.RestoreHistory(ctx, req, body, bundle)
+			if e != nil {
+				return nil, e
+			}
+			return overlayFS.NewObject(context.WithoutCancel(ctx), out.Entry.Remote)
+		})
+		if errors.Is(err, vfs.ErrExternalUpdateBusy) {
+			return out, ErrPending
+		}
+		return
+	}, recoverCreation: engine.RecoverCreation, store: s, runtime: native, run: backgroundRun, syncNow: engine.SyncNow, cacheBytes: func() (int64, bool) { n := cacheObserved.Load(); return n, n >= 0 }, directoryStatus: func(ctx context.Context) (model.DirectoryIndexStatus, error) {
+		stats, err := overlayFS.DirectoryStatus(ctx)
+		return model.DirectoryIndexStatus{Known: stats.Known, Cached: stats.Cached, Refreshing: stats.Refreshing, Failed: stats.Failed, Online: stats.Online, Pending: stats.Pending, Stale: stats.Stale, LastRefreshed: stats.LastRefreshed, Recent: stats.Recent}, err
+	}, refreshConflict: engine.RefreshConflict, refreshDirectory: overlayFS.RequestDirectoryRefresh, refreshDirectories: func(ctx context.Context) error {
+		if err := overlayFS.RequestVisitedDirectoryRefresh(ctx); err != nil {
+			return err
 		}
 		root, err := v.Root()
 		if err != nil {
@@ -376,19 +437,13 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		_, _, err := engine.Resolve(ctx, r)
 		return err
 	}, retry: func(ctx context.Context) error {
+		localErr := v.RetryManagedLocalSaves(ctx)
+		namespaceErr := s.ClearNamespaceOnlinePauses(ctx)
 		jobs, err := s.Pending(ctx)
 		if err != nil {
-			return err
+			return errors.Join(localErr, namespaceErr, err)
 		}
-		seen := map[model.EntryID]bool{}
-		var failures error
-		for _, j := range jobs {
-			if !seen[j.EntryID] {
-				seen[j.EntryID] = true
-				failures = errors.Join(failures, engine.Retry(ctx, j.EntryID))
-			}
-		}
-		return failures
+		return errors.Join(localErr, namespaceErr, retryPendingEntries(ctx, jobs, engine.Retry))
 	}}, nil
 }
 
@@ -405,7 +460,7 @@ func resumeVerifiedCredentials(ctx context.Context, s *store.Store) error {
 		if err != nil {
 			return err
 		}
-		if journal.ErrorCode != "identity_changed" && journal.ErrorCode != "permission_denied" {
+		if journal.ErrorCode != "identity_changed" && journal.ErrorCode != "permission_denied" && journal.ErrorCode != "auth_required" && journal.ErrorCode != "credential_unavailable" {
 			continue
 		}
 		if err = s.ResumeJob(ctx, job.ID); err != nil && !errors.Is(err, store.ErrInvalidState) {
@@ -413,4 +468,38 @@ func resumeVerifiedCredentials(ctx context.Context, s *store.Store) error {
 		}
 	}
 	return nil
+}
+
+// retryPendingEntries retries each file once, independently of other files' cloud
+// latency or failure. Match the automatic sync loop's bounded concurrency.
+func retryPendingEntries(ctx context.Context, jobs []model.Job, retry func(context.Context, model.EntryID) error) error {
+	seen := map[model.EntryID]bool{}
+	sem := make(chan struct{}, 3)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var failures error
+	for _, j := range jobs {
+		if seen[j.EntryID] {
+			continue
+		}
+		seen[j.EntryID] = true
+		select {
+		case <-ctx.Done():
+			wg.Wait()
+			return errors.Join(failures, ctx.Err())
+		case sem <- struct{}{}:
+		}
+		wg.Add(1)
+		go func(id model.EntryID) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			if err := retry(ctx, id); err != nil {
+				mu.Lock()
+				failures = errors.Join(failures, err)
+				mu.Unlock()
+			}
+		}(j.EntryID)
+	}
+	wg.Wait()
+	return failures
 }

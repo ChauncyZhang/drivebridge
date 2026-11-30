@@ -1,0 +1,9 @@
+{
+  "source_commit": "4617b70f2a04add44440eaf0de6d6668d48b1661",
+  "sha256": {
+    "t01-failure-inventory.md": "df2097f8320dffdce188d42efdfefaf1f005bdd9f5ec7ef333de46d617395d67",
+    "t01-full-go.log": "f3f490e236127d380a056255122bb97a31c4a7230051c066765419dfc5383f78",
+    "t01-race.log": "d97b7b8e3c32f7a79849577d2afb276256b2bdc137b8f4697de088eaf8e19607",
+    "t01-target.log": "21ec0b652edb6568a0c67cb52390d6668a3b2a63abaa95bae4939ea96a968e21"
+  }
+}

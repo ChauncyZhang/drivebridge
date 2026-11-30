@@ -1,0 +1,20 @@
+=== RUN   TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource
+--- PASS: TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource (0.13s)
+=== RUN   TestHistoryRootsRetainHistoricalAndArchivedMembers
+--- PASS: TestHistoryRootsRetainHistoricalAndArchivedMembers (0.08s)
+=== RUN   TestHistoryRootsSerializeBeforeRegistryLocks
+--- PASS: TestHistoryRootsSerializeBeforeRegistryLocks (0.16s)
+=== RUN   TestHistoryRootsRejectConflictingAliasesAndDuplicateSource
+--- PASS: TestHistoryRootsRejectConflictingAliasesAndDuplicateSource (0.15s)
+=== RUN   TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess
+--- PASS: TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess (0.07s)
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin
+--- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership (0.15s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue (0.07s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin (0.07s)
+=== RUN   TestHistoryRootsRejectCorruptedAliasSource
+--- PASS: TestHistoryRootsRejectCorruptedAliasSource (0.10s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	1.430s

@@ -1,0 +1,4 @@
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/history_protection_test.go:23:2: declared and not used: old
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

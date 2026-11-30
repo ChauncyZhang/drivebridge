@@ -37,6 +37,12 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 	if o.CleanBudgetBytes < 0 {
 		return result, errors.New("negative clean cache budget")
 	}
+
+	ctx, admission, err := s.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer admission()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.bound {
@@ -68,6 +74,22 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		mark(b)
 	}
 	err = s.db.Update(func(tx *bolt.Tx) error {
+		if err := s.checkProtectionTx(tx); err != nil {
+			return err
+		}
+		if er := pruneAIValidationsTx(tx, o.Now); er != nil {
+			return er
+		}
+		ai, er := aiReferencesTx(tx)
+		if er != nil {
+			return er
+		}
+		for id := range ai.snapshots {
+			snrefs[id] = true
+		}
+		if er := historyProtectedTx(tx, mark); er != nil {
+			return er
+		}
 		all := make(map[model.SnapshotID]snapshotRecord)
 		groups := make(map[string][]snapshotRecord)
 		if er := each[snapshotRecord](tx, "snapshots", func(r snapshotRecord) error {
@@ -85,7 +107,17 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 				}
 			}
 		}
-		if er := each[model.Entry](tx, "entries", func(e model.Entry) error { markEntry(e); return nil }); er != nil {
+		if er := each[model.Entry](tx, "entries", func(e model.Entry) error {
+			markEntry(e)
+			var m Metadata
+			if err := get(tx, "metadata", string(e.ID), &m); err != nil {
+				return err
+			}
+			if m.HistorySnapshot != "" && m.HistoryMediaBody == e.Local {
+				snrefs[m.HistorySnapshot] = true
+			}
+			return nil
+		}); er != nil {
 			return er
 		}
 		jobgroups := make(map[model.EntryID][]jobRecord)
@@ -95,19 +127,25 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		for _, jobs := range jobgroups {
 			sort.Slice(jobs, func(i, j int) bool { return jobs[i].Job.Generation > jobs[j].Job.Generation })
 			for i, j := range jobs {
-				if !j.CompletedAt.IsZero() && i >= MinimumSnapshots && o.Now.Sub(j.CompletedAt) > SnapshotRetention {
+				if !ai.jobs[j.Job.ID] && !j.CompletedAt.IsZero() && i >= MinimumSnapshots && o.Now.Sub(j.CompletedAt) > SnapshotRetention {
 					if er := tx.Bucket([]byte("jobs")).Delete([]byte(j.Job.ID)); er != nil {
 						return er
 					}
 					continue
 				}
+				ids, er := jobSnapshotReferences(j)
+				if er != nil {
+					return er
+				}
+				for _, id := range ids {
+					if id != "" {
+						snrefs[id] = true
+					}
+				}
 				mark(j.Job.Local)
 				mark(j.Job.BaseLocal)
 				mark(j.Job.Plan)
 				mark(j.Desired)
-				if j.Job.BaseRemote != "" {
-					snrefs[j.Job.BaseRemote] = true
-				}
 			}
 		}
 		if er := each[model.Conflict](tx, "conflicts", func(c model.Conflict) error { mark(c.Base); mark(c.Local); mark(c.Remote); mark(c.Draft); return nil }); er != nil {
@@ -123,7 +161,7 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		}); er != nil {
 			return er
 		}
-		if er := each[model.CreateOp](tx, "createops", func(r model.CreateOp) error { mark(r.Input); return nil }); er != nil {
+		if er := each[model.CreateOp](tx, "createops", func(r model.CreateOp) error { mark(r.Input); mark(model.BlobID(r.Bundle.ID)); return nil }); er != nil {
 			return er
 		}
 		if er := each[recoveryRecord](tx, "recovery", func(r recoveryRecord) error {
@@ -155,13 +193,25 @@ func (s *Store) GC(ctx context.Context, o GCOptions) (result GCResult, err error
 		}); er != nil {
 			return er
 		}
+		// A legacy accepted/pending snapshot may predate DocMedia. Its
+		// immutable cache-bearing sibling must live as long as that revision.
+		liveRevisions := map[string]bool{}
+		for id := range snrefs {
+			if r, ok := all[id]; ok {
+				liveRevisions[r.Snapshot.Token+"\x00"+r.Snapshot.Revision] = true
+			}
+		}
+		for id, r := range all {
+			if len(r.Snapshot.DocMedia) > 0 && liveRevisions[r.Snapshot.Token+"\x00"+r.Snapshot.Revision] {
+				snrefs[id] = true
+			}
+		}
 		for id, r := range all {
 			if snrefs[id] {
 				sn := r.Snapshot
-				mark(sn.XML)
-				mark(sn.Markdown)
-				mark(sn.BlockMap)
-				mark(sn.FileData)
+				for _, blob := range sn.Blobs() {
+					mark(blob)
+				}
 			} else {
 				if er := tx.Bucket([]byte("snapshots")).Delete([]byte(id)); er != nil {
 					return er

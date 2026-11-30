@@ -38,6 +38,7 @@ func (s *Store) SaveConflict(ctx context.Context, c model.Conflict) error {
 			// SaveDraft owns the draft field. A remote refresh can have waited on
 			// network I/O while the user saved a newer draft in this same record.
 			c.Draft = old.Draft
+			c.DraftEdited = old.DraftEdited
 		} else if !errors.Is(er, ErrNotFound) {
 			return er
 		}
@@ -201,6 +202,7 @@ func (s *Store) SaveDraft(ctx context.Context, id model.ConflictID, src io.Reade
 			return errors.New("conflict already resolved")
 		}
 		c.Draft = b
+		c.DraftEdited = true
 		return put(tx, "conflicts", string(id), c)
 	})
 }

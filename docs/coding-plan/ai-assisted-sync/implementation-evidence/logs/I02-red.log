@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/ai_records_test.go:18:20: s.PinAIBundle undefined (type *Store has no field or method PinAIBundle)
+internal/bridge/store/ai_records_test.go:21:22: s.PinAIBundle undefined (type *Store has no field or method PinAIBundle)
+internal/bridge/store/ai_records_test.go:25:13: s.AIBundle undefined (type *Store has no field or method AIBundle)
+internal/bridge/store/ai_records_test.go:33:22: s.PinAIBundle undefined (type *Store has no field or method PinAIBundle)
+internal/bridge/store/ai_records_test.go:37:22: s.ReleaseAIBundle undefined (type *Store has no field or method ReleaseAIBundle)
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

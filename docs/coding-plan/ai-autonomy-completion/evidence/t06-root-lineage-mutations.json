@@ -1,0 +1,51 @@
+[
+  {
+    "mutation": "restore",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootsRecoverCompleteOriginalProducers/entire_catalogue_missing",
+      "TestHistoryRootsRecoverCompleteOriginalProducers"
+    ],
+    "restored_sha256": "eacad5ccf29787906423596e5d107332100950f78c7a1fe047b8e2169e0e2c61"
+  },
+  {
+    "mutation": "owner_coverage",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootLineageRewoundMirrorCannotForgetOriginalRecordedOwner"
+    ],
+    "restored_sha256": "eacad5ccf29787906423596e5d107332100950f78c7a1fe047b8e2169e0e2c61"
+  },
+  {
+    "mutation": "source_binding",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootLineageReceiptRequiresOriginalBoundSource"
+    ],
+    "restored_sha256": "eacad5ccf29787906423596e5d107332100950f78c7a1fe047b8e2169e0e2c61"
+  },
+  {
+    "mutation": "copy_head",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootLineageCopyRechecksOriginalHead"
+    ],
+    "restored_sha256": "eacad5ccf29787906423596e5d107332100950f78c7a1fe047b8e2169e0e2c61"
+  },
+  {
+    "mutation": "legacy_pair",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootLineageMigratesRewoundOriginalSchemaTwo"
+    ],
+    "restored_sha256": "2cabb72d5ff20e8c4aadfd9aacc5b07c40728d1de8682444d4d352152d7248ad"
+  },
+  {
+    "mutation": "legacy_owner",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootLineageEnrollsOriginalLegacyOwnerBeforeClaimingCoverage"
+    ],
+    "restored_sha256": "2cabb72d5ff20e8c4aadfd9aacc5b07c40728d1de8682444d4d352152d7248ad"
+  }
+]

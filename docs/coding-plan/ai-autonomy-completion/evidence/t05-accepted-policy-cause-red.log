@@ -1,0 +1,6 @@
+--- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (0.62s)
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (0.62s)
+        ai_apply_policy_pipeline_test.go:111: AI admission change was mislabeled as a content or cloud failure <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.282s
+FAIL

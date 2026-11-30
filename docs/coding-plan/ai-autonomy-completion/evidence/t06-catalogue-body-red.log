@@ -1,0 +1,5 @@
+--- FAIL: TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting (0.72s)
+    catalogue_compatibility_test.go:233: corrupt original body accepted as an upgrade backup
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	1.184s
+FAIL

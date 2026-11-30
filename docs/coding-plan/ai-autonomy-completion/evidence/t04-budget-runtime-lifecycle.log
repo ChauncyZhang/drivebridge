@@ -1,0 +1,8 @@
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running
+=== RUN   TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped
+--- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan (0.43s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/running (0.20s)
+    --- PASS: TestAIBudgetWakeRequiresCurrentAuthenticatedWorkerScan/stopped (0.23s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	2.204s

@@ -1,0 +1,40 @@
+{
+  "source_commit": "23a6cb37038eac76b3b86ed9b464abe91a102dd5",
+  "scope": "T05 accepted-read revalidation and independent original F3 component; missing-read-admission/raw-executing-policy cases and full task/goal remain active",
+  "exit_codes": {
+    "components": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0,
+    "corrected-fixture-green": 0
+  },
+  "scenarios": {
+    "original_job_continuation_and_restart": 4,
+    "current_authorization_and_cooldown": 10,
+    "independent_original_f3": 7,
+    "authenticated_ipc": 5,
+    "reply_binding_and_plan_validation": 21,
+    "store_original_producer_seal": 10
+  },
+  "related_race_top_level_passes": 30,
+  "sha256": {
+    "t05-read-recheck-red.log": "3e83380dfccbd8c7ab9291021e69ed56f2dd7f453f0841d835e8cdf7fc28ffeb",
+    "t05-read-recheck-ipc-red.log": "1c8cd0229e2e91c1b13ff5b62c7f72e8da2757c2214cc40ce9adb57159849740",
+    "t05-read-recheck-binary-policy-red.log": "5eb459ba87134a855cb3fa047a0dfa9e33d401a1f98a239594ba5f0c6cd9985f",
+    "t05-read-recheck-validation-red.log": "899b9c19876415913b16024f57cf484b1ffbd47b190dcedd718f57ca50c1cb92",
+    "t05-read-superseded-red.log": "378378c52d6431df82aa2946f7e1b0e6c20998a2774baa34280851d7e6f14603",
+    "t05-read-recheck-components.log": "844f460e396b08b8b6e5e9526bad53eaa267f773778f25ed8e4bb562ba5e92ed",
+    "t05-read-recheck-components.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recheck-full.log": "504dd8e6ad17d03e1f4e8456d285af5ea4e1d222880bb24da17635b5cf07f1ec",
+    "t05-read-recheck-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recheck-race.log": "10d81d68025df729d7f92613ecc032589bba93625b35b146a7d270105d4af140",
+    "t05-read-recheck-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recheck-node.log": "28deaf9d619d58a2f2ec304c70966cf9a6c9b4775c85df2b07014757dbeceefd",
+    "t05-read-recheck-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-read-recheck-store.log": "3aab8d760ae1f42b3e9018b601ba1c0eb5d8155a31f1467aad10c303c8b20a4d",
+    "t05-read-recheck-restart.log": "857698970964a008e66dad72ec17039df48f91a8525ddd60a9ae37e6aa1644e8",
+    "t05-read-recheck-corrected-fixture-red.log": "1f254a37ee2e231380cb7ef7d484ce629c4630e5f80f26abef52582c636283cd",
+    "t05-read-recheck-corrected-fixture-green.log": "a349fd74c390421eee0f140c76aabdc7dd563d4a9aaf0a60c0fbbdf2f7aad91b",
+    "t05-read-recheck-corrected-fixture-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

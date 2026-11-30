@@ -1,0 +1,8 @@
+--- FAIL: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown (0.47s)
+    --- FAIL: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/job_cooldown (0.26s)
+        ai_read_missing_test.go:91: missing read bypassed source Retry-After or dropped request job_cooldown executing_recovery 0001-01-01 00:00:00 +0000 UTC 2026-11-27 17:36:34.065836 +0000 UTC <nil>
+    --- FAIL: TestUndeliveredReadDoesNotBypassJobOrNewSourceCooldown/source_cooldown (0.21s)
+        ai_read_missing_test.go:91: missing read bypassed source Retry-After or dropped request source_cooldown recovering 0001-01-01 00:00:00 +0000 UTC 2026-11-27 17:36:28.310719 +0000 UTC <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.126s
+FAIL

@@ -1,0 +1,16 @@
+{
+  "main_pass": 13,
+  "nested_pass": 26,
+  "main_skip": 1,
+  "skips": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestTargetBindingCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 2.844,
+    "github.com/rclone/rclone/internal/bridge/ai": 6.54
+  },
+  "exit_code": 0
+}

@@ -1,0 +1,85 @@
+{
+  "components-final": {
+    "main_pass": 21,
+    "nested_pass": 10,
+    "main_skip": 0,
+    "skips": [],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/manager": 2.111
+    },
+    "exit_code": 0
+  },
+  "regression": {
+    "main_pass": 447,
+    "nested_pass": 254,
+    "main_skip": 7,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestAIModelEvaluation"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveAIAutonomy"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeAIAutonomy"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeDirectoryFreshness"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveFeishuFileObservations"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveFeishuFullAcceptanceGate"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeMount"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/cmd/feishu": 6.29,
+      "github.com/rclone/rclone/internal/bridge/ui": 6.446,
+      "github.com/rclone/rclone/internal/bridge/integration": 50.912,
+      "github.com/rclone/rclone/internal/bridge/manager": 191.587
+    },
+    "exit_code": 0
+  },
+  "race": {
+    "main_pass": 73,
+    "nested_pass": 61,
+    "main_skip": 0,
+    "skips": [],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/manager": 21.085
+    },
+    "exit_code": 0
+  },
+  "compile": [
+    {
+      "os": "windows",
+      "package": "manager",
+      "exit": 0
+    },
+    {
+      "os": "linux",
+      "package": "manager",
+      "exit": 0
+    }
+  ],
+  "frozen_5_sources_unchanged": true,
+  "all_handles_terminal": [
+    32434,
+    64926,
+    72854,
+    90381,
+    49120
+  ],
+  "main": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca"
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "os": "windows",
+    "package": "ai",
+    "exit": 0
+  },
+  {
+    "os": "linux",
+    "package": "ai",
+    "exit": 0
+  }
+]

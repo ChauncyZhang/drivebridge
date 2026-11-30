@@ -861,8 +861,13 @@ func (f *File) Open(flags int) (fd Handle, err error) {
 	f.mu.RLock()
 	managedVFS := f.d.vfs
 	f.mu.RUnlock()
+	ctx, admission, admissionErr := managedVFS.admitManagedReferences(f.ctx)
+	if admissionErr != nil {
+		return nil, admissionErr
+	}
+	defer admission()
 	if m := managedVFS.managed.Load(); m != nil {
-		if e := managedVFS.validateManagedOpen(f.ctx, f.Path(), rdwrMode != os.O_RDONLY || flags&(os.O_TRUNC|os.O_CREATE) != 0); e != nil {
+		if e := managedVFS.validateManagedOpen(ctx, f.Path(), rdwrMode != os.O_RDONLY || flags&(os.O_TRUNC|os.O_CREATE) != 0); e != nil {
 			return nil, e
 		}
 		a, e := m.admit(f.Path(), rdwrMode != os.O_RDONLY || flags&(os.O_TRUNC|os.O_CREATE) != 0, false)
@@ -873,14 +878,22 @@ func (f *File) Open(flags int) (fd Handle, err error) {
 			if err != nil || fd == nil {
 				a.release()
 			} else {
+				a.finishOpen()
 				fd = &managedHandle{Handle: fd, token: a}
 			}
 		}()
-		if e = f.materializeManaged(f.ctx); e != nil {
+		if rdwrMode == os.O_RDONLY {
+			if preparer, ok := managedVFS.f.(ManagedReadPreparer); ok {
+				if e = preparer.PrepareManagedRead(ctx, f.Path()); e != nil {
+					return nil, e
+				}
+			}
+		}
+		if e = f.materializeManaged(ctx); e != nil {
 			return nil, e
 		}
 		if tracker, ok := managedVFS.f.(ManagedAccessTracker); ok {
-			if e = tracker.TouchManagedAccess(f.ctx, f.Path()); e != nil {
+			if e = tracker.TouchManagedAccess(ctx, f.Path()); e != nil {
 				return nil, e
 			}
 		}

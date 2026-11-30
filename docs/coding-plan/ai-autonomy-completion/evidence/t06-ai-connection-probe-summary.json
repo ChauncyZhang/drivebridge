@@ -1,0 +1,491 @@
+{
+  "product_commit": "9d7c1ca5276a5f2124412142ecedaee2e32c4f70",
+  "source_files": 15,
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "scope": "protected config-owned synthetic connection probes; same original repository accounting; native/global roster/quota/adoption/reference integration still pending",
+  "gates": [
+    {
+      "gate": "full",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/...",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "race",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/platform",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager",
+        "./internal/bridge/sync",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-connection-probe-windows-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-connection-probe-windows-manager.test",
+        "./internal/bridge/manager"
+      ]
+    },
+    {
+      "gate": "linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-connection-probe-linux-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-connection-probe-linux-manager.test",
+        "./internal/bridge/manager"
+      ]
+    }
+  ],
+  "full": {
+    "pass": 1974,
+    "skip": 28,
+    "exit": 0
+  },
+  "race": {
+    "pass": 801,
+    "skip": 16,
+    "exit": 0,
+    "data_races": 0
+  },
+  "artifacts": [
+    {
+      "file": "t06-ai-connection-probe-basic-green.jsonl.gz",
+      "original_sha256": "80a43628d8bea3c2eeaf166aad08170683d041ea2fa7202d42607838cbf7f16c",
+      "stored_sha256": "793a07426ef9849da0308a3a7648470419c5805f6385a179255aad302c7ac59e",
+      "original_bytes": 6160,
+      "stored_bytes": 703
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-frozen-source.json.gz",
+      "original_sha256": "eee52b8d7729824bcb9e0da5f38aae0339c94f939bbcd0bb54dda08c91bb2265",
+      "stored_sha256": "b2d60e928e5305639e08e0bbb28496121176c76a4fa2addcff2efee1176aff25",
+      "original_bytes": 1786,
+      "stored_bytes": 844
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-full.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-full.jsonl.gz",
+      "original_sha256": "ba342c001b2d375080d482f33a0e0f58626d7140a4a8193236a56ec1d22073c1",
+      "stored_sha256": "df0ff1f7c8ecd40df1bde4a2edf2e02256afb03125f846834221dfae49c126db",
+      "original_bytes": 3995997,
+      "stored_bytes": 277345
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-gates.json.gz",
+      "original_sha256": "db6d264af23469884242fc944f1720c928274ac5aa94a99f69cf83f579e21767",
+      "stored_sha256": "51c3c78d8fe1ef5a1a7cddb1fbdd0d3f7f617847da87c53c97ad79c3ebad2b6b",
+      "original_bytes": 517,
+      "stored_bytes": 193
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-race.exit.gz",
+      "original_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "c28cc69d141393e44a931229323624ef7b8c5bde3ee047ca9b87332daef23c82",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-before-timeout-diagnosis-race.jsonl.gz",
+      "original_sha256": "a6522fef314f46e3d654f9db14941bb12a3c3a6a0aa2171eeb91fc7c750c4ceb",
+      "stored_sha256": "811173cf326b19990e24304b20eaec86fbe5291d77376dfbe2f56d27920b0d13",
+      "original_bytes": 1697348,
+      "stored_bytes": 111930
+    },
+    {
+      "file": "t06-ai-connection-probe-bound-green.jsonl.gz",
+      "original_sha256": "2e4d3911eb07e0b3b9d66fa525545435f286a9c6f9eec864ebf973bdcbe85633",
+      "stored_sha256": "8df91daaf61c14236a899fc2acb80b355e84a1cc8a9cfdf2ebaad33acae4fe6d",
+      "original_bytes": 12151,
+      "stored_bytes": 1060
+    },
+    {
+      "file": "t06-ai-connection-probe-compatibility.jsonl.gz",
+      "original_sha256": "dec223d2a163786cb53f5be81f1aecf99fcd931777653a18211f85c9a1817b89",
+      "stored_sha256": "24d4d26b3452f0826845563c325fd55f9889a8960553234ac47e84bffb3b17a2",
+      "original_bytes": 15397,
+      "stored_bytes": 1314
+    },
+    {
+      "file": "t06-ai-connection-probe-final-components.jsonl.gz",
+      "original_sha256": "4a2a8bc93102af1c23e376505718d4ce45781f0cd206836f6a3af90fa4f5357e",
+      "stored_sha256": "1f7a2dc2a8f302b041b22a565bad7112390dd89ec9493f5e5d19caf946bf31f9",
+      "original_bytes": 30131,
+      "stored_bytes": 2324
+    },
+    {
+      "file": "t06-ai-connection-probe-final-expanded-components.jsonl.gz",
+      "original_sha256": "7ceb0421ffbb1aa0a68621cfed8d09a941585b2949521a71a4aba76c7b35af08",
+      "stored_sha256": "5906e654561390565147db72e8673bef1df66683e571e4a5239f03dffe27a7ea",
+      "original_bytes": 31088,
+      "stored_bytes": 2390
+    },
+    {
+      "file": "t06-ai-connection-probe-first-components.jsonl.gz",
+      "original_sha256": "aaabfe1349a5271bfe02220194b1de05238d20a4de0d59d4da181bdb431ffc14",
+      "stored_sha256": "1731a9017baa8b030f971050a6558207307128eddeacdb36d27e9cbbd4f63d1d",
+      "original_bytes": 7619,
+      "stored_bytes": 852
+    },
+    {
+      "file": "t06-ai-connection-probe-frozen-source.json.gz",
+      "original_sha256": "d379d7d2dfa2f50084c719b41bdf5f079abb3f32591d759a9adae17120b87376",
+      "stored_sha256": "b58fd588b267f5e34ddb7ab6dad483fc35dd056f0305a199030f9ef5f061ff3e",
+      "original_bytes": 1914,
+      "stored_bytes": 900
+    },
+    {
+      "file": "t06-ai-connection-probe-full.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-full.jsonl.gz",
+      "original_sha256": "0e714ba52dfb75d67c8ec2d959afa168fb4e3a176199a01ef1e7135a947db8c4",
+      "stored_sha256": "997eb2dbd40e36c88a0eec665718d4c49119f43e98b78558c3874896a223f57c",
+      "original_bytes": 3996593,
+      "stored_bytes": 279616
+    },
+    {
+      "file": "t06-ai-connection-probe-gates.json.gz",
+      "original_sha256": "4f3bcba49167012b0906822a4b7ba2fbb4fd6226a3441836c03588cab07181f0",
+      "stored_sha256": "40c6805d0474153637ebc9187a4c77d3f7cb2b9a5c1ca3019380cef4ef5c67fa",
+      "original_bytes": 1739,
+      "stored_bytes": 333
+    },
+    {
+      "file": "t06-ai-connection-probe-integrity-green.jsonl.gz",
+      "original_sha256": "02636ed375bc026d17fe419714319765acd98266fb50695af6ac8faf57e25ed9",
+      "stored_sha256": "bedd87adb53bf07f72cdda345b4c61161efbeae00e4cbe10151e61d26a779687",
+      "original_bytes": 17141,
+      "stored_bytes": 1392
+    },
+    {
+      "file": "t06-ai-connection-probe-integrity-red.jsonl.gz",
+      "original_sha256": "bc57c5e95efa8111e30293dce875767fac1abc220f128f1549e4f8df133f2af6",
+      "stored_sha256": "92c0b116a9f3482007f19d970444089a09ff14f01249b4ee8a9abf5ae972a851",
+      "original_bytes": 18197,
+      "stored_bytes": 2042
+    },
+    {
+      "file": "t06-ai-connection-probe-linux-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-linux-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-connection-probe-linux-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-linux-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-connection-probe-manager-final-components.jsonl.gz",
+      "original_sha256": "e962eba79560c9e60292794365b803466121f2859c48a25b4f49ac00166f4dc7",
+      "stored_sha256": "af6a6ff7cbe69d722d6069ecc3d9f9af9970b9f1e829c73b49a08f4f61224d2b",
+      "original_bytes": 10610,
+      "stored_bytes": 940
+    },
+    {
+      "file": "t06-ai-connection-probe-manager-revocation.jsonl.gz",
+      "original_sha256": "b26e805f4d5f32493794f73957062fda8ab9f02f1328524288e0a72b6a18ca60",
+      "stored_sha256": "e74732eefa7b6af40981768ae63da90c536852620589bc23c7af8eb4ab56f9fd",
+      "original_bytes": 8660,
+      "stored_bytes": 796
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-generic_probe_purpose.jsonl.gz",
+      "original_sha256": "77f5cd558a8e590384de5bf39472ae91bbeb00728fda77898f50714b0dbb486a",
+      "stored_sha256": "04e43ccd503327bd092b17404a57f3672366ce1066d939b65d14c504919aa934",
+      "original_bytes": 2667,
+      "stored_bytes": 466
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-independent_config_authority.jsonl.gz",
+      "original_sha256": "f76e5055b5a5a8441c3a80224ed9cb91af27097fc8fb059b37ae49558025400a",
+      "stored_sha256": "9617f3cc84fd08dc10c96e5f2535ceca16cd0d82884642a9bf62918d922c25d8",
+      "original_bytes": 10768,
+      "stored_bytes": 804
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-original_alias_ceilings.jsonl.gz",
+      "original_sha256": "c776e11166fe3b6c8f5ea3bebf8e37d720d28b1543aea040149fc52adda0b386",
+      "stored_sha256": "d9ac5acbfc899ebc95e4aa738658d28201aa4b2e6dcc8f44f81871d51730a2be",
+      "original_bytes": 2886,
+      "stored_bytes": 490
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-original_task_identity.jsonl.gz",
+      "original_sha256": "cce871504d8afe60963f2411ca84d03fcf60ac49188baf0d95b4ce904cea1d0c",
+      "stored_sha256": "7b92bf22d2ed52c7e5c5bd61b0daebdbcaaa20c4750290df0d18b5b862e088bd",
+      "original_bytes": 5146,
+      "stored_bytes": 655
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-retired_owner_cas.jsonl.gz",
+      "original_sha256": "69601a0d8f16ecb22ec660b0353f4f84b4904948af64b4604b3fce69b0f38109",
+      "stored_sha256": "ac8823729a266d00ceb1e890d8b7468708e0b7fb0f717d072bfe73de25ac8c2d",
+      "original_bytes": 2773,
+      "stored_bytes": 474
+    },
+    {
+      "file": "t06-ai-connection-probe-mutant-wake_active_cap.jsonl.gz",
+      "original_sha256": "138655c038b4f4bdeb5d1668a5bd90ccf567560792719f6495edd22b7b1a0ea7",
+      "stored_sha256": "48c14eb3a835b68e50e4047c07c8694baa556338ccd894058fdedce99e1696fe",
+      "original_bytes": 2617,
+      "stored_bytes": 486
+    },
+    {
+      "file": "t06-ai-connection-probe-mutations.json.gz",
+      "original_sha256": "4932a97244eeaeb4033bccda56ea9c11d4f36c500d32836fc07ecaa6dbac1cc2",
+      "stored_sha256": "a029390879ccff9df639a0c7a91d6eb8f6855ecd0f363c2da92086aa4dd1369e",
+      "original_bytes": 1738,
+      "stored_bytes": 497
+    },
+    {
+      "file": "t06-ai-connection-probe-old-binary.json.gz",
+      "original_sha256": "77067d19308d8403e57855b4f2050c55a0ba2882e94708ef15fad4748b5bc357",
+      "stored_sha256": "142f88038f0afbf24e6e26011e96b89094e34ebab86f0b3bcea7785ce1e5841e",
+      "original_bytes": 448,
+      "stored_bytes": 323
+    },
+    {
+      "file": "t06-ai-connection-probe-old-build.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-connection-probe-old-helper.txt.gz",
+      "original_sha256": "99919e76dc3f0e272187ed513732a0f0257f6455cc0304126a5d09f4275673aa",
+      "stored_sha256": "4e1b4c8bef7754f91b0a49ea40cb32955cdfce842175a614e75a4c86b955caa4",
+      "original_bytes": 1817,
+      "stored_bytes": 801
+    },
+    {
+      "file": "t06-ai-connection-probe-old-source.json.gz",
+      "original_sha256": "a2e514a3d2b301222c50a621a183141595920bd19d1ce23e1348d85c8e044552",
+      "stored_sha256": "3c7ef3f144cc8f7dc7f48e4a2657361453433676cf458d33fbe59b779c5a90a0",
+      "original_bytes": 597064,
+      "stored_bytes": 155572
+    },
+    {
+      "file": "t06-ai-connection-probe-owner-retired-red.jsonl.gz",
+      "original_sha256": "7090ad3f6fee853e2c0520ddbff6a3bbc3a71f129acec2856afcf7aa9bab6c43",
+      "stored_sha256": "d5721d935d2610aa022839e9e14054bb7ddc92b5783f884e01f7681238561d42",
+      "original_bytes": 2774,
+      "stored_bytes": 472
+    },
+    {
+      "file": "t06-ai-connection-probe-race.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-race.jsonl.gz",
+      "original_sha256": "d915ef64bedd314d3d6c2ec9e8fef86b2fc5f671a79bb91f5b53d2d5d53deca8",
+      "stored_sha256": "81cfe3dc23cc323b33b415f25aa5e591c7d0ef648f45ae3473aa6567026718a8",
+      "original_bytes": 1697079,
+      "stored_bytes": 111713
+    },
+    {
+      "file": "t06-ai-connection-probe-red.jsonl.gz",
+      "original_sha256": "a1ab2794ba4989f4c1dc9875a866a4c517c89079d216bc89727b7a0dbce69845",
+      "stored_sha256": "f3e19ef14ba90697f3c8bd613380ef87ab13a433e0b4e286486543a77f7e384d",
+      "original_bytes": 6916,
+      "stored_bytes": 711
+    },
+    {
+      "file": "t06-ai-connection-probe-repository-first-green.jsonl.gz",
+      "original_sha256": "c56d1ef9e542968ff24e19a5ee4344ae5809453a979ac5831925553ce6021c90",
+      "stored_sha256": "291dc97944d4c32f3acc05a4ab2340da09d820e47f416a6659995163ad17396e",
+      "original_bytes": 2479,
+      "stored_bytes": 421
+    },
+    {
+      "file": "t06-ai-connection-probe-repository-red.jsonl.gz",
+      "original_sha256": "b76a0f0203e1a690472cd9090bac2c2b59de58d567bf255c2479c36288791392",
+      "stored_sha256": "16ee7868a22db77fb50a2b490abe0a3760dac72aa75bb07621a8ca6d3a390142",
+      "original_bytes": 5227,
+      "stored_bytes": 627
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-coverage-mutant-result.json.gz",
+      "original_sha256": "cd5dcc9e890853d8777c957f7a0fc04157f4441850ac8b1ee31b5c0a55162e4e",
+      "stored_sha256": "48efbaa71bc5296775a3e984faf3c8698374b0d41c3567485e1d49c95c9813a8",
+      "original_bytes": 142,
+      "stored_bytes": 137
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-coverage-mutant-zero-match-result.json.gz",
+      "original_sha256": "53eba1b284e7fc2ed39b4865b2a98a8564886d65b63d8e63f76e9738d4dafb03",
+      "stored_sha256": "b813d93eb317d8c5fc7ded83a82faa515079b8bf4897af0c1331cc31a87d4b84",
+      "original_bytes": 143,
+      "stored_bytes": 138
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-coverage-mutant-zero-match.jsonl.gz",
+      "original_sha256": "3a5512e849b98a1257f2c3f3c89574110b7873e3a54afb504c20f2ffcb5057a9",
+      "stored_sha256": "2c08a6380b2de70704fdcfa1bbba5a5f8e8e5b492c303c189439e395199cb0fd",
+      "original_bytes": 2077,
+      "stored_bytes": 540
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-coverage-mutant.jsonl.gz",
+      "original_sha256": "a804c2cfe779d948faa66df659d12eea42f2d05e0b53c68cea72f7e231e65d28",
+      "stored_sha256": "c0969ea550332e098c262e5aa26149e166514f52c6b1feaf150a2ddbfd0c05ee",
+      "original_bytes": 4536,
+      "stored_bytes": 917
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-original-repeat.jsonl.gz",
+      "original_sha256": "7f3b915613128d95fbb3957bd54ea29eeabdffe4ccc5a88350569c3321b68ccb",
+      "stored_sha256": "620e6a27035d5e934f5a22b1e6562a25ef5591e71248dc910235aab11e3a4279",
+      "original_bytes": 29659,
+      "stored_bytes": 1486
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-original-test-sha.json.gz",
+      "original_sha256": "b79cb0d09ac79570d8842a245955f9c4c2d83e405ece8de81fb0a4cf9d3102fa",
+      "stored_sha256": "04a1910890d80c93593a796ea182448bfad41dfef42e5f58e3fe31d8ab6c7784",
+      "original_bytes": 149,
+      "stored_bytes": 145
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-original-test.txt.gz",
+      "original_sha256": "c24715171364756404d33c2bbe7112cbc2727dac255a4ca9f4fad4cf3b4e9d97",
+      "stored_sha256": "134cde121b374d668b25691ad826ffd0c0c8b23212745556ec3e89f7fa6875fb",
+      "original_bytes": 17375,
+      "stored_bytes": 4434
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-phase-aligned.jsonl.gz",
+      "original_sha256": "4420b4aae3f57ab921f6a7b683793a5fdeeb901585b829b73374f6e74c2188a1",
+      "stored_sha256": "8969f71b7d9b8b297ad975eb12dd0d69878b5943e0b8d5dec1766376044414c8",
+      "original_bytes": 29655,
+      "stored_bytes": 1489
+    },
+    {
+      "file": "t06-ai-connection-probe-timeout-predecessor-red.jsonl.gz",
+      "original_sha256": "10cd659475f46e7c0cb04a5e1ecfb86fd29bc9b0fe98db7b84b10b41d716c2c1",
+      "stored_sha256": "a863b7a245544488fde2d39d4d938112db399758d4e159c2c01005ccfafae78c",
+      "original_bytes": 4203,
+      "stored_bytes": 727
+    },
+    {
+      "file": "t06-ai-connection-probe-wait-green.jsonl.gz",
+      "original_sha256": "d20831c9e8f2702b977faa6ab2cd923ae96b729e1c05bbbce3eb1efabebd62b0",
+      "stored_sha256": "e5217aeac2ca835843edbcea8af4110c998cefb6d76d926d0004c2b89870e05c",
+      "original_bytes": 18959,
+      "stored_bytes": 1439
+    },
+    {
+      "file": "t06-ai-connection-probe-wait-red.jsonl.gz",
+      "original_sha256": "719aeb405f39e1a31f455d3d9ef579a57275dd323b7530d9316163e5c8695c13",
+      "stored_sha256": "8180f3501ad29db1e5d0966ca28f9f663f0d8937b9ed2c72777df2d9357e08b1",
+      "original_bytes": 31823,
+      "stored_bytes": 2631
+    },
+    {
+      "file": "t06-ai-connection-probe-windows-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-windows-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-connection-probe-windows-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-connection-probe-windows-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    }
+  ]
+}

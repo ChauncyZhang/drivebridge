@@ -1,0 +1,5 @@
+--- FAIL: TestAINewCreationKeepsPinnedLearnedCodec (0.13s)
+    ai_create_test.go:46: online operation failed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.714s
+FAIL

@@ -375,6 +375,7 @@ func (p *persistence) Rename(a, b string) error { return platform.ReplaceFile(a,
 func (p *persistence) SyncDir(pth string) error { return platform.SyncDir(pth) }
 
 type harness struct {
+	aiSettings                     *config.AISettings
 	t                              *testing.T
 	ctx                            context.Context
 	root, dir, docToken, fileToken string
@@ -422,6 +423,9 @@ func newHarness(t *testing.T) *harness {
 		if h.vfs != nil {
 			h.vfs.Shutdown()
 		}
+		if h.overlay != nil {
+			_ = h.overlay.Shutdown(context.Background())
+		}
 		if h.store != nil {
 			h.store.Close()
 		}
@@ -461,7 +465,18 @@ func (h *harness) open() {
 		})
 	}
 	h.overlay.SetDeletionCommit(deletionCommit)
-	h.engine, err = syncer.New(syncer.Dependencies{DeletionCommit: deletionCommit, Store: h.store, Source: engineSource{h.cloud}, Publisher: syncer.PublisherFunc(func(ctx context.Context, c model.PublishCandidate) error {
+	h.engine, err = syncer.New(syncer.Dependencies{AIRefreshDirectory: func(ctx context.Context, id model.EntryID) error {
+		en, er := h.store.Entry(ctx, id)
+		if er != nil {
+			return er
+		}
+		return h.overlay.RefreshDirectory(ctx, en.Remote)
+	}, AISettings: func(context.Context) (config.AISettings, error) {
+		if h.aiSettings != nil {
+			return *h.aiSettings, nil
+		}
+		return config.DefaultAISettings(), nil
+	}, DeletionCommit: deletionCommit, Store: h.store, Source: engineSource{h.cloud}, Publisher: syncer.PublisherFunc(func(ctx context.Context, c model.PublishCandidate) error {
 		entry, err := h.store.Entry(ctx, c.EntryID)
 		if err != nil {
 			return err
@@ -475,6 +490,9 @@ func (h *harness) open() {
 func (h *harness) restart() {
 	h.t.Helper()
 	h.vfs.Shutdown()
+	if err := h.overlay.Shutdown(context.Background()); err != nil {
+		h.t.Fatal(err)
+	}
 	if err := h.store.Close(); err != nil {
 		h.t.Fatal(err)
 	}
@@ -482,6 +500,11 @@ func (h *harness) restart() {
 }
 func (h *harness) entry(name string) model.Entry {
 	h.t.Helper()
+	// These integration assertions inspect completed outbox state. Local save
+	// itself now returns before this asynchronous handoff (tested separately).
+	if err := h.vfs.DrainManagedArchives(h.ctx); err != nil {
+		h.t.Fatal(err)
+	}
 	e, err := h.store.EntryByRemote(h.ctx, name)
 	if err != nil {
 		h.t.Fatal(err)

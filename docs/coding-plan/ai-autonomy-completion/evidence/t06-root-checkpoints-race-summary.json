@@ -1,0 +1,19 @@
+{
+  "log": "t06-root-checkpoints-race.jsonl",
+  "main_pass": 303,
+  "main_skip": 1,
+  "failures": [
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootCheckpointCrashHelper"
+    }
+  ],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": [],
+  "exit": 1
+}

@@ -1,0 +1,60 @@
+{
+  "version": "0.2.41",
+  "code_commit": "3620f1356",
+  "mode": "auto",
+  "storage": "local_file",
+  "budgets": {
+    "daily_calls": 100,
+    "cycle_calls": 8,
+    "learning_calls": 2,
+    "context_bytes": 65536,
+    "queue_size": 20
+  },
+  "probe": {
+    "version": "0.2.41",
+    "model": "gpt-6.1-sol",
+    "endpoint": "https://api.openai.com/v1/responses",
+    "probe_task_id": "d17b9745-e9e3-4d09-9bc1-7bd2d38fef99",
+    "state": "completed",
+    "last_error": "",
+    "summary": "Responses 协议和自动处理能力检查通过"
+  },
+  "mount": {
+    "running": true,
+    "cloud_state": "synced",
+    "queued": 0,
+    "inflight": 0,
+    "conflicts": 0,
+    "last_error": ""
+  },
+  "rule_task": {
+    "id": "ffa4ac70-7537-4845-99ec-d970a1176b9a",
+    "state": "resolved_by_rule",
+    "prior_state": "completed",
+    "job_id": "b304d1d6-9372-4fbd-982e-8fb3e7f352b0",
+    "resolution": {
+      "candidate": {
+        "entry_id": "7e05f1fb-b7ae-454c-8ed8-88d8b8f0e705",
+        "from": {
+          "codec_version": 1,
+          "id": "4c1e397ff312a8b7afad06e26effe51ea7ba14dac607e5dd8202d08f10fa6dc4",
+          "projection_version": 2
+        },
+        "generation": 1,
+        "identity_digest": "a8deeed49899113211e6618706bbed002a88716630161afb982b7ebc6aa6883a",
+        "job_id": "b304d1d6-9372-4fbd-982e-8fb3e7f352b0",
+        "local": "6cc5cb89be97487ec20e9495e8ea8d2a289ded439d552b34a0f9720eca7c9fa2",
+        "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+        "to": {
+          "codec_version": 1,
+          "id": "10c322c2ef1376a4195de04bc02eeba6fe3a34fae4ff94415741b1a5930626da",
+          "projection_version": 2
+        }
+      },
+      "final_snapshot": "1c5cfd91-7f2a-4f32-ba45-24470348d138",
+      "losses": [
+        "unsupported presentation converted to native representation"
+      ]
+    }
+  }
+}

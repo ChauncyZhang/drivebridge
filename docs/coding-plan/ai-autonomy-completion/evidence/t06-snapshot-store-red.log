@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/history_protection_offline_test.go:51:28: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:58:15: undefined: ReadHistoryProtectionSnapshot
+internal/bridge/store/history_protection_offline_test.go:68:6: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:71:11: undefined: ReadHistoryProtectionSnapshot
+internal/bridge/store/history_protection_offline_test.go:81:8: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:90:13: undefined: ReadHistoryProtectionSnapshot
+internal/bridge/store/history_protection_offline_test.go:100:6: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:103:11: undefined: ReadHistoryProtectionSnapshot
+internal/bridge/store/history_protection_offline_test.go:111:6: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:113:6: req.ExpectedSource undefined (type model.HistoryProtectionRequest has no field or method ExpectedSource)
+internal/bridge/store/history_protection_offline_test.go:113:6: too many errors
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

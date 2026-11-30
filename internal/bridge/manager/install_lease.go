@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rclone/rclone/internal/bridge/auth"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -252,11 +253,54 @@ func validateInstallationOwner(o ownership) error {
 	return nil
 }
 
-// Discover historical owners across every config hash, including configs whose
-// current mount list no longer names that store. A lock-only or malformed owner
-// directory cannot establish which data it protects and is therefore refused.
+type configReference struct {
+	Schema     int    `json:"schema"`
+	ConfigFile string `json:"config_file"`
+}
+
+// A retired owner domain retains its exact config identity, not just lock files.
+// This allows future installation without guessing a path from a config hash.
+func installationConfigReference(dir string) (string, error) {
+	name := filepath.Join(dir, "config.ref")
+	if err := installationRegular(name); err != nil {
+		return "", err
+	}
+	info, err := os.Stat(name)
+	if err != nil {
+		return "", err
+	}
+	if info.Size() > 64<<10 {
+		return "", ErrConfig
+	}
+	b, err := os.ReadFile(name)
+	if err != nil {
+		return "", err
+	}
+	var ref configReference
+	if json.Unmarshal(b, &ref) != nil || ref.Schema != 1 || !filepath.IsAbs(ref.ConfigFile) || filepath.Clean(ref.ConfigFile) != ref.ConfigFile || hashPath(ref.ConfigFile) != filepath.Base(dir) {
+		return "", ErrConfig
+	}
+	return ref.ConfigFile, nil
+}
+
+// Discover historical owners and explicitly retired config domains. A lock-only
+// directory without either kind of identity evidence is still refused.
 func (m *Manager) installationConfigs(ctx context.Context) ([]string, error) {
+	references, err := auth.ReadReferenceInventory(ctx, m.domain)
+	if err != nil {
+		return nil, err
+	}
+	return m.installationConfigsFromReferences(ctx, references)
+}
+
+func (m *Manager) installationConfigsFromReferences(ctx context.Context, references auth.ReferenceInventory) ([]string, error) {
 	files := map[string]bool{m.options.ConfigFile: true}
+	for _, ref := range references.References {
+		if err := installationRegular(ref.ConfigFile); err != nil {
+			return nil, err
+		}
+		files[filepath.Clean(ref.ConfigFile)] = true
+	}
 	root := filepath.Join(m.domain, "worker-state")
 	if err := platform.CheckNoSymlinks(root); err != nil {
 		return nil, err
@@ -302,8 +346,46 @@ func (m *Manager) installationConfigs(ctx context.Context) ([]string, error) {
 			found = true
 		}
 		if !found && len(entries) > 0 {
-			return nil, fmt.Errorf("%w: owner directory has no valid root reference", ErrConfig)
+			file, err := installationConfigReference(filepath.Join(root, dir.Name()))
+			if err != nil {
+				return nil, fmt.Errorf("%w: owner directory has no valid root reference: %v", ErrConfig, err)
+			}
+			files[file] = true
 		}
+	}
+	known := map[string]bool{}
+	for file := range files {
+		known[hashPath(file)] = true
+	}
+	for _, pending := range references.Pending {
+		if !known[pending.ConfigID] {
+			return nil, fmt.Errorf("%w: historical enrollment config has no original path reference", ErrConfig)
+		}
+	}
+	// Keep logical source aliases observable, but do not enter local ownership
+	// twice through a case alias/hardlink of one config. Their original AI roots
+	// and quotas require explicit source binding, not silent path deduplication.
+	var physical []os.FileInfo
+	for file := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := platform.CheckNoSymlinks(file); err != nil {
+			return nil, err
+		}
+		info, err := os.Lstat(file)
+		if os.IsNotExist(err) {
+			continue // an unstarted current intent has no physical alias yet
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, old := range physical {
+			if os.SameFile(old, info) {
+				return nil, fmt.Errorf("%w: historical configuration aliases require original source binding", ErrPending)
+			}
+		}
+		physical = append(physical, info)
 	}
 	out := make([]string, 0, len(files))
 	for file := range files {

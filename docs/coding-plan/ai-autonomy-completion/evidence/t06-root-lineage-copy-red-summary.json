@@ -1,0 +1,13 @@
+{
+  "log": "t06-root-lineage-copy-red.jsonl",
+  "main_pass": 0,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootLineageCopyRechecksOriginalGenesis",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

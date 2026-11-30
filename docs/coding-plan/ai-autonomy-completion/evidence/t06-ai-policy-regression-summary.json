@@ -1,0 +1,16 @@
+{
+  "main_pass": 38,
+  "nested_pass": 73,
+  "main_skips": [],
+  "fail": [],
+  "packages": [
+    {
+      "Time": "2026-11-28T09:31:51.744178+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/manager",
+      "Elapsed": 121.525
+    }
+  ],
+  "race_warning": false,
+  "sha256": "c0a05feb84d0a2a8f8c4f7270ee358bf4ac73ad0f03ad5e57f6a613c17c6253d"
+}

@@ -118,6 +118,12 @@ func trustedGrants(path string) ([]cloud.CapabilityGrant, string, error) {
 	return out, sum, nil
 }
 
+// VerifiedCLICapabilities exposes the same compiled artifact verification used
+// by native workers. Editable test settings cannot manufacture capability grants.
+func VerifiedCLICapabilities(path string) ([]cloud.CapabilityGrant, string, error) {
+	return trustedGrants(path)
+}
+
 func isDrive(path string) bool {
 	return runtime.GOOS == "windows" && len(path) >= 2 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) && path[1] == ':' && (len(path) == 2 || path[2:] == `\` || path[2:] == "/")
 }

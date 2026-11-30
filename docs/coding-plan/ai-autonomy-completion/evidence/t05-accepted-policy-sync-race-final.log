@@ -1,0 +1,36 @@
+# github.com/rclone/rclone/internal/bridge/sync.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1609913328/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt
+=== RUN   TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing
+--- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (3.74s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (1.24s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt (1.32s)
+    --- PASS: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing (1.17s)
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/missing_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/cancel
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/transport_wait
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_before_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_after_admission
+=== RUN   TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/unknown_dispatched
+--- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy (7.13s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/missing_admission (1.24s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/cancel (0.91s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/transport_wait (0.75s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_before_admission (1.35s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_after_admission (1.46s)
+    --- PASS: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/unknown_dispatched (1.41s)
+=== RUN   TestAICancelStopsAdmittedNextMutation
+--- PASS: TestAICancelStopsAdmittedNextMutation (0.42s)
+=== RUN   TestAIPolicyRevocationAndInFlight
+--- PASS: TestAIPolicyRevocationAndInFlight (0.53s)
+=== RUN   TestAIPolicyOffStillVerifiesPreviouslyDispatchedWrite
+--- PASS: TestAIPolicyOffStillVerifiesPreviouslyDispatchedWrite (0.62s)
+=== RUN   TestAIPolicyReenableRevalidatesOriginalUnsentIntent
+--- PASS: TestAIPolicyReenableRevalidatesOriginalUnsentIntent (0.89s)
+=== RUN   TestAIRecoveryCancellationIsCheckedBeforeAdmission
+--- PASS: TestAIRecoveryCancellationIsCheckedBeforeAdmission (0.23s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	15.178s

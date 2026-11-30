@@ -1,0 +1,9 @@
+--- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion (0.96s)
+    --- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion/mutable (0.04s)
+        read_recheck_test.go:103: malformed/unready observation advanced original action mutable waiting_recheck
+--- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob (0.56s)
+    --- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob/policy_changed (0.06s)
+        recovery_absence_test.go:63: receipt lookup replaced intent, executed or fabricated proof
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	15.366s
+FAIL

@@ -1,0 +1,11 @@
+{
+  "base": "76a5d88fbed0c9eb2887bf8d40a131c4289473e7",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/ai/historical_inventory.go": "bc908b1dd1222100b59fec802730b61957e69d9d561b83313da1de8dc420ce19",
+    "internal/bridge/ai/historical_inventory_crash_test.go": "b9accec3a1e31594908a854bfcfce5504210fac4544df832445a084d632133b9",
+    "internal/bridge/ai/historical_inventory_integrity_test.go": "e54ed44a72248b30d5afbf2854e65dcdefb4e1d23d08a47e7aec32bd5c2983af",
+    "internal/bridge/ai/historical_inventory_test.go": "f5e5fcfeee004efae2dd81073a2710e5c7a8e29d73138cce40998941b2d0eb1c",
+    "internal/bridge/ai/retention.go": "05f425a12410effc64cfbd1435963706e6921e57a63fd640224f1d90f4906420"
+  }
+}

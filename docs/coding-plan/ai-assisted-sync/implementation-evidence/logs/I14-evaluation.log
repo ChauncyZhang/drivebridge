@@ -1,0 +1,5 @@
+--- FAIL: TestEvaluationCorpusIsExplicitlySynthetic (0.00s)
+    evaluation_test.go:16: invalid or incomplete evaluation corpus
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.552s
+FAIL

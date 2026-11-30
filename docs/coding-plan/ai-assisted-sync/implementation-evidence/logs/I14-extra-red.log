@@ -1,0 +1,13 @@
+--- FAIL: TestAILearnsMinimalFormatWithOpaqueResource (0.00s)
+    merge_test.go:98: known repair was not reusable with byte-exact resource [] no verified reusable transformation
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.829s
+--- FAIL: TestAISettingsRejectsUnimplementedReviewMode (0.00s)
+    ai_settings_test.go:90: accepted mode without an approval executor
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/config	0.407s
+--- FAIL: TestAIEditedDraftIsPrimaryAndHistoryPreimage (0.57s)
+    ai_apply_test.go:273: undo/learning preimage lost the newer draft
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.194s
+FAIL

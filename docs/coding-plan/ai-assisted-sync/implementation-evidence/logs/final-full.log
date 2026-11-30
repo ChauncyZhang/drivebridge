@@ -1,0 +1,30 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.721s
+ok  	github.com/rclone/rclone/internal/bridge/auth	35.351s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	13.494s
+ok  	github.com/rclone/rclone/internal/bridge/config	2.620s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	1.796s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	0.652s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	1.206s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	45.867s
+ok  	github.com/rclone/rclone/internal/bridge/integration	129.904s
+ok  	github.com/rclone/rclone/internal/bridge/manager	112.983s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	1.491s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	11.240s
+ok  	github.com/rclone/rclone/internal/bridge/model	3.101s
+ok  	github.com/rclone/rclone/internal/bridge/online	2.683s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	3.706s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	82.639s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	1.250s
+ok  	github.com/rclone/rclone/internal/bridge/platform	1.795s
+--- FAIL: TestHistoryRepeatedConflictRefreshDoesNotCreateVersions (0.58s)
+    history_test.go:44: unchanged conflict refresh created 1 history versions
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	112.122s
+ok  	github.com/rclone/rclone/internal/bridge/sync	151.463s
+ok  	github.com/rclone/rclone/internal/bridge/tray	1.331s
+ok  	github.com/rclone/rclone/internal/bridge/ui	11.439s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	8.565s
+FAIL

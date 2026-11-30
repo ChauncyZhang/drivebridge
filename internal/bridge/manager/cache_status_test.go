@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,7 +16,11 @@ import (
 // never walks the cache on a poll and stays absent until a sweep has measured.
 func TestWorkerStatusReportsObservedCacheBytesOnlyAfterMeasurement(t *testing.T) {
 	ctx := context.Background()
-	s, err := store.Open(t.TempDir())
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := store.Open(root)
 	if err != nil {
 		t.Fatal(err)
 	}

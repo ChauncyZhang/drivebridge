@@ -39,12 +39,16 @@ func (e *Engine) Resolve(ctx context.Context, r model.ResolveRequest) (model.Ent
 			return model.Entry{}, model.Job{}, err
 		}
 	}
+	// Checkpoint the user's draft before starting the cloud-check budget. Local
+	// durable I/O may be slower on Windows; a remote timeout must not discard it.
+	ctx, cancel := context.WithTimeout(ctx, e.opt.InteractiveTimeout)
+	defer cancel()
 	if !localDeletion {
 		if err = e.check(ctx); err != nil {
 			return model.Entry{}, model.Job{}, err
 		}
 	}
-	unlock, err := e.entryLock(ctx, captured.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, captured.EntryID)
 	if err != nil {
 		return model.Entry{}, model.Job{}, err
 	}
@@ -119,6 +123,8 @@ func (e *Engine) Resolve(ctx context.Context, r model.ResolveRequest) (model.Ent
 // draft. On a cloud error it still returns the saved local/captured remote view;
 // callers must label that remote stale and Resolve will recheck it before upload.
 func (e *Engine) RefreshConflict(ctx context.Context, id model.ConflictID) (model.Conflict, error) {
+	ctx, cancel := context.WithTimeout(ctx, e.opt.InteractiveTimeout)
+	defer cancel()
 	defer e.beginForeground()()
 	list, err := e.store.Conflicts(ctx)
 	if err != nil {
@@ -134,7 +140,7 @@ func (e *Engine) RefreshConflict(ctx context.Context, id model.ConflictID) (mode
 	if c.ID == "" {
 		return c, store.ErrNotFound
 	}
-	unlock, err := e.entryLock(ctx, c.EntryID)
+	ctx, unlock, err := e.entryLock(ctx, c.EntryID)
 	if err != nil {
 		return c, err
 	}

@@ -168,12 +168,17 @@ func (s *Service) readRegistry() (registry, error) {
 	if err != nil {
 		return r, err
 	}
+	return decodeRegistry(b)
+}
+
+func decodeRegistry(b []byte) (registry, error) {
+	var r registry
 	d := json.NewDecoder(strings.NewReader(string(b)))
 	d.DisallowUnknownFields()
 	if d.Decode(&r) != nil || d.Decode(new(any)) != io.EOF {
 		return r, ErrInvalid
 	}
-	if err = validateRegistry(r); err != nil {
+	if err := validateRegistry(r); err != nil {
 		return r, err
 	}
 

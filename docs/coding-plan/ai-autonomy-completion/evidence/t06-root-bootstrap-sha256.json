@@ -1,0 +1,277 @@
+{
+  "source": "58f2a0579085f65704e7135d0e6c83d563b7c7f1",
+  "artifacts": [
+    {
+      "name": "t06-root-bootstrap-auth-api-red.log.gz",
+      "raw_bytes": 713,
+      "raw_sha256": "d021fd9f80e41ae730f891b67164e4b08bc0552f3032843f4a8991b0ac9bb469",
+      "stored_bytes": 183,
+      "stored_sha256": "96ece6dd17c496418884009f0f13f6339ed251a3b4d44d3df9098e01367cbdb3",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-auth-config-race-summary.json",
+      "raw_bytes": 373,
+      "raw_sha256": "62802e675b6e81c7d72d973328aec42f5573152e6a10a19fa1530df45455947b",
+      "stored_bytes": 373,
+      "stored_sha256": "62802e675b6e81c7d72d973328aec42f5573152e6a10a19fa1530df45455947b",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-auth-config-race.exit",
+      "raw_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_bytes": 2,
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-auth-config-race.jsonl.gz",
+      "raw_bytes": 130657,
+      "raw_sha256": "3c984492dbf476c321092cb40585487bd2d22395458928d2beffde46f4a895c4",
+      "stored_bytes": 9837,
+      "stored_sha256": "d3e92b0aef2394834350948e4dfc664f4e02adc201bb311983ac8680af715372",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-brief.md",
+      "raw_bytes": 4441,
+      "raw_sha256": "a95d4cf47f7d7d3d1d1f6f53f1b73b5e0208bc8fdb69be7c4b380e91fca2af2f",
+      "stored_bytes": 4441,
+      "stored_sha256": "a95d4cf47f7d7d3d1d1f6f53f1b73b5e0208bc8fdb69be7c4b380e91fca2af2f",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-candidate-api-red.log.gz",
+      "raw_bytes": 722,
+      "raw_sha256": "465aa5ea1def82a1126e4c25add115749ff0f5907083fc5ed5d9f14287d7e151",
+      "stored_bytes": 218,
+      "stored_sha256": "18c5eef011b50d80a9baefd08e5d06c27665ddcb731fac6006857dc6ae20ac87",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-candidate-first-green.log.gz",
+      "raw_bytes": 3961,
+      "raw_sha256": "ab740368fd1b93f34e6cd21390657071cbe988f76d6e8374062dc0fea730aefa",
+      "stored_bytes": 757,
+      "stored_sha256": "e2bd08f7d72c491d0cb6616fc379fd1490a092a6935a8c2b63808bda3d26b842",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-compile.json",
+      "raw_bytes": 409,
+      "raw_sha256": "cd9f5b0c1a32a1371ae98f8c32f5af83a2c2051dd3d562fbab15efec27b47b8f",
+      "stored_bytes": 409,
+      "stored_sha256": "cd9f5b0c1a32a1371ae98f8c32f5af83a2c2051dd3d562fbab15efec27b47b8f",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-compile.log.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-components-expanded.jsonl.gz",
+      "raw_bytes": 35910,
+      "raw_sha256": "f397dc64b0ca3140d6937ce9ab2e70e589fec007bddeeb67b4dad0e124eb47c0",
+      "stored_bytes": 2625,
+      "stored_sha256": "836cdbde71672d4e99791cb7d12dae2cf324978482f494a5040bf4ba31bfe591",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-components-final-summary.json",
+      "raw_bytes": 448,
+      "raw_sha256": "0eb059397ebff1248db98dcc0f0bea744a526ba851bd3ddefeca821cb4e25167",
+      "stored_bytes": 448,
+      "stored_sha256": "0eb059397ebff1248db98dcc0f0bea744a526ba851bd3ddefeca821cb4e25167",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-components-final.exit",
+      "raw_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_bytes": 2,
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-components-final.jsonl.gz",
+      "raw_bytes": 35916,
+      "raw_sha256": "7621f6bd150e1430ed267f004d845bc46dd65b1b924082a5b595b54494b247ee",
+      "stored_bytes": 2655,
+      "stored_sha256": "9a43771c537fd2d8493f9640846d8fb68fd386505d791ed5b22ef9b391eab7cf",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-components-race-first.jsonl.gz",
+      "raw_bytes": 37102,
+      "raw_sha256": "6d3ad3a7a992de27fc10435426341f3efbab0d7eb3fb89517e1f49171b6dcf19",
+      "stored_bytes": 2887,
+      "stored_sha256": "65a3fc732fba68b409e0ddf5cce69a3764f95aa928f4364941315190d6787a60",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-config-decode-api-red.log.gz",
+      "raw_bytes": 583,
+      "raw_sha256": "413180b50b37034614849247e5a30a0e1280743b77ba8dcce509c3aad2930234",
+      "stored_bytes": 176,
+      "stored_sha256": "0d30865bd27db6ef601a98d53719af093ed5329da5b88556f287309b72919eba",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-config-red.log.gz",
+      "raw_bytes": 2413,
+      "raw_sha256": "17ea420947ebd59b0e6e4c79db02390338a8ec7506767064d017ed5a1f93ea7c",
+      "stored_bytes": 617,
+      "stored_sha256": "a6a6c15645dcba868b94161d2b05859080516ccda13c51e23242635c7c011487",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-disabled-mutation.log.gz",
+      "raw_bytes": 549,
+      "raw_sha256": "91d83f42043f44076a9a38c5e46c3184b8b2584cd6110b98c33d812b2b59b999",
+      "stored_bytes": 279,
+      "stored_sha256": "581693d445d5865569fe4897068395cf478cf39913ed10b000014118a18d3356",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-final-verification.json",
+      "raw_bytes": 6991,
+      "raw_sha256": "17c39c771f3bfb54c4b8cf4ff05ac0c86f38fff427a6f979dfff24e1283bfd05",
+      "stored_bytes": 6991,
+      "stored_sha256": "17c39c771f3bfb54c4b8cf4ff05ac0c86f38fff427a6f979dfff24e1283bfd05",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-frozen-source.json",
+      "raw_bytes": 1367,
+      "raw_sha256": "b00e5c52e3be72030c463ca6df44e69796b66afede3a54a5d2baec34a8942d30",
+      "stored_bytes": 1367,
+      "stored_sha256": "b00e5c52e3be72030c463ca6df44e69796b66afede3a54a5d2baec34a8942d30",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-full-summary.json",
+      "raw_bytes": 4893,
+      "raw_sha256": "6ac0112ca63e0a39ce33fe58114c1e8bb70497a5f0d57fd0b56d9918bd58a76b",
+      "stored_bytes": 4893,
+      "stored_sha256": "6ac0112ca63e0a39ce33fe58114c1e8bb70497a5f0d57fd0b56d9918bd58a76b",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-full.exit",
+      "raw_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_bytes": 2,
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-full.jsonl.gz",
+      "raw_bytes": 3794549,
+      "raw_sha256": "d5a36b73ee98095422fa529dce3298915b1fe443b4e25e7cf0775d84a6a2566a",
+      "stored_bytes": 268203,
+      "stored_sha256": "422cb8925a72458313e5e71e2a9f0e35a3f03bea1d51dfefbb819795a2a442ea",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-manager-race-summary.json",
+      "raw_bytes": 178,
+      "raw_sha256": "56f956f5050612910fcc1166a2f31fbb60036d70993b7fc15868b8b8887fdbc3",
+      "stored_bytes": 178,
+      "stored_sha256": "56f956f5050612910fcc1166a2f31fbb60036d70993b7fc15868b8b8887fdbc3",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-manager-race.exit",
+      "raw_bytes": 2,
+      "raw_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_bytes": 2,
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-manager-race.jsonl.gz",
+      "raw_bytes": 117974,
+      "raw_sha256": "e3893e86abfe2aceb15452fa520d911f026212373741c9f024eebfcfa41e7ad0",
+      "stored_bytes": 8509,
+      "stored_sha256": "660f49240f0a00593aca582a6565b89fef57aa3615239b34727ebfbac104c7df",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-mutations.json",
+      "raw_bytes": 869,
+      "raw_sha256": "2e06d00ce2fe70a8459ca644462c2278b9ad1335a4dd9ba84a70afcd4f1813d6",
+      "stored_bytes": 869,
+      "stored_sha256": "2e06d00ce2fe70a8459ca644462c2278b9ad1335a4dd9ba84a70afcd4f1813d6",
+      "encoding": "identity"
+    },
+    {
+      "name": "t06-root-bootstrap-owner-mutation.log.gz",
+      "raw_bytes": 1031,
+      "raw_sha256": "ee87f9ca9c4318a158d09ffcbf985abfb927de41d96da8888aa42ec17a4dc6cf",
+      "stored_bytes": 486,
+      "stored_sha256": "8bed9aa5c9611b15d468733c40328a8d1657d92bba1069dde68b0581373cc61b",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-path-red.log.gz",
+      "raw_bytes": 1312,
+      "raw_sha256": "aeda0356ae43fc39f1588c6ede982e04a8605e77dd08ea5a9591c64fd2f2f927",
+      "stored_bytes": 504,
+      "stored_sha256": "36769c22eb72bd015c0045d2af66239307b2cef165d44d4ba78b40847f640c67",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-product-commit.txt.gz",
+      "raw_bytes": 41,
+      "raw_sha256": "23e2214867065439a47d1ca8530eca803df9773e85b16a8c2a7ed060dc4735f8",
+      "stored_bytes": 59,
+      "stored_sha256": "950086e28cdc9e3389bbc9b91a01f0883f91bff4b39eb17113fd7c4fe80c9ebc",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-reference-first-green.log.gz",
+      "raw_bytes": 2173,
+      "raw_sha256": "5aba3c0d0f875540e581d0d5321009d2a6e9c46fd42269a830fd89e559a450e2",
+      "stored_bytes": 436,
+      "stored_sha256": "b5aded8d2fdd09740ed7c34e6e31125dc36bfbe5488bb2fbf94a085c57fb9ba4",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-reference-path-green.log.gz",
+      "raw_bytes": 3453,
+      "raw_sha256": "0ca38ffd4749e479d2c322d0a1fd62e2301d30a66674d13e6781d2194643f92f",
+      "stored_bytes": 642,
+      "stored_sha256": "dc5e9ff45194e4a03651d5d1ecceaaaa9b22bd1a8bcd1e4d179a479ab80cdb93",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-snapshot-components.log.gz",
+      "raw_bytes": 4336,
+      "raw_sha256": "cdb6f1b6e460f7c1ed49bbfcee49ead43e760e1555a024fa1c05e7b234146e79",
+      "stored_bytes": 841,
+      "stored_sha256": "47f75b53bd0966556de6d88d1cd56c849d7b3a568fdeae9b2103be7d9f24af0c",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-snapshot-mutation.log.gz",
+      "raw_bytes": 4723,
+      "raw_sha256": "86ae537151f0a4146267365db398a11a3d2712bf86a275e4ed88f650a8ba7131",
+      "stored_bytes": 1183,
+      "stored_sha256": "ac265ba1056cd0519afed35ca4723b27973439c224b6bfba1bf74aecc733d2c0",
+      "encoding": "gzip"
+    },
+    {
+      "name": "t06-root-bootstrap-next-preflight.md",
+      "raw_bytes": 6442,
+      "raw_sha256": "c58f09debb1af29f1b3222d089fee5958f1e0d99ffa79982475c3e57031aa77f",
+      "stored_bytes": 6442,
+      "stored_sha256": "c58f09debb1af29f1b3222d089fee5958f1e0d99ffa79982475c3e57031aa77f",
+      "encoding": "identity"
+    }
+  ]
+}

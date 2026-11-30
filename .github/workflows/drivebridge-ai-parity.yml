@@ -1,0 +1,175 @@
+name: DriveBridge shared AI behavior
+
+on:
+  pull_request:
+    paths: ['internal/bridge/**', 'lib/larkcli/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
+  push:
+    branches: [main]
+    paths: ['internal/bridge/**', 'lib/larkcli/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared-behavior:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run the same shared business tests on both systems
+        shell: python
+        run: |
+          import json, pathlib, platform, subprocess
+          evidence = pathlib.Path('ai-parity-evidence')
+          evidence.mkdir()
+          command = ['go', 'test', '-json', '-p', '2', '-count=1', '-timeout=25m',
+                     './internal/bridge/...', './lib/larkcli', './cmd/feishu', './vfs/...']
+          log = evidence / 'go-tests.jsonl'
+          with log.open('wb') as output:
+              result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT)
+          events = []
+          for line in log.read_text(encoding='utf-8', errors='replace').splitlines():
+              try:
+                  events.append(json.loads(line))
+              except ValueError:
+                  pass
+          required = {
+              'TestRunnerPassivePromotionCompetesWithConcurrentEnqueue',
+              'TestAIRunnerPassivePromotionUsesCurrentConfiguredCapacity',
+              'TestAISettingsAutomaticallyBindUniqueAccountMount',
+              'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
+              'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
+              'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',
+              'TestFailurePromotionRotatesDomainsAcrossRestart',
+              'TestFailurePromotionDoesNotCrossIdentityOnSameMount',
+              'TestFailurePromotionReleasesLegacyCoolingQueueSlot',
+              'TestAIRunnerPublicationRejectsRevokedPolicy',
+              'TestAIFailureAdmissionUsesCurrentWorkerBeforeSlowHistory',
+              'TestAISettingsLegacyFolderUsesAccountDriveWithoutResave',
+              'TestAIQueuePublicationWaitsForCoreConfigWriter',
+              'TestAIWorkerPublicationRejectsDescriptorWithoutRuntimeOwner',
+              'TestBudgetUsageReadsOriginalUTCChargesAndUnknownTokens',
+              'TestResponsesUsageRequiresBothCountsAndRetainsIncompleteUsage',
+              'TestAIBudgetUsageIPCExposesOnlyAggregateLedger',
+              'TestAIBudgetUsageIsReadOnlyUIRoute',
+              'TestUploadQueueAgeUsesCurrentQueuedRevisions',
+              'TestTechnicalCauseDiagnosisSharedAcrossOneHundredTargets',
+              'TestTechnicalCauseKeyRequiresSameVerifiedTechnicalScope',
+              'TestTechnicalCauseClaimSurvivesRestartWithoutRechargingUnknownDispatch',
+              'TestTechnicalCauseDispatchChecksAccountAfterLoadingModelSecret',
+              'TestTechnicalCauseDoesNotPublishAdviceAfterAccountWitnessChanges',
+              'TestTechnicalCauseRechecksWitnessAfterWaitingForRepositoryWriter',
+              'TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker',
+              'TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks',
+              'TestProtectedStoreAllTransactionEntrypointsWaitBeforeStoreLock',
+              'TestAIOverviewCoalescesCurrentLoginWaitsBeyondRecentTaskLimit',
+              'TestFailureOverviewUsesOnlyCurrentOwnedModelWait',
+              'TestActionableCredentialWaitUsesNewestBoundFailure',
+              'TestAISharedCooldownUsesScopedProviderDeadlineBeforeTargetCapture',
+              'TestSharedCooldownKeepsOriginalScopeAndIgnoresUnconfirmedOrReplayedWindows',
+              'TestCaptureSeparatesProviderThrottleFromLocalBackoff',
+              'TestRequestHookRecordsActualResponseWithoutMasking',
+              'TestAIContextUsesReadableText',
+              'TestAINativeStartupRefusesLostOriginalRepositoryBeforeDispatch',
+              'TestAINativeStartupRejectsOriginalRollbackAndEqualBytesReplacement',
+              'TestAINativeStartupRejectsDetachedLegacyEndpointAndIntegrityLossUnderStartLock',
+              'TestAIRepositoryBootstrapBindsLiveHandleToOriginalPath',
+              'TestAIOpenObservedLegacyRechecksOriginalRevisionBeforeOwnership',
+              'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
+              'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
+              'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',
+              'TestAIMkdirCancellationPauseDoesNotAdvertiseObservation',
+              'TestAIMkdirAcceptedSuccessorRenameDoesNotPoisonDiscovery',
+              'TestAIMkdirQueuedRenameAndAncestorRenameKeepOriginalIdentity',
+              'TestAIMkdirCrossParentQueuedRenameUsesOriginalCreationParent',
+              'TestAIMkdirDoesNotAdvertiseAnUnprovenParent',
+              'TestAIMkdirReceiptKeepsImmutableIdentityAfterOriginalCompletion',
+              'TestAIMkdirConcurrentCompletionReturnsOriginalReceipt',
+              'TestAIMkdirPublicationFallbackReleasesEntryGate',
+              'TestAITargetOwnerNamespaceOnlyMkdirUsesOriginalProtectedResult',
+              'TestAIMkdirLegacyFailureResolvesWithoutRewritingOriginalTarget',
+              'TestAIMkdirUnavailableResultDoesNotBlockUnrelatedFailureInventory',
+              'TestNamespaceLegacyFailureKeepsOriginalResolutionAndBudgetAfterEnrichment',
+              'TestNamespaceOriginalReceiptTerminatesPassivelyWithoutAuto',
+              'TestNamespaceCreateParentLegacyHistoryKeepsOriginalUncreatedParent',
+              'TestAIMkdirFailureInventoryAndCaptureUseOriginalResult',
+              'TestAIMkdirUnknownRenameObservationConfirmsOnlyExactOriginalResult',
+              'TestAIMkdirOriginalExecutorRejectsAmbiguousReadback',
+              'TestAIMkdirObservationRejectsChangedReadCapability',
+              'TestAIMkdirObservationResumesOriginalIntentAfterReadCooldown',
+              'TestAIMkdirPassiveReceiptUsesOriginalCompletionWithAIOff',
+              'TestAbsentNamespaceObservationMayOnlyResumeExactReadIntent',
+              'TestAINamespaceTargetAuthenticatedCommittedMkdir',
+              'TestAITargetOwnershipCommittedMkdirBindsOnlyOriginalResult',
+              'TestDiagnosticNamespaceObservationRequiresSpecificWorkerCapture',
+              'TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue',
+              'TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence',
+              'TestAIRootRosterRejectsWholeValidDBRollbackWithoutNewSource',
+              'TestAIRootRosterResumesRealProcessCrashesWithoutLosingOriginalMember',
+              'TestConnectionProbeIsConfigOwnedAndCancelSurvivesPruneAndReopen',
+              'TestConnectionProbeWakeHonorsActiveCapAndUserCancellation',
+              'TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch',
+              'TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay',
+              'TestLegacyPrunedAIJobAllowsMountWithoutInventingCompletion',
+              'TestLegacyAIQuarantineNeverCoversNewOrChangedMissingReferences',
+              'TestLegacyAIQuarantineStartsWorkerButCannotAuthorizeMaintenance',
+              'TestLegacyPrunedAISnapshotAndDraftKeepOnlyStartupAvailable',
+              'TestLegacyAIQuarantineDoesNotHidePresentBlobCorruption',
+              'TestLegacyAIQuarantineOfflineReadAndBackupPreserveIncompleteProof',
+          }
+          if platform.system() == 'Windows':
+              required.update({
+                  'TestWindowsPrivateJunctionAncestorRejected',
+                  'TestWindowsAuthJunctionEscapeRejected',
+                  'TestWindowsMountReparsePathRemainsStructural',
+                  'TestWindowsDriveMountpointsRemainStructural',
+                  'TestAIWindowsNativeStartupRetainsConfigCaseAliases',
+              })
+          else:
+              required.update({
+                  'TestAINativeEnsureReloadsOriginalRosterAfterStartLockWait',
+                  'TestAIRepositoryOriginalIdentityRefusesNonRegularPathWithoutBlocking',
+              })
+          passed = {event.get('Test') for event in events if event.get('Action') == 'pass'}
+          skipped = {event.get('Test') for event in events if event.get('Action') == 'skip'}
+          missing = sorted(required - passed)
+          summary = {'system': platform.system(), 'command': command,
+                     'exit': result.returncode, 'missing_required': missing,
+                     'skipped_required': sorted(required & skipped),
+                     'scope': 'shared Go business logic; driver and GUI acceptance remain separate native gates'}
+          (evidence / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+          print(json.dumps(summary, indent=2))
+          if result.returncode or missing or required & skipped:
+              raise SystemExit('Shared AI behavior failed or a required case did not pass')
+      - name: Run the same settings and status UI tests on both systems
+        shell: python
+        run: |
+          import pathlib, subprocess
+          tests = sorted(str(path) for path in pathlib.Path('internal/bridge/ui/testdata').glob('*.test.cjs'))
+          if not tests:
+              raise SystemExit('Shared UI tests were not found')
+          with pathlib.Path('ai-parity-evidence/ui-tests.log').open('wb') as output:
+              result = subprocess.run(['node', '--test', *tests], stdout=output, stderr=subprocess.STDOUT)
+          raise SystemExit(result.returncode)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-ai-${{ matrix.os }}-${{ github.sha }}
+          path: ai-parity-evidence/
+          if-no-files-found: error

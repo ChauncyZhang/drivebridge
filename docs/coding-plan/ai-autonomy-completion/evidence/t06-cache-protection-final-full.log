@@ -1,0 +1,34 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	17.662s
+ok  	github.com/rclone/rclone/internal/bridge/auth	31.835s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	16.276s
+ok  	github.com/rclone/rclone/internal/bridge/config	2.495s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	1.306s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	1.414s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	2.550s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	107.232s
+ok  	github.com/rclone/rclone/internal/bridge/integration	122.068s
+ok  	github.com/rclone/rclone/internal/bridge/manager	245.112s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	7.239s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	13.650s
+ok  	github.com/rclone/rclone/internal/bridge/model	6.672s
+ok  	github.com/rclone/rclone/internal/bridge/online	6.396s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	3.764s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	80.966s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	2.632s
+ok  	github.com/rclone/rclone/internal/bridge/platform	3.805s
+ok  	github.com/rclone/rclone/internal/bridge/store	150.457s
+ok  	github.com/rclone/rclone/internal/bridge/sync	265.454s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.972s
+ok  	github.com/rclone/rclone/internal/bridge/ui	9.185s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	7.076s
+ok  	github.com/rclone/rclone/vfs	66.680s
+?   	github.com/rclone/rclone/vfs/test_vfs	[no test files]
+ok  	github.com/rclone/rclone/vfs/vfscache	49.840s
+ok  	github.com/rclone/rclone/vfs/vfscache/downloaders	24.523s
+ok  	github.com/rclone/rclone/vfs/vfscache/writeback	6.272s
+ok  	github.com/rclone/rclone/vfs/vfscommon	0.556s
+?   	github.com/rclone/rclone/vfs/vfsflags	[no test files]
+?   	github.com/rclone/rclone/vfs/vfstest	[no test files]

@@ -1,0 +1,5 @@
+--- FAIL: TestAIRulePromotesOnlyAfterTwoConfirmedDistinctDocuments (0.95s)
+    ai_promotion_test.go:88: two independent confirmations did not promote store record not found
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.189s
+FAIL

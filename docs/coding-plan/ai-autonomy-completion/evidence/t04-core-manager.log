@@ -1,0 +1,8 @@
+=== RUN   TestAIUTF8PatchFeedbackSurvivesWorkerIPC
+--- PASS: TestAIUTF8PatchFeedbackSurvivesWorkerIPC (0.00s)
+=== RUN   TestAIFieldFeedbackSurvivesWorkerIPC
+--- PASS: TestAIFieldFeedbackSurvivesWorkerIPC (0.00s)
+=== RUN   TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures
+--- PASS: TestAINotificationsRespectPreferenceAndCoalesceDocumentFailures (0.10s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	0.864s

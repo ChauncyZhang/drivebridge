@@ -1,0 +1,12 @@
+{
+  "base_commit": "488af08f60f7eea697e0678e57552f82447c43cf",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/manager/history_roots.go": "c3b5f7ff3e78bebacea442e52b4ed9d763bfbc375698fcdce403a58d0f823d0b",
+    "internal/bridge/manager/history_store.go": "d6a1fb696323eaf2e76c4d7bc2384a5e2f6f6c53db400bc4812e2d3211ca378a",
+    "internal/bridge/manager/history_root_checkpoints.go": "9962d4c8af74fa17e1c2832e82cc1883b4591fb5fdec2b9f1098901285ef71b5",
+    "internal/bridge/manager/history_roots_recovery_test.go": "2c86e4e3311745144722e3376b3793ccefe5a6af1e2b0f637155ec813f32c520",
+    "internal/bridge/manager/history_root_checkpoints_test.go": "9effe9128759f364050e7fa2155f80a8e69630f01e4b13a2096cc4516b34b412",
+    "internal/bridge/manager/history_root_process_test.go": "222bfab6bc02ebd168bc3ca72d803ddd9b4978f2eebea1c2108e1f2fbc1dbc40"
+  }
+}

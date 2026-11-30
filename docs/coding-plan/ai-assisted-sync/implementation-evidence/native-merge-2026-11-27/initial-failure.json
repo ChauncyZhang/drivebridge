@@ -1,0 +1,191 @@
+{
+  "name": "DriveBridge-AI-LocalTest-20261127-merge-07015414.md",
+  "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-merge-07015414.md",
+  "base": "AI merge amount 100\n\nLocal note baseline\n\nRemote note baseline\n\nPreserved paragraph keep this\n",
+  "local": "AI merge amount 120\n\nLocal note LOCAL-ONLY\n\nRemote note baseline\n\nPreserved paragraph keep this\n",
+  "remote": "AI merge amount 110\n\nLocal note baseline\n\nRemote note REMOTE-ONLY\n\nPreserved paragraph keep this\n",
+  "expected": "AI merge amount 120\n\nLocal note LOCAL-ONLY\n\nRemote note REMOTE-ONLY\n\nPreserved paragraph keep this\n",
+  "initial_sync_triggers": 2,
+  "manual_ai_acceptances": 0,
+  "post_conflict_resaves": 0,
+  "setup_harness_error": "single replace required: config\nexit status 1\n",
+  "cloud_baseline": {
+    "entries": 12,
+    "found": true,
+    "markdown": "AI merge amount 100\n\nLocal note baseline\n\nRemote note baseline\n\nPreserved paragraph keep this\n",
+    "matches_expected": true,
+    "revision": "4",
+    "token": "Sl7Rdzo0HoGItixuI2tcycqtnBh"
+  },
+  "remote_actor_readback": {
+    "entries": 12,
+    "found": true,
+    "markdown": "AI merge amount 110\n\nLocal note baseline\n\nRemote note REMOTE\\-ONLY\n\nPreserved paragraph keep this\n",
+    "revision": "6",
+    "token": "Sl7Rdzo0HoGItixuI2tcycqtnBh"
+  },
+  "task": {
+    "created_at": "2026-11-27T08:11:30.967038Z",
+    "cycle_id": "84c2b6a15ae8a88e83688dfb46ce159b5e2f9e925cf3ddd0582b7fc465d1a4f6",
+    "failure": "conflict",
+    "failures": 3,
+    "id": "ce44c908-5041-4c7e-924e-ca79415e1290",
+    "input_hash": "271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:ac1d2508ceb20d17b683f4f0eacbc59f6276d731f3a4b21fdf0bd002a1f1ec76:271a99e6312b4863d817f4cf0f5d19eb04b73122a7016a401fe76ecfea1b1906:31",
+    "last_error": "validation_or_worker_rejected",
+    "next_at": "0001-01-01T00:00:00Z",
+    "proposal_retries": 2,
+    "response": {
+      "assessment": "repairable",
+      "decisions": [
+        {
+          "choice": "selected_local",
+          "discarded": [
+            {
+              "end": 19,
+              "source_ref": "remote",
+              "start": 0
+            }
+          ],
+          "hunk_id": "amount",
+          "reason": "Both sides changed the baseline amount of 100. No evidence resolves 120 versus 110, so preserve the unsynchronized local amount of 120.",
+          "sources": [
+            {
+              "end": 19,
+              "source_ref": "base",
+              "start": 0
+            },
+            {
+              "end": 19,
+              "source_ref": "local",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "choice": "combined",
+          "discarded": [],
+          "hunk_id": "independent-notes",
+          "reason": "Preserve the local-only note and incorporate the independent remote-only note, retaining its supplied escaping exactly.",
+          "sources": [
+            {
+              "end": 44,
+              "source_ref": "local",
+              "start": 21
+            },
+            {
+              "end": 68,
+              "source_ref": "remote",
+              "start": 42
+            }
+          ]
+        },
+        {
+          "choice": "preserved",
+          "discarded": [],
+          "hunk_id": "unchanged-paragraph",
+          "reason": "Retain the unchanged final paragraph and its trailing newline.",
+          "sources": [
+            {
+              "end": 96,
+              "source_ref": "local",
+              "start": 66
+            },
+            {
+              "end": 98,
+              "source_ref": "remote",
+              "start": 68
+            }
+          ]
+        }
+      ],
+      "evidence_refs": [
+        {
+          "end": 94,
+          "source_ref": "base",
+          "start": 0
+        },
+        {
+          "end": 96,
+          "source_ref": "local",
+          "start": 0
+        },
+        {
+          "end": 98,
+          "source_ref": "remote",
+          "start": 0
+        }
+      ],
+      "missing_evidence": [],
+      "patches": null,
+      "recovery_actions": [],
+      "rule_proposal": null,
+      "schema_version": "1",
+      "stop_reason": null,
+      "summary": "Propose a minimal merge retaining the local amount and local-only note while incorporating the remote-only note. The full-source patch changes only the remote-note paragraph; no remote write has been performed.",
+      "task_kind": "merge"
+    },
+    "revision": 9,
+    "state": "stopped",
+    "summary": "Propose a minimal merge retaining the local amount and local-only note while incorporating the remote-only note. The full-source patch changes only the remote-note paragraph; no remote write has been performed.",
+    "target": {
+      "conflict_id": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+      "diagnostic_cycle": "acad3a7b-ef58-4458-a16e-6fb21332cdff",
+      "entry_id": "a0069b6d-6de5-49c3-8318-346100a124c4",
+      "job_id": "",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    },
+    "updated_at": "2026-11-27T08:13:28.409779Z",
+    "verify_until": "0001-01-01T00:00:00Z"
+  },
+  "cloud_final": {
+    "entries": 12,
+    "found": true,
+    "markdown": "AI merge amount 110\n\nLocal note baseline\n\nRemote note REMOTE\\-ONLY\n\nPreserved paragraph keep this\n",
+    "matches_expected": false,
+    "revision": "6",
+    "token": "Sl7Rdzo0HoGItixuI2tcycqtnBh"
+  },
+  "local_final": "AI merge amount 120\n\nLocal note LOCAL-ONLY\n\nRemote note baseline\n\nPreserved paragraph keep this\n",
+  "mount_final": {
+    "cloud_sync_interval": "5m0s",
+    "history": {
+      "bytes": 678574,
+      "budget_bytes": 5368709120,
+      "over_budget": false,
+      "usage_at": "2026-11-27T08:13:25.944095Z",
+      "state": "synced",
+      "pending": 0,
+      "archived": 55,
+      "oldest_at": "0001-01-01T00:00:00Z"
+    },
+    "directory_index": {
+      "pending": 0,
+      "stale": 0,
+      "last_refreshed": "2026-11-27T08:13:25.884881Z",
+      "recent": [
+        {
+          "remote": "",
+          "cached_at": "2026-11-27T08:13:25.884881Z",
+          "state": "cached",
+          "next_attempt_at": "0001-01-01T00:00:00Z"
+        }
+      ],
+      "known": 1,
+      "cached": 1,
+      "refreshing": 0,
+      "failed": 0
+    },
+    "cache_bytes": 26159,
+    "schema_version": 1,
+    "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+    "running": true,
+    "local_saved": true,
+    "vfs_pending": 0,
+    "queued": 1,
+    "inflight": 0,
+    "conflicts": 1,
+    "cloud_state": "conflict",
+    "last_error": ""
+  },
+  "state": "failed"
+}

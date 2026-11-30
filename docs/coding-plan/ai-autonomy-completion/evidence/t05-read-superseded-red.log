@@ -1,0 +1,14 @@
+--- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt (2.91s)
+    --- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt/original_f3 (0.51s)
+        ai_read_superseded_test.go:55: original proof cannot reconcile readonly-pending owner original_f3 0 <nil>
+    --- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt/ai_off (0.45s)
+        ai_read_superseded_test.go:55: original proof cannot reconcile readonly-pending owner ai_off 0 <nil>
+    --- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt/no_f3 (0.21s)
+        ai_read_superseded_test.go:55: original proof cannot reconcile readonly-pending owner no_f3 0 <nil>
+    --- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt/wrong_proof (0.41s)
+        ai_read_superseded_test.go:55: original proof cannot reconcile readonly-pending owner wrong_proof 0 <nil>
+    --- FAIL: TestIndependentOriginalF3CanSupersedePendingReadWithoutInventingItsReceipt/new_human_save (0.41s)
+        ai_read_superseded_test.go:55: original proof cannot reconcile readonly-pending owner new_human_save 0 <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	3.419s
+FAIL

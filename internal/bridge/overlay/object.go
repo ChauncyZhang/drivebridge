@@ -14,6 +14,7 @@ import (
 
 	"github.com/rclone/rclone/fs"
 	"github.com/rclone/rclone/fs/hash"
+	"github.com/rclone/rclone/internal/bridge/doccache"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -41,6 +42,16 @@ func (f *Fs) object(ctx context.Context, e model.Entry) (*Object, error) {
 		return &Object{f: f, e: e, m: m, size: int64(len(content)), virtual: content}, nil
 	}
 	size := int64(-1)
+	if e.Status == model.StatusQueued || e.Visible == "" {
+		pendingSize, modTime, pending, err := f.store.PendingManagedSize(ctx, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		if pending {
+			m.ModTime = modTime
+			return &Object{f: f, e: e, m: m, size: pendingSize}, nil
+		}
+	}
 	if e.Visible != "" {
 		r, err := f.store.ReadBlob(ctx, e.Visible)
 		if err != nil {
@@ -90,6 +101,11 @@ func (o *Object) Hash(ctx context.Context, t hash.Type) (string, error) {
 	return string(o.e.Visible), nil
 }
 func (o *Object) SetModTime(ctx context.Context, t time.Time) error {
+	ctx, admission, err := o.f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	e, err := o.f.store.Entry(ctx, o.e.ID)
@@ -220,6 +236,11 @@ func (o *Object) Update(ctx context.Context, in io.Reader, src fs.ObjectInfo, op
 	if err := checkOptions(opts, false); err != nil {
 		return err
 	}
+	ctx, admission, err := o.f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	current, err := o.f.store.Entry(ctx, o.e.ID)
@@ -327,6 +348,11 @@ func (f *Fs) MaterializeManaged(ctx context.Context, remote string) (fs.Object, 
 	if e.Token == "" {
 		return nil, errors.New("unmaterialized local object has no accepted content")
 	}
+	ctx, admission, err := f.store.AdmitHistoryReferences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	f.materialMu.Lock()
 	if flight := f.materializing[e.ID]; flight != nil {
 		f.materialMu.Unlock()
@@ -429,6 +455,10 @@ func (f *Fs) materialize(ctx context.Context, e model.Entry) (fs.Object, error) 
 			return nil, err
 		}
 		sn = model.Snapshot{Token: e.Token, Revision: doc.Revision, XML: xml, Markdown: md, BlockMap: blockMap, Size: int64(len(view.Markdown))}
+		sn, err = doccache.Prepare(ctx, f.store, f.source, sn, view.Assets)
+		if err != nil {
+			return nil, err
+		}
 		candidate, err := f.store.OfferRemote(ctx, e.ID, e.Generation, sn, md)
 		if err != nil {
 			return f.racedMaterialization(ctx, e, err)

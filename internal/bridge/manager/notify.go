@@ -14,6 +14,10 @@ func (m *Manager) notifyConflict(ctx context.Context, spec mountSpec, s *store.S
 			w.log("conflict_copy_failed")
 		}
 	}
+	settings, settingsErr := m.loadAISettings(ctx)
+	if settingsErr == nil && settings.Mode == "auto" && aiMountAllowed(settings, spec.Mount.ID) {
+		return nil
+	}
 	if !spec.Mount.Notify || !platform.DesktopAvailable() {
 		return nil
 	}

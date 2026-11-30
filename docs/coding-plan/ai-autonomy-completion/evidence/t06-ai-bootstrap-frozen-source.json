@@ -1,0 +1,12 @@
+{
+  "base_commit": "db23121dbde053fb4a2e4f1f86a570e1b72e9961",
+  "files": {
+    "internal/bridge/ai/repository_bootstrap.go": "cc64242b1fbd474f12c5e4c56a8b3ec9b47c13eedebd864c99b641d6dde2a66b",
+    "internal/bridge/ai/repository_bootstrap_test.go": "f2ba952eff9d97da67b9c73845dd1d9a97169ea6351b696c441430122e466dea",
+    "internal/bridge/manager/ai_ipc.go": "577ce0720b9c5d7e7f817b31e0f0e8408a0b7e7e01f5a1069f247063f5753a0f",
+    "internal/bridge/manager/ai_runner.go": "17b9ed810da84c7ce00c383f7d4f087eeea0c435544cb4d746bd8590b117bf2c",
+    "internal/bridge/manager/ai_repository_bootstrap.go": "72b016f99cb2a34cd342d6d8fe0746321ad96cfb4ab6ccca981663f0cd785494",
+    "internal/bridge/manager/ai_repository_bootstrap_test.go": "5121ed9ec28ce5698f4b49400ae989af3210b8c42ddde829a169e997ad9afe92"
+  },
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b"
+}

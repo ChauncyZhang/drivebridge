@@ -1,0 +1,158 @@
+# github.com/rclone/rclone/internal/bridge/ui.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1029460818/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3995329573/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestDesktopQuiescencePreservesIntent
+--- PASS: TestDesktopQuiescencePreservesIntent (0.69s)
+=== RUN   TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners
+--- PASS: TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners (0.49s)
+=== RUN   TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership
+--- PASS: TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership (0.57s)
+=== RUN   TestProtectedCredentialGuardRefusesMissingKnownStore
+--- PASS: TestProtectedCredentialGuardRefusesMissingKnownStore (0.49s)
+=== RUN   TestProtectedOfflineStatusReadsOriginalQueuedWork
+--- PASS: TestProtectedOfflineStatusReadsOriginalQueuedWork (0.57s)
+=== RUN   TestProtectedOfflineStatusRefusesLostKnownMetadata
+--- PASS: TestProtectedOfflineStatusRefusesLostKnownMetadata (0.56s)
+=== RUN   TestProtectedOfflineAdmissionPrecedesRuntimeLock
+--- PASS: TestProtectedOfflineAdmissionPrecedesRuntimeLock (0.57s)
+=== RUN   TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore
+--- PASS: TestProtectedOfflineStatusUnknownUnstartedMountDoesNotCreateStore (0.28s)
+=== RUN   TestProtectedOfflineCallbackUsesInheritedOwner
+--- PASS: TestProtectedOfflineCallbackUsesInheritedOwner (0.62s)
+=== RUN   TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner
+--- PASS: TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner (0.59s)
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured
+=== RUN   TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup
+--- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup (0.96s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/configured (0.29s)
+    --- PASS: TestProtectedRemovalWaitsBeforeIntentOrHistoricalCleanup/interrupted_cleanup (0.67s)
+=== RUN   TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof
+--- PASS: TestProtectedOfflineUpgradeRetainsInstallationOwnershipProof (0.66s)
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data
+=== RUN   TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source
+--- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped (0.63s)
+    --- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/initial_no_data (0.17s)
+    --- PASS: TestProtectedOfflineUnboundProfileOnlyTreatsUnknownEmptyRootAsStopped/known_missing_source (0.46s)
+=== RUN   TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource
+--- PASS: TestHistoryRootsPersistAcrossConfigsAndNeverRebindSource (0.73s)
+=== RUN   TestHistoryRootsRetainHistoricalAndArchivedMembers
+--- PASS: TestHistoryRootsRetainHistoricalAndArchivedMembers (0.41s)
+=== RUN   TestHistoryRootsSerializeBeforeRegistryLocks
+--- PASS: TestHistoryRootsSerializeBeforeRegistryLocks (0.40s)
+=== RUN   TestHistoryRootsRejectConflictingAliasesAndDuplicateSource
+--- PASS: TestHistoryRootsRejectConflictingAliasesAndDuplicateSource (0.51s)
+=== RUN   TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess
+--- PASS: TestHistoryRootsMissingOrCorruptCatalogueIsNotEmptySuccess (0.39s)
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue
+=== RUN   TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin
+--- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership (0.61s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/catalogue (0.32s)
+    --- PASS: TestHistoryRootsMissingKnownCatalogueCannotResetMembership/origin (0.29s)
+=== RUN   TestHistoryRootsRejectCorruptedAliasSource
+--- PASS: TestHistoryRootsRejectCorruptedAliasSource (0.40s)
+=== RUN   TestHistoryRootsConcurrentRegistrationPreservesEveryRevision
+--- PASS: TestHistoryRootsConcurrentRegistrationPreservesEveryRevision (0.91s)
+=== RUN   TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster
+--- PASS: TestHistoryRootsBlockedFirstRegistrationDoesNotPublishRoster (0.36s)
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance
+--- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (0.33s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance (0.00s)
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline
+--- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.91s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.31s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store (0.29s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline (0.32s)
+=== RUN   TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig
+--- PASS: TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig (0.48s)
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance
+--- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply (0.92s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema (0.03s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount (0.07s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile (0.06s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity (0.04s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root (0.05s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope (0.04s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence (0.06s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source (0.04s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance (0.05s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision (0.06s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body (0.06s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance (0.06s)
+=== RUN   TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks
+--- PASS: TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks (0.60s)
+=== RUN   TestHistorySnapshotWaitClassificationSurvivesIPC
+--- PASS: TestHistorySnapshotWaitClassificationSurvivesIPC (0.00s)
+=== RUN   TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource
+--- PASS: TestHistoryStoreOpenHandshakesBeforeReturningAndPreservesSource (0.62s)
+=== RUN   TestHistoryStoreOpenUpgradesOriginalLegacyProducer
+--- PASS: TestHistoryStoreOpenUpgradesOriginalLegacyProducer (0.64s)
+=== RUN   TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot
+--- PASS: TestHistoryStoreOpenNeverRecreatesReadyMetadataOnlyRoot (0.45s)
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent
+=== RUN   TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending
+--- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning (0.75s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/new_initial_intent (0.41s)
+    --- PASS: TestHistoryStoreOpenKeepsOriginalPendingAbsenceMeaning/lost_existing_pending (0.34s)
+=== RUN   TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration
+--- PASS: TestHistoryStoreOpenRefusesMissingHistoricalOwnerBeforeRegistration (0.26s)
+=== RUN   TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected
+--- PASS: TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected (0.63s)
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+--- PASS: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.31s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+--- PASS: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (1.60s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+--- PASS: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (1.02s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+--- PASS: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (0.69s)
+=== RUN   TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint
+--- PASS: TestProtectedWorkerAliasCannotReplaceLiveRootEndpoint (1.15s)
+=== RUN   TestProtectedWorkerMissingIdentityStillRequiresLogin
+--- PASS: TestProtectedWorkerMissingIdentityStillRequiresLogin (0.18s)
+=== RUN   TestQuiescenceStopsMountAndExcludesWorkerStarts
+--- PASS: TestQuiescenceStopsMountAndExcludesWorkerStarts (0.75s)
+=== RUN   TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen
+--- PASS: TestQuiescenceDoesNotCallMigrationWhileWriterIsOpen (0.77s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	27.183s
+=== RUN   TestManagerOpenMountFolderOnlyOpensConfiguredRunningMounts
+--- PASS: TestManagerOpenMountFolderOnlyOpensConfiguredRunningMounts (0.19s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ui	2.449s

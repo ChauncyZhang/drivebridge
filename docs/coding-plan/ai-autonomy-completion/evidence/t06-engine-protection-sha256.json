@@ -1,0 +1,32 @@
+{
+  "source_commit": "598144745dbf153db0fac0a45ddac11481c88519",
+  "new_main_tests": 7,
+  "component_scenarios": 11,
+  "not_global_acceptance": true,
+  "final_exit_codes": {
+    "components-final": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0,
+    "windows-compile": 0,
+    "linux-compile": 0
+  },
+  "race_main_passes": 235,
+  "frozen_sync_files": 102,
+  "remaining": "T06 overlay/VFS/cache/root membership/fresh snapshot RPC/AI projection/AI3 and legacy ownership; T04 and T07-T12",
+  "files": {
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-red-initial.log": "51e6a0a9e54e2c9893f8c56ca5e61f47ffa670b60e0294e544ffa71fb6d5c10c",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-red.log": "5658b802d0d7f25bbd2873530e7892355e62fbb1092769bda1794e2d725cc480",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-components-initial.log": "3344a05caf53d3fa127b67578197286c78d999e1691532026c629fd3b4694500",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-test-helper-compile-error.log": "65a8a7010770abbadbb12288fa4e690e3309cb8e6c7c8c9b7746d246144688ae",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-components-final.log": "43be9e87a807b932bb3fd7f56b68e16b98de9de8d4a01ce5c55aabb5d535f459",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-full.log": "90879f7602bad3445a92dcbcc52ad9c296e980fe5d371b3bf4f390981f01b296",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-race.log": "d67b86fbdf52bfb909583a9f21c77f889b8d054d00a06ae250067a6bb2909f06",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-node.log": "f42c59fee65e42a32235d6d34fc97c7aa1225371777bc715e602ea9744c031dc",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-windows-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-linux-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-engine-protection-frozen-source.json": "0181cce447ca7dec76c24a941a5c5cdde40462263ac5634dc5bdf7f9a21274f9",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection-producer-inventory.md": "e51e32973084765d60dec05fe58af267715bbd41ab0f9dfb9711a46a41a5bda3",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-engine-protection.md": "4bf4307436bee135e1704bfa03be43d823d565cfd782affdd6d9a4b568d7b6df"
+  }
+}

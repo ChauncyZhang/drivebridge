@@ -1,0 +1,27 @@
+[
+  {
+    "mutation": "opened_file",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryBootstrapPinsActualOpenedOriginalFile"
+    ],
+    "restored_sha256": "cc64242b1fbd474f12c5e4c56a8b3ec9b47c13eedebd864c99b641d6dde2a66b"
+  },
+  {
+    "mutation": "original_revision",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryBootstrapRejectsOriginalRevisionChangeDuringVerification"
+    ],
+    "restored_sha256": "cc64242b1fbd474f12c5e4c56a8b3ec9b47c13eedebd864c99b641d6dde2a66b"
+  },
+  {
+    "mutation": "endpoint_generation",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryBootstrapRefusesForgedOrChangingEndpoint/endpoint_generation",
+      "TestAIRepositoryBootstrapRefusesForgedOrChangingEndpoint"
+    ],
+    "restored_sha256": "72b016f99cb2a34cd342d6d8fe0746321ad96cfb4ab6ccca981663f0cd785494"
+  }
+]

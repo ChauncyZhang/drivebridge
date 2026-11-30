@@ -1,0 +1,5 @@
+--- FAIL: TestAIMergePreservesAdjacentRemoteEdit (0.00s)
+    merge_test.go:59: adjacent but independent remote line lost
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.553s
+FAIL

@@ -1,0 +1,50 @@
+import sys, json, time, subprocess
+from pathlib import Path
+sys.path.insert(0, '.superpowers/sdd/development')
+from local_api import LocalAPI, STATE, MOUNT
+w = Path(__file__).parent
+initial = json.loads((w / 'live-result.json').read_text())
+old = initial['task']
+api = LocalAPI()
+v = api.req('/api/ai/settings'); s = v['settings']
+assert v['secret_state'] == 'local_file' and s['allowed_mounts'] == [MOUNT]
+assert not next(m for m in api.req('/api/status')['mounts'] if m['id'] == MOUNT)['state']['running']
+s['mode'] = 'auto'
+api.req('/api/ai/settings', 'PUT', {'revision': s['revision'], 'settings': s, 'secret': None, 'session_only': False, 'delete_secret': False})
+probe = api.req('/api/ai/probe', 'POST', {})
+print('Warming 0.2.42 capability check while native worker is stopped:', probe['id'], flush=True)
+for _ in range(90):
+    t = next(t for t in api.req('/api/ai/tasks') if t['id'] == probe['id'])
+    if t['state'] in ['completed', 'stopped', 'canceled', 'stale']: break
+    time.sleep(2)
+assert t['state'] == 'completed', 'Final package capability check failed'
+report = {'version': '0.2.42', 'name': initial['name'], 'probe': t, 'old_task': old['id'],
+          'resaves': 0, 'manual_retries': 0, 'manual_ai_acceptances': 0, 'observations': []}
+rp = w / 'resumed-result.json'
+def save():
+    rp.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n'); rp.chmod(0o600)
+known = {t['id'] for t in api.req('/api/ai/tasks')}
+api.req('/api/mounts/' + MOUNT + '/start', 'POST', {})
+print('Original conflict resumed after update; no resave, retry or manual merge.', flush=True)
+last = None; task = None; save()
+for _ in range(200):
+    fresh = [t for t in api.req('/api/ai/tasks') if t['id'] not in known and t.get('target', {}).get('entry_id') == old['target']['entry_id'] and t['failure'] == 'conflict']
+    if fresh:
+        task = fresh[-1]
+        if task['revision'] != last:
+            last = task['revision']; report['observations'].append(task); save()
+            print('Resumed task:', task['state'], task.get('last_error'), task.get('proposal_retries', 0), flush=True)
+        if task['state'] in ['completed', 'stopped', 'stale', 'canceled']: break
+    time.sleep(2)
+report['task'] = task; save()
+expected = w / (initial['name'] + '.resumed-expected.md'); expected.write_text(initial['expected'])
+p = subprocess.run(['go', 'run', str(w / 'cloud-actor'), initial['name'], 'expected', str(expected)], capture_output=True, text=True, timeout=100)
+assert p.returncode == 0, 'Independent read failed; no mutation attempted'
+cloud = json.loads(p.stdout); report['cloud_final'] = cloud
+report['mount_final'] = next(m for m in api.req('/api/status')['mounts'] if m['id'] == MOUNT)['state']
+report['local_final'] = Path(initial['path']).read_text()
+report['state'] = 'completed' if task and task['state'] == 'completed' and cloud.get('matches_expected') and task.get('completed', {}).get('final_snapshot') else 'failed'
+save()
+print(json.dumps({'state': report['state'], 'task_id': task['id'] if task else None, 'matches_expected': cloud.get('matches_expected'),
+                  'final_snapshot': task.get('completed', {}).get('final_snapshot') if task else None, 'report': str(rp)}, ensure_ascii=False), flush=True)
+assert report['state'] == 'completed', 'Updated package did not automatically repair the existing conflict'

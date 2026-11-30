@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -54,7 +55,15 @@ import (
 //
 // The Info field is written to the backing store to store status
 type Item struct {
-	snapshotMu sync.Mutex
+	namespacePins          int // protects a captured checkpoint through namespace Finish
+	snapshotMu             sync.Mutex
+	stageMu                sync.Mutex
+	journal                *managedJournal
+	managedStoreFn         StoreFn
+	managedStageError      error
+	managedCheckpointError error // failed foreground WAL confirmation, independent of archive errors
+	managedStaging         bool
+	managedDirsDurable     bool
 	// read only
 	c               *Cache                   // cache this is part of
 	mu              sync.Mutex               // protect the variables
@@ -75,6 +84,9 @@ type Item struct {
 
 // Info is persisted to backing store
 type Info struct {
+	Detached    bool          `json:",omitempty"`
+	Journal     string        `json:",omitempty"`
+	JournalEnd  int64         `json:",omitempty"`
 	MutationSeq uint64        `json:",omitempty"`
 	DurableSeq  uint64        `json:",omitempty"`
 	StagedSeq   uint64        `json:",omitempty"`
@@ -162,11 +174,15 @@ func newItem(c *Cache, name string) (item *Item) {
 	if !exists {
 		item._removeFile("metadata doesn't exist")
 	} else if err != nil {
-		item.remove(fmt.Sprintf("failed to load metadata: %v", err))
+		if item.info.Journal != "" {
+			item.managedStageError = err // Preserve all recovery bytes on failure.
+		} else {
+			item.remove(fmt.Sprintf("failed to load metadata: %v", err))
+		}
 	}
 
 	// Get size estimate (which is best we can do until Open() called)
-	if statErr == nil {
+	if statErr == nil && item.info.Journal == "" {
 		item.info.Size = fi.Size()
 	}
 	return item
@@ -176,7 +192,7 @@ func newItem(c *Cache, name string) (item *Item) {
 func (item *Item) inUse() bool {
 	item.mu.Lock()
 	defer item.mu.Unlock()
-	return item.opens != 0 || item.info.Dirty
+	return item.opens != 0 || item.pendingAccesses != 0 || item.namespacePins != 0 || item.info.Dirty || item.managedStaging || item.managedStageError != nil || item.managedCheckpointError != nil
 }
 
 // getDiskSize returns the size on disk (approximately) of the item
@@ -186,6 +202,11 @@ func (item *Item) inUse() bool {
 func (item *Item) getDiskSize() int64 {
 	item.mu.Lock()
 	defer item.mu.Unlock()
+	if item.journal != nil && item.journal.file != nil {
+		if info, err := item.journal.file.Stat(); err == nil {
+			return item.journal.base.Info.Rs.Size() + info.Size()
+		}
+	}
 	return item.info.Rs.Size()
 }
 
@@ -207,6 +228,9 @@ func (item *Item) load() (exists bool, err error) {
 	if err != nil {
 		return true, fmt.Errorf("vfs cache item: corrupt metadata: %w", err)
 	}
+	if item.info.Journal != "" {
+		return true, item.loadManagedJournal()
+	}
 	return true, nil
 }
 
@@ -215,6 +239,9 @@ func (item *Item) load() (exists bool, err error) {
 // call with the lock held
 func (item *Item) _save() (err error) {
 	if item.c.managed.Load() {
+		if item.journal != nil {
+			return nil
+		}
 		return item.saveManaged()
 	}
 	osPathMeta := item.c.toOSPathMeta(item.name) // No locking in Cache
@@ -238,6 +265,9 @@ func (item *Item) _save() (err error) {
 //
 // call with the lock held
 func (item *Item) _truncate(size int64) (err error) {
+	if item.journal != nil {
+		return nil
+	} // Physical base remains immutable.
 	if size < 0 {
 		// FIXME ignore unknown length files
 		return nil
@@ -331,6 +361,11 @@ func (item *Item) _truncateToCurrentSize() (err error) {
 // extended and the extended data will be filled with zeros. The
 // object will be marked as dirty in this case also.
 func (item *Item) Truncate(size int64) (err error) {
+	ctx, admission, err := item.c.admitManagedReferences(item.c.ctx)
+	if err != nil {
+		return err
+	}
+	defer admission()
 	item.preAccess()
 	defer item.postAccess()
 	releaseMutation := item.lockMutation()
@@ -340,6 +375,9 @@ func (item *Item) Truncate(size int64) (err error) {
 
 	if item.fd == nil {
 		return errors.New("vfs cache item truncate: internal error: didn't Open file")
+	}
+	if _, ok := item.localJournalBackend(); ok && (item.journal != nil || !item.info.Dirty) {
+		return item.journalTruncate(ctx, size)
 	}
 
 	// Read old size
@@ -390,6 +428,9 @@ func (item *Item) _stat() (fi os.FileInfo, err error) {
 //
 // Call with mutex held
 func (item *Item) _getSize() (size int64, err error) {
+	if item.journal != nil {
+		return item.info.Size, nil
+	}
 	fi, err := item._stat()
 	if err != nil {
 		if os.IsNotExist(err) && item.o != nil {
@@ -444,6 +485,11 @@ func (item *Item) _dirty() {
 	}
 	item.info.ModTime = time.Now()
 	item.info.ATime = item.info.ModTime
+	if item.journal != nil {
+		item.modified = true
+		item.info.Dirty = true
+		return
+	}
 	if !item.modified {
 		item.modified = true
 		item.mu.Unlock()
@@ -704,7 +750,9 @@ func (item *Item) store(ctx context.Context, storeFn StoreFn) (err error) {
 func (item *Item) Close(storeFn StoreFn) (err error) {
 	if item.c.managed.Load() {
 		_, e := item.FlushManaged(item.c.ctx, storeFn)
-		return errors.Join(e, item.closeCache(storeFn))
+		err = errors.Join(e, item.closeCache(storeFn))
+		item.c.wakeManagedWorker()
+		return err
 	}
 	return item.closeCache(storeFn)
 }
@@ -780,7 +828,7 @@ func (item *Item) _actualClose(storeFn StoreFn, syncWriteBack bool) (err error) 
 	// FIXME It would be nice to do this asynchronously however it
 	// would require keeping the downloaders alive after the item
 	// has been closed
-	if item.info.Dirty && item.o != nil {
+	if item.info.Dirty && item.o != nil && item.journal == nil {
 		err = item._ensure(0, item.info.Size)
 		if err != nil {
 			return fmt.Errorf("vfs cache: failed to download missing parts of cache file: %w", err)
@@ -871,6 +919,11 @@ func (item *Item) reload(ctx context.Context) error {
 	if !dirty {
 		return nil
 	}
+	if item.info.Detached {
+		// A removed/replaced generation remains a history task, never a visible
+		// virtual file. Its journal already supplies all required local bytes.
+		return nil
+	}
 	// see if the object still exists
 	obj, _ := item.c.fremote.NewObject(ctx, item.name)
 	// open the file with the object (or nil)
@@ -905,6 +958,11 @@ func (item *Item) reload(ctx context.Context) error {
 //
 // call with lock held
 func (item *Item) _checkObject(o fs.Object) error {
+	// Even after archive acceptance, an unretired journal is one complete local
+	// generation. A lazy reader may still carry pre-archive object metadata.
+	if item.c.managed.Load() && item.journal != nil {
+		return nil
+	}
 	if o == nil {
 		if item.info.Fingerprint != "" {
 			// no remote object && local object
@@ -937,7 +995,9 @@ func (item *Item) _checkObject(o fs.Object) error {
 			// Set fingerprint
 			item.info.Fingerprint = remoteFingerprint
 		}
-		item.info.Size = o.Size()
+		if item.journal == nil {
+			item.info.Size = o.Size()
+		}
 	}
 	item.o = o
 
@@ -984,6 +1044,15 @@ func (item *Item) _removeMeta(reason string) {
 	} else {
 		fs.Debugf(item.name, "vfs cache: removed metadata from cache as %s", reason)
 	}
+	if item.info.Journal != "" && (err == nil || os.IsNotExist(err)) {
+		if e := item.c.syncManagedParents(filepath.Dir(osPathMeta)); e != nil {
+			fs.Errorf(item.name, "cache metadata removal not durable: %v", e)
+			return
+		}
+		if e := item.removeManagedJournalFiles(item.c.ctx); e != nil {
+			fs.Errorf(item.name, "local-save journal cleanup deferred: %v", e)
+		}
+	}
 }
 
 // remove the cached file and empty the metadata
@@ -993,13 +1062,52 @@ func (item *Item) _removeMeta(reason string) {
 //
 // call with lock held
 func (item *Item) _remove(reason string) (wasWriting bool) {
-	// Cancel writeback, if any
-	item.mu.Unlock()
-	wasWriting = item.c.writeback.Remove(item.writeBackID)
-	item.mu.Lock()
-	item.info.clean()
+	if item.info.Journal != "" && (item.info.Dirty || item.info.MutationSeq > item.info.StagedSeq || item.managedStaging || item.namespacePins != 0) {
+		fs.Errorf(item.name, "retaining pending local-save journal during cache removal: %s", reason)
+		return false
+	}
+	// A delayed reader close belongs to this cache generation. Stop and drain
+	// it before removing the pathname, so it cannot later save old metadata over
+	// a recreated file. Close resources without saving or queuing an upload.
+	for item.closing != nil {
+		closing := item.closing
+		item.mu.Unlock()
+		<-closing
+		item.mu.Lock()
+	}
+	if item.graceTimer != nil {
+		item.graceTimer.Stop()
+		item.graceTimer = nil
+		item.closing = make(chan struct{})
+		dls := item.downloaders
+		item.downloaders = nil
+		if dls != nil {
+			item.mu.Unlock()
+			err := dls.Close(nil)
+			item.mu.Lock()
+			if err != nil {
+				fs.Errorf(item.name, "vfs cache: close removed reader failed: %v", err)
+			}
+		}
+		if item.fd != nil {
+			if err := item.fd.Close(); err != nil {
+				fs.Errorf(item.name, "vfs cache: close removed reader file failed: %v", err)
+			}
+			item.fd = nil
+		}
+		close(item.closing)
+		item.closing = nil
+	}
+	// Managed journal workers use their own exclusion and never enter generic
+	// writeback. Keep item.mu held so one cannot start during cache deletion.
+	if !item.c.managed.Load() {
+		item.mu.Unlock()
+		wasWriting = item.c.writeback.Remove(item.writeBackID)
+		item.mu.Lock()
+	}
 	item._removeFile(reason)
 	item._removeMeta(reason)
+	item.info.clean()
 	return wasWriting
 }
 
@@ -1022,7 +1130,7 @@ func (item *Item) RemoveNotInUse(maxAge time.Duration, emptyOnly bool) (removed 
 	spaceFreed = 0
 	removed = false
 
-	if item.opens != 0 || item.info.Dirty || item.graceTimer != nil {
+	if item.opens != 0 || item.pendingAccesses != 0 || item.namespacePins != 0 || item.info.Dirty || item.graceTimer != nil || item.managedStaging || item.managedStageError != nil || item.managedCheckpointError != nil {
 		return
 	}
 
@@ -1056,11 +1164,14 @@ func (item *Item) RemoveNotInUse(maxAge time.Duration, emptyOnly bool) (removed 
 func (item *Item) Reset() (rr ResetResult, spaceFreed int64, err error) {
 	item.mu.Lock()
 	defer item.mu.Unlock()
+	if item.managedStaging || item.managedStageError != nil || item.managedCheckpointError != nil {
+		return SkippedDirty, 0, nil
+	}
 
 	// The item is not being used now.  Just remove it instead of resetting it.
 	// Items in their grace period are treated as in-use; the cache
 	// cleaner will pick them up on the next pass.
-	if item.opens == 0 && !item.info.Dirty && item.graceTimer == nil {
+	if item.opens == 0 && item.pendingAccesses == 0 && item.namespacePins == 0 && !item.info.Dirty && item.graceTimer == nil {
 		spaceFreed = item.info.Rs.Size()
 		if item._remove("Removing old cache file not in use") {
 			fs.Errorf(item.name, "item removed when it was writing/uploaded")
@@ -1084,7 +1195,7 @@ func (item *Item) Reset() (rr ResetResult, spaceFreed int64, err error) {
 	   operation needs the cache mutex, which is held here.  We skip this file now. The
 	   caller (the cache cleaner thread) may retry resetting this item if the cache size does
 	   not reduce below quota. */
-	if item.pendingAccesses > 0 {
+	if item.pendingAccesses > 0 || item.namespacePins > 0 {
 		return SkippedPendingAccess, 0, nil
 	}
 
@@ -1399,6 +1510,18 @@ func (item *Item) readAt(b []byte, off int64) (n int, err error) {
 	}
 	defer item.mu.Unlock()
 
+	item.info.ATime = time.Now()
+	if item.journal != nil {
+		var base io.ReaderAt
+		if item.journal.baseLease != nil {
+			base, _ = item.journal.baseLease.(io.ReaderAt)
+		} else if item.journal.base.Info.Rs.Present(ranges.Range{Pos: 0, Size: item.journal.base.Info.Size}) {
+			base = item.fd
+		}
+		r := &journalReader{ctx: item.c.ctx, view: item.journal.view, size: item.info.Size, log: item.journal.file, base: base}
+		return r.ReadAt(b, off)
+	}
+
 	err = item._ensure(off, int64(len(b)))
 	if err != nil {
 		return 0, err
@@ -1414,6 +1537,7 @@ func (item *Item) readAt(b []byte, off int64) (n int, err error) {
 	}
 
 	item.info.ATime = time.Now()
+
 	// Do the reading with Item.mu unlocked and cache protected by preAccess
 	n, err = item.fd.ReadAt(b, off)
 	return n, err
@@ -1421,6 +1545,11 @@ func (item *Item) readAt(b []byte, off int64) (n int, err error) {
 
 // WriteAt bytes to the file at off
 func (item *Item) WriteAt(b []byte, off int64) (n int, err error) {
+	ctx, admission, err := item.c.admitManagedReferences(item.c.ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer admission()
 	item.preAccess()
 	defer item.postAccess()
 	releaseMutation := item.lockMutation()
@@ -1429,6 +1558,11 @@ func (item *Item) WriteAt(b []byte, off int64) (n int, err error) {
 	if item.fd == nil {
 		item.mu.Unlock()
 		return 0, errors.New("vfs cache item WriteAt: internal error: didn't Open file")
+	}
+	if _, ok := item.localJournalBackend(); ok && (item.journal != nil || !item.info.Dirty) {
+		n, err := item.journalWrite(ctx, b, off)
+		item.mu.Unlock()
+		return n, err
 	}
 	item.mu.Unlock()
 	// Do the writing with Item.mu unlocked
@@ -1555,6 +1689,13 @@ func (item *Item) rename(name string, newName string, newObj fs.Object) (err err
 
 	// Set internal state
 	item.name = newName
+	if item.c.managed.Load() {
+		item.info.Detached = isDetachedManagedName(newName)
+		if item.info.Detached {
+			item.managedStoreFn = nil
+		}
+	}
+	item.managedDirsDurable = false
 	item.o = newObj
 	item._updateFingerprint()
 
@@ -1565,6 +1706,9 @@ func (item *Item) rename(name string, newName string, newObj fs.Object) (err err
 	err2 := rename(item.c.toOSPathMeta(name), item.c.toOSPathMeta(newName)) // No locking in Cache
 	if err2 != nil {
 		err = err2
+	}
+	if err == nil && item.c.managed.Load() {
+		err = item.saveManaged()
 	}
 
 	item.mu.Unlock()

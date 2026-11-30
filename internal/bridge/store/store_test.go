@@ -210,7 +210,7 @@ func TestFileObservationAdoptionAndMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	m2, _ := s.Metadata(ctx, e.ID)
-	if m.FirstObserved.IsZero() || m.FirstObserved != m2.FirstObserved || m2.SourceURL != "https://opaque" {
+	if m.FirstObserved.IsZero() || m.FirstObserved != m2.FirstObserved || m2.SourceURL != "https://opaque" || m2.SourceURLToken != "t" {
 		t.Fatal(m, m2)
 	}
 	sn := fileSnapshot(t, s, "t", "\x00binary\xff")
@@ -468,7 +468,7 @@ func TestSchemaAndTraversalRejection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	db.Update(func(tx *bolt.Tx) error { return tx.Bucket([]byte("meta")).Put([]byte("schema_version"), []byte("2")) })
+	db.Update(func(tx *bolt.Tx) error { return tx.Bucket([]byte("meta")).Put([]byte("schema_version"), []byte("999")) })
 	db.Close()
 	if s, err := Open(d); err == nil {
 		s.Close()
@@ -713,7 +713,11 @@ func TestRenameAbortAndFrozenTree(t *testing.T) {
 	if _, _, err = s.Prepare(ctx, flushed.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.PrepareNamespace(ctx, model.NamespaceOp{Kind: "rename", Src: "dir", Dst: "moved"}); !errors.Is(err, ErrBusy) {
+	activeRename, err := s.PrepareNamespace(ctx, model.NamespaceOp{Kind: "rename", Src: "dir", Dst: "moved"})
+	if err != nil {
+		t.Fatalf("local rename must preserve active upload work: %v", err)
+	}
+	if err = s.AbortNamespace(ctx, activeRename.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.EntryByRemote(ctx, "dir/file"); err != nil {

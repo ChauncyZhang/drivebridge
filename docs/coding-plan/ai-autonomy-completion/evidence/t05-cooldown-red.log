@@ -1,0 +1,10 @@
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60
+=== RUN   TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037
+    ai_recovery_cooldown_test.go:43: executor ignored original server cooldown unknown 1 <nil>
+--- FAIL: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission (0.27s)
+    --- PASS: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/60 (0.13s)
+    --- FAIL: TestAIRecoveryExecutorHonorsRoundedMaximumCooldownBeforeAdmission/9223372037 (0.14s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.066s
+FAIL

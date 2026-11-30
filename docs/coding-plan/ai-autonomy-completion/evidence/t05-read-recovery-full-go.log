@@ -1,0 +1,26 @@
+ok  	github.com/rclone/rclone/internal/bridge/ai	15.425s
+ok  	github.com/rclone/rclone/internal/bridge/auth	30.682s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	20.240s
+ok  	github.com/rclone/rclone/internal/bridge/config	4.348s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	1.583s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	1.541s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	2.543s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	40.778s
+ok  	github.com/rclone/rclone/internal/bridge/integration	104.083s
+ok  	github.com/rclone/rclone/internal/bridge/manager	202.563s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	2.999s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	6.306s
+ok  	github.com/rclone/rclone/internal/bridge/model	2.988s
+ok  	github.com/rclone/rclone/internal/bridge/online	3.983s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	5.825s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	66.023s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	2.389s
+ok  	github.com/rclone/rclone/internal/bridge/platform	2.774s
+ok  	github.com/rclone/rclone/internal/bridge/store	107.715s
+ok  	github.com/rclone/rclone/internal/bridge/sync	174.930s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.926s
+ok  	github.com/rclone/rclone/internal/bridge/ui	10.308s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	6.544s

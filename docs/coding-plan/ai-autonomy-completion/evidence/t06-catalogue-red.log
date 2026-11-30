@@ -1,0 +1,10 @@
+--- FAIL: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage (0.34s)
+    --- FAIL: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/absent (0.12s)
+        catalogue_upgrade_test.go:86: missing committed catalogue open /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImagea2648835520/001/history/active.json: no such file or directory
+    --- FAIL: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/explicit_v1 (0.08s)
+        catalogue_upgrade_test.go:87: reader floor was not migrated <nil>
+--- FAIL: TestCatalogueMigrationAndPublicationUseOriginalLockAndPreserveFloor (0.19s)
+    catalogue_upgrade_test.go:134: migration failed after original lock release <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	1.125s
+FAIL

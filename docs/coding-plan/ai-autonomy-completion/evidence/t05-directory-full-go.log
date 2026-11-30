@@ -1,0 +1,29 @@
+# ./cmd/drivebridge/...
+pattern ./cmd/drivebridge/...: lstat ./cmd/drivebridge/: no such file or directory
+FAIL	./cmd/drivebridge/... [setup failed]
+ok  	github.com/rclone/rclone/internal/bridge/ai	9.905s
+ok  	github.com/rclone/rclone/internal/bridge/auth	28.046s
+?   	github.com/rclone/rclone/internal/bridge/buildinfo	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/cloud	17.365s
+ok  	github.com/rclone/rclone/internal/bridge/config	4.054s
+ok  	github.com/rclone/rclone/internal/bridge/desktop	1.160s
+ok  	github.com/rclone/rclone/internal/bridge/desktopstartup	1.735s
+ok  	github.com/rclone/rclone/internal/bridge/discovery	2.298s
+?   	github.com/rclone/rclone/internal/bridge/doccache	[no test files]
+ok  	github.com/rclone/rclone/internal/bridge/history	36.927s
+ok  	github.com/rclone/rclone/internal/bridge/integration	99.044s
+ok  	github.com/rclone/rclone/internal/bridge/manager	195.505s
+ok  	github.com/rclone/rclone/internal/bridge/markdown	1.990s
+ok  	github.com/rclone/rclone/internal/bridge/migrate	7.707s
+ok  	github.com/rclone/rclone/internal/bridge/model	3.509s
+ok  	github.com/rclone/rclone/internal/bridge/online	4.333s
+ok  	github.com/rclone/rclone/internal/bridge/onlinecooldown	5.136s
+ok  	github.com/rclone/rclone/internal/bridge/overlay	64.891s
+ok  	github.com/rclone/rclone/internal/bridge/ownedlogin	1.423s
+ok  	github.com/rclone/rclone/internal/bridge/platform	1.620s
+ok  	github.com/rclone/rclone/internal/bridge/store	95.245s
+ok  	github.com/rclone/rclone/internal/bridge/sync	154.703s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.947s
+ok  	github.com/rclone/rclone/internal/bridge/ui	9.503s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+FAIL

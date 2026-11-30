@@ -1,0 +1,100 @@
+# github.com/rclone/rclone/internal/bridge/history.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3697155686/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1638285311/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease
+--- PASS: TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease (5.28s)
+=== RUN   TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting
+--- PASS: TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting (2.39s)
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/absent
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/explicit_v1
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/wrong_identity
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/unknown_schema
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/malformed
+--- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage (3.39s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/absent (0.77s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/explicit_v1 (0.78s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/wrong_identity (0.68s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/unknown_schema (0.57s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/malformed (0.59s)
+=== RUN   TestCatalogueMigrationAndPublicationUseOriginalLockAndPreserveFloor
+--- PASS: TestCatalogueMigrationAndPublicationUseOriginalLockAndPreserveFloor (5.01s)
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/missing
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/damaged
+--- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch (1.34s)
+    --- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/missing (0.68s)
+    --- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/damaged (0.66s)
+=== RUN   TestCatalogueMigrationRejectsBrokenOriginalGitBeforePublishingFloor
+--- PASS: TestCatalogueMigrationRejectsBrokenOriginalGitBeforePublishingFloor (0.55s)
+=== RUN   TestCompactionPreservesPinsWatermarksAndOpenVersions
+--- PASS: TestCompactionPreservesPinsWatermarksAndOpenVersions (7.00s)
+=== RUN   TestArchivedPicturesRemainReachableGitObjectsAfterGC
+--- PASS: TestArchivedPicturesRemainReachableGitObjectsAfterGC (2.52s)
+=== RUN   TestArchiveReusesGitContentWithoutReadingSourceAgain
+--- PASS: TestArchiveReusesGitContentWithoutReadingSourceAgain (2.92s)
+=== RUN   TestArchiveReadsAndDiffsWithoutWorkingCopies
+--- PASS: TestArchiveReadsAndDiffsWithoutWorkingCopies (3.05s)
+=== RUN   TestArchiveRejectsDifferentAccountAndDistinguishesEmpty
+--- PASS: TestArchiveRejectsDifferentAccountAndDistinguishesEmpty (2.22s)
+=== RUN   TestArchiveRejectsLostOrRewoundHead
+=== RUN   TestArchiveRejectsLostOrRewoundHead/missing
+=== RUN   TestArchiveRejectsLostOrRewoundHead/rewound
+--- PASS: TestArchiveRejectsLostOrRewoundHead (4.94s)
+    --- PASS: TestArchiveRejectsLostOrRewoundHead/missing (2.38s)
+    --- PASS: TestArchiveRejectsLostOrRewoundHead/rewound (2.56s)
+=== RUN   TestArchiveBinaryCanStreamAndDetectTampering
+--- PASS: TestArchiveBinaryCanStreamAndDetectTampering (2.55s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	46.649s
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/valid
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_profile
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_identity
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/bad_request_id
+=== RUN   TestAIApplyReceiptPortRequiresCurrentAccountOwnership/missing_request
+--- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership (2.83s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/valid (0.37s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_profile (0.50s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_identity (0.59s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/bad_request_id (0.67s)
+    --- PASS: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/missing_request (0.69s)
+=== RUN   TestArchiveMountPreservesQueuedDataAndRestoresWithoutStarting
+--- PASS: TestArchiveMountPreservesQueuedDataAndRestoresWithoutStarting (2.01s)
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime/reader
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime/writer
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime/reservation
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime/dirty
+=== RUN   TestArchiveMountRefusesOpenOrDirtyRuntime/unmount_error
+--- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime (2.93s)
+    --- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime/reader (0.59s)
+    --- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime/writer (0.55s)
+    --- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime/reservation (0.62s)
+    --- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime/dirty (0.64s)
+    --- PASS: TestArchiveMountRefusesOpenOrDirtyRuntime/unmount_error (0.52s)
+=== RUN   TestArchiveUnusedMountDoesNotCreateOrDeleteLocalData
+--- PASS: TestArchiveUnusedMountDoesNotCreateOrDeleteLocalData (0.19s)
+=== RUN   TestArchivedAccountMountCannotBeRecreatedByDiscovery
+--- PASS: TestArchivedAccountMountCannotBeRecreatedByDiscovery (0.37s)
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/restore_local
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/accept_delete
+--- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting (1.24s)
+    --- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/restore_local (0.65s)
+    --- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/accept_delete (0.59s)
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/restore_local
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/accept_delete
+--- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth (1.44s)
+    --- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/restore_local (0.74s)
+    --- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/accept_delete (0.69s)
+=== RUN   TestArchivedGenericTokenlessConflictCannotUseLocalDeletionChoices
+--- PASS: TestArchivedGenericTokenlessConflictCannotUseLocalDeletionChoices (0.75s)
+=== RUN   TestArchivedLocalDeletionKeepsUnknownPredecessorProtected
+--- PASS: TestArchivedLocalDeletionKeepsUnknownPredecessorProtected (1.07s)
+=== RUN   TestHistoryCursorRejectsChangedFilters
+--- PASS: TestHistoryCursorRejectsChangedFilters (3.26s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	18.723s

@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/merge_test.go:18:12: undefined: ValidateProposal
+internal/bridge/ai/merge_test.go:19:11: undefined: ValidateProposal
+internal/bridge/ai/merge_test.go:24:11: undefined: ValidateProposal
+internal/bridge/ai/merge_test.go:26:11: undefined: ValidateProposal
+internal/bridge/ai/merge_test.go:28:11: undefined: ValidateProposal
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

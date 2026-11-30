@@ -1,0 +1,14 @@
+{
+  "stage": "design",
+  "document_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "checks": {
+    "metadata": "passed",
+    "44_scenario_mapping": "passed",
+    "12_requirements": "passed",
+    "22_verification_groups": "passed",
+    "relative_links": "passed"
+  },
+  "review": "one independent review; two material issues addressed and author-checked",
+  "product_tests": "not run: design-only delivery",
+  "implementation_status": "not started; installed0.2.43 unchanged"
+}

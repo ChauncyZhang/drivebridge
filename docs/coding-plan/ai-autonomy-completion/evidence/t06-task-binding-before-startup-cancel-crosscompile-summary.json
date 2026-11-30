@@ -1,0 +1,54 @@
+[
+  {
+    "target": "windows",
+    "package": "ai",
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/task-binding-windows-ai.test",
+      "./internal/bridge/ai"
+    ],
+    "exit_code": 0
+  },
+  {
+    "target": "windows",
+    "package": "manager",
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/task-binding-windows-manager.test",
+      "./internal/bridge/manager"
+    ],
+    "exit_code": 0
+  },
+  {
+    "target": "linux",
+    "package": "ai",
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/task-binding-linux-ai.test",
+      "./internal/bridge/ai"
+    ],
+    "exit_code": 0
+  },
+  {
+    "target": "linux",
+    "package": "manager",
+    "command": [
+      "go",
+      "test",
+      "-c",
+      "-o",
+      ".superpowers/sdd/development-ai-autonomy-completion/task-binding-linux-manager.test",
+      "./internal/bridge/manager"
+    ],
+    "exit_code": 0
+  }
+]

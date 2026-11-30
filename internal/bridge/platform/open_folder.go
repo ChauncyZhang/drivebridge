@@ -64,4 +64,3 @@ func OpenFolder(path string) error {
 	go func() { _ = cmd.Wait() }()
 	return nil
 }
-

@@ -1,0 +1,7 @@
+{
+  "internal/bridge/platform/history_protection_admission.go": "1dd1319e8af4cc07d605c95f8c5c56e6801dc97edf3aa5cec6516d0548ec850e",
+  "internal/bridge/platform/history_protection_admission_test.go": "12bca7b78e732eb2027d39534331888b5d3c7bdb15fa5083063fcad55fa7e3a3",
+  "vfs/vfscache/cache.go": "00126aa651441aefaed9006dc698403c3a391bcc331729e2f1d5b34e9620ab12",
+  "vfs/vfscache/history_protection_test.go": "abf4e041055998311abd9d9874abb15cb6309fab503ebe6f130cd1c8333db908",
+  "vfs/vfscache/managed_references.go": "e8db44ba41363163aae6d36300683814be785461743aef6cd64940a7afa0fa31"
+}

@@ -1,0 +1,14 @@
+=== RUN   TestAIFailurePollUnsupportedProtocolNeverBecomesHealthyEmpty
+--- PASS: TestAIFailurePollUnsupportedProtocolNeverBecomesHealthyEmpty (0.30s)
+=== RUN   TestAIFailurePollHistoryUsesProfileOwnerAndIndependentResolution
+--- PASS: TestAIFailurePollHistoryUsesProfileOwnerAndIndependentResolution (0.24s)
+=== RUN   TestAIFailurePollTimeoutPersistsIncompleteCoverage
+=== RUN   TestAIFailurePollTimeoutPersistsIncompleteCoverage//ai/failures
+=== RUN   TestAIFailurePollTimeoutPersistsIncompleteCoverage//history/status
+--- PASS: TestAIFailurePollTimeoutPersistsIncompleteCoverage (0.77s)
+    --- PASS: TestAIFailurePollTimeoutPersistsIncompleteCoverage//ai/failures (0.40s)
+    --- PASS: TestAIFailurePollTimeoutPersistsIncompleteCoverage//history/status (0.37s)
+=== RUN   TestAIStatusSeparatesServerReadinessFromFailureCoverage
+--- PASS: TestAIStatusSeparatesServerReadinessFromFailureCoverage (0.05s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	2.263s

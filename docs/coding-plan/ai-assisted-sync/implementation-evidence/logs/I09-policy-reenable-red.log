@@ -1,0 +1,5 @@
+--- FAIL: TestAIPolicyReenableRevalidatesOriginalUnsentIntent (0.62s)
+    ai_apply_test.go:219: re-enabled automatic mode remained stuck on an old policy version changed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.234s
+FAIL

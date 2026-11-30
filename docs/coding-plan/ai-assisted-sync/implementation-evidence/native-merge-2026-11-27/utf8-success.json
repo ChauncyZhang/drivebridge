@@ -1,0 +1,200 @@
+{
+  "name": "DriveBridge-AI-LocalTest-20261127-merge-05e466ae.md",
+  "path": "/Users/rrong/Shared/DriveBridge-AI-Test/DriveBridge-AI-LocalTest-20261127-merge-05e466ae.md",
+  "base": "AI merge amount 100\n\nLocal note baseline 本地初始\n\nRemote note baseline 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+  "local": "AI merge amount 120\n\nLocal note LOCAL-ONLY 本地初始\n\nRemote note baseline 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+  "remote": "AI merge amount 110\n\nLocal note baseline 本地初始\n\nRemote note REMOTE-ONLY 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+  "expected": "AI merge amount 120\n\nLocal note LOCAL-ONLY 本地初始\n\nRemote note REMOTE-ONLY 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+  "initial_sync_triggers": 2,
+  "manual_ai_acceptances": 0,
+  "post_conflict_resaves": 0,
+  "cloud_baseline": {
+    "entries": 13,
+    "found": true,
+    "markdown": "AI merge amount 100\n\nLocal note baseline 本地初始\n\nRemote note baseline 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+    "matches_expected": true,
+    "revision": "4",
+    "token": "NcigdOw76oQ3toxwztPcRNJCnKe"
+  },
+  "remote_actor_readback": {
+    "entries": 13,
+    "found": true,
+    "markdown": "AI merge amount 110\n\nLocal note baseline 本地初始\n\nRemote note REMOTE\\-ONLY 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+    "revision": "6",
+    "token": "NcigdOw76oQ3toxwztPcRNJCnKe"
+  },
+  "task": {
+    "completed": {
+      "final_snapshot": "1cae5217-af19-48b2-8255-29b853f1b20f",
+      "input_hash": "e6502a0cdc613b33484a4f4ac21f27548f2d79bf0b44669d50419b3640f11a62",
+      "output_hash": "c8de996e1126188b5ccbcdc3f0d067560300bdb4f0dc587acef7c0f18e562331",
+      "receipt": {
+        "accepted_at": "2026-11-27T08:31:38.649872Z",
+        "candidate_hash": "c8de996e1126188b5ccbcdc3f0d067560300bdb4f0dc587acef7c0f18e562331",
+        "entry_id": "42f7ac26-c9bc-4dd6-aa04-25ba50307fbb",
+        "generation": 3,
+        "job_id": "f2094dd2-a3a2-4130-94cd-a13ae67209fb",
+        "origin": "ai",
+        "request_id": "adda3b06-ac35-4363-8752-c19af619550a",
+        "validation_id": "af15c6d8-e660-4074-8ccb-8e1bb0d5d6fd"
+      },
+      "validation_hash": "1c1d9d09e36bb522d08c3028acc9a11ba1065ba2f85f43171ddd22329156cd34"
+    },
+    "created_at": "2026-11-27T08:30:39.502794Z",
+    "cycle_id": "a3dbffcec67804a4e1ecb55f8cf0837e6e5795f615411417601830e4078079a3",
+    "failure": "conflict",
+    "failures": 0,
+    "id": "d24d526a-afd0-4613-afec-6c8402eec91e",
+    "input_hash": "31b85de5a11e3cdbf4f98f6b77a281937775205d28d90392a799bf6c0799440e:e7b3e5c57a71e4d89afeefe2fa5ba646032bf3c84bf43b38d2e9c087819de09f:31b85de5a11e3cdbf4f98f6b77a281937775205d28d90392a799bf6c0799440e:34",
+    "last_error": "",
+    "next_at": "0001-01-01T00:00:00Z",
+    "receipt": {
+      "accepted_at": "2026-11-27T08:31:38.649872Z",
+      "candidate_hash": "c8de996e1126188b5ccbcdc3f0d067560300bdb4f0dc587acef7c0f18e562331",
+      "entry_id": "42f7ac26-c9bc-4dd6-aa04-25ba50307fbb",
+      "generation": 3,
+      "job_id": "f2094dd2-a3a2-4130-94cd-a13ae67209fb",
+      "origin": "ai",
+      "request_id": "adda3b06-ac35-4363-8752-c19af619550a",
+      "validation_id": "af15c6d8-e660-4074-8ccb-8e1bb0d5d6fd"
+    },
+    "response": {
+      "assessment": "repairable",
+      "decisions": [
+        {
+          "choice": "selected_local",
+          "discarded": [
+            {
+              "end": 20,
+              "source_ref": "remote",
+              "start": 0
+            }
+          ],
+          "hunk_id": "local-1",
+          "reason": "The conflicting amount cannot be resolved from the evidence. Preserve the local unsynchronized amount 120 rather than remote amount 110.",
+          "sources": [
+            {
+              "end": 20,
+              "source_ref": "local",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "choice": "preserved",
+          "discarded": [],
+          "hunk_id": "local-2",
+          "reason": "Retain the independent local note change exactly.",
+          "sources": [
+            {
+              "end": 56,
+              "source_ref": "local",
+              "start": 21
+            }
+          ]
+        },
+        {
+          "choice": "preserved",
+          "discarded": [],
+          "hunk_id": "remote-2",
+          "reason": "Incorporate the independent remote note change, preserving its Markdown escape exactly.",
+          "sources": [
+            {
+              "end": 93,
+              "source_ref": "remote",
+              "start": 55
+            }
+          ]
+        }
+      ],
+      "evidence_refs": [
+        {
+          "end": 133,
+          "source_ref": "base",
+          "start": 0
+        },
+        {
+          "end": 135,
+          "source_ref": "local",
+          "start": 0
+        },
+        {
+          "end": 137,
+          "source_ref": "remote",
+          "start": 0
+        }
+      ],
+      "missing_evidence": [],
+      "patches": null,
+      "recovery_actions": [],
+      "rule_proposal": null,
+      "schema_version": "1",
+      "stop_reason": null,
+      "summary": "Proposed a merged local patch retaining amount 120, both independent note edits, and the unchanged final paragraph. No remote write has been performed.",
+      "task_kind": "merge"
+    },
+    "revision": 16,
+    "state": "completed",
+    "summary": "Proposed a merged local patch retaining amount 120, both independent note edits, and the unchanged final paragraph. No remote write has been performed.",
+    "target": {
+      "conflict_id": "6ddafed3-9d6d-4d48-bebc-a90337fe2370",
+      "diagnostic_cycle": "6ddafed3-9d6d-4d48-bebc-a90337fe2370",
+      "entry_id": "42f7ac26-c9bc-4dd6-aa04-25ba50307fbb",
+      "job_id": "",
+      "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    },
+    "updated_at": "2026-11-27T08:33:07.438053Z",
+    "verify_until": "0001-01-01T00:00:00Z"
+  },
+  "cloud_final": {
+    "entries": 13,
+    "found": true,
+    "markdown": "AI merge amount 120\n\nLocal note LOCAL\\-ONLY 本地初始\n\nRemote note REMOTE\\-ONLY 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+    "matches_expected": true,
+    "revision": "10",
+    "token": "NcigdOw76oQ3toxwztPcRNJCnKe"
+  },
+  "local_final": "AI merge amount 120\n\nLocal note LOCAL\\-ONLY 本地初始\n\nRemote note REMOTE\\-ONLY 远端初始\n\nPreserved paragraph keep this 保留段落\n",
+  "mount_final": {
+    "cloud_sync_interval": "5m0s",
+    "history": {
+      "bytes": 1267099,
+      "budget_bytes": 5368709120,
+      "over_budget": false,
+      "usage_at": "2026-11-27T08:32:31.184724Z",
+      "state": "synced",
+      "pending": 0,
+      "archived": 75,
+      "oldest_at": "0001-01-01T00:00:00Z"
+    },
+    "directory_index": {
+      "pending": 0,
+      "stale": 0,
+      "last_refreshed": "2026-11-27T08:33:18.850498Z",
+      "recent": [
+        {
+          "remote": "",
+          "cached_at": "2026-11-27T08:33:18.850498Z",
+          "state": "cached",
+          "next_attempt_at": "0001-01-01T00:00:00Z"
+        }
+      ],
+      "known": 1,
+      "cached": 1,
+      "refreshing": 0,
+      "failed": 0
+    },
+    "cache_bytes": 41537,
+    "schema_version": 1,
+    "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+    "running": true,
+    "local_saved": true,
+    "vfs_pending": 0,
+    "queued": 0,
+    "inflight": 0,
+    "conflicts": 0,
+    "cloud_state": "synced",
+    "last_error": ""
+  },
+  "state": "completed"
+}

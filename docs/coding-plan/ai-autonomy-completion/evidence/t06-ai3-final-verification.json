@@ -1,0 +1,49 @@
+{
+  "components-final": {
+    "main_pass": 31,
+    "nested_pass": 46,
+    "main_skip": 2,
+    "package_count": 2,
+    "exit_code": 0
+  },
+  "full": {
+    "main_pass": 1840,
+    "nested_pass": 1868,
+    "main_skip": 20,
+    "package_count": 28,
+    "exit_code": 0
+  },
+  "race": {
+    "main_pass": 682,
+    "nested_pass": 741,
+    "main_skip": 10,
+    "package_count": 4,
+    "exit_code": 0
+  },
+  "crosscompile": [
+    {
+      "target": "windows",
+      "package": "ai",
+      "exit_code": 0
+    },
+    {
+      "target": "windows",
+      "package": "platform",
+      "exit_code": 0
+    },
+    {
+      "target": "linux",
+      "package": "ai",
+      "exit_code": 0
+    },
+    {
+      "target": "linux",
+      "package": "platform",
+      "exit_code": 0
+    }
+  ],
+  "frozen_source_count": 20,
+  "frozen_sha256": "fb5e37a81662c80b49a8989223150b24231a40f8804831cb99aea36da5f7f82d",
+  "old_producer_unchanged": true,
+  "main_unchanged": true
+}

@@ -1,0 +1,111 @@
+{
+  "components-complete": {
+    "main_pass": 11,
+    "nested_pass": 13,
+    "main_skip": 1,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestHistoricalTaskScanCrashHelper"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/ai": 4.3
+    },
+    "exit_code": 0
+  },
+  "ai-full": {
+    "main_pass": 168,
+    "nested_pass": 327,
+    "main_skip": 5,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestAIEvidencePruneCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestHistoricalTaskScanCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestFailureIntakeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestProtectedAIRepositoryUpgradeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestTargetBindingCrashHelper"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/ai": 32.841
+    },
+    "exit_code": 0
+  },
+  "ai-race": {
+    "main_pass": 168,
+    "nested_pass": 327,
+    "main_skip": 5,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestAIEvidencePruneCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestHistoricalTaskScanCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestFailureIntakeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestProtectedAIRepositoryUpgradeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestTargetBindingCrashHelper"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/ai": 39.69
+    },
+    "exit_code": 0
+  },
+  "manager-race": {
+    "main_pass": 12,
+    "nested_pass": 34,
+    "main_skip": 0,
+    "skips": [],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/manager": 8.307
+    },
+    "exit_code": 0
+  },
+  "compile": [
+    {
+      "os": "windows",
+      "package": "ai",
+      "exit": 0
+    },
+    {
+      "os": "linux",
+      "package": "ai",
+      "exit": 0
+    }
+  ],
+  "frozen_5_sources_unchanged": true,
+  "all_handles_terminal": [
+    9929,
+    6629,
+    69862,
+    50727,
+    45641,
+    65517
+  ],
+  "main": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca"
+}

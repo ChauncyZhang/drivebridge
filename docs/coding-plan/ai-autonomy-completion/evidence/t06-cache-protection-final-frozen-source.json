@@ -1,0 +1,15 @@
+{
+  "internal/bridge/history/protection_test.go": "f29f43218cd71e958c1ec5e35015e86bb46191aff1abce43337f8a6076ba9ac1",
+  "vfs/vfscache/external_update.go": "1ac420e8685246462c3503d584e45efb2897c61ba445ace41325cc29acc49f02",
+  "vfs/vfscache/grace_generation_test.go": "1f467555cb53ab12cb643ef35a7d2c7e10535fcdf557d70628351ded10d207d8",
+  "vfs/vfscache/history_protection_test.go": "e7d6dfdb999a68106409965f980fea429fa32de07456697a518510f02fef1cc8",
+  "vfs/vfscache/item.go": "32f4ad36e53c8300a4a88712dbc0584536460d4388ef22be03a621167751af08",
+  "vfs/vfscache/managed_checkpoints.go": "e2d1fa0629a4391799dfd064fc2a9f306042fd9e4d96abe8e6b789be934c4829",
+  "vfs/vfscache/managed_detached.go": "9c7ac679ab28a1100f70a5efc5b596d03a5c94bae763a7b261115e4a498faa1c",
+  "vfs/vfscache/managed_flush.go": "ca019f06f8880fcebae6a221118dd9c2dcdffcd0e0c794f8838fa713f9be9d43",
+  "vfs/vfscache/managed_journal.go": "7e7058a43176d9fd5ded1cfe456c49d5a7717315147203f26874e5cba5f45375",
+  "vfs/vfscache/managed_journal_retention.go": "61b8ca1b77b23cb25aa22dc0ebe4189ce9dd61c235ff2212e21eb74346e503e6",
+  "vfs/vfscache/managed_journal_worker.go": "cf54444b420f3bd025bb5b3b362a752af0a2220dcf18038db61f03f569ae466b",
+  "vfs/vfscache/managed_local_save.go": "45dae85e949b2c8b69056a9fb731a7b04727d0a6373e82b310d02451d4cd410f",
+  "vfs/vfscache/managed_references.go": "c4ad9705f96e0eedbb122d3843e66cc958a7d432106a3cb07e953dacad0cca23"
+}

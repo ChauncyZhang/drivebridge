@@ -1,0 +1,5 @@
+--- FAIL: TestAIOpaqueReferenceDigitsCannotAuthorizeInventedFacts (0.00s)
+    merge_test.go:163: opaque hash digit treated as a sourced business fact
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.486s
+FAIL

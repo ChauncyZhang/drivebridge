@@ -1,0 +1,17 @@
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+    history_snapshot_test.go:70: authenticated snapshot failed: {Snapshot:{SchemaVersion:0 ProfileID: MountID: IdentityHash: Root: ScopeHash: Instance: Revision:0 Fence: Protection:{Source: Acknowledged:0 Versions:[]}} WorkerInstance: Offline:false} history protection snapshot unavailable
+        mount store is already open
+--- FAIL: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (0.06s)
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline
+--- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.13s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.04s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store (0.04s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline (0.05s)
+=== RUN   TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig
+--- PASS: TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.935s
+FAIL
