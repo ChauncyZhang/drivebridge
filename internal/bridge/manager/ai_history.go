@@ -51,6 +51,14 @@ func (m *Manager) historyMaintenanceBinding(c config.Config, profile model.Profi
 // publishing the catalogue. Configuration writers cannot replace the policy or
 // state root between the proof and an authorized switch.
 func (m *Manager) acquireHistoryMaintenanceSnapshot(ctx context.Context, target historyMaintenanceTarget) (history.RetentionPolicy, func(), error) {
+	projection, err := m.prepareHistoryAIProjection(ctx, target)
+	if err != nil {
+		return history.RetentionPolicy{}, nil, errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
+	return m.acquireHistoryMaintenanceWithAI(ctx, target, projection)
+}
+
+func (m *Manager) acquireHistoryMaintenanceWithAI(ctx context.Context, target historyMaintenanceTarget, projection historyAIProjection) (history.RetentionPolicy, func(), error) {
 	ctx, releaseAccount, err := platform.AdmitHistoryProtection(ctx, m.domain, target.Identity, false)
 	if err != nil {
 		return history.RetentionPolicy{}, nil, err
@@ -65,10 +73,14 @@ func (m *Manager) acquireHistoryMaintenanceSnapshot(ctx context.Context, target 
 		releaseAccount()
 	}
 	policy, err := m.collectHistoryMaintenanceSnapshot(ctx, target)
+	if err == nil {
+		err = m.recheckHistoryAIProjection(ctx, projection)
+	}
 	if err != nil {
 		release()
 		return history.RetentionPolicy{}, nil, errors.Join(ErrHistoryProtectionSnapshot, err)
 	}
+	policy.AISnapshots = projection.references
 	return policy, release, nil
 }
 

@@ -49,7 +49,7 @@ func (r *Repository) RepositorySnapshotTask(ctx context.Context, req RepositoryT
 
 func ReadRepositorySnapshotTask(ctx context.Context, req RepositoryTaskRequest) (out *Task, err error) {
 	err = readOriginalRepository(ctx, req.Bootstrap, func(r *Repository) error {
-		if err := r.bindReadOnlyTaskProtection(ctx, req); err != nil {
+		if err := r.bindReadOnlyTaskProtection(ctx, req.Bootstrap, req.Snapshot); err != nil {
 			return err
 		}
 		var readErr error
@@ -64,13 +64,12 @@ func ReadRepositorySnapshotTask(ctx context.Context, req RepositoryTaskRequest) 
 
 // The read-only file handle can verify task archives using the same committed
 // protection identity as a running repository. It cannot update that identity.
-func (r *Repository) bindReadOnlyTaskProtection(ctx context.Context, req RepositoryTaskRequest) error {
-	snapshot := req.Snapshot
-	if !ValidRepositoryBootstrap(req.Bootstrap, snapshot) || snapshot.Scope == nil || snapshot.ChargeInstallation == "" {
+func (r *Repository) bindReadOnlyTaskProtection(ctx context.Context, request RepositoryBootstrapRequest, snapshot RepositoryBootstrap) error {
+	if !ValidRepositoryBootstrap(request, snapshot) || snapshot.Scope == nil || snapshot.ChargeInstallation == "" {
 		return model.ErrIdentityChanged
 	}
 	return r.db.View(func(tx *bolt.Tx) error {
-		current, upgrade, err := bootstrapHeaderTx(ctx, tx, req.Bootstrap)
+		current, upgrade, err := bootstrapHeaderTx(ctx, tx, request)
 		if err != nil {
 			return err
 		}

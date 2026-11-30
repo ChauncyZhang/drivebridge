@@ -125,6 +125,10 @@ func (m *Manager) advanceHistoryMaintenance(ctx context.Context, profile model.P
 	if next.Phase != "ready_to_verify" {
 		return history.CompactResult{}, true, nil
 	}
+	projection, err := m.prepareHistoryAIProjection(ctx, target)
+	if err != nil {
+		return history.CompactResult{}, false, errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
 	var releaseSnapshot func()
 	defer func() {
 		if releaseSnapshot != nil {
@@ -132,7 +136,7 @@ func (m *Manager) advanceHistoryMaintenance(ctx context.Context, profile model.P
 		}
 	}()
 	result, err := r.PublishMaintenance(ctx, next, func(owned context.Context) (history.RetentionPolicy, error) {
-		policy, release, err := m.acquireHistoryMaintenanceSnapshot(owned, target)
+		policy, release, err := m.acquireHistoryMaintenanceWithAI(owned, target, projection)
 		releaseSnapshot = release
 		return policy, err
 	})
@@ -179,6 +183,10 @@ func (m *Manager) recoverHistoryMaintenanceSpace(ctx context.Context, r *history
 }
 
 func (m *Manager) finishHistoryMaintenance(ctx context.Context, r *history.Repository, target historyMaintenanceTarget, result history.CompactResult, report *model.HistoryMaintenanceStorage) (history.CompactResult, bool, error) {
+	projection, err := m.prepareHistoryAIProjection(ctx, target)
+	if err != nil {
+		return result, false, errors.Join(ErrHistoryProtectionSnapshot, err)
+	}
 	historyDir := filepath.Join(target.StateDir, "history", string(target.Profile))
 	var before diskusage.Info
 	var beforeErr error
@@ -186,7 +194,7 @@ func (m *Manager) finishHistoryMaintenance(ctx context.Context, r *history.Repos
 		before, beforeErr = diskusage.New(historyDir)
 	}
 	removed, err := r.ReclaimRetiredHistory(ctx, time.Now().UTC(), func(owned context.Context) (history.RetentionPolicy, func(), error) {
-		return m.acquireHistoryMaintenanceSnapshot(owned, target)
+		return m.acquireHistoryMaintenanceWithAI(owned, target, projection)
 	})
 	if removed == 0 && err == nil {
 		removed, err = r.ReclaimAbandonedMaintenance(ctx)

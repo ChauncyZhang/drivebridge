@@ -60,6 +60,18 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		return repo.RepositoryInventory(ctx, in)
+	case "/bootstrap/history-references":
+		var in ai.RepositoryHistoryRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		return repo.HistorySnapshotReferences(ctx, in)
+	case "/bootstrap/history-revision":
+		var in ai.RepositoryRevisionRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		return nil, repo.CheckRepositoryRevision(ctx, in)
 	case "/bootstrap/task":
 		var in ai.RepositoryTaskRequest
 		if decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {

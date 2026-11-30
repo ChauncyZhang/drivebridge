@@ -124,6 +124,15 @@ type HistoryProtection struct {
 	Versions     []string `json:"versions"`
 }
 
+// HistorySnapshotReference identifies an original snapshot within its mount
+// and entry. Source is set when the durable AI task has a bound Store owner.
+type HistorySnapshotReference struct {
+	MountID    MountID    `json:"mount_id"`
+	EntryID    EntryID    `json:"entry_id"`
+	SnapshotID SnapshotID `json:"snapshot_id"`
+	Source     string     `json:"source,omitempty"`
+}
+
 // HistoryProtectionRequest binds a read-only snapshot to one maintenance fence.
 // ScopeHash covers the complete owning mount scope, including its remote root.
 type HistoryProtectionRequest struct {

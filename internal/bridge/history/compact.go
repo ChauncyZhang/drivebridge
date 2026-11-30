@@ -23,6 +23,7 @@ import (
 
 type RetentionPolicy struct {
 	Protected       map[string]bool
+	AISnapshots     map[model.HistorySnapshotReference]bool
 	Now             time.Time
 	Keep            time.Duration
 	MinimumVersions int
@@ -250,7 +251,7 @@ func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[stri
 			last[group] = true
 		}
 		known, ok := p.Acknowledged[v.Event.Source]
-		if !ok || v.Event.Sequence > known || pins[v.ID] || leases[v.ID] || p.Protected[v.ID] || p.Now.Sub(v.RecordedAt) <= p.Keep {
+		if !ok || v.Event.Sequence > known || pins[v.ID] || leases[v.ID] || p.Protected[v.ID] || p.protectsAISnapshot(v.Event) || p.Now.Sub(v.RecordedAt) <= p.Keep {
 			keep[v.ID] = true
 		}
 		if len(v.Bodies) > 0 {
@@ -275,6 +276,25 @@ func retainVersions(versions []Version, p RetentionPolicy, pins, leases map[stri
 		}
 	}
 	return out
+}
+
+func (p RetentionPolicy) protectsAISnapshot(event model.HistoryEvent) bool {
+	if len(p.AISnapshots) == 0 {
+		return false
+	}
+	for _, snapshot := range []*model.Snapshot{event.LocalSnapshot, event.RemoteSnapshot, event.ConflictRemoteSnapshot} {
+		if snapshot != nil {
+			ref := model.HistorySnapshotReference{MountID: event.MountID, EntryID: event.Entry.ID, SnapshotID: snapshot.ID, Source: event.Source}
+			if p.AISnapshots[ref] {
+				return true
+			}
+			ref.Source = ""
+			if p.AISnapshots[ref] {
+				return true
+			}
+		}
+	}
+	return false
 }
 func (r *Repository) importVersion(ctx context.Context, old *Repository, v Version) error {
 	seen := map[string]bool{}
