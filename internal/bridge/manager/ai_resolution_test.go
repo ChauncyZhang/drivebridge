@@ -49,7 +49,7 @@ func TestAIFailureResolutionUsesAuthenticatedOriginalOwnerProof(t *testing.T) {
 		t.Fatal(err)
 	}
 	scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
-	if err := m.discoverAIMountFailures(ctx, repo, scope, 20, nil); err != nil {
+	if err := m.discoverAIMountFailures(ctx, repo, scope, nil); err != nil {
 		t.Fatal(err)
 	}
 	tasks, err := repo.Tasks(ctx)

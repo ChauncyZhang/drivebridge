@@ -1,8 +1,13 @@
 package manager
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -10,6 +15,84 @@ import (
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
+
+type queueAdmissionContext struct {
+	context.Context
+	waiting chan struct{}
+	once    sync.Once
+}
+
+func (c *queueAdmissionContext) Done() <-chan struct{} {
+	c.once.Do(func() { close(c.waiting) })
+	return c.Context.Done()
+}
+
+func TestAIIPCQueueAdmissionWaitsForSettingsWriter(t *testing.T) {
+	for _, route := range []string{"/enqueue", "/probe"} {
+		t.Run(route[1:], func(t *testing.T) {
+			m, mount, _, stop := fixture(t, nil)
+			defer stop()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			path := config.AISettingsPath(m.ConfigFile())
+			s := config.DefaultAISettings()
+			s.Mode, s.Endpoint, s.Model, s.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+			if _, err := config.SaveAISettings(ctx, path, s.Revision, s); err != nil {
+				t.Fatal(err)
+			}
+			root, err := m.aiRoot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo, err := ai.OpenRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer repo.Close()
+			writer, err := privateLock(path + ".lock")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := writer.Lock(); err != nil {
+				t.Fatal(err)
+			}
+			defer writer.Close()
+			body := []byte("{}")
+			if route == "/enqueue" {
+				body, err = json.Marshal(aiEnqueueRequest{Target: model.AITarget{MountID: mount, EntryID: "controlled"}, Failure: "controlled", InputHash: "controlled"})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			call, stopCall := context.WithCancel(ctx)
+			defer stopCall()
+			wait := &queueAdmissionContext{Context: call, waiting: make(chan struct{})}
+			req := httptest.NewRequest(http.MethodPost, route, bytes.NewReader(body)).WithContext(wait)
+			done := make(chan error, 1)
+			go func() {
+				_, err := m.aiDispatch(req, repo, nil, nil)
+				done <- err
+			}()
+			select {
+			case <-wait.waiting:
+			case err := <-done:
+				t.Fatalf("request bypassed the held settings writer: %v", err)
+			case <-ctx.Done():
+				stopCall()
+				<-done
+				t.Fatal(ctx.Err())
+			}
+			stopCall()
+			if err := <-done; !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiting admission was not canceled: %v", err)
+			}
+			tasks, err := repo.Tasks(ctx)
+			if err != nil || len(tasks) != 0 {
+				t.Fatalf("canceled admission persisted work: %d tasks, %v", len(tasks), err)
+			}
+		})
+	}
+}
 
 func TestAIRunnerHTTPAndUIIndependence(t *testing.T) {
 	m, _, _, cancelWorker := fixture(t, nil)

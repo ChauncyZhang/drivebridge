@@ -64,7 +64,7 @@ func (m *Manager) collectAIHistoryObservation(ctx context.Context, repo *ai.Repo
 	return nil
 }
 
-func (m *Manager) discoverAIHistoryFailures(ctx context.Context, repo *ai.Repository, observations map[model.ProfileID]*aiHistoryObservation, limit int, runners []*ai.Runner) error {
+func (m *Manager) discoverAIHistoryFailures(ctx context.Context, repo *ai.Repository, observations map[model.ProfileID]*aiHistoryObservation, runners []*ai.Runner) error {
 	for _, group := range observations {
 		if !group.observed {
 			state := group.waitState
@@ -86,7 +86,8 @@ func (m *Manager) discoverAIHistoryFailures(ctx context.Context, repo *ai.Reposi
 		if err != nil {
 			return err
 		}
-		result, err := repo.AcceptFailurePage(ctx, group.scope, page, limit)
+		// History observations enter maintenance waiting, with no model slot.
+		result, err := repo.AcceptFailurePage(ctx, group.scope, page, 0)
 		if err != nil {
 			return err
 		}

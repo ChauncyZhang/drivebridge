@@ -13,27 +13,25 @@ import (
 // A stale cursor, failed IPC or user-stopped worker cannot produce this event.
 // Queue admission is followed by a fresh worker capture before any model/write.
 func (m *Manager) wakeAIBudgetTasks(ctx context.Context, repo *ai.Repository, scope ai.FailureScope) error {
-	settings, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-	if err != nil {
-		return err
-	}
-	if settings.Mode == "off" || !aiMountAllowed(settings, scope.MountID) {
+	return m.withAIQueueSettings(ctx, repo, func(ctx context.Context, settings config.AISettings) error {
+		if settings.Mode == "off" || !aiMountAllowed(settings, scope.MountID) {
+			return nil
+		}
+		event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
+		now := time.Now().UTC()
+		for _, kind := range []string{"day_boundary", "budget_changed", "model_retry_after"} {
+			event.Kind = kind
+			if _, err := repo.WakeEligible(ctx, event, now); err != nil {
+				return err
+			}
+		}
+		if settings.Endpoint != "" && settings.Model != "" && settings.SecretRef != "" && config.ValidateAISettings(settings) == nil {
+			event.Kind, event.Epoch, event.ModelConfigured = "model_configuration_changed", ai.ModelConfigurationEpoch(settings), true
+			_, err := repo.WakeEligible(ctx, event, now)
+			return err
+		}
 		return nil
-	}
-	event := ai.WakeEvent{Scope: scope, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
-	for _, kind := range []string{"day_boundary", "budget_changed", "model_retry_after"} {
-		event.Kind = kind
-		if _, err := repo.WakeEligible(ctx, event, time.Now().UTC()); err != nil {
-			return err
-		}
-	}
-	if settings.Endpoint != "" && settings.Model != "" && settings.SecretRef != "" && config.ValidateAISettings(settings) == nil {
-		event.Kind, event.Epoch, event.ModelConfigured = "model_configuration_changed", ai.ModelConfigurationEpoch(settings), true
-		if _, err := repo.WakeEligible(ctx, event, time.Now().UTC()); err != nil {
-			return err
-		}
-	}
-	return nil
+	})
 }
 
 // A complete authenticated inventory permits bounded observation, not a
@@ -84,7 +82,7 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 		if err != nil {
 			continue
 		}
-		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, Mode: settings.Mode, MountRunning: true, PolicyRevision: settings.PolicyRevision, Budgets: settings.Budgets}
+		event := ai.WakeEvent{Scope: scope, OwnerKey: t.OwnerKey, TaskID: t.ID, TaskRevision: t.Revision, Kind: t.Wait.Condition.Event, Epoch: epoch, MountRunning: true}
 		if !passive && (t.Wait.Reason == ai.WaitCredentials || t.Wait.Reason == ai.WaitPermission) && t.Wait.Condition.CredentialEpoch != "" {
 			current, err := m.aiCredentialEpoch(ctx, spec.Profile)
 			if err != nil {
@@ -94,7 +92,14 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 				event.Kind, event.CredentialEpoch = "credentials_changed", current
 			}
 		}
-		if _, err := repo.WakeEligible(ctx, event, now); err != nil {
+		if err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, current config.AISettings) error {
+			if !passive && (current.Mode == "off" || !aiMountAllowed(current, scope.MountID)) {
+				return nil
+			}
+			event.Mode, event.PolicyRevision, event.Budgets = current.Mode, current.PolicyRevision, current.Budgets
+			_, err := repo.WakeEligible(ctx, event, now)
+			return err
+		}); err != nil {
 			return err
 		}
 	}

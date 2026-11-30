@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -59,7 +60,7 @@ func (m *Manager) AIFailuresPage(ctx context.Context, mount model.MountID, req m
 	return page, nil
 }
 
-func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, limit int, runners []*ai.Runner) error {
+func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Repository, scope ai.FailureScope, runners []*ai.Runner) error {
 	cursor, err := repo.FailureCursor(ctx, scope)
 	if err != nil {
 		return err
@@ -86,7 +87,16 @@ func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Reposito
 			}
 			return noteAIFailureScan(ctx, repo, scope, state, code)
 		}
-		result, err := repo.AcceptFailurePage(ctx, scope, page, limit)
+		var result ai.IntakeResult
+		err = m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			limit := 0
+			if s.Mode != "off" && aiMountAllowed(s, scope.MountID) {
+				limit = s.Budgets.QueueSize
+			}
+			var err error
+			result, err = repo.AcceptFailurePage(ctx, scope, page, limit)
+			return err
+		})
 		if err != nil {
 			if errors.Is(err, ai.ErrFailurePage) {
 				return noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")

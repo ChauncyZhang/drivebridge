@@ -16,7 +16,7 @@ import (
 )
 
 func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T) {
-	for _, scenario := range []string{"unchanged", "changed", "wrong_target", "stopped", "off", "canceled", "cooldown", "cooldown_extended", "cooldown_maximum", "passive_off", "passive_stopped", "passive_revoked", "passive_canceled", "credential_restored", "credential_same", "permission_restored", "credential_off", "credential_canceled", "credential_stopped", "foreign_identity_marker", "worker_restored", "model_service", "model_service_future", "credential_marker_removed", "model_configuration_key", "model_configuration_endpoint", "model_configuration_model", "model_configuration_revision", "model_configuration_deleted", "model_configuration_canceled", "model_configuration_off", "model_configuration_stopped", "model_configuration_budget", "model_configuration_new_origin", "model_configuration_new_origin_key"} {
+	for _, scenario := range []string{"unchanged", "changed", "wrong_target", "stopped", "off", "canceled", "cooldown", "cooldown_extended", "cooldown_maximum", "passive_off", "passive_stopped", "passive_revoked", "passive_canceled", "credential_restored", "credential_same", "permission_restored", "credential_off", "credential_canceled", "credential_stopped", "foreign_identity_marker", "worker_restored", "model_service", "model_service_future", "credential_marker_removed", "model_configuration_key", "model_configuration_endpoint", "model_configuration_model", "model_configuration_revision", "model_configuration_deleted", "model_configuration_canceled", "model_configuration_off", "model_configuration_stopped", "model_configuration_budget", "model_configuration_new_origin", "model_configuration_new_origin_key", "capacity_changed_during_capture", "scope_revoked_during_capture"} {
 		t.Run(scenario, func(t *testing.T) {
 			m, mount, _, stop := fixture(t, nil)
 			defer stop()
@@ -26,14 +26,31 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 			calls := 0
 			var captureMu sync.Mutex
 			capture := model.AICapture{}
+			var settingsChangeErr error
 			m.factory = func(ctx context.Context, spec mountSpec) (*workerServices, error) {
 				services, err := original(ctx, spec)
 				if err == nil {
 					stores <- services.store
-					services.captureAI = func(context.Context, model.AITarget) (model.AICapture, error) {
+					services.captureAI = func(ctx context.Context, _ model.AITarget) (model.AICapture, error) {
 						captureMu.Lock()
 						defer captureMu.Unlock()
 						calls++
+						if scenario == "capacity_changed_during_capture" || scenario == "scope_revoked_during_capture" {
+							path := config.AISettingsPath(m.ConfigFile())
+							s, err := config.LoadAISettings(path)
+							if err == nil {
+								if scenario == "capacity_changed_during_capture" {
+									s.Budgets.QueueSize = 1
+								} else {
+									s.AllowedMounts = []model.MountID{model.MountID(uuid.NewString())}
+								}
+								_, err = config.SaveAISettings(ctx, path, s.Revision, s)
+							}
+							settingsChangeErr = err
+							if err != nil {
+								return model.AICapture{}, err
+							}
+						}
 						return capture, nil
 					}
 				}
@@ -91,7 +108,7 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 				t.Fatal(err)
 			}
 			scope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}
-			if err := m.discoverAIMountFailures(ctx, repo, scope, 20, nil); err != nil {
+			if err := m.discoverAIMountFailures(ctx, repo, scope, nil); err != nil {
 				t.Fatal(err)
 			}
 			tasks, err := repo.Tasks(ctx)
@@ -149,7 +166,7 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 			}
 			capture = *task.Capture
 			capture.Failure.ID, capture.Failure.At, capture.Expected.InputHash = "new-retry-id", time.Now(), "new-bookkeeping"
-			if scenario == "changed" {
+			if scenario == "changed" || scenario == "capacity_changed_during_capture" || scenario == "scope_revoked_during_capture" {
 				capture.Failure.APICode = "changed-code"
 			}
 			if scenario == "wrong_target" {
@@ -163,6 +180,11 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 				capture.Failure.RetryAfterSeconds = 9223372037
 			}
 			captureMu.Unlock()
+			if scenario == "capacity_changed_during_capture" {
+				if _, err := repo.EnqueueWithLimit(ctx, model.AITarget{MountID: mount, EntryID: "queue-occupant"}, "controlled", "input", 20); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if modelWait {
 				current, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
 				if err != nil {
@@ -232,6 +254,9 @@ func TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence(t *testing.T)
 			got, err := repo.Task(ctx, task.ID)
 			captureMu.Lock()
 			defer captureMu.Unlock()
+			if settingsChangeErr != nil {
+				t.Fatalf("settings writer could not finish during worker capture: %v", settingsChangeErr)
+			}
 			want := "waiting_condition"
 			if scenario == "changed" || scenario == "cooldown" || scenario == "credential_restored" || scenario == "permission_restored" || scenario == "worker_restored" || scenario == "model_service" || scenario == "model_configuration_key" || scenario == "model_configuration_endpoint" || scenario == "model_configuration_model" || scenario == "model_configuration_new_origin_key" {
 				want = "queued"

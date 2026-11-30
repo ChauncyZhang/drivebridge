@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -158,6 +159,7 @@ func countActiveFailureTasks(tx *bolt.Tx) (int, error) {
 
 // Intake and cursor acceptance are one runner transaction. The worker retains
 // its source rows, so a lost acknowledgment can safely deliver the page again.
+// A zero limit records evidence without assigning active queue slots.
 func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int) (result IntakeResult, err error) {
 	if err = ctx.Err(); err != nil {
 		return
@@ -165,7 +167,7 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 	if err = r.checkFailureScope(scope); err != nil {
 		return
 	}
-	if scope.ConfigID == "" || scope.ProfileID == "" || scope.IdentityHash == "" || scope.MountID == "" && scope.RepositoryID == "" || scope.MountID != "" && scope.RepositoryID != "" || limit < 1 || limit > 1000 || page.SchemaVersion != 1 || page.MountID != scope.MountID || page.ProfileID != scope.ProfileID || page.IdentityHash != scope.IdentityHash || len(page.Items)+len(page.Removed) > 500 {
+	if scope.ConfigID == "" || scope.ProfileID == "" || scope.IdentityHash == "" || scope.MountID == "" && scope.RepositoryID == "" || scope.MountID != "" && scope.RepositoryID != "" || limit < 0 || limit > 1000 || page.SchemaVersion != 1 || page.MountID != scope.MountID || page.ProfileID != scope.ProfileID || page.IdentityHash != scope.IdentityHash || len(page.Items)+len(page.Removed) > 500 {
 		return result, ErrFailurePage
 	}
 	type event struct {
@@ -367,7 +369,7 @@ func parkFailureTaskTx(tx *bolt.Tx, task *Task, now time.Time) (bool, error) {
 	return true, nil
 }
 
-func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int) error {
+func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, allowedMounts []model.MountID) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -388,7 +390,7 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int) error
 			if err := json.Unmarshal(raw, &t); err != nil {
 				return err
 			}
-			if t.State == "waiting_slot" && !t.CancellationRequested {
+			if t.State == "waiting_slot" && !t.CancellationRequested && slices.Contains(allowedMounts, t.Target.MountID) {
 				waiting = append(waiting, t)
 			}
 			return nil

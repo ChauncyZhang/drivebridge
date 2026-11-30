@@ -35,6 +35,34 @@ func intakeTask(t *testing.T, r *Repository, entry model.EntryID) Task {
 	return Task{}
 }
 
+func TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens(t *testing.T) {
+	ctx := context.Background()
+	r, err := OpenRepository(pipelineDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	for _, mount := range []model.MountID{"revoked", "allowed"} {
+		scope := FailureScope{ConfigID: "config", IdentityHash: "identity", ProfileID: "profile", MountID: mount}
+		if _, err := r.AcceptFailurePage(ctx, scope, intakeFixturePage(scope, 1), 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := r.PromoteFailureWaiting(ctx, 2, []model.MountID{"allowed"}); err != nil {
+		t.Fatal(err)
+	}
+	tasks, err := r.Tasks(ctx)
+	if err != nil || len(tasks) != 2 {
+		t.Fatalf("lost failure evidence: %d tasks, %v", len(tasks), err)
+	}
+	want := map[model.MountID]string{"allowed": "queued", "revoked": "waiting_slot"}
+	for _, q := range tasks {
+		if q.State != want[q.Target.MountID] || q.OriginalFailure == nil {
+			t.Fatalf("unexpected admission for %s: %s", q.Target.MountID, q.State)
+		}
+	}
+}
+
 // Every source receives a durable disposition even with only20 active slots.
 // Replaying a delivered page after restart must preserve cancellation and all
 // prior model usage; no temporary repository or new episode is a retry.
@@ -76,7 +104,7 @@ func TestFailureIntakeOverflowReplayRestartAndBudget(t *testing.T) {
 	if _, err := r.AcceptFailurePage(ctx, scope, page, 20); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.PromoteFailureWaiting(ctx, 20); err != nil {
+	if err := r.PromoteFailureWaiting(ctx, 20, []model.MountID{scope.MountID}); err != nil {
 		t.Fatal(err)
 	}
 	assertIntakeCounts(t, r, 100, 20, 79)

@@ -20,6 +20,88 @@ import (
 	"github.com/rclone/rclone/internal/bridge/store"
 )
 
+func TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := m.Start(ctx, mount, true); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := m.spec(ctx, mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ep, _, err := m.readEndpoint(mount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := config.AISettingsPath(m.ConfigFile())
+	s := config.DefaultAISettings()
+	s.Mode, s.Endpoint, s.Model, s.AllowedMounts = "auto", "https://example.invalid/responses", "controlled", []model.MountID{mount}
+	s.Budgets.QueueSize = 3
+	s, err = config.SaveAISettings(ctx, path, s.Revision, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(filepath.Join(spec.Paths.Root, "test-queue"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	if _, err := repo.EnqueueWithLimit(ctx, model.AITarget{MountID: mount, EntryID: "occupied"}, "controlled", "input", s.Budgets.QueueSize); err != nil {
+		t.Fatal(err)
+	}
+	page := model.AIFailurePage{SchemaVersion: 1, MountID: mount, ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash, Done: true, Next: 1, Through: 1}
+	page.Items = []model.AIFailure{{SchemaVersion: 1, Seq: 1, EpisodeID: "original", Domain: "directory", EvidenceHash: "original-evidence", Target: model.AITarget{Type: "directory_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: model.EntryID(uuid.NewString())}, Failure: model.OnlineFailure{Cause: "api_error_unknown"}}}
+	result := make(chan error, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		out := envelope{InstanceID: ep.InstanceID, PID: ep.PID, MountID: mount, ConfigFile: ep.ConfigFile, Ready: true, Data: json.RawMessage(`[]`)}
+		if r.URL.Path == "/ai/failures" {
+			next := s
+			next.Budgets.QueueSize = 1
+			_, err := config.SaveAISettings(r.Context(), path, s.Revision, next)
+			result <- err
+			if err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			out.Data, _ = json.Marshal(page)
+		} else if r.URL.Path == "/history/status" {
+			out.Data, _ = json.Marshal(model.HistoryStatus{State: "synced", UsageAt: time.Now()})
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	}))
+	defer server.Close()
+	fake := ep
+	fake.Address = server.URL
+	if err := m.writeEndpoint(mount, fake); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = m.writeEndpoint(mount, ep) }()
+	if err := m.pollAIFailures(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-result:
+		if err != nil {
+			t.Fatal("settings lock blocked a worker response", err)
+		}
+	default:
+		t.Fatal("did not read authenticated page")
+	}
+	tasks, err := repo.Tasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tasks) != 2 {
+		t.Fatalf("expected both tasks in the durable queue, got %d", len(tasks))
+	}
+	if tasks[1].Target != page.Items[0].Target || tasks[1].State != "waiting_slot" {
+		t.Fatalf("failure claimed an already occupied slot: state=%s", tasks[1].State)
+	}
+}
+
 // This uses the real authenticated worker port and its real store. The worker
 // UI status can show only queued rows without hiding any failure from this API.
 func TestAIFailurePageAuthenticatedScopeAndIndependentFacts(t *testing.T) {

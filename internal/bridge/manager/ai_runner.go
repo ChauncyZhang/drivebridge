@@ -214,11 +214,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 }
 
 func (m *Manager) withCurrentAIQueueLimit(ctx context.Context, fn func(int) error) error {
-	return m.withAIConfigAdmission(ctx, func() error {
-		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-		if err != nil {
-			return err
-		}
+	return m.withCurrentAISettings(ctx, func(s config.AISettings) error {
 		return fn(s.Budgets.QueueSize)
 	})
 }

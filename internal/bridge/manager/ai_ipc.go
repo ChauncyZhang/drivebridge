@@ -40,20 +40,24 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if decodeInput(r, &struct{}{}) != nil {
 			return nil, ErrConfig
 		}
-		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-		if err != nil {
-			return nil, err
-		}
-		if s.Mode == "off" {
-			return nil, ErrUnavailable
-		}
-		if repo.SupportsConnectionProbes() {
-			return repo.EnqueueConnectionProbe(ctx, hashConfig(m.ConfigFile()), s)
-		}
-		if len(s.AllowedMounts) == 0 {
-			return nil, ErrUnavailable
-		}
-		return repo.EnqueueWithLimit(ctx, model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}, "probe", fmt.Sprint(s.Revision), s.Budgets.QueueSize)
+		var task ai.Task
+		err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			if s.Mode == "off" {
+				return ErrUnavailable
+			}
+			var err error
+			if repo.SupportsConnectionProbes() {
+				task, err = repo.EnqueueConnectionProbe(ctx, hashConfig(m.ConfigFile()), s)
+			} else {
+				if len(s.AllowedMounts) == 0 {
+					return ErrUnavailable
+				}
+				target := model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}
+				task, err = repo.EnqueueWithLimit(ctx, target, "probe", fmt.Sprint(s.Revision), s.Budgets.QueueSize)
+			}
+			return err
+		})
+		return task, err
 	case "/secret-delete":
 		var in struct {
 			Ref string `json:"ref"`
@@ -125,14 +129,16 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if in.Failure == "probe" || in.Target.Type == "connection_probe" {
 			return nil, ErrConfig
 		}
-		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
-		if err != nil {
-			return nil, err
-		}
-		if s.Mode == "off" || !aiMountAllowed(s, in.Target.MountID) {
-			return nil, ErrUnavailable
-		}
-		return repo.EnqueueWithLimit(ctx, in.Target, in.Failure, fmt.Sprintf("%s:%d", in.InputHash, s.PolicyRevision), s.Budgets.QueueSize)
+		var task ai.Task
+		err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			if s.Mode == "off" || !aiMountAllowed(s, in.Target.MountID) {
+				return ErrUnavailable
+			}
+			var err error
+			task, err = repo.EnqueueWithLimit(ctx, in.Target, in.Failure, fmt.Sprintf("%s:%d", in.InputHash, s.PolicyRevision), s.Budgets.QueueSize)
+			return err
+		})
+		return task, err
 	case "/task":
 		var in struct {
 			ID string `json:"id"`
@@ -302,7 +308,10 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 		return err
 	}
 	if repo.SupportsConnectionProbes() {
-		if _, err := repo.WakeConnectionProbe(ctx, hashConfig(m.ConfigFile()), settings, time.Now().UTC()); err != nil {
+		if err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			_, err := repo.WakeConnectionProbe(ctx, hashConfig(m.ConfigFile()), s, time.Now().UTC())
+			return err
+		}); err != nil {
 			return err
 		}
 	}
@@ -355,7 +364,7 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 			}
 			continue
 		}
-		if err := m.discoverAIMountFailures(ctx, repo, scope, settings.Budgets.QueueSize, runners); err != nil {
+		if err := m.discoverAIMountFailures(ctx, repo, scope, runners); err != nil {
 			return err
 		}
 		if err := m.collectAIHistoryObservation(ctx, repo, scope, historyObservations); err != nil {
@@ -363,10 +372,15 @@ func (m *Manager) pollAIFailures(ctx context.Context, repo *ai.Repository, runne
 		}
 	}
 	if settings.Mode != "off" {
-		if err := m.discoverAIHistoryFailures(ctx, repo, historyObservations, settings.Budgets.QueueSize, runners); err != nil {
+		if err := m.discoverAIHistoryFailures(ctx, repo, historyObservations, runners); err != nil {
 			return err
 		}
-		return repo.PromoteFailureWaiting(ctx, settings.Budgets.QueueSize)
+		return m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
+			if s.Mode == "off" {
+				return nil
+			}
+			return repo.PromoteFailureWaiting(ctx, s.Budgets.QueueSize, s.AllowedMounts)
+		})
 	}
 	return nil
 }
