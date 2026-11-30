@@ -7,10 +7,94 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 )
+
+func TestAISettingsAutomaticallyBindUniqueAccountMount(t *testing.T) {
+	m, account, _, stop := fixture(t, nil)
+	defer stop()
+	ctx := context.Background()
+	folder := model.MountID(uuid.NewString())
+	otherAccount := model.MountID(uuid.NewString())
+	err := m.admittedConfigUpdate(ctx, func(c *config.Config) error {
+		remote := &c.Remotes[0]
+		remote.AccountRoot, remote.FolderToken = true, accountToken(remote.ProfileID)
+		manual := model.Remote{ID: model.RemoteID(uuid.NewString()), Name: "extra folder", ProfileID: remote.ProfileID, FolderToken: "extra_folder", NewMDPolicy: "docx"}
+		c.Remotes = append(c.Remotes, manual)
+		mount := c.Mounts[0]
+		mount.ID, mount.RemoteID, mount.Name = folder, manual.ID, "extra folder"
+		mount.Mountpoint += "-folder"
+		c.Mounts = append(c.Mounts, mount)
+		profile := model.Profile{ID: model.ProfileID(uuid.NewString()), Name: "archived account", Brand: "feishu"}
+		c.Profiles = append(c.Profiles, profile)
+		archived := model.Remote{ID: model.RemoteID(uuid.NewString()), Name: "archived drive", ProfileID: profile.ID, FolderToken: accountToken(profile.ID), AccountRoot: true, NewMDPolicy: "docx"}
+		c.Remotes = append(c.Remotes, archived)
+		mount.ID, mount.RemoteID, mount.Name = otherAccount, archived.ID, "archived drive"
+		mount.Mountpoint += "-archive"
+		mount.Archived = true
+		c.Mounts = append(c.Mounts, mount)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	closeServer, err := m.serveAI(ctx, root, repo, nil, &ai.Runner{Repository: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeServer()
+	s := config.DefaultAISettings()
+	s.Mode, s.Endpoint, s.Model = "auto", "https://example.invalid/v1/responses", "model"
+	view, err := m.SaveAISettings(ctx, AISetupRequest{Settings: s})
+	if err != nil {
+		t.Fatal("enabling AI on the unique account drive required a manual range:", err)
+	}
+	if got := view.Settings.AllowedMounts; len(got) != 1 || got[0] != account {
+		t.Fatalf("saved scope must cover just the account drive: %v", got)
+	}
+	current, err := m.AISettings(ctx)
+	if err != nil || current.AutomaticMount != account {
+		t.Fatalf("settings view did not advertise the sole eligible account drive: %v, %v", current.AutomaticMount, err)
+	}
+	// An old client resubmitting a folder-only selection still binds the
+	// account drive through the user-facing settings save path.
+	s = view.Settings
+	s.AllowedMounts = []model.MountID{folder}
+	if _, err = m.SaveAISettings(ctx, AISetupRequest{Revision: s.Revision, Settings: s}); err != nil {
+		t.Fatal(err)
+	}
+	persisted, err := config.LoadAISettings(config.AISettingsPath(m.ConfigFile()))
+	if err != nil || len(persisted.AllowedMounts) != 1 || persisted.AllowedMounts[0] != account {
+		t.Fatalf("persisted settings do not cover the account drive: %v, %v", persisted.AllowedMounts, err)
+	}
+	if err = m.admittedConfigUpdate(ctx, func(c *config.Config) error {
+		c.Mounts[2].Archived = false
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	persisted.AllowedMounts = nil
+	if _, err = m.SaveAISettings(ctx, AISetupRequest{Revision: persisted.Revision, Settings: persisted}); err == nil {
+		t.Fatal("settings silently chose one of two account drives")
+	}
+	current, err = m.AISettings(ctx)
+	if err != nil || current.AutomaticMount != "" {
+		t.Fatalf("settings view chose an ambiguous account drive: %v, %v", current.AutomaticMount, err)
+	}
+}
 
 func TestAISettingsValidateBeforeStartingSecretRunner(t *testing.T) {
 	for _, missingScope := range []bool{true, false} {

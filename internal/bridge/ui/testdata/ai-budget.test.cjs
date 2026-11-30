@@ -8,14 +8,14 @@ class Element{
 }
 const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
 const document={getElementById:get,createElement:()=>new Element()};
-let settings={revision:1,endpoint:'https://example.invalid/responses',model:'model',mode:'auto',allowed_mounts:['mount'],learn_rules:true,use_learned_rules:true,budgets:{daily_calls:100,cycle_calls:8,learning_calls:2,context_bytes:65537,queue_size:20}},saved;
+let settings={revision:1,endpoint:'https://example.invalid/responses',model:'model',mode:'auto',allowed_mounts:['mount'],learn_rules:true,use_learned_rules:true,budgets:{daily_calls:100,cycle_calls:8,learning_calls:2,context_bytes:65537,queue_size:20}},saved,automaticMount;
 const api=async(path,method,body)=>{
  if(path==='/api/ai/settings'){
   if(method==='PUT'){saved=structuredClone(body);settings=structuredClone(body.settings);settings.revision++;}
-  return {settings:structuredClone(settings),secret_state:'local_file'};
+  return {settings:structuredClone(settings),secret_state:'local_file',automatic_mount:automaticMount};
  }
  if(path==='/api/ai/tasks')return [{state:'resolved_by_rule',rule_resolution:{final_snapshot:'confirmed'},summary:'old diagnostic',last_error:'budget_exhausted',budget_stop:{dimension:'candidate_plans',used:3,limit:3}}];
- if(path==='/api/config')return {mounts:[{id:'mount'}]};
+ if(path==='/api/config')return {mounts:[{id:'mount'},{id:'account',display_name:'工作账号盘'}]};
  return [];
 };
 const root={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../assets/ai-view.js'),'utf8'),root);
@@ -36,5 +36,15 @@ const root={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../as
  assert.equal(Number(get('ai-budget-daily').value),150,'save/reload must retain changed limit');
  assert.equal(saved.secret,null,'budget edits must preserve the saved key');
  assert.equal(saved.settings.mode,'auto');assert.deepEqual(saved.settings.allowed_mounts,['mount']);
+ automaticMount='account';
+ await ui.load();
+ assert.equal(get('ai-mount-field').hidden,true,'the account drive must need no scope selection');
+ assert.match(get('ai-account-scope').textContent,/工作账号盘/);
+ await get('ai-form').fire('submit');
+ assert.deepEqual(saved.settings.allowed_mounts,['account'],'the sole account drive replaces the old folder range');
+ automaticMount=undefined;
+ await ui.load();
+ assert.equal(get('ai-mount-field').hidden,false,'ambiguous account-drive scope still needs selection');
+ assert.equal(get('ai-account-scope').hidden,true);
  console.log('AI budget settings roundtrip passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

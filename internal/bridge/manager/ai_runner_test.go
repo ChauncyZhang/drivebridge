@@ -88,6 +88,62 @@ func TestRuleHistorySupervisorRunsWithoutEnablingModel(t *testing.T) {
 	}
 }
 
+func TestAIRunnerPassivePromotionUsesCurrentConfiguredCapacity(t *testing.T) {
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	path := config.AISettingsPath(m.ConfigFile())
+	settings := config.DefaultAISettings()
+	settings.Budgets.QueueSize = 2
+	settings, err := config.SaveAISettings(ctx, path, settings.Revision, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := ai.OpenRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	task, err := repo.EnqueueWithLimit(ctx, model.AITarget{MountID: mount, EntryID: "waiting"}, "original", "input", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.State, task.ResumeState = "waiting_worker", "diagnosing"
+	task, err = repo.SaveTask(ctx, task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = repo.EnqueueWithLimit(ctx, model.AITarget{MountID: mount, EntryID: "active"}, "original", "input", 2); err != nil {
+		t.Fatal(err)
+	}
+	runner := &ai.Runner{Repository: repo, WithQueueLimit: m.withCurrentAIQueueLimit}
+	runner.Process = func(ctx context.Context, current ai.Task) (ai.Task, error) {
+		if current.ID != task.ID {
+			t.Fatalf("expected the older waiting task first, got %s", current.ID)
+		}
+		// A user lowers the limit after processing starts but before it
+		// can publish the active transition.
+		settings.Budgets.QueueSize = 1
+		if _, err := config.SaveAISettings(ctx, path, settings.Revision, settings); err != nil {
+			t.Fatal(err)
+		}
+		current.State, current.ResumeState = "diagnosing", ""
+		return current, nil
+	}
+	if err = runner.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.Task(ctx, task.ID)
+	if err != nil || got.State != "waiting_worker" || got.ResumeState != task.ResumeState || got.CycleID != task.CycleID || !got.NextAt.After(time.Now()) {
+		t.Fatalf("configured capacity was not applied at publication: state=%s retry=%v err=%v", got.State, got.NextAt, err)
+	}
+}
+
 func TestAIStatusSeparatesServerReadinessFromFailureCoverage(t *testing.T) {
 	m, mount, _, stop := fixture(t, nil)
 	defer stop()

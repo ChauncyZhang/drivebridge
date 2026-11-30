@@ -4,18 +4,21 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/google/uuid"
-	"github.com/rclone/rclone/internal/bridge/config"
-	"github.com/rclone/rclone/internal/bridge/platform"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
 type AISettingsView struct {
-	Settings    config.AISettings `json:"settings"`
-	SecretState string            `json:"secret_state"`
-	RunnerReady bool              `json:"runner_ready"`
+	Settings       config.AISettings `json:"settings"`
+	SecretState    string            `json:"secret_state"`
+	RunnerReady    bool              `json:"runner_ready"`
+	AutomaticMount model.MountID     `json:"automatic_mount,omitempty"`
 }
 type AISetupRequest struct {
 	Revision       uint64            `json:"revision"`
@@ -44,11 +47,35 @@ func (m *Manager) AISettings(ctx context.Context) (AISettingsView, error) {
 		return AISettingsView{}, err
 	}
 	view := publicAISettings(s)
+	if core, err := m.LoadConfig(ctx); err == nil {
+		view.AutomaticMount = uniqueAIAccountMount(core)
+	}
 	check, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 	defer cancel()
 	view.RunnerReady = m.callAI(check, "/status", nil, nil) == nil
 	return view, nil
 }
+
+func uniqueAIAccountMount(c config.Config) model.MountID {
+	accountRemotes := make(map[model.RemoteID]bool)
+	for _, remote := range c.Remotes {
+		if remote.AccountRoot && !remote.MountRemoved {
+			accountRemotes[remote.ID] = true
+		}
+	}
+	var account model.MountID
+	for _, mount := range c.Mounts {
+		if mount.Archived || !accountRemotes[mount.RemoteID] {
+			continue
+		}
+		if account != "" {
+			return ""
+		}
+		account = mount.ID
+	}
+	return account
+}
+
 func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view AISettingsView, err error) {
 	defer func() {
 		if err != nil {
@@ -79,6 +106,10 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 	c, err := m.LoadConfig(ctx)
 	if err != nil {
 		return view, err
+	}
+	automaticMount := uniqueAIAccountMount(c)
+	if s.Mode != "off" && automaticMount != "" {
+		s.AllowedMounts = []model.MountID{automaticMount}
 	}
 	for _, id := range s.AllowedMounts {
 		known := false
@@ -159,6 +190,7 @@ func (m *Manager) SaveAISettings(ctx context.Context, in AISetupRequest) (view A
 		_ = m.deleteAISecret(ctx, old.SecretRef)
 	}
 	view = publicAISettings(saved)
+	view.AutomaticMount = automaticMount
 	if saved.Mode != "off" {
 		if err = m.EnsureAIRunner(ctx); err == nil {
 			view.RunnerReady = true

@@ -4,7 +4,7 @@
   const waitLabels={daily_budget:'等待每日预算恢复',cycle_budget:'等待本问题预算条件',worker:'等待挂载恢复',service:'等待服务恢复',credentials:'等待重新登录',permission:'等待访问权限恢复',observation:'等待原操作结果',ai_configuration:'等待 AI 接口设置修正'};
   function create({document,api}){
     const $=id=>document.getElementById(id),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
-    let settings=null,secretState="missing",loaded=false,flight=null;
+    let settings=null,secretState="missing",automaticMount="",loaded=false,flight=null;
     function notice(text,error=false){$('ai-feedback').textContent=text;$('ai-feedback').classList.toggle('error',error);}
     function renderHealth(health){
       const card=make('article');card.className='ai-result';card.setAttribute?.('role','status');
@@ -23,7 +23,12 @@
       $('ai-learn').checked=settings.learn_rules;$('ai-use-rules').checked=settings.use_learned_rules;
       const b=settings.budgets;$('ai-budget-daily').value=b.daily_calls;$('ai-budget-cycle').value=b.cycle_calls;$('ai-budget-learning').value=b.learning_calls;$('ai-budget-context').value=b.context_bytes/1024;$('ai-budget-queue').value=b.queue_size;
       $('ai-key-state').textContent={missing:'尚未配置密钥',persistent:'旧版密钥位于系统钥匙串；保存时将迁移到本地文件',local_file:'密钥已保存在本地明文文件，不使用系统钥匙串',session:'密钥仅保存在当前后台进程内存中；重启后需重新输入'}[view.secret_state]||'密钥状态待检查';
-      $('ai-mounts').replaceChildren();for(const mount of config.mounts||[]){const o=make('option',mount.display_name||mount.name||mount.id);o.value=mount.id;o.selected=settings.allowed_mounts.includes(mount.id);$('ai-mounts').append(o);}
+      automaticMount=view.automatic_mount||'';
+      const account=(config.mounts||[]).find(mount=>mount.id===automaticMount);
+      $('ai-mount-field').hidden=!!automaticMount;
+      $('ai-account-scope').hidden=!automaticMount;
+      $('ai-account-scope').textContent=automaticMount?`处理范围为${account?.display_name||account?.name||'账号盘'}内的全部异常。`:'';
+      $('ai-mounts').replaceChildren();for(const mount of config.mounts||[]){const o=make('option',mount.display_name||mount.name||mount.id);o.value=mount.id;o.selected=(settings.allowed_mounts||[]).includes(mount.id);$('ai-mounts').append(o);}
       $('ai-save').disabled=false;$('ai-probe').disabled=settings.mode==='off';
     }
     async function refresh(){
@@ -54,9 +59,10 @@
     $('ai-form').addEventListener('submit',async event=>{
       event.preventDefault();if(!settings)return;$('ai-save').disabled=true;
       const next={...settings,endpoint:$('ai-endpoint').value.trim(),model:$('ai-model').value.trim(),mode:$('ai-mode').value,allowed_mounts:Array.from($('ai-mounts').selectedOptions).map(o=>o.value),learn_rules:$('ai-learn').checked,use_learned_rules:$('ai-use-rules').checked,budgets:{daily_calls:Number($('ai-budget-daily').value),cycle_calls:Number($('ai-budget-cycle').value),learning_calls:Number($('ai-budget-learning').value),context_bytes:Number($('ai-budget-context').value)*1024,queue_size:Number($('ai-budget-queue').value)}};
+      if(automaticMount)next.allowed_mounts=[automaticMount];
       if(next.mode!=='off'&&!next.allowed_mounts.length){notice('启用 AI 前请先添加并选择允许处理的挂载；也可先关闭 AI 保存接口设置。',true);$('ai-save').disabled=false;return;}
       const secret=$('ai-key').value;$('ai-key').value='';
-      try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false,migrate_to_local:!secret&&!$('ai-session').checked&&secretState==='persistent'});notice('设置已保存。自动模式会在后台处理已选范围内的异常。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
+      try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false,migrate_to_local:!secret&&!$('ai-session').checked&&secretState==='persistent'});notice('AI 设置已保存。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
     });
     $('ai-probe').addEventListener('click',async()=>{try{await api('/api/ai/probe','POST',{});notice('接口检查已排队，可在下方查看结果。');await refresh();}catch(e){notice(e.message,true);}});
     $('ai-reload').addEventListener('click',load);

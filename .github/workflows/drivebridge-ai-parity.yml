@@ -50,6 +50,9 @@ jobs:
               except ValueError:
                   pass
           required = {
+              'TestRunnerPassivePromotionCompetesWithConcurrentEnqueue',
+              'TestAIRunnerPassivePromotionUsesCurrentConfiguredCapacity',
+              'TestAISettingsAutomaticallyBindUniqueAccountMount',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',

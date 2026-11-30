@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	bolt "go.etcd.io/bbolt"
@@ -270,6 +271,10 @@ func (r *Repository) Tasks(ctx context.Context) (tasks []Task, err error) {
 	return
 }
 func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
+	return r.saveTask(ctx, t, config.DefaultAISettings().Budgets.QueueSize)
+}
+
+func (r *Repository) saveTask(ctx context.Context, t Task, queueLimit int) (Task, error) {
 	if err := ctx.Err(); err != nil {
 		return t, err
 	}
@@ -284,8 +289,24 @@ func (r *Repository) SaveTask(ctx context.Context, t Task) (Task, error) {
 		if r.connectionProbeOwnedTx(tx, old) && (old.CycleID != t.CycleID || old.InputHash != t.InputHash || old.EvidenceArchive != t.EvidenceArchive || !connectionProbeShape(t, r.protection.scope.ConfigID)) {
 			return ErrTaskChanged
 		}
+		now := time.Now().UTC()
+		if !activeAdmission(old) && activeAdmission(t) {
+			if queueLimit < 1 || queueLimit > 1000 {
+				return ErrQueueFull
+			}
+			active, err := countActiveFailureTasks(tx)
+			if err != nil {
+				return err
+			}
+			if active >= queueLimit {
+				// Retain the original observation so the runner will check
+				// its receipt and current policy again when a slot opens.
+				t = old
+				t.NextAt = now.Add(10 * time.Second)
+			}
+		}
 		t.Revision++
-		t.UpdatedAt = time.Now().UTC()
+		t.UpdatedAt = now
 		if er := indexTaskTx(tx, t, &old); er != nil {
 			return er
 		}

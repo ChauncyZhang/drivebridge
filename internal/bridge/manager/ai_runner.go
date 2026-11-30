@@ -178,7 +178,7 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	defer repo.Close()
 	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
 	defer secrets.Close()
-	runner := &ai.Runner{Repository: repo}
+	runner := &ai.Runner{Repository: repo, WithQueueLimit: m.withCurrentAIQueueLimit}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	closeServer, err := m.serveAI(serviceCtx, root, repo, secrets, runner)
@@ -211,6 +211,16 @@ func (m *Manager) RunAIRunner(ctx context.Context) error {
 	}()
 	defer func() { stopScan(); scanWG.Wait() }()
 	return runner.Run(serviceCtx)
+}
+
+func (m *Manager) withCurrentAIQueueLimit(ctx context.Context, fn func(int) error) error {
+	return m.withAIConfigAdmission(ctx, func() error {
+		s, err := config.LoadAISettings(config.AISettingsPath(m.options.ConfigFile))
+		if err != nil {
+			return err
+		}
+		return fn(s.Budgets.QueueSize)
+	})
 }
 
 func (m *Manager) serveAI(ctx context.Context, root string, repo *ai.Repository, secrets *platform.AISecrets, runner *ai.Runner) (func(), error) {
