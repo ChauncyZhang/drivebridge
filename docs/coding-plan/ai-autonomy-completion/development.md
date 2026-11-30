@@ -140,9 +140,11 @@
 
 **Files:** Modify `markdown/{codec,transform_proof,simulation}.go`及对应算子、`ai/learner.go`、`sync/{ai_rules,ai_promotion}.go`。
 
-- [ ] 写V15/V16 RED，组合HTML/列表/表格、图片和链接保护，以及相同结构不同正文和污染负例。
-- [ ] 实现受测算子组合和内容/结构/资源独立核验；F3后才发布，缺算子不能把文字标识当代码；不学习业务常量。
-- [ ] Run markdown/ai/sync/store规则套件。Expected:负例误命中0，推广证据可核对，坏规则隔离和补偿不覆盖新编辑；Commit。
+- [x] 写V15/V16 RED，组合HTML/列表/表格、图片和链接保护，以及相同结构不同正文和污染负例。
+- [x] 实现受测算子组合和内容/结构/资源独立核验；F3后才发布，缺算子不能把文字标识当代码；不学习业务常量。
+- [x] Run markdown/ai/sync/store规则套件。Expected:负例误命中0，推广证据可核对，坏规则隔离和补偿不覆盖新编辑；Commit。
+
+本机规则用例和五包回归见 [规则学习与模型响应验收](evidence/t09-t11-rules-and-responses-offline.md)。真实服务与 Windows 原生验收由 T11/T12 独立记录。
 
 ### Task 10: 共因诊断、成本与单盘体验（T10）
 

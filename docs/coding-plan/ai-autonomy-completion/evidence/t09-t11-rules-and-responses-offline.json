@@ -1,4 +1,13 @@
 {
+  "affected_package_regression": {
+    "command": "go test ./internal/bridge/integration ./internal/bridge/markdown ./internal/bridge/ai ./internal/bridge/sync ./internal/bridge/store -count=1 -json",
+    "log_sha256": "56afc7499decaa38d7d2c41a600e6e2166a0def1342d4085871f347c7e36c9d3",
+    "packages_passing": 5,
+    "platform": "darwin",
+    "source_commit": "fd1591315",
+    "test_and_subtest_passes": 2391,
+    "test_and_subtest_skips": 66
+  },
   "artifact_sha256": {
     "rules-invalid-exact-race.jsonl": "a31d2b90e9dffe10a945b30ef0213f595c17de0cea6d13970f2bfb87f8287c5b",
     "rules-invalid-integration.test.exe": "5407665017cd84d8ed353c3cf165311ec32e3cb88e05f1a0f4a40892fc5f48f0",

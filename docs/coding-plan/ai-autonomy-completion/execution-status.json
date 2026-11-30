@@ -12,7 +12,7 @@
     "T06": "in progress: original AI source roster, legacy Store quarantine and retained same-root native startup verified. Complete protected startup, cross-root original task and quota ownership, reference retirement and global coordination remain pending.",
     "T07": "complete: evidence/t07-history-maintenance.md and t07-history-maintenance.json; both physical scale runs, crash recovery, protected references and exact macOS full Go regression verified; native release acceptance remains T11/T12",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T09": "partial validation: first-use proof, verified zero-model reuse, resource preservation, promotion and quarantine passed controlled tests; full five-package regression in progress; see evidence/t09-t11-rules-and-responses-offline.md",
+    "T09": "complete: evidence/t09-t11-rules-and-responses-offline.md/json; first-use proof, verified zero-model reuse, resource preservation, promotion, quarantine and compensation verified; macOS five-package regression passed; native and real-service acceptance remains T11/T12",
     "T10": "partial: sole-account settings, scoped queue publication, domain rotation, budget usage, upload queue age, one-call technical diagnosis, actionable wait grouping and provider cooldowns verified locally. Cross-path fairness, upload priority, actual platform and cloud acceptance remain pending.",
     "T11": "in progress: 105 controlled merge, format, upstream, rule and model-response fixtures passed; remaining 55 fixtures, native runner, real model/cloud/Windows and final thresholds pending",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
@@ -29,7 +29,6 @@
     "T04",
     "T06",
     "T08",
-    "T09",
     "T10",
     "T11",
     "T12"

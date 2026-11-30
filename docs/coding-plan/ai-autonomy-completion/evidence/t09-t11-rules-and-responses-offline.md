@@ -17,3 +17,5 @@
 两组共计 30 个用例。用例与运行前固定的摘要保存在 `internal/bridge/integration/testdata/ai-autonomy`。真实模型、飞书和 Windows 原生验收仍由 T11/T12 执行。
 
 候选源码在本机 macOS 的两包竞态检测共通过 44 个测试及子测试。Windows amd64 的 integration 和 markdown 测试二进制均已编译。受影响五包的全量回归另行记录。
+
+源码提交 `fd1591315` 的 macOS 全量回归五包通过，包含 markdown、AI、Store、integration 和 sync，共 2,391 个测试与子测试通过，66 个按环境条件跳过。规则学习、复合格式、资源保护、跨文档推广、坏规则隔离、老任务重试与保留新编辑的补偿用例皆实际执行并通过。
