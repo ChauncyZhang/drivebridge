@@ -194,6 +194,10 @@ type AIApplyRequest struct {
 	CandidateHash string     `json:"candidate_hash"`
 	Expected      AIExpected `json:"expected"`
 }
+type AIUnacceptedApply struct {
+	Apply       AIApplyRequest `json:"apply"`
+	StoreSource string         `json:"store_source"`
+}
 type AIApplyReceipt struct {
 	OriginalRequestID string    `json:"original_request_id,omitempty"`
 	ValidationID      string    `json:"validation_id"`

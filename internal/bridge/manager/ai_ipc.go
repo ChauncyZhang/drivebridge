@@ -381,6 +381,16 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 			return err
 		}}
 		if retained {
+			pipeline.RetireAbsentApply = func(ctx context.Context, apply model.AIApplyRequest) error {
+				var proof model.AIUnacceptedApply
+				if err := m.callAIWorker(ctx, apply.Expected.Target.MountID, "/ai/retire-unaccepted-apply", apply, &proof); err != nil {
+					return err
+				}
+				if proof.Apply != apply || proof.StoreSource != retainedWorker.storeSource {
+					return ErrInstanceChanged
+				}
+				return nil
+			}
 			pipeline.BeforeDispatch = func(ctx context.Context, task ai.Task) (out ai.Task, err error) {
 				err = m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
 					if s.Mode != "auto" || !aiMountAllowed(s, task.Target.MountID) ||

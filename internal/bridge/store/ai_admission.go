@@ -195,6 +195,49 @@ func (s *Store) StageAI(ctx context.Context, req model.AIStageRequest) (receipt 
 	return
 }
 
+// RetireUnacceptedAIApply proves absence and fences that request against
+// later acceptance in the same Store transaction used by StageAI.
+func (s *Store) RetireUnacceptedAIApply(ctx context.Context, apply model.AIApplyRequest) (proof model.AIUnacceptedApply, err error) {
+	if !canonicalUUID(apply.RequestID) || !canonicalUUID(apply.ValidationID) {
+		return proof, ErrIntegrity
+	}
+	if s.protection == nil {
+		return proof, ErrHistoryProtectionRequired
+	}
+	err = s.update(ctx, func(tx *bolt.Tx) error {
+		if apply.Expected.Target.MountID != s.scope.MountID || apply.Expected.IdentityDigest != s.scope.IdentityHash {
+			return model.ErrIdentityChanged
+		}
+		if present, err := aiInventoryTx(tx); err != nil || !present {
+			return errors.Join(ErrIntegrity, err)
+		}
+		if _, err := aiReceiptForApplyTx(tx, apply); !errors.Is(err, ErrNotFound) {
+			if err != nil {
+				return err
+			}
+			return model.ErrUnknownResult
+		}
+		var validation model.AIValidation
+		if err := get(tx, "ai_validations", apply.ValidationID, &validation); err != nil {
+			return err
+		}
+		if validation.ID != apply.ValidationID || !validation.Valid || validation.Expected != apply.Expected || validation.CandidateHash != apply.CandidateHash {
+			return model.ErrVersionChanged
+		}
+		meta := tx.Bucket([]byte("meta"))
+		source := string(meta.Get([]byte("history_source")))
+		if !canonicalUUID(source) {
+			return ErrIntegrity
+		}
+		if err := meta.Put([]byte("ai_canceled:"+apply.RequestID), []byte("1")); err != nil {
+			return err
+		}
+		proof = model.AIUnacceptedApply{Apply: apply, StoreSource: source}
+		return nil
+	})
+	return
+}
+
 func (s *Store) CancelAIRequest(ctx context.Context, id string) error {
 	if !canonicalUUID(id) {
 		return ErrIntegrity

@@ -24,9 +24,11 @@ type RetainedWork struct {
 }
 
 type retainedDispatch struct {
-	Store  RetainedStore `json:"store"`
-	Digest string        `json:"digest"`
-	Issued bool          `json:"issued,omitempty"`
+	Store         RetainedStore `json:"store"`
+	RequestDigest string        `json:"request_digest"`
+	Digest        string        `json:"digest"`
+	Issued        bool          `json:"issued,omitempty"`
+	Retired       bool          `json:"retired,omitempty"`
 }
 
 func (r *Repository) WithRetainedStore(store RetainedStore) *Repository {
@@ -46,13 +48,21 @@ func retainedRequest(task Task) (string, string, model.AIExpected) {
 	return "", "", model.AIExpected{}
 }
 
-func (r *Repository) retainedDispatchDigest(task Task, store RetainedStore, request string, issued bool) string {
-	return hashJSON([]any{r.protection.chargeFence.Installation, r.protection.source, store, task.ID,
-		task.CycleID, task.OwnerKey, task.EpisodeID, task.OriginalFailure, request, issued})
+func (r *Repository) retainedDispatchDigest(task Task, requestID string, row retainedDispatch) string {
+	return hashJSON([]any{r.protection.chargeFence.Installation, r.protection.source, row.Store, task.ID,
+		task.CycleID, task.OwnerKey, task.EpisodeID, task.OriginalFailure, requestID, row.RequestDigest, row.Issued, row.Retired})
 }
 
 func (r *Repository) retainedDispatchTx(tx *bolt.Tx, task Task) (row retainedDispatch, present bool, err error) {
 	id, digest, _ := retainedRequest(task)
+	row, present, err = r.retainedDispatchRowTx(tx, task, id)
+	if err == nil && present && row.RequestDigest != digest {
+		return retainedDispatch{}, false, ErrEvidenceIntegrity
+	}
+	return
+}
+
+func (r *Repository) retainedDispatchRowTx(tx *bolt.Tx, task Task, id string) (row retainedDispatch, present bool, err error) {
 	parent := tx.Bucket([]byte(retainedDispatchBucket))
 	if id == "" || parent == nil || parent.Bucket([]byte(task.ID)) == nil {
 		return row, false, nil
@@ -62,7 +72,8 @@ func (r *Repository) retainedDispatchTx(tx *bolt.Tx, task Task) (row retainedDis
 		return row, false, nil
 	}
 	if r.protection == nil || r.protection.chargeFence == nil || json.Unmarshal(raw, &row) != nil ||
-		!repositoryUUID(row.Store.Source) || row.Digest != r.retainedDispatchDigest(task, row.Store, digest, row.Issued) {
+		!repositoryUUID(row.Store.Source) || !repositoryHash(row.RequestDigest) || row.Retired && !row.Issued ||
+		row.Digest != r.retainedDispatchDigest(task, id, row) {
 		return retainedDispatch{}, false, ErrEvidenceIntegrity
 	}
 	return row, true, nil
@@ -87,7 +98,25 @@ func (r *Repository) RetainedIssuedRequest(ctx context.Context, task Task) (id s
 }
 
 func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, now time.Time) error {
-	if r.retainedStore == nil || before.Apply != nil || before.Recovery != nil || (after.Apply == nil && after.Recovery == nil) {
+	if r.retainedStore == nil {
+		return nil
+	}
+	if before.Apply != nil && after.Apply == nil && after.State == "validating" &&
+		len(after.Previous) == len(before.Previous)+1 && after.Previous[len(after.Previous)-1].Outcome == "retired_unaccepted" {
+		last := after.Previous[len(after.Previous)-1]
+		id, _, _ := retainedRequest(before)
+		row, present, err := r.retainedDispatchTx(tx, before)
+		if err != nil {
+			return err
+		}
+		if before.State != "verifying" || id == "" || id != last.ActionID || !retiredApplyEvidence(last) ||
+			!present || !row.Issued || row.Retired || row.Store != *r.retainedStore {
+			return model.ErrVersionChanged
+		}
+		row.Retired = true
+		return r.writeRetainedDispatchTx(tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(before.ID)), before, id, row)
+	}
+	if before.Apply != nil || before.Recovery != nil || (after.Apply == nil && after.Recovery == nil) {
 		return nil
 	}
 	store := *r.retainedStore
@@ -110,12 +139,32 @@ func (r *Repository) recordRetainedDispatchTx(tx *bolt.Tx, before, after Task, n
 	if b.Get([]byte(id)) != nil {
 		return ErrEvidenceIntegrity
 	}
-	row := retainedDispatch{Store: store, Digest: r.retainedDispatchDigest(after, store, digest, false)}
+	return r.writeRetainedDispatchTx(b, after, id, retainedDispatch{Store: store, RequestDigest: digest})
+}
+
+func (r *Repository) writeRetainedDispatchTx(b *bolt.Bucket, task Task, id string, row retainedDispatch) error {
+	row.Digest = r.retainedDispatchDigest(task, id, row)
 	raw, err := json.Marshal(row)
 	if err != nil {
 		return err
 	}
 	return b.Put([]byte(id), raw)
+}
+
+func (r *Repository) hasRetiredApplyProofTx(tx *bolt.Tx, task Task, store RetainedStore) (bool, error) {
+	if len(task.RecoveryHistory) > 0 || len(task.Previous) == 0 {
+		return false, nil
+	}
+	last := task.Previous[len(task.Previous)-1]
+	if !retiredApplyEvidence(last) {
+		return false, nil
+	}
+	row, present, err := r.retainedDispatchRowTx(tx, task, last.ActionID)
+	return present && row.Retired && row.Store == store, err
+}
+
+func retiredApplyEvidence(result model.AIActionResult) bool {
+	return result.Outcome == "retired_unaccepted" && len(result.EvidenceRefs) == 1 && repositoryHash(result.EvidenceRefs[0])
 }
 
 // IssueRetainedDispatch changes the durable phase to observation in the same
@@ -156,12 +205,7 @@ func (r *Repository) IssueRetainedDispatch(ctx context.Context, task Task, polic
 		out.Revision++
 		out.UpdatedAt = now.UTC()
 		row.Issued = true
-		row.Digest = r.retainedDispatchDigest(out, row.Store, digest, true)
-		raw, err := json.Marshal(row)
-		if err != nil {
-			return err
-		}
-		if err := tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(task.ID)).Put([]byte(id), raw); err != nil {
+		if err := r.writeRetainedDispatchTx(tx.Bucket([]byte(retainedDispatchBucket)).Bucket([]byte(task.ID)), out, id, row); err != nil {
 			return err
 		}
 		if err := indexTaskTx(tx, out, &old); err != nil {

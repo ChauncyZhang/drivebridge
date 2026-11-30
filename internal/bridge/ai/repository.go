@@ -502,7 +502,7 @@ func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit 
 		}
 		if task.Apply != nil || task.Recovery != nil {
 			row, present, err := r.retainedDispatchTx(tx, task)
-			if err != nil || !present || row.Store != work.Store {
+			if err != nil || !present || row.Retired || row.Store != work.Store {
 				return false, err
 			}
 			if row.Issued {
@@ -511,8 +511,13 @@ func (r *Repository) RetainedDueTasks(ctx context.Context, now time.Time, limit 
 			if task.State != "executing" && task.State != "executing_recovery" {
 				return false, nil
 			}
-		} else if task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.Previous) > 0 || len(task.RecoveryHistory) > 0 {
+		} else if task.Receipt != nil || task.Completed != nil || task.CompletedRecovery != nil || len(task.RecoveryHistory) > 0 {
 			return false, nil
+		} else if len(task.Previous) > 0 {
+			allowed, err := r.hasRetiredApplyProofTx(tx, task, work.Store)
+			if err != nil || !allowed {
+				return false, err
+			}
 		}
 		if !work.Active {
 			return false, nil

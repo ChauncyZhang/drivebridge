@@ -49,7 +49,8 @@ type Pipeline struct {
 	Ready                func(context.Context, config.AISettings, string) error
 	SharedCooldown       func(context.Context, Task, config.AISettings, time.Time) (time.Time, error)
 	// BeforeDispatch uses the retained repository's durable first-send guard.
-	BeforeDispatch func(context.Context, Task) (Task, error)
+	BeforeDispatch    func(context.Context, Task) (Task, error)
+	RetireAbsentApply func(context.Context, model.AIApplyRequest) error
 }
 
 func (p *Pipeline) technicalScopeCurrent(ctx context.Context) bool {
@@ -384,13 +385,14 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 				t.State = "canceled"
 				return t, nil
 			}
-			if p.BeforeDispatch != nil {
-				return awaitRetainedReceipt(t), nil
-			}
-			if errors.Is(er, model.ErrAIReceiptAbsent) && s.Mode == "auto" && allowed && !t.CancellationRequested {
+			if errors.Is(er, model.ErrAIReceiptAbsent) && s.Mode == "auto" && allowed && !t.CancellationRequested &&
+				(p.BeforeDispatch == nil || p.RetireAbsentApply != nil) {
 				if next, handled, absentErr := p.recheckAbsentApply(ctx, t, s); handled || absentErr != nil {
 					return next, absentErr
 				}
+			}
+			if p.BeforeDispatch != nil {
+				return awaitRetainedReceipt(t), nil
 			}
 			if errors.Is(er, model.ErrAIJobBlocked) {
 				if _, supported := p.Worker.(ApplyReceiptPort); supported && (s.Mode != "auto" || !allowed || t.CancellationRequested) {

@@ -48,6 +48,13 @@ func (p *Pipeline) recheckAbsentApply(ctx context.Context, t Task, s config.AISe
 	if !fresh.PreCreate && !fresh.RemoteFresh || fresh.Failure.Outcome == "dispatched_unconfirmed" {
 		return t, false, nil
 	}
+	outcome := "not_admitted"
+	if p.RetireAbsentApply != nil {
+		if err := p.RetireAbsentApply(ctx, r); err != nil {
+			return t, false, nil
+		}
+		outcome = "retired_unaccepted"
+	}
 	raw, err := json.Marshal(r)
 	if err != nil {
 		return t, true, err
@@ -56,7 +63,7 @@ func (p *Pipeline) recheckAbsentApply(ctx context.Context, t Task, s config.AISe
 	if err != nil {
 		return t, true, err
 	}
-	t.Previous = append(t.Previous, model.AIActionResult{ActionID: r.RequestID, Outcome: "not_admitted", EvidenceRefs: []string{id}})
+	t.Previous = append(t.Previous, model.AIActionResult{ActionID: r.RequestID, Outcome: outcome, EvidenceRefs: []string{id}})
 	t.Capture, t.Apply, t.Receipt, t.Completed = &fresh, nil, nil, nil
 	t.State, t.LastError = "validating", "undelivered_apply_revalidated"
 	return t, true, nil

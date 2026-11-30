@@ -6,10 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -29,9 +31,11 @@ import (
 
 type aiDiscoverySource struct {
 	syncer.Source
-	mu     sync.Mutex
-	body   []byte
-	parent string
+	mu          sync.Mutex
+	body        []byte
+	parent      string
+	writes      int
+	uploadToken string
 }
 
 func TestAIProcessorSharesTechnicalDiagnosisThroughAuthenticatedWorker(t *testing.T) {
@@ -170,6 +174,8 @@ func (s *aiDiscoverySource) UploadFile(_ context.Context, _, token, _ string, r 
 	}
 	s.mu.Lock()
 	s.body = body
+	s.writes++
+	s.uploadToken = token
 	s.mu.Unlock()
 	return larkcli.UploadResult{FileToken: token, Size: int64(len(body))}, nil
 }
@@ -181,15 +187,24 @@ func (s *aiDiscoverySource) List(context.Context, string) ([]larkcli.DriveItem, 
 // worker IPC and the normal Engine background executor without UI/Enqueue/Process
 // or direct SyncEntry calls. Process hosting and the upstream are synthetic.
 func TestAIFailureDiscoveredByRunnerAndWorkerWithoutUI(t *testing.T) {
-	testAIFailureDiscoveredByRunnerAndWorker(t, false)
+	testAIFailureDiscoveredByRunnerAndWorker(t, "new")
 }
 
 func TestAINativeAdoptsPersistedFailureTaskWithoutRequeue(t *testing.T) {
-	testAIFailureDiscoveredByRunnerAndWorker(t, true)
+	testAIFailureDiscoveredByRunnerAndWorker(t, "adopted")
 }
 
-func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
+func TestAIRetainedFileRepairUsesOriginalWorkerAndProviderReadback(t *testing.T) {
+	testAIFailureDiscoveredByRunnerAndWorker(t, "moved")
+}
+
+func TestAIRetainedFileRepairRecoversAuthoritativelyUnacceptedApply(t *testing.T) {
+	testAIFailureDiscoveredByRunnerAndWorker(t, "unsent")
+}
+
+func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, mode string) {
 	t.Helper()
+	retained, moved := mode != "new", mode == "moved" || mode == "unsent"
 	m, mount, _, stopWorker := fixture(t, nil)
 	defer stopWorker()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -206,6 +221,10 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 	originalFactory := m.factory
 	var source *aiDiscoverySource
 	var entryID model.EntryID
+	var applyCalls atomic.Int32
+	var originalApply atomic.Pointer[model.AIApplyRequest]
+	var unaccepted atomic.Pointer[model.AIApplyRequest]
+	var lateDeliveryFenced atomic.Bool
 	m.factory = func(call context.Context, spec mountSpec) (*workerServices, error) {
 		services, err := originalFactory(call, spec)
 		if err != nil {
@@ -248,6 +267,24 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 		services.captureAI = engine.CaptureAI
 		services.validateAI = engine.ValidateAIPlan
 		services.applyAI = engine.ApplyAIPlan
+		if moved {
+			services.applyAI = func(ctx context.Context, req model.AIApplyRequest) (model.AIApplyReceipt, error) {
+				attempt := applyCalls.Add(1)
+				if mode == "unsent" {
+					if attempt == 1 {
+						unaccepted.Store(&req)
+						return model.AIApplyReceipt{}, model.ErrUnknownResult
+					}
+					_, lateErr := engine.ApplyAIPlan(ctx, *unaccepted.Load())
+					lateDeliveryFenced.Store(errors.Is(lateErr, model.ErrVersionChanged))
+				}
+				if _, err := engine.ApplyAIPlan(ctx, req); err != nil {
+					return model.AIApplyReceipt{}, err
+				}
+				originalApply.Store(&req)
+				return model.AIApplyReceipt{}, model.ErrUnknownResult
+			}
+		}
 		services.completeAI = engine.CompletedAIRepair
 		services.learnAI = engine.LearnAIResult
 		return services, nil
@@ -309,6 +346,7 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 	settings.Model = "synthetic"
 	settings.AllowedMounts = []model.MountID{mount}
 	var originalTaskID, originalCycleID string
+	var originalWorkerRoot string
 	if retained {
 		if _, err := m.Start(ctx, mount, true); err != nil {
 			t.Fatal(err)
@@ -322,9 +360,15 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		original, err := ai.OpenRepository(root)
-		if err != nil {
-			t.Fatal(err)
+		var original *ai.Repository
+		if moved {
+			original = newNativeRetainedReceiptRepository(t, ctx, m, root)
+			originalWorkerRoot = spec.Paths.Root
+		} else {
+			original, err = ai.OpenRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
 		defer original.Close()
 		deadline := time.Now().Add(10 * time.Second)
@@ -349,8 +393,16 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 				t.Fatal(err)
 			}
 			for _, task := range tasks {
-				if task.Target.EntryID == entryID && task.OriginalFailure != nil {
+				if task.Target.EntryID == entryID && task.OriginalFailure != nil && (!moved || task.Target.ConflictID != "") {
 					originalTaskID, originalCycleID = task.ID, task.CycleID
+					if moved {
+						task.State, task.ResumeState = "waiting_condition", "diagnosing"
+						task.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: task.ID, CycleID: task.CycleID, OwnerKey: task.OwnerKey,
+							EpisodeID: task.EpisodeID, Target: task.Target, ResumeState: task.ResumeState,
+							Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: ai.ModelConfigurationEpoch(config.DefaultAISettings())}}
+						_, err = original.SaveTask(ctx, task)
+						require.NoError(t, err)
+					}
 					break
 				}
 			}
@@ -363,6 +415,12 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 		}
 		if err := original.Close(); err != nil {
 			t.Fatal(err)
+		}
+		if moved {
+			require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+				c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-file-ai")
+				return nil
+			}))
 		}
 	}
 	secret := "sk-synthetic-session"
@@ -379,10 +437,22 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 	m.mu.Unlock()
 	worker.mu.Lock()
 	worker.mu.Unlock()
-	deadline := time.Now().Add(35 * time.Second)
+	testTimeout := 35 * time.Second
+	if mode == "unsent" {
+		testTimeout = 55 * time.Second
+	}
+	deadline := time.Now().Add(testTimeout)
 	for time.Now().Before(deadline) {
 		var tasks []ai.Task
-		if er := m.callAI(ctx, "/tasks", nil, &tasks); er == nil {
+		var readErr error
+		if moved {
+			var task ai.Task
+			readErr = m.callAI(ctx, "/task", struct{ ID string }{originalTaskID}, &task)
+			tasks = []ai.Task{task}
+		} else {
+			readErr = m.callAI(ctx, "/tasks", nil, &tasks)
+		}
+		if readErr == nil {
 			for _, task := range tasks {
 				if task.Target.EntryID == entryID && task.Completed != nil {
 					if retained && (task.ID != originalTaskID || task.CycleID != originalCycleID) {
@@ -393,6 +463,38 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 					source.mu.Unlock()
 					if body != "amount 120\n\nstable\n" {
 						t.Fatal("background repair bytes", body)
+					}
+					if moved {
+						request := originalApply.Load()
+						require.NotNil(t, request)
+						if mode == "unsent" {
+							require.EqualValues(t, 2, applyCalls.Load())
+							prior := unaccepted.Load()
+							require.NotNil(t, prior)
+							require.NotEqual(t, prior.RequestID, request.RequestID)
+							require.True(t, lateDeliveryFenced.Load(), "the unaccepted prior request was durably retired")
+						} else {
+							require.EqualValues(t, 1, applyCalls.Load())
+						}
+						require.Equal(t, request.RequestID, task.Completed.Receipt.RequestID)
+						require.Equal(t, request.CandidateHash, task.Completed.OutputHash)
+						ep, key, err := readEndpointAt(originalWorkerRoot, mount, m.ConfigFile())
+						require.NoError(t, err)
+						var actual model.AICompletedRepair
+						require.NoError(t, callEndpoint(ctx, ep, key, "/ai/completed", struct{ ID string }{request.RequestID}, &actual))
+						require.Equal(t, *task.Completed, actual, "the retained result must match the original Worker receipt")
+						observation, err := source.ObserveFile(ctx, "document")
+						require.NoError(t, err)
+						defer observation.Reader.Close()
+						readback, err := io.ReadAll(observation.Reader)
+						require.NoError(t, err)
+						require.Equal(t, "amount 120\n\nstable\n", string(readback))
+						require.Equal(t, task.Completed.OutputHash, observation.Identity.SHA256)
+						source.mu.Lock()
+						writes, token := source.writes, source.uploadToken
+						source.mu.Unlock()
+						require.Equal(t, 1, writes)
+						require.Equal(t, "document", token)
 					}
 					cancel()
 					select {
@@ -410,6 +512,11 @@ func testAIFailureDiscoveredByRunnerAndWorker(t *testing.T, retained bool) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	var tasks []ai.Task
+	if moved {
+		var task ai.Task
+		err := m.callAI(ctx, "/task", struct{ ID string }{originalTaskID}, &task)
+		t.Fatalf("retained file repair stayed %q (%s) after %d apply calls: %v", task.State, task.LastError, applyCalls.Load(), err)
+	}
 	_ = m.callAI(ctx, "/tasks", nil, &tasks)
 	status, statusErr := m.Status(ctx, mount)
 	t.Fatalf("automatic worker/runner did not finish: tasks=%+v status=%+v err=%v", tasks, status, statusErr)

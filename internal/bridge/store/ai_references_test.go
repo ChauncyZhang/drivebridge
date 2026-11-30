@@ -329,6 +329,44 @@ func TestAIProtectionDocumentResourcesDoNotPinUnrelatedSharedCodecVersions(t *te
 	require.NoError(t, s.Validate(ctx))
 }
 
+func TestAIApplyRetirementFencesOnlyAnUnacceptedRequest(t *testing.T) {
+	s, _, sc, _ := protectionFixture(t)
+	en := bind(t, s, entry(t, s, "retired-apply.md"), "retired-apply-object")
+	en, original := stage(t, s, en, "original local input")
+	codec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	require.NoError(t, err)
+	_, err = s.PutBlob(ctx, strings.NewReader(string(codec.Artifact())))
+	require.NoError(t, err)
+	require.NoError(t, s.PinAIBundle(ctx, "fixture", codec.Ref()))
+	desired, err := s.PutBlob(ctx, strings.NewReader("validated output"))
+	require.NoError(t, err)
+	remote := fileSnapshot(t, s, en.Token, "observed remote input")
+	expected := model.AIExpected{Target: model.AITarget{MountID: sc.MountID, EntryID: en.ID, JobID: original.ID}, Generation: en.Generation,
+		IdentityDigest: sc.IdentityHash, InputHash: string(en.Local), RemoteRevision: remote.ConflictVersion(), Bundle: codec.Ref(), PolicyRevision: 1}
+	v := model.AIValidation{ID: uuid.NewString(), Valid: true, Desired: desired, CandidateHash: string(desired), Expected: expected, ExpiresAt: time.Now().Add(time.Hour)}
+	require.NoError(t, s.SaveAIValidation(ctx, v))
+	require.NoError(t, s.SetAIPolicy(ctx, 1, true))
+	apply := model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: v.ID, CandidateHash: string(desired), Expected: expected}
+	protected, err := s.HistoryProtection(ctx)
+	require.NoError(t, err)
+	fenced, err := s.RetireUnacceptedAIApply(ctx, apply)
+	require.NoError(t, err)
+	require.Equal(t, model.AIUnacceptedApply{Apply: apply, StoreSource: protected.Source}, fenced)
+	_, err = s.StageAI(ctx, model.AIStageRequest{Apply: apply, Remote: remote, Bundle: codec.Ref()})
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	_, err = s.AIReceiptForApply(ctx, apply)
+	require.ErrorIs(t, err, ErrNotFound)
+	apply.RequestID = uuid.NewString()
+	stage := model.AIStageRequest{Apply: apply, Remote: remote, Bundle: codec.Ref()}
+	accepted, err := s.StageAI(ctx, stage)
+	require.NoError(t, err)
+	_, err = s.RetireUnacceptedAIApply(ctx, apply)
+	require.ErrorIs(t, err, model.ErrUnknownResult)
+	again, err := s.StageAI(ctx, stage)
+	require.NoError(t, err)
+	require.Equal(t, accepted, again)
+}
+
 func TestAIProtectionRetainsAcceptedJobBeyondOrdinaryPruning(t *testing.T) {
 	s, _, sc, _ := protectionFixture(t)
 	en := bind(t, s, entry(t, s, "accepted.md"), "accepted-resource")
