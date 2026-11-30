@@ -1013,18 +1013,38 @@ func TestAINativeDailyMigrationFencesHistoricalAndCurrentRoots(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- m.RunAIRunner(runnerCtx) }()
 	require.Eventually(t, func() bool {
+		select {
+		case err := <-done:
+			t.Errorf("AI runner exited during startup: %v", err)
+			return true
+		default:
+		}
 		check, cancel := context.WithTimeout(runnerCtx, 100*time.Millisecond)
 		defer cancel()
 		return m.callAI(check, "/status", nil, nil) == nil
-	}, 5*time.Second, 10*time.Millisecond)
+	}, 12*time.Second, 25*time.Millisecond)
+	if t.Failed() {
+		return
+	}
 	roster, err := m.readAIRootRoster(runnerCtx)
 	require.NoError(t, err)
-	bootstrap := ai.RepositoryBootstrapRequest{Root: moved, ConfigID: hashConfig(m.ConfigFile()), Fence: uuid.NewString()}
-	var live ai.RepositoryBootstrap
-	require.NoError(t, m.callAI(runnerCtx, "/bootstrap", bootstrap, &live))
-	old, err := ai.ReadRepositoryBootstrap(ctx, ai.RepositoryBootstrapRequest{Root: original.Root, ConfigID: hashConfig(m.ConfigFile()), Fence: uuid.NewString()})
-	require.NoError(t, err)
-	for _, header := range []ai.RepositoryBootstrap{live, old} {
+	for _, root := range []string{moved, original.Root} {
+		request := ai.RepositoryBootstrapRequest{Root: root, ConfigID: hashConfig(m.ConfigFile()), Fence: uuid.NewString()}
+		var header ai.RepositoryBootstrap
+		var readErr error
+		require.Eventually(t, func() bool {
+			check, cancel := context.WithTimeout(runnerCtx, 500*time.Millisecond)
+			defer cancel()
+			if root == moved {
+				readErr = m.callAI(check, "/bootstrap", request, &header)
+			} else {
+				header, readErr = ai.ReadRepositoryBootstrap(check, request)
+			}
+			// Startup reconciliation can write either root during the read.
+			// Validate the first stable proof without retrying a bad fence.
+			return !errors.Is(readErr, model.ErrVersionChanged) && !errors.Is(readErr, bolt.ErrTimeout)
+		}, 5*time.Second, 25*time.Millisecond)
+		require.NoError(t, readErr)
 		require.Equal(t, "5", header.Floor, "a native charge source must be fenced before the new runner is usable")
 		require.Equal(t, roster.Instance, header.ChargeInstallation)
 	}
