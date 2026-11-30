@@ -446,6 +446,19 @@ func parkFailureTaskTx(tx *bolt.Tx, task *Task, now time.Time) (bool, error) {
 }
 
 func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, observedScopes []FailureScope) error {
+	return r.promoteFailureWaiting(ctx, limit, observedScopes, false)
+}
+
+// PromoteRetainedFailureWaiting reclaims slots for tasks already owned by the
+// original repository. It requires a complete, matching original observation.
+func (r *Repository) PromoteRetainedFailureWaiting(ctx context.Context, limit int, observedScopes []FailureScope) error {
+	if r.protection == nil || r.protection.chargeFence == nil || r.budgetAdmission == nil {
+		return ErrRepositoryProtectionRequired
+	}
+	return r.promoteFailureWaiting(ctx, limit, observedScopes, true)
+}
+
+func (r *Repository) promoteFailureWaiting(ctx context.Context, limit int, observedScopes []FailureScope, retained bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -500,6 +513,9 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 				return err
 			}
 			if admitted && t.State != "waiting_slot" || !admitted && !r.canReadmitOriginalIntakeTx(tx, t, scope) {
+				return nil
+			}
+			if retained && !r.retainedBacklogReadyTx(tx, t, scope, now) {
 				return nil
 			}
 			if i := slices.Index(domains[:], t.Target.Type); i >= 0 {
@@ -596,6 +612,19 @@ func (r *Repository) PromoteFailureWaiting(ctx context.Context, limit int, obser
 		}
 		return aiPut(tx, "meta", nextDomainKey, next)
 	})
+}
+
+func (r *Repository) retainedBacklogReadyTx(tx *bolt.Tx, task Task, scope FailureScope, now time.Time) bool {
+	if task.Apply != nil || task.Recovery != nil || task.Receipt != nil || task.Completed != nil ||
+		task.CompletedRecovery != nil || task.Wait != nil || len(task.Previous) != 0 || len(task.RecoveryHistory) != 0 {
+		return false
+	}
+	if (task.Capture != nil || task.Response != nil) && !evaluationTask(task) {
+		return false
+	}
+	fresh, ok := r.originalIntakeObservationTx(tx, task, scope)
+	return ok && fresh.Target == task.Target && task.OriginalFailure.Target == task.Target &&
+		!now.Before(fresh.NotBefore) && !now.Before(RetryAfterDeadline(fresh.Failure))
 }
 
 func legacyCoolingFailure(t Task, now time.Time) bool {

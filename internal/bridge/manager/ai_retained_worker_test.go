@@ -31,6 +31,12 @@ func TestAIRetainedActiveWaitResumesWithOriginalLiveStore(t *testing.T) {
 	}
 }
 
+func TestAIRetainedBacklogRestoresOriginalAdmission(t *testing.T) {
+	for _, mode := range []string{"ready", "offline", "desktop_stopped", "folder_changed", "identity_changed", "previously_canceled", "source_replaced", "cooldown", "queue_full", "legacy_ready", "diagnose"} {
+		t.Run(mode, func(t *testing.T) { assertRetainedActiveWait(t, "backlog_"+mode) })
+	}
+}
+
 func TestAIRetainedWaitContinuesInNativeRunner(t *testing.T) {
 	for _, mode := range []string{"diagnose", "cancel"} {
 		t.Run(mode, func(t *testing.T) { assertRetainedActiveWait(t, mode) })
@@ -55,6 +61,8 @@ func TestAIRetainedRecoveryRetriesProvenUnacceptedOriginal(t *testing.T) {
 
 func assertRetainedActiveWait(t *testing.T, mode string) {
 	t.Helper()
+	backlog := strings.HasPrefix(mode, "backlog_")
+	mode = strings.TrimPrefix(mode, "backlog_")
 	runMulti := strings.HasPrefix(mode, "multi")
 	runUnaccepted := mode == "unaccepted"
 	runRecovery := mode == "recover" || mode == "cancel_recovery" || runMulti || runUnaccepted
@@ -223,11 +231,26 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	owner := ownershipFor(m.ConfigFile(), spec)
 	original, err := m.aiRoot(ctx)
 	require.NoError(t, err)
-	root := newNativeRetainedReceiptRepository(t, ctx, m, original)
+	var root *ai.Repository
+	var legacySource string
+	if mode == "legacy_ready" {
+		originalScope := ai.RepositoryScope{ConfigID: hashConfig(m.ConfigFile()), Accounts: []ai.RepositoryAccount{{ProfileID: spec.Profile.ID, IdentityHash: spec.Profile.IdentityHash}}}
+		root, err = ai.OpenProtectedRepository(ctx, original, originalScope, m.domain, ai.RepositoryOptions{})
+		require.NoError(t, err)
+		snapshot, err := root.RepositoryBootstrap(ctx, ai.RepositoryBootstrapRequest{Root: original, ConfigID: originalScope.ConfigID, Fence: uuid.NewString()})
+		require.NoError(t, err)
+		require.Contains(t, []string{"3", "4"}, snapshot.Floor)
+		legacySource = snapshot.Source
+	} else {
+		root = newNativeRetainedReceiptRepository(t, ctx, m, original)
+	}
 	defer root.Close()
 	settings := config.DefaultAISettings()
 	settings.Mode, settings.Endpoint, settings.Model, settings.SecretRef = "auto", "https://example.invalid/v1/responses", "old", "local:fixture"
 	settings.AllowedMounts = []model.MountID{mount}
+	if mode == "queue_full" {
+		settings.Budgets.QueueSize = 1
+	}
 	settingsFile := config.AISettingsPath(m.ConfigFile())
 	settings, err = config.SaveAISettings(ctx, settingsFile, 0, settings)
 	require.NoError(t, err)
@@ -237,13 +260,42 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	require.NoError(t, err)
 	require.Len(t, tasks, 1)
 	originalTask := tasks[0]
-	originalTask.State, originalTask.ResumeState, originalTask.LastError = "waiting_condition", "diagnosing", "unauthorized"
-	originalTask.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: originalTask.ID, CycleID: originalTask.CycleID, OwnerKey: originalTask.OwnerKey, EpisodeID: originalTask.EpisodeID, Target: originalTask.Target, ResumeState: "diagnosing", Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: ai.ModelConfigurationEpoch(settings)}}
-	originalTask, err = root.SaveTask(ctx, originalTask)
-	require.NoError(t, err)
+	if backlog {
+		require.Equal(t, "waiting_slot", originalTask.State)
+	} else {
+		originalTask.State, originalTask.ResumeState, originalTask.LastError = "waiting_condition", "diagnosing", "unauthorized"
+		originalTask.Wait = &ai.WaitState{Reason: ai.WaitAIConfiguration, TaskID: originalTask.ID, CycleID: originalTask.CycleID, OwnerKey: originalTask.OwnerKey, EpisodeID: originalTask.EpisodeID, Target: originalTask.Target, ResumeState: "diagnosing", Condition: ai.ResumeCondition{Event: "model_configuration_changed", Epoch: ai.ModelConfigurationEpoch(settings)}}
+		originalTask, err = root.SaveTask(ctx, originalTask)
+		require.NoError(t, err)
+	}
 	if mode == "previously_canceled" {
 		originalTask, err = root.Cancel(ctx, originalTask.ID)
 		require.NoError(t, err)
+	}
+	retainedCount := 1
+	if mode == "queue_full" {
+		other, err := s.ObserveEntry(ctx, store.Observation{Remote: "occupied-slot", Kind: model.KindFolder, Token: "owned-slot"})
+		require.NoError(t, err)
+		require.NoError(t, s.RecordDirectoryOnline(ctx, other, &failure))
+		require.NoError(t, discoverAndObserveTestFailures(ctx, m, root, scope))
+		pending, err := root.Tasks(ctx)
+		require.NoError(t, err)
+		require.Len(t, pending, 2)
+		for _, existing := range pending {
+			if existing.Target.EntryID == other.ID {
+				existing.State, existing.NextAt = "queued", now.Add(time.Hour)
+				_, err = root.SaveTask(ctx, existing)
+				require.NoError(t, err)
+			}
+		}
+		retainedCount++
+	}
+	originalCharges := 0
+	if backlog && runNative || mode == "legacy_ready" {
+		attempt, err := root.ReserveCall(ctx, originalTask.CycleID, "diagnose", settings.Budgets, now)
+		require.NoError(t, err)
+		require.NoError(t, root.FinishCall(ctx, attempt, ai.Usage{InputTokens: 15, OutputTokens: 1}, now))
+		originalCharges++
 	}
 	require.NoError(t, root.Close())
 
@@ -254,7 +306,15 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	currentRoot, err := m.aiRoot(ctx)
 	require.NoError(t, err)
 	require.NotEqual(t, original, currentRoot)
-	current := newNativeRetainedReceiptRepository(t, ctx, m, currentRoot)
+	var current *ai.Repository
+	if mode == "legacy_ready" {
+		require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, currentRoot))
+		require.NoError(t, m.enrollHistoricalAIChargeRoots(ctx))
+		require.NoError(t, m.activateNativeChargeRoots(ctx))
+		current = offlineCoordinatedChargeRepository(t, m, currentRoot)
+	} else {
+		current = newNativeRetainedReceiptRepository(t, ctx, m, currentRoot)
+	}
 	defer current.Close()
 	stopAI, err := m.serveAI(ctx, currentRoot, current, nil, &ai.Runner{Repository: current})
 	require.NoError(t, err)
@@ -275,9 +335,9 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	unrelated, err := s.ObserveEntry(ctx, store.Observation{Remote: "different-target", Kind: model.KindFolder, Token: "different-token"})
 	require.NoError(t, err)
 	require.NoError(t, s.RecordDirectoryOnline(ctx, unrelated, &model.OnlineFailure{SchemaVersion: 1, ID: "unrelated-failure", Cause: "api_error_unknown", Outcome: "not_dispatched", At: now.Add(-2 * time.Minute)}))
-	want := "waiting_condition"
+	want := originalTask.State
 	switch mode {
-	case "ready":
+	case "ready", "legacy_ready":
 		want = "queued"
 	case "offline":
 		stopWorker()
@@ -499,7 +559,7 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 			defer cancel()
 			return m.callAI(readCtx, "/budget-usage", nil, &usage) == nil
 		}, 3*time.Second, 25*time.Millisecond)
-		require.EqualValues(t, probeCount.Load()+diagnosisCount.Load(), usage.Used)
+		require.Equal(t, originalCharges+int(probeCount.Load()+diagnosisCount.Load()), usage.Used)
 		finish()
 		old := offlineCoordinatedChargeRepository(t, m, original)
 		defer old.Close()
@@ -517,8 +577,19 @@ func assertRetainedActiveWait(t *testing.T, mode string) {
 	require.Equal(t, want, got.State)
 	retainedTasks, err := old.Tasks(ctx)
 	require.NoError(t, err)
-	require.Len(t, retainedTasks, 1, "the retained intake cannot create a task for a newly observed failure")
+	require.Len(t, retainedTasks, retainedCount, "the retained intake cannot create a task for a newly observed failure")
 	require.Equal(t, originalTask.CycleID, got.CycleID)
+	require.Equal(t, originalTask.OriginalFailure, got.OriginalFailure)
+	if legacySource != "" {
+		identity, err := old.ProtectionIdentity(ctx)
+		require.NoError(t, err)
+		require.Equal(t, legacySource, identity.Source)
+	}
+	if backlog {
+		usage, err := old.BudgetUsage(ctx, settings.Budgets.DailyCalls, now)
+		require.NoError(t, err)
+		require.Equal(t, originalCharges, usage.Used, "queue admission does not reserve a call")
+	}
 	_, err = current.Task(ctx, originalTask.ID)
 	require.ErrorIs(t, err, ai.ErrNotFound)
 }

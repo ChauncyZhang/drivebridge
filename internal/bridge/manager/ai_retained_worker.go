@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
@@ -79,6 +80,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 	}
 	observations := map[model.MountID]retainedAIWorker{}
 	var result error
+	var scanned bool
 	stateDir := filepath.Dir(filepath.Dir(root))
 	for _, owner := range owners {
 		mount := owner.Scope.MountID
@@ -107,6 +109,7 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		spec.Paths.Root, spec.Paths.VFS = owner.Root, owner.VFSRoot
 		worker, err := m.discoverAIMountFailures(observed, repo, spec, scope, nil)
 		if err == nil && worker == original.endpoint {
+			scanned = true
 			original.active = true
 			observations[mount] = original
 			err = m.wakeAIBudgetTasks(observed, repo, scope, worker)
@@ -116,5 +119,25 @@ func (m *Manager) reconcileRetainedAIWaits(ctx context.Context, repo *ai.Reposit
 		}
 		result = errors.Join(result, err)
 	}
-	return observations, result
+	if !scanned {
+		return observations, result
+	}
+	err = m.withAIWorkerQueueSettings(ctx, repo, func(ctx context.Context, current config.AISettings) error {
+		if current.Mode == "off" {
+			return nil
+		}
+		var scopes []ai.FailureScope
+		for _, worker := range observations {
+			scope := retainedAIWorkerScope(worker)
+			observed := context.WithValue(ctx, retainedAIWorkerKey{}, worker)
+			if worker.active && aiMountAllowed(current, scope.MountID) && m.currentAIWorker(observed, scope, worker.endpoint) {
+				scopes = append(scopes, scope)
+			}
+		}
+		if len(scopes) == 0 {
+			return nil
+		}
+		return repo.PromoteRetainedFailureWaiting(ctx, current.Budgets.QueueSize, scopes)
+	})
+	return observations, errors.Join(result, err)
 }
