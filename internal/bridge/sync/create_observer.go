@@ -32,6 +32,8 @@ type CreationObservation struct {
 	Token, Revision, Name, Reason, Phase string
 	ContentHash, NamespaceHash           string
 	Verified                             bool
+	// ListLossAnchors describes a proved import loss, not a verified write.
+	ListLossAnchors int
 }
 
 // ObserveCreation only observes the original operation. It neither binds a
@@ -177,6 +179,7 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 			}
 			if !bytes.Equal(wanted, actual) {
 				out.Reason = "content_mismatch"
+				out.ListLossAnchors = observeBoundListLoss(ctx, source, op, codec, input, wanted, view)
 				return fail("readback", errors.Join(model.ErrUnknownResult, errCreationContentMismatch))
 			}
 		}
@@ -189,6 +192,37 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 	out.Phase = "readback"
 	out.Verified = true
 	return out, nil
+}
+
+func observeBoundListLoss(ctx context.Context, source ReadOnlyCreationSource, op model.CreateOp, codec *markdown.Codec, input, wanted []byte, current model.DocView) int {
+	if op.Token == "" || op.Bundle.ID == "" || op.Revision == "" || op.Revision != current.Revision {
+		return 0
+	}
+	var layout *markdown.ContentError
+	if err := markdown.ValidateCreateXML(wanted); !errors.As(err, &layout) || layout.Detail != markdown.CreateListContinuation {
+		return 0
+	}
+	inputHash := sha256.Sum256(input)
+	if op.Input != model.BlobID(hex.EncodeToString(inputHash[:])) {
+		return 0
+	}
+	readCtx, cancel := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
+	defer cancel()
+	historical, err := source.FetchDoc(readCtx, op.Token, op.Revision)
+	if err != nil || readCtx.Err() != nil || historical.Token != op.Token || historical.Revision != op.Revision || len(historical.Warnings) != 0 {
+		return 0
+	}
+	creation, err := codec.DecodeWithOptions(historical.XML, historical.Revision, markdown.Options{
+		SourceURL: historical.SourceURL, ReferenceMap: historical.ReferenceMap, ProjectionVersion: current.ProjectionVersion,
+	})
+	if err != nil {
+		return 0
+	}
+	proof, err := codec.ProveCreateListLoss(input, creation, current)
+	if err != nil {
+		return 0
+	}
+	return len(proof.Insertions)
 }
 
 // The store's blob IDs are lowercase SHA-256 digests. Compare a bounded stream

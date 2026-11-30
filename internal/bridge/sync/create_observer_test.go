@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/cloud"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/lib/larkcli"
@@ -199,6 +200,73 @@ func TestObserveCreationDocumentValidation(t *testing.T) {
 			got, err := ObserveCreation(context.Background(), s, observerOp(), []byte("你好世界\n"))
 			if got.Verified || got.Token != "candidate" || got.Phase != tc.phase || got.Reason != tc.reason || !errors.Is(err, tc.want) {
 				t.Fatalf("observation=%+v err=%v", got, err)
+			}
+		})
+	}
+}
+
+type creationHistorySource struct {
+	*creationReadSource
+	historical cloud.Document
+	revisions  []string
+}
+
+func (s *creationHistorySource) FetchDoc(ctx context.Context, token, revision string) (cloud.Document, error) {
+	s.revisions = append(s.revisions, revision)
+	if revision == "" {
+		return s.creationReadSource.FetchDoc(ctx, token, revision)
+	}
+	if err := ctx.Err(); err != nil {
+		return cloud.Document{}, err
+	}
+	return s.historical, nil
+}
+
+func TestObserveCreationBindsListLossToOriginalReadback(t *testing.T) {
+	const original = "1. First\n\n   ```text\n   run\n   ```\n\n   Keep this.\n1. Next\n"
+	const imported = `<title id="doc">临时文档</title><ol><li id="first" seq="1">First<pre lang="text"><code>run<br/></code></pre></li><li id="next" seq="2">Next</li></ol>`
+	input := []byte(original)
+	digest := sha256.Sum256(input)
+	codec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name         string
+		change       func(*model.CreateOp, *creationHistorySource)
+		historicRead bool
+		provedLoss   bool
+	}{
+		{name: "same original creation", historicRead: true, provedLoss: true},
+		{name: "new revision", change: func(_ *model.CreateOp, s *creationHistorySource) { s.doc.Revision = "8" }},
+		{name: "no confirmed identity", change: func(op *model.CreateOp, _ *creationHistorySource) { op.Token = "" }},
+		{name: "no fixed bundle", change: func(op *model.CreateOp, _ *creationHistorySource) { op.Bundle = model.AIBundleRef{} }},
+		{name: "changed local input", change: func(op *model.CreateOp, _ *creationHistorySource) { op.Input = "different" }},
+		{name: "historical read is another resource", historicRead: true, change: func(_ *model.CreateOp, s *creationHistorySource) { s.historical.Token = "other" }},
+		{name: "unexpected original response", historicRead: true, change: func(_ *model.CreateOp, s *creationHistorySource) { s.historical.Warnings = []string{"incomplete"} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			op := observerOp()
+			op.State, op.Token, op.Revision, op.Bundle, op.Input = "bound", "candidate", "7", codec.Ref(), model.BlobID(hex.EncodeToString(digest[:]))
+			base := observerSource()
+			base.doc.XML = []byte(imported)
+			s := &creationHistorySource{creationReadSource: base, historical: base.doc}
+			if tc.change != nil {
+				tc.change(&op, s)
+			}
+			observation, err := ObserveCreation(context.Background(), s, op, input, codec)
+			if !errors.Is(err, errCreationContentMismatch) || observation.Verified || observation.Reason != "content_mismatch" {
+				t.Fatal("loss observation passed normal creation verification", observation, err)
+			}
+			if (observation.ListLossAnchors > 0) != tc.provedLoss || tc.provedLoss && observation.ListLossAnchors != 1 {
+				t.Fatal("unexpected proof result", observation.ListLossAnchors)
+			}
+			want := []string{""}
+			if tc.historicRead {
+				want = append(want, "7")
+			}
+			if !reflect.DeepEqual(s.revisions, want) {
+				t.Fatal("read the wrong original version", s.revisions, want)
 			}
 		})
 	}
