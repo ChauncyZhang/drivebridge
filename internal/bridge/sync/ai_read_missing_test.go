@@ -52,7 +52,7 @@ func TestUndeliveredReadUsesCurrentOriginalJobProgressAndPreservesFullRequestAud
 				t.Fatal(err)
 			}
 			next, err = p.Process(bg, next)
-			if err != nil || next.State != "learning" || next.CompletedRecovery == nil || f.source.writes != 1 {
+			if err != nil || next.State != "completed" || next.CompletedRecovery == nil || f.source.writes != 1 {
 				t.Fatal("missing original final F3 or repeated mutation", next.State, err, f.source.writes)
 			}
 			if _, err = f.s.AIRecoveryIntent(bg, f.request.ActionID); !errors.Is(err, store.ErrNotFound) {

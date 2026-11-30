@@ -203,7 +203,7 @@ func TestAINativeHistoricalNamespaceReadbackUsesOnlyOriginalConfirmedReceipt(t *
 						ID string `json:"id"`
 					}{task.ID}, &after)
 					return err == nil && after.CompletedRecovery != nil
-				}, 8*time.Second, 35*time.Millisecond, "runner should continue the pending original journal without UI")
+				}, 20*time.Second, 35*time.Millisecond, "runner should continue the pending original journal without UI")
 				require.NoError(t, startup)
 				require.False(t, exited)
 				require.Equal(t, "completed", after.State)

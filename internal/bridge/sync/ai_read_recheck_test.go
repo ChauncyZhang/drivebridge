@@ -220,7 +220,7 @@ func TestPendingReadRevalidatesChangedConditionsWithoutLosingOriginalCycle(t *te
 			if scenario == "binary_policy_changed" {
 				content = string(f.source.file)
 			}
-			if err != nil || next.State != "learning" || next.CompletedRecovery == nil || f.source.writes != 1 || !strings.Contains(content, "alpha recovered") {
+			if err != nil || next.State != "completed" || next.CompletedRecovery == nil || f.source.writes != 1 || !strings.Contains(content, "alpha recovered") {
 				t.Fatal("revalidated original job lacks independent final proof", next.State, err, f.source.writes)
 			}
 			if intent, err := f.s.AIRecoveryIntent(bg, f.request.ActionID); err != nil || intent != f.request {

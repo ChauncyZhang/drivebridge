@@ -102,12 +102,15 @@ func TestMissingWorkerAdmissionContinuesSamePipelineRequestAndBudget(t *testing.
 		t.Fatal(err)
 	}
 	next, err = p.Process(bg, next)
-	if err != nil || next.State != "learning" || next.CompletedRecovery == nil || !ai.RecoveryReceiptMatches(r, *next.CompletedRecovery) || source.writes != 1 {
+	if err != nil || next.State != "completed" || next.CompletedRecovery == nil || !ai.RecoveryReceiptMatches(r, *next.CompletedRecovery) || source.writes != 1 {
 		t.Fatal("original F3 missing or duplicated write", next.State, err, source.writes)
 	}
-	next, err = p.Process(bg, next)
-	if err != nil || next.State != "completed" || next.CycleID != task.CycleID || next.Recovery.ActionID != r.ActionID {
+	next, err = repo.SaveTask(bg, next)
+	if err != nil || next.State != "completed" || next.CycleID != task.CycleID || next.Recovery == nil || next.Recovery.ActionID != r.ActionID {
 		t.Fatal(next.State, err)
+	}
+	if due, err := repo.DueTasks(bg, time.Now(), 1); err != nil || len(due) != 0 {
+		t.Fatal("completed recovery remains runnable", due, err)
 	}
 	if _, err = repo.ReserveCall(bg, task.CycleID, "diagnose", settings.Budgets, time.Now()); !errors.Is(err, ai.ErrBudget) {
 		t.Fatal("recovery reset exhausted original budget", err)

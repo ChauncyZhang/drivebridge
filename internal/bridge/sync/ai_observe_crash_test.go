@@ -230,7 +230,7 @@ func TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOr
 					t.Fatal(err)
 				}
 				next, err = pipeline.Process(bg, next)
-				if err != nil || next.State != "learning" || next.CompletedRecovery == nil || !ai.RecoveryReceiptMatches(resume, *next.CompletedRecovery) || source.writes != 2 || !strings.Contains(source.xml, "gamma recovered") {
+				if err != nil || next.State != "completed" || next.CompletedRecovery == nil || !ai.RecoveryReceiptMatches(resume, *next.CompletedRecovery) || source.writes != 2 || !strings.Contains(source.xml, "gamma recovered") {
 					t.Fatal("original final F3 lost or first write replayed", next.State, err, source.writes)
 				}
 				if _, err = repo.ReserveCall(bg, task.CycleID, "diagnose", settings.Budgets, time.Now()); !errors.Is(err, ai.ErrBudget) {
