@@ -30,7 +30,24 @@ type DiagnosticEvidence struct {
 // versions cannot silently expand authority in an older planner.
 func AdmissibleRecoveryDescriptors(c model.AICapture, advertised []ActionDescriptor) []ActionDescriptor {
 	out := []ActionDescriptor{}
-	if c.RecoveryDomain == "namespace" || c.Expected.Target.NamespaceID != "" || c.Expected.Target.Type == "profile_history" {
+	if c.Expected.Target.Type == "profile_history" {
+		return out
+	}
+	if c.RecoveryDomain == "namespace" || c.Expected.Target.NamespaceID != "" {
+		target := c.Expected.Target
+		if !c.NamespaceObservation || c.RecoveryDomain != "namespace" || target.NamespaceID == "" || target.EntryID == "" || target.Type != "" && target.Type != "namespace_op" || target.JobID != "" || target.ConflictID != "" || target.RepositoryID != "" || c.Kind != model.KindFolder || c.Failure.Outcome != "dispatched_unconfirmed" {
+			return out
+		}
+		for _, known := range RecoveryDescriptors(false) {
+			if known.ID != "observe_pending_operation" {
+				continue
+			}
+			for _, a := range advertised {
+				if a.ID == known.ID && a.Version == known.Version && a.ReadOnly == known.ReadOnly {
+					return []ActionDescriptor{known}
+				}
+			}
+		}
 		return out
 	}
 	if c.Kind != model.KindFolder && c.Kind != model.KindDocx && c.Kind != model.KindFile {

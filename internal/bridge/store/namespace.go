@@ -14,6 +14,7 @@ import (
 )
 
 type namespaceRecord struct {
+	CreateParent       *NamespaceDeleteParent    `json:"create_parent,omitempty"`
 	DeleteParent       *NamespaceDeleteParent    `json:"delete_parent,omitempty"`
 	FuseSoftRemove     bool                      `json:"fuse_soft_remove,omitempty"`
 	FuseSoftRestore    string                    `json:"fuse_soft_restore,omitempty"`
@@ -212,6 +213,15 @@ func (s *Store) prepareNamespaceTx(tx *bolt.Tx, op model.NamespaceOp, editorBack
 		r.FuseSoftRemove = op.Kind == "rename" && src.Token != "" && src.Kind != model.KindFolder && fuseSoftRemoveRename(op.Src, op.Dst)
 		if op.Kind == "mkdir" {
 			r.TemporaryName = "DriveBridge-pending-" + op.ID
+			binding := NamespaceDeleteParent{Token: s.scope.FolderToken}
+			if parentRemote := entryParent(model.Entry{Remote: op.Dst}); parentRemote != "" {
+				parent, er := byPath(tx, parentRemote)
+				if er != nil {
+					return er
+				}
+				binding = NamespaceDeleteParent{ID: parent.ID, Token: parent.Token}
+			}
+			r.CreateParent = &binding
 		}
 		affected, er := namespaceEntriesTx(tx, src, dst)
 		if er != nil {
@@ -697,43 +707,47 @@ func (s *Store) NamespaceActions(ctx context.Context) (out []model.NamespaceOp, 
 }
 func (s *Store) AcknowledgeNamespaceAction(ctx context.Context, id string) error {
 	return s.update(ctx, func(tx *bolt.Tx) error {
-		var r namespaceRecord
-		if er := get(tx, "namespace", id, &r); er != nil {
-			return er
-		}
-		if r.Op.State != "finished" {
-			return ErrInvalidState
-		}
-		if r.Dispatched {
-			return model.ErrUnknownResult
-		}
-		if !r.ActionPending {
-			return nil
-		}
-		blocked, err := managedNamespaceBlockedTx(tx, r)
+		return acknowledgeNamespaceActionTx(tx, id)
+	})
+}
+
+func acknowledgeNamespaceActionTx(tx *bolt.Tx, id string) error {
+	var r namespaceRecord
+	if er := get(tx, "namespace", id, &r); er != nil {
+		return er
+	}
+	if r.Op.State != "finished" {
+		return ErrInvalidState
+	}
+	if r.Dispatched {
+		return model.ErrUnknownResult
+	}
+	if !r.ActionPending {
+		return nil
+	}
+	blocked, err := managedNamespaceBlockedTx(tx, r)
+	if err != nil {
+		return err
+	}
+	if blocked {
+		return ErrBusy
+	}
+	if r.Op.Kind == "mkdir" {
+		en, err := entryTx(tx, r.Op.ResultID)
 		if err != nil {
 			return err
 		}
-		if blocked {
-			return ErrBusy
+		if en.Token == "" {
+			return ErrInvalidState
 		}
-		if r.Op.Kind == "mkdir" {
-			en, err := entryTx(tx, r.Op.ResultID)
-			if err != nil {
-				return err
-			}
-			if en.Token == "" {
-				return ErrInvalidState
-			}
-			en.Status = model.StatusSynced
-			if err = saveEntry(tx, en); err != nil {
-				return err
-			}
+		en.Status = model.StatusSynced
+		if err = saveEntry(tx, en); err != nil {
+			return err
 		}
-		r.ActionPending = false
-		if r.Op.Online != nil {
-			r.Op.Online.Resolved = true
-		}
-		return put(tx, "namespace", id, r)
-	})
+	}
+	r.ActionPending = false
+	if r.Op.Online != nil {
+		r.Op.Online.Resolved = true
+	}
+	return put(tx, "namespace", id, r)
 }

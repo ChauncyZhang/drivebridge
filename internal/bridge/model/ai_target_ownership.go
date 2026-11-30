@@ -15,7 +15,8 @@ type AITargetOwnershipRequest struct {
 
 // AITargetOwnership is a read-only local ownership fact, never completion or
 // authorization to replay a mutation. OriginalTarget stays unchanged; Target
-// only fills its missing type/profile from the original Store. ResourceHash is
+// fills missing type/profile and a committed mkdir's original ResultID from
+// the original Store. ResourceHash is
 // an opaque account+provider-object identity, empty for an uncreated object.
 // It does not grant a new budget or replace original quota/episode aliases.
 type AITargetOwnership struct {
@@ -46,6 +47,12 @@ func ValidAITargetOwnership(req AITargetOwnershipRequest, proof AITargetOwnershi
 	want := req.Target
 	if want.ProfileID != "" && want.ProfileID != o.ProfileID || want.MountID != o.MountID || want.EntryID == "" && want.NamespaceID == "" || want.RepositoryID != "" {
 		return false
+	}
+	if want.EntryID == "" && proof.Target.EntryID != "" {
+		if want.NamespaceID == "" || proof.OperationKind != "mkdir" || proof.Kind != KindFolder || proof.Generation == 0 || proof.Tombstoned || !ownershipUUID(string(proof.Target.EntryID)) {
+			return false
+		}
+		want.EntryID = proof.Target.EntryID
 	}
 	if want.EntryID == "" && (proof.Kind != "" || proof.Generation != 0 || proof.ResourceHash != "" || proof.Tombstoned) {
 		return false

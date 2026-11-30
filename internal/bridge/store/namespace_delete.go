@@ -7,7 +7,8 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-// NamespaceDeleteParent is the immutable provider binding at local deletion.
+// NamespaceDeleteParent is an immutable provider parent binding captured with
+// local namespace intent. Creation and deletion retain independent bindings.
 type NamespaceDeleteParent struct {
 	ID    model.EntryID `json:"id,omitempty"`
 	Token string        `json:"token"`

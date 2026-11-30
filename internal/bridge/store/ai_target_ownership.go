@@ -59,14 +59,13 @@ func (s *Store) AITargetOwnership(ctx context.Context, req model.AITargetOwnersh
 			default:
 				return ErrIntegrity
 			}
-			for _, before := range ns.Before {
-				if target.EntryID != "" && before.ID == target.EntryID {
-					if en.ID != "" {
-						return ErrIntegrity
-					}
-					en = before
+			if target.EntryID != "" || ns.Op.Kind == "mkdir" {
+				en, e = namespaceAIEntryTx(tx, p.scope, ns, target.EntryID)
+				if e != nil {
+					return e
 				}
 			}
+			target.EntryID = en.ID
 			typ = "namespace_op"
 		} else {
 			en, e = entryTx(tx, target.EntryID)

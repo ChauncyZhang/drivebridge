@@ -87,6 +87,9 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 	if err = e.check(ctx); err != nil {
 		return capture, nil, err
 	}
+	if target.NamespaceID != "" {
+		return e.captureAIMetadata(ctx, target)
+	}
 	if e.deps.ShouldSync != nil {
 		allowed, er := e.deps.ShouldSync(ctx, target.EntryID)
 		if er != nil {
@@ -95,9 +98,6 @@ func (e *Engine) captureAI(ctx context.Context, target model.AITarget) (capture 
 		if !allowed {
 			return capture, nil, model.ErrIdentityChanged
 		}
-	}
-	if target.NamespaceID != "" {
-		return e.captureAIMetadata(ctx, target)
 	}
 	en, err := e.store.Entry(ctx, target.EntryID)
 	if err != nil {

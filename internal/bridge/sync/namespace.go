@@ -455,10 +455,14 @@ func (e *Engine) reconcileNamespaceDelete(ctx context.Context, work store.Namesp
 	return true, nil
 }
 func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en model.Entry) error {
-	parent, err := e.parentToken(ctx, en.Remote)
+	binding, err := e.store.NamespaceCreateParent(ctx, work.Op.ID)
 	if err != nil {
+		if errors.Is(err, store.ErrBusy) || errors.Is(err, store.ErrFrozen) {
+			return errors.Join(errParentPending, err)
+		}
 		return err
 	}
+	parent := binding.Token
 	if en.Token == "" {
 		temp := work.TemporaryName
 		if temp == "" {
@@ -472,9 +476,12 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 			if err != nil {
 				return err
 			}
+			if err = e.namespaceObservationAllowed(ctx, work, en); err != nil {
+				return err
+			}
 			matches := 0
 			for _, item := range items {
-				if item.Type == "folder" && item.Name == temp {
+				if item.Type == "folder" && item.Name == temp && item.Token != "" && (item.ParentToken == "" || item.ParentToken == parent) {
 					en.Token = item.Token
 					matches++
 				}
@@ -506,16 +513,19 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 	if err != nil {
 		return err
 	}
-	items, err := e.namespaceList(ctx, parent)
-	if err != nil {
-		return err
-	}
-	item, found := listedToken(items, en.Token)
-	if !found {
-		return model.ErrUnknownResult
-	}
 	if work.Dispatched && work.Step == "create_folder" {
-		if item.Name != work.TemporaryName {
+		items, er := e.namespaceList(ctx, parent)
+		if er != nil {
+			return er
+		}
+		if er = e.namespaceObservationAllowed(ctx, work, en); er != nil {
+			return er
+		}
+		item, found, er := listedNamespaceResource(items, en.Token, model.KindFolder)
+		if er != nil {
+			return er
+		}
+		if !found || item.Name != work.TemporaryName || item.ParentToken != "" && item.ParentToken != parent {
 			return model.ErrUnknownResult
 		}
 		if err = e.store.ConfirmNamespaceStep(ctx, work.Op.ID, "create_folder"); err != nil {
@@ -526,35 +536,76 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 			return err
 		}
 	}
-	if item.Name != path.Base(en.Remote) {
+	proof, err := e.store.NamespaceDestinationProof(ctx, work.Op.ID)
+	if err != nil {
+		return err
+	}
+	items, err := e.namespaceList(ctx, proof.ParentToken)
+	if err != nil {
+		return err
+	}
+	if err = e.namespaceObservationAllowed(ctx, work, proof.Entry); err != nil {
+		return err
+	}
+	item, found, err := listedNamespaceResource(items, proof.Entry.Token, model.KindFolder)
+	if err != nil {
+		return err
+	}
+	if !found || item.ParentToken != "" && item.ParentToken != proof.ParentToken {
+		return model.ErrUnknownResult
+	}
+	if item.Name != proof.Name {
 		if work.Dispatched {
 			return model.ErrUnknownResult
 		}
 		if err = e.store.BeginNamespaceDispatch(ctx, work.Op.ID, "rename"); err != nil {
 			return err
 		}
-		renameErr := e.source.Rename(ctx, en.Token, model.KindFolder, path.Base(en.Remote))
+		renameErr := e.source.Rename(ctx, proof.Entry.Token, model.KindFolder, proof.Name)
 		if errors.Is(renameErr, cloud.ErrNotDispatched) {
 			return errors.Join(renameErr, e.store.RejectNamespaceDispatch(context.WithoutCancel(ctx), work.Op.ID, "rename"))
 		}
-		items, err = e.namespaceList(ctx, parent)
+		items, err = e.namespaceList(ctx, proof.ParentToken)
 		if err != nil {
 			return errors.Join(renameErr, err)
 		}
-		item, found = listedToken(items, en.Token)
-		if !found || item.Name != path.Base(en.Remote) {
+		if err = e.namespaceObservationAllowed(ctx, work, proof.Entry); err != nil {
+			return err
+		}
+		item, found, err = listedNamespaceResource(items, proof.Entry.Token, model.KindFolder)
+		if err != nil {
+			return err
+		}
+		if !found || item.Name != proof.Name || item.ParentToken != "" && item.ParentToken != proof.ParentToken {
 			return errors.Join(model.ErrUnknownResult, renameErr)
 		}
-		if err = e.store.ConfirmNamespaceStep(ctx, work.Op.ID, "rename"); err != nil {
-			return err
-		}
-	} else if work.Dispatched && work.Step == "rename" {
-		if err = e.store.ConfirmNamespaceStep(ctx, work.Op.ID, "rename"); err != nil {
-			return err
-		}
 	}
-	if err = e.store.RecordCloudName(ctx, en.ID, en.Token, path.Base(en.Remote)); err != nil {
+	return e.store.ConfirmNamespaceDestination(ctx, proof)
+}
+
+func (e *Engine) namespaceObservationAllowed(ctx context.Context, work store.NamespaceWork, entry model.Entry) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return e.store.AcknowledgeNamespaceAction(ctx, work.Op.ID)
+	if err := e.check(ctx); err != nil {
+		return err
+	}
+	for _, remote := range []string{work.Op.Src, work.Op.Dst, entry.Remote} {
+		if remote == "" {
+			continue
+		}
+		if e.deps.LocalOnly != nil && e.deps.LocalOnly(remote) {
+			return model.ErrIdentityChanged
+		}
+		if e.deps.ShouldSyncPath != nil {
+			allowed, err := e.deps.ShouldSyncPath(ctx, remote)
+			if err != nil {
+				return err
+			}
+			if !allowed {
+				return model.ErrIdentityChanged
+			}
+		}
+	}
+	return nil
 }

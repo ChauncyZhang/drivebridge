@@ -221,6 +221,42 @@ func TestAITargetOwnershipNamespaceUsesActualOriginalJournal(t *testing.T) {
 	}
 }
 
+func TestAITargetOwnershipCommittedMkdirBindsOnlyOriginalResult(t *testing.T) {
+	s, dir, sc, _ := protectionFixture(t)
+	op, err := s.PrepareNamespace(ctx, model.NamespaceOp{Kind: "mkdir", Dst: "new-folder"})
+	require.NoError(t, err)
+	_, err = s.SealNamespace(ctx, op.ID)
+	require.NoError(t, err)
+	folder, err := s.CommitNamespace(ctx, op.ID)
+	require.NoError(t, err)
+	require.NoError(t, s.FinishNamespace(ctx, op.ID))
+	require.NoError(t, s.BeginNamespaceDispatch(ctx, op.ID, "create_folder"))
+	require.NoError(t, s.BindNamespaceFolder(ctx, op.ID, "original-created-provider-folder"))
+	require.NoError(t, s.ConfirmNamespaceStep(ctx, op.ID, "create_folder"))
+	other, err := s.ObserveEntry(ctx, Observation{Remote: "other-folder", Kind: model.KindFolder, Token: "unrelated-provider-folder"})
+	require.NoError(t, err)
+	owner := protectionRequest(dir, sc)
+	before, err := s.HistoryProtectionSnapshot(ctx, owner)
+	require.NoError(t, err)
+	owner.ExpectedSource = before.Protection.Source
+	target := model.AITarget{MountID: sc.MountID, EntryID: folder.ID, NamespaceID: op.ID}
+	proof, err := s.AITargetOwnership(ctx, model.AITargetOwnershipRequest{Owner: owner, Target: target})
+	require.NoError(t, err, "committed mkdir has ResultID, not Before")
+	require.Equal(t, target, proof.OriginalTarget)
+	require.Equal(t, folder.ID, proof.Target.EntryID)
+	require.Equal(t, "namespace_op", proof.Target.Type)
+	require.Equal(t, "mkdir", proof.OperationKind)
+	require.Equal(t, model.KindFolder, proof.Kind)
+	require.Equal(t, folder.Generation, proof.Generation)
+	require.Len(t, proof.ResourceHash, 64)
+	target.EntryID = other.ID
+	_, err = s.AITargetOwnership(ctx, model.AITargetOwnershipRequest{Owner: owner, Target: target})
+	require.Error(t, err, "another live folder cannot replace original ResultID")
+	after, err := s.HistoryProtectionSnapshot(ctx, owner)
+	require.NoError(t, err)
+	require.Equal(t, before, after, "target lookup cannot mutate the original source")
+}
+
 func TestAITargetOwnershipResourceIdentitySurvivesLocalIDsWithoutLeakingProviderToken(t *testing.T) {
 	var original model.AITargetOwnership
 	for _, variation := range []string{"original", "new_local_ids", "different_account", "different_object", "uncreated_object"} {

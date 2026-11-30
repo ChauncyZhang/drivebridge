@@ -309,7 +309,12 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 					row.TaskID = task.ID
 				} else if !terminal(task.State) && task.Capture == nil && task.Apply == nil && task.Recovery == nil {
 					old := task
-					task.Target, task.Failure, task.InputHash = f.Target, failureTaskClass(f), f.EvidenceHash
+					// A bound task's raw target is part of its immutable evidence
+					// archive. Worker routing uses the authenticated ActionTarget.
+					if task.TargetBinding == "" {
+						task.Target = f.Target
+					}
+					task.Failure, task.InputHash = failureTaskClass(f), f.EvidenceHash
 					if task.State == "waiting_recheck" {
 						task.State = "waiting_slot"
 						if active < limit {

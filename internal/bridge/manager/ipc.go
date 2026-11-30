@@ -352,14 +352,11 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 		if decodeInput(r, &in) != nil || !validID(in.ID) {
 			return nil, ErrConfig
 		}
-		work, err := s.store.NamespaceJournal(ctx, in.ID)
+		_, entry, err := s.store.AINamespaceContext(ctx, model.AITarget{MountID: w.spec.Mount.ID, NamespaceID: in.ID})
 		if err != nil {
 			return nil, err
 		}
-		if len(work.Before) == 0 {
-			return nil, ErrUnavailable
-		}
-		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: work.Before[0].ID, NamespaceID: in.ID}, nil
+		return model.AITarget{MountID: w.spec.Mount.ID, EntryID: entry.ID, NamespaceID: in.ID}, nil
 	case "/ai/directory-target":
 		var in struct {
 			Remote string `json:"remote"`

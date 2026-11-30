@@ -16,6 +16,7 @@ type aiRecoveryRecord struct {
 	BeforeDirectoryVerifiedAt time.Time
 	ReadBinding               string
 	JobBinding                string
+	NamespaceBinding          string
 	ObservationSnapshot       model.SnapshotID
 	Request                   model.AIRecoveryRequest
 	Result                    model.AIActionResult
@@ -95,7 +96,20 @@ func (s *Store) BeginAIRecovery(ctx context.Context, req model.AIRecoveryRequest
 				return err
 			}
 		}
-		if aiJobRecoveryDescriptor(req.Action.DescriptorID) {
+		if req.Expected.Target.NamespaceID != "" {
+			var proof AINamespaceObservation
+			proof, err = aiNamespaceObservationTx(tx, req)
+			if err != nil {
+				return err
+			}
+			if !proof.work.ActionPending || !proof.work.Dispatched || proof.work.Step != "rename" {
+				return model.ErrUnknownResult
+			}
+			if aiNamespaceInputHash(req.Expected, proof.work) != req.Expected.InputHash {
+				return model.ErrVersionChanged
+			}
+			record.NamespaceBinding = proof.binding
+		} else if aiJobRecoveryDescriptor(req.Action.DescriptorID) {
 			record.JobBinding, err = aiJobRecoveryBindingTx(tx, req)
 			if err != nil {
 				return err

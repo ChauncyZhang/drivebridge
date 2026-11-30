@@ -26,6 +26,16 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 	if err != nil {
 		return proof, err
 	}
+	if intent.Expected.Target.NamespaceID != "" {
+		proof, err = e.resolveAINamespaceReceipt(ctx, id)
+		if !errors.Is(err, model.ErrUnknownResult) {
+			return proof, err
+		}
+		if _, err = e.executeAINamespaceRecovery(ctx, intent); err != nil {
+			return proof, err
+		}
+		return e.store.AIRecoveryReceipt(ctx, id)
+	}
 	switch intent.Action.DescriptorID {
 	case "refresh_document", "refresh_metadata":
 		pending, er := e.store.AIReadRecoveryPending(ctx, id, e.now())
@@ -105,9 +115,6 @@ func (e *Engine) AIRecoveryReceipt(ctx context.Context, id string) (model.AIComp
 }
 
 func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequest) (result model.AIActionResult, err error) {
-	if req.Expected.Target.NamespaceID != "" {
-		return result, model.ErrUnsupportedContent
-	}
 	if req.ActionHash != ai.RecoveryHash(req) || req.Action.Arguments.EntryID != req.Expected.Target.EntryID || req.Action.Arguments.Remote != "" || req.Action.Arguments.OperationID != "" || req.Action.DescriptorVersion != 1 {
 		return result, model.ErrUnsupportedContent
 	}
@@ -117,6 +124,9 @@ func (e *Engine) ExecuteAIRecovery(ctx context.Context, req model.AIRecoveryRequ
 	}
 	if !found {
 		return result, model.ErrUnsupportedContent
+	}
+	if req.Expected.Target.NamespaceID != "" {
+		return e.executeAINamespaceRecovery(ctx, req)
 	}
 	// A completed receipt is authoritative even after the capture changes.
 	if receipt, er := e.store.AIRecoveryReceipt(ctx, req.ActionID); er == nil {

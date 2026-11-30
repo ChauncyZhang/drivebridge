@@ -21,6 +21,22 @@ func absentOriginalJobAdmission(t Task) bool {
 	return r.Action.DescriptorID == "retry_not_dispatched" || r.Action.DescriptorID == "replan_latest" || r.Action.DescriptorID == "resume_dependency"
 }
 
+// Identify the exact namespace read contract. Callers separately require
+// explicit delivery absence and current policy, or a matching completed
+// original-journal receipt. This identity check authorizes no cloud operation.
+func originalNamespaceObservationIntent(t Task) bool {
+	r := t.Recovery
+	target := t.ActionTarget()
+	if r == nil || t.Capture == nil || r.Expected != t.Capture.Expected || uuid.Validate(r.ActionID) != nil || r.ActionHash != RecoveryHash(*r) || r.Action.DescriptorID != "observe_pending_operation" || r.Action.DescriptorVersion != 1 || r.Expected.Target.NamespaceID == "" || r.Expected.Target.NamespaceID != target.NamespaceID || r.Expected.Target.MountID != target.MountID || target.EntryID != "" && r.Expected.Target.EntryID != target.EntryID || r.Expected.IdentityDigest == "" || r.Expected.Generation == 0 || len(r.Expected.InputHash) != 64 || r.FailureCause != t.Capture.Failure.Cause || r.Action.Arguments.EntryID != r.Expected.Target.EntryID || r.Action.Arguments.Remote != "" || r.Action.Arguments.OperationID != "" || r.Action.Arguments.DiagnosticCycle != "" && r.Action.Arguments.DiagnosticCycle != r.Expected.Target.DiagnosticCycle {
+		return false
+	}
+	if _, err := hex.DecodeString(r.Expected.InputHash); err != nil {
+		return false
+	}
+	actions := AdmissibleRecoveryDescriptors(*t.Capture, RecoveryDescriptors(false))
+	return len(actions) == 1 && actions[0].ID == "observe_pending_operation" && actions[0].ReadOnly
+}
+
 func RecoveryHash(r model.AIRecoveryRequest) string {
 	return r.Digest()
 }

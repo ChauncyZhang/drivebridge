@@ -60,20 +60,23 @@ type AISourceRange struct {
 	End       int    `json:"end"`
 }
 type AICapture struct {
-	RecipeIDs      []string           `json:"recipe_ids,omitempty"`
-	PreCreate      bool               `json:"pre_create"`
-	RecoveryDomain string             `json:"recovery_domain"`
-	Kind           Kind               `json:"kind"`
-	Recipes        []AIRecoveryAction `json:"recipes"`
-	RemoteSnapshot SnapshotID         `json:"remote_snapshot,omitempty"`
-	Status         Status             `json:"status"`
-	RemoteFresh    bool               `json:"remote_fresh"`
-	DraftEdited    bool               `json:"draft_edited"`
-	Expected       AIExpected         `json:"expected"`
-	Sources        []AISource         `json:"sources"`
-	Failure        OnlineFailure      `json:"failure"`
-	Coverage       []AISourceRange    `json:"coverage"`
-	Protected      []AISourceRange    `json:"protected"`
+	// NamespaceObservation advertises only the worker's implemented, bound
+	// mkdir rename observation. Execution still rechecks the original journal.
+	NamespaceObservation bool               `json:"namespace_observation,omitempty"`
+	RecipeIDs            []string           `json:"recipe_ids,omitempty"`
+	PreCreate            bool               `json:"pre_create"`
+	RecoveryDomain       string             `json:"recovery_domain"`
+	Kind                 Kind               `json:"kind"`
+	Recipes              []AIRecoveryAction `json:"recipes"`
+	RemoteSnapshot       SnapshotID         `json:"remote_snapshot,omitempty"`
+	Status               Status             `json:"status"`
+	RemoteFresh          bool               `json:"remote_fresh"`
+	DraftEdited          bool               `json:"draft_edited"`
+	Expected             AIExpected         `json:"expected"`
+	Sources              []AISource         `json:"sources"`
+	Failure              OnlineFailure      `json:"failure"`
+	Coverage             []AISourceRange    `json:"coverage"`
+	Protected            []AISourceRange    `json:"protected"`
 }
 type AIPatch struct {
 	BeforeText   *string       `json:"before_text"`

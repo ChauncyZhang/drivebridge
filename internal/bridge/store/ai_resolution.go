@@ -146,6 +146,22 @@ func resolveAIFailureTx(ctx context.Context, tx *bolt.Tx, f model.AIFailure) (ou
 		if aiNamespaceFailureBinding(scope, work) != f.SourceBinding {
 			return out, nil, model.ErrIdentityChanged
 		}
+		if work.Op.Kind == "mkdir" {
+			if (f.Target.EntryID == "") != (f.Generation == 0) {
+				return out, nil, model.ErrUnknownResult
+			}
+			resultID := f.Target.EntryID
+			if resultID == "" {
+				resultID = work.Op.ResultID
+			}
+			entry, er := namespaceAIEntryTx(tx, scope, work, resultID)
+			if er != nil {
+				return out, nil, er
+			}
+			if f.Generation != 0 && entry.Generation != f.Generation {
+				return out, nil, model.ErrGenerationChanged
+			}
+		}
 		if work.LocalReceipt || work.LocalCancel || work.FuseSoftRemove || work.SafeSaveBackup || work.ActionPending || work.Dispatched || work.Op.State != "finished" || len(work.CompletedSteps) == 0 || work.Op.Online == nil || !work.Op.Online.Resolved {
 			return out, nil, model.ErrUnknownResult
 		}

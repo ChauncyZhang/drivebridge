@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -73,6 +76,132 @@ func TestAITargetOwnerAuthenticatedOriginalWorkerUnderExclusiveProtection(t *tes
 			var rejected model.AITargetOwnership
 			require.Error(t, m.call(limited, o.Scope.MountID, "/ai/target-owner", input, &rejected))
 			require.Zero(t, rejected.Revision)
+		})
+	}
+}
+
+func TestAINamespaceTargetAuthenticatedCommittedMkdir(t *testing.T) {
+	m, o, s := snapshotFixture(t)
+	ctx := context.Background()
+	op, err := s.PrepareNamespace(ctx, model.NamespaceOp{Kind: "mkdir", Dst: "new-folder"})
+	require.NoError(t, err)
+	_, err = s.SealNamespace(ctx, op.ID)
+	require.NoError(t, err)
+	folder, err := s.CommitNamespace(ctx, op.ID)
+	require.NoError(t, err)
+	require.NoError(t, s.FinishNamespace(ctx, op.ID))
+	spec, err := m.spec(ctx, o.Scope.MountID)
+	require.NoError(t, err)
+	w := &worker{manager: m, spec: spec, instance: uuid.NewString(), services: &workerServices{store: s}, ready: true}
+	closeServer, err := m.serveWorker(w)
+	require.NoError(t, err)
+	defer closeServer()
+	before, err := s.NamespaceJournal(ctx, op.ID)
+	require.NoError(t, err)
+	var target model.AITarget
+	require.NoError(t, m.call(ctx, o.Scope.MountID, "/ai/namespace-target", map[string]string{"id": op.ID}, &target))
+	require.Equal(t, folder.ID, target.EntryID)
+	require.Equal(t, op.ID, target.NamespaceID)
+	require.Equal(t, o.Scope.MountID, target.MountID)
+	after, err := s.NamespaceJournal(ctx, op.ID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}
+
+func TestAITargetOwnerNamespaceOnlyMkdirUsesOriginalProtectedResult(t *testing.T) {
+	for _, state := range []string{"worker", "offline"} {
+		t.Run(state, func(t *testing.T) {
+			m, o, s := snapshotFixture(t)
+			ctx := context.Background()
+			op, err := s.PrepareNamespace(ctx, model.NamespaceOp{Kind: "mkdir", Dst: "new-folder"})
+			require.NoError(t, err)
+			_, err = s.SealNamespace(ctx, op.ID)
+			require.NoError(t, err)
+			folder, err := s.CommitNamespace(ctx, op.ID)
+			require.NoError(t, err)
+			require.NoError(t, s.FinishNamespace(ctx, op.ID))
+			require.NoError(t, s.RecordNamespaceOnlineFailure(ctx, op.ID, model.OnlineFailure{ID: "original-namespace-failure", Cause: "connection_error", Outcome: "not_dispatched", At: time.Now()}))
+			var originalFailure model.AIFailure
+			for i := 0; i < 20; i++ {
+				page, err := s.AIFailuresPage(ctx, model.AIFailurePageRequest{MountID: o.Scope.MountID, Limit: 100})
+				require.NoError(t, err)
+				if page.Indexing {
+					continue
+				}
+				for _, f := range page.Items {
+					if f.Target.NamespaceID == op.ID {
+						originalFailure = f
+					}
+				}
+				break
+			}
+			require.Equal(t, folder.ID, originalFailure.Target.EntryID)
+			req := model.AITargetOwnershipRequest{Owner: snapshotOwnerRequest(t, o, s), Target: model.AITarget{MountID: o.Scope.MountID, NamespaceID: op.ID}}
+			if state == "worker" {
+				spec, err := m.spec(ctx, o.Scope.MountID)
+				require.NoError(t, err)
+				w := &worker{manager: m, spec: spec, instance: uuid.NewString(), services: &workerServices{store: s}, ready: true}
+				closeServer, err := m.serveWorker(w)
+				require.NoError(t, err)
+				defer closeServer()
+			} else {
+				require.NoError(t, s.Close())
+			}
+			owned, release, err := platform.AdmitHistoryProtection(ctx, m.domain, o.Scope.IdentityHash, false)
+			require.NoError(t, err)
+			defer release()
+			got, err := m.resolveAITargetOwner(owned, o, req)
+			require.NoError(t, err, "original namespace-only task must keep its original target while resolving the committed result")
+			require.Equal(t, req.Target, got.Proof.OriginalTarget)
+			require.Equal(t, folder.ID, got.Proof.Target.EntryID)
+			require.True(t, model.ValidAITargetOwnership(req, got.Proof))
+			legacyRoot, err := filepath.EvalSymlinks(t.TempDir())
+			require.NoError(t, err)
+			legacyDir := filepath.Join(legacyRoot, "legacy-ai")
+			legacy, err := ai.OpenRepository(legacyDir)
+			require.NoError(t, err)
+			failureScope := ai.FailureScope{ConfigID: hashConfig(m.options.ConfigFile), MountID: o.Scope.MountID, ProfileID: o.Scope.ProfileID, IdentityHash: o.Scope.IdentityHash}
+			legacyFailure := originalFailure
+			legacyFailure.Target.EntryID, legacyFailure.Generation, legacyFailure.Seq = "", 0, 1
+			page := model.AIFailurePage{SchemaVersion: 1, MountID: o.Scope.MountID, ProfileID: o.Scope.ProfileID, IdentityHash: o.Scope.IdentityHash, Through: 1, Next: 1, Done: true, Items: []model.AIFailure{legacyFailure}}
+			_, err = legacy.AcceptFailurePage(ctx, failureScope, page, 20)
+			require.NoError(t, err)
+			tasks, err := legacy.Tasks(ctx)
+			require.NoError(t, err)
+			require.Len(t, tasks, 1)
+			task := tasks[0]
+			limits := config.DefaultAISettings().Budgets
+			limits.CycleCalls = 1
+			call, err := legacy.ReserveCall(ctx, task.CycleID, "diagnose", limits, time.Now())
+			require.NoError(t, err)
+			require.NoError(t, legacy.FinishCall(ctx, call, ai.Usage{}, time.Now()))
+			require.NoError(t, legacy.Close())
+			repo, err := ai.OpenProtectedRepository(owned, legacyDir, ai.RepositoryScope{ConfigID: hashConfig(m.options.ConfigFile), Accounts: []ai.RepositoryAccount{{ProfileID: o.Scope.ProfileID, IdentityHash: o.Scope.IdentityHash}}}, m.domain, ai.RepositoryOptions{})
+			require.NoError(t, err)
+			defer repo.Close()
+			repoReq := req
+			repoReq.Target = task.Target
+			repoOwner, err := m.resolveAITargetOwner(owned, o, repoReq)
+			require.NoError(t, err)
+			bound, err := repo.BindTarget(owned, task.ID, task.Revision, repoReq, repoOwner.Proof)
+			require.NoError(t, err)
+			reopened, err := repo.Task(owned, bound.ID)
+			require.NoError(t, err)
+			require.Equal(t, task.Target, reopened.Target, "owner enrichment must preserve the original raw target")
+			require.Equal(t, folder.ID, reopened.ActionTarget().EntryID)
+			require.Equal(t, task.CycleID, reopened.CycleID)
+			page.After, page.Next, page.Through = 1, 2, 2
+			originalFailure.Seq = 2
+			page.Items = []model.AIFailure{originalFailure}
+			_, err = repo.AcceptFailurePage(owned, failureScope, page, 20)
+			require.NoError(t, err)
+			reopened, err = repo.Task(owned, bound.ID)
+			require.NoError(t, err, "intake enrichment cannot invalidate the archived original target binding")
+			require.Equal(t, task.Target, reopened.Target)
+			require.Equal(t, legacyFailure, *reopened.OriginalFailure)
+			require.Equal(t, folder.ID, reopened.ActionTarget().EntryID)
+			_, err = repo.ReserveCall(owned, task.CycleID, "diagnose", limits, time.Now())
+			require.True(t, errors.Is(err, ai.ErrBudget), "binding cannot refund the original namespace budget: %v", err)
 		})
 	}
 }

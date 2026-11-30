@@ -29,21 +29,18 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 	failure := model.OnlineFailure{Cause: "unclassified_error", Outcome: "not_dispatched"}
 	var binding any
 	domain := "binary"
+	namespaceObservation := false
+	namespaceKind, namespaceStep := "", ""
+	createConfirmed, resourceBound := false, false
 	if target.NamespaceID != "" {
-		work, er := e.store.NamespaceJournal(ctx, target.NamespaceID)
+		work, resolved, er := e.store.AINamespaceContext(ctx, target)
 		if er != nil {
 			return capture, nil, er
 		}
-		matched := false
-		for _, prior := range work.Before {
-			if prior.ID == target.EntryID {
-				entry = prior
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			return capture, nil, model.ErrIdentityChanged
+		entry = resolved
+		target.EntryID = entry.ID
+		if er = e.namespaceObservationAllowed(ctx, work, entry); er != nil {
+			return capture, nil, er
 		}
 		if work.Online != nil && work.Online.Last != nil {
 			failure = *work.Online.Last
@@ -52,6 +49,13 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 			failure.Outcome = "dispatched_unconfirmed"
 		}
 		binding = work
+		namespaceKind, namespaceStep = work.Op.Kind, work.Step
+		createConfirmed, resourceBound = work.Completed["create_folder"], entry.Token != ""
+		namespaceObservation = work.Op.Kind == "mkdir" && work.Op.State == "finished" && work.ActionPending && work.Dispatched && work.Step == "rename" && work.Completed["create_folder"] && entry.Token != "" && !work.LocalCancel && !work.LocalReceipt && !work.SafeSaveBackup && !work.WritePaused()
+		if namespaceObservation {
+			proof, er := e.store.NamespaceDestinationProof(ctx, work.Op.ID)
+			namespaceObservation = er == nil && proof.Entry == entry
+		}
 		target.DiagnosticCycle = work.Op.ID
 		if work.Online != nil && work.Online.CycleID != "" {
 			target.DiagnosticCycle = work.Online.CycleID
@@ -117,12 +121,16 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 	expected := model.AIExpected{Target: target, Generation: entry.Generation, IdentityDigest: hashAIValue([]any{scope, entry.ID, entry.Token, entry.Kind}), Bundle: ref, PolicyRevision: settings.PolicyRevision}
 	expected.InputHash = hashAIValue([]any{expected, binding, failure.ID, failure.Cause, failure.Outcome})
 	facts := struct {
-		Domain      string       `json:"domain"`
-		Cause       string       `json:"cause"`
-		Outcome     string       `json:"outcome"`
-		Kind        model.Kind   `json:"kind"`
-		ContentHash model.BlobID `json:"content_hash"`
-	}{domain, failure.Cause, failure.Outcome, entry.Kind, entry.Local}
+		Domain          string       `json:"domain"`
+		Cause           string       `json:"cause"`
+		Outcome         string       `json:"outcome"`
+		Kind            model.Kind   `json:"kind"`
+		ContentHash     model.BlobID `json:"content_hash"`
+		NamespaceKind   string       `json:"namespace_kind,omitempty"`
+		NamespaceStep   string       `json:"namespace_step,omitempty"`
+		CreateConfirmed bool         `json:"create_confirmed,omitempty"`
+		ResourceBound   bool         `json:"resource_bound,omitempty"`
+	}{Domain: domain, Cause: failure.Cause, Outcome: failure.Outcome, Kind: entry.Kind, ContentHash: entry.Local, NamespaceKind: namespaceKind, NamespaceStep: namespaceStep, CreateConfirmed: createConfirmed, ResourceBound: resourceBound}
 	body, err := json.Marshal(facts)
 	if err != nil {
 		return capture, nil, err
@@ -132,6 +140,7 @@ func (e *Engine) captureAIMetadata(ctx context.Context, target model.AITarget) (
 		return capture, nil, err
 	}
 	capture.Kind = entry.Kind
+	capture.NamespaceObservation = namespaceObservation
 	capture.RecoveryDomain = domain
 	capture.Status = entry.Status
 	capture.Failure = failure

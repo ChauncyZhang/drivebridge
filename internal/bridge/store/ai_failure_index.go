@@ -159,8 +159,16 @@ func aiFailureFactTx(tx *bolt.Tx, key string) (*model.AIFailure, error) {
 		}
 		record = r.Op.Online
 		f.Domain, f.Target.Type, f.Target.NamespaceID = "namespace", "namespace_op", r.Op.ID
-		if len(r.Before) > 0 {
-			e = r.Before[0]
+		var err error
+		e, err = namespaceAIEntryTx(tx, scope, r, "")
+		if err != nil {
+			if r.Op.Kind != "mkdir" || !errors.Is(err, model.ErrIdentityChanged) && !errors.Is(err, ErrNotFound) {
+				return nil, err
+			}
+			// Keep the original unresolved operation visible. An individually
+			// unavailable result must not poison unrelated account discovery.
+			e = model.Entry{}
+			f.Target.EntryID = r.Op.ResultID
 		}
 		f.SourceBinding = aiNamespaceFailureBinding(scope, r)
 		evidence = []any{r.Op, r.Dispatched, r.CloudStep, r.CompletedSteps, r.ActionPending, r.WaitFor}

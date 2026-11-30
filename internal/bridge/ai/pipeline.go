@@ -435,7 +435,7 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 					return next, absentErr
 				}
 			}
-			if s.Mode == "auto" && allowed && t.Recovery.Expected.PolicyRevision == s.PolicyRevision && absentOriginalJobAdmission(t) {
+			if s.Mode == "auto" && allowed && t.Recovery.Expected.PolicyRevision == s.PolicyRevision && (absentOriginalJobAdmission(t) || originalNamespaceObservationIntent(t)) {
 				t.State = "executing_recovery"
 				t.LastError = "original_recovery_not_admitted"
 				return t, nil
@@ -469,6 +469,13 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 			return t, nil
 		}
 		t.CompletedRecovery = &proof
+		if originalNamespaceObservationIntent(t) {
+			t.State, t.LastError = "completed", ""
+			if t.CancellationRequested {
+				t.State = "canceled"
+			}
+			return t, nil
+		}
 		if acceptedApplyContinuation(t) && (proof.DescriptorID == "retry_not_dispatched" || proof.DescriptorID == "replan_latest" || proof.DescriptorID == "resume_dependency") {
 			return p.finishApplyContinuation(ctx, t, proof)
 		}

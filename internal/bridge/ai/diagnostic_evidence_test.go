@@ -274,6 +274,49 @@ func TestDiagnosticCapabilitiesDoNotGrantReplayOrUnknownOperations(t *testing.T)
 	}
 }
 
+func TestDiagnosticNamespaceObservationRequiresSpecificWorkerCapture(t *testing.T) {
+	for _, fault := range []string{"none", "not_ready", "missing_operation", "missing_entry", "file_type", "file_job", "conflict", "repository", "wrong_kind", "unknown_dispatch", "no_advertisement", "wrong_version", "write_advertisement"} {
+		t.Run(fault, func(t *testing.T) {
+			capture := model.AICapture{NamespaceObservation: true, RecoveryDomain: "namespace", Kind: model.KindFolder, Expected: model.AIExpected{Target: model.AITarget{Type: "namespace_op", MountID: "mount", NamespaceID: "original-operation", EntryID: "original-folder"}}, Failure: model.OnlineFailure{Outcome: "dispatched_unconfirmed"}}
+			advertised := []ActionDescriptor{{ID: "observe_pending_operation", Version: 1, ReadOnly: true}}
+			switch fault {
+			case "not_ready":
+				capture.NamespaceObservation = false
+			case "missing_operation":
+				capture.Expected.Target.NamespaceID = ""
+			case "missing_entry":
+				capture.Expected.Target.EntryID = ""
+			case "file_type":
+				capture.Expected.Target.Type = "file_entry"
+			case "file_job":
+				capture.Expected.Target.JobID = "unrelated-job"
+			case "conflict":
+				capture.Expected.Target.ConflictID = "unrelated-conflict"
+			case "repository":
+				capture.Expected.Target.RepositoryID = "unrelated-repository"
+			case "wrong_kind":
+				capture.Kind = model.KindFile
+			case "unknown_dispatch":
+				capture.Failure.Outcome = "unknown"
+			case "no_advertisement":
+				advertised = nil
+			case "wrong_version":
+				advertised[0].Version = 2
+			case "write_advertisement":
+				advertised[0].ReadOnly = false
+			}
+			got := AdmissibleRecoveryDescriptors(capture, advertised)
+			if fault == "none" {
+				if len(got) != 1 || got[0].ID != "observe_pending_operation" || !got[0].ReadOnly {
+					t.Fatal(got)
+				}
+			} else if len(got) != 0 {
+				t.Fatal("unimplemented or mixed namespace authority admitted", fault, got)
+			}
+		})
+	}
+}
+
 func TestContentPlanningDoesNotRequireRecoveryCapability(t *testing.T) {
 	capture := mergeCapture(t, "same\n", "same <mark>text</mark>\n", "same\n")
 	raw, err := marshalDecisionInput(DecisionRequest{Kind: "convert", Capture: capture})

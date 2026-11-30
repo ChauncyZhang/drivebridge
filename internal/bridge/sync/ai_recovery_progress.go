@@ -10,11 +10,27 @@ import (
 func (e *Engine) AIRecoveryProgress(ctx context.Context, expected model.AIExpected) (out model.AIRecoveryProgress, err error) {
 	// Namespace completion belongs to its exact original journal proof, not the
 	// file/jobless shortcut or an ordinary job retry descriptor.
-	if expected.Target.NamespaceID != "" || expected.Target.Type == "namespace_op" {
-		return out, model.ErrUnsupportedContent
-	}
 	if err = e.check(ctx); err != nil {
 		return out, err
+	}
+	if expected.Target.NamespaceID != "" || expected.Target.Type == "namespace_op" {
+		out.Done, err = e.store.AINamespaceRecoveryDone(ctx, expected)
+		if err != nil || out.Done {
+			return out, err
+		}
+		capture, _, er := e.captureAI(ctx, expected.Target)
+		if er != nil {
+			return out, er
+		}
+		out.Capture = &capture
+		if until := ai.RetryAfterDeadline(capture.Failure); e.now().Before(until) {
+			out.RetryAt = until
+			return out, nil
+		}
+		if capture.NamespaceObservation {
+			out.PlanKind, out.NextAction = "recover", "observe_pending_operation"
+		}
+		return out, nil
 	}
 	target := expected.Target
 	scope, err := e.store.Scope(ctx)

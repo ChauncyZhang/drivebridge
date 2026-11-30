@@ -24,24 +24,36 @@ type ResolutionProof struct {
 // increment the task revision or invalidate a concurrent processor's CAS.
 func (r *Repository) ResolutionCandidates(ctx context.Context, scope FailureScope, now time.Time, limit int) (out []Task, err error) {
 	return r.claimReadOnlyChecks(ctx, now, limit, "", func(t Task) bool {
-		if t.OriginalFailure == nil || t.OriginalFailure.SourceBinding == "" || t.CancellationRequested || t.Apply != nil || t.Recovery != nil && !readonlyRefreshIntent(t) || t.Receipt != nil || t.OwnerKey == "" || wakeOwner(scope, t.OriginalFailure.Target) != t.OwnerKey {
+		if t.OriginalFailure == nil || t.OriginalFailure.SourceBinding == "" || t.CancellationRequested || t.Apply != nil || t.Recovery != nil && !originalResolutionRead(t) || t.Receipt != nil || t.OwnerKey == "" || wakeOwner(scope, t.OriginalFailure.Target) != t.OwnerKey {
 			return false
 		}
 		switch t.State {
 		case "verifying_recovery":
-			if !readonlyRefreshIntent(t) {
+			if !originalResolutionRead(t) {
 				return false
 			}
 		case "waiting_worker":
-			if !readonlyRefreshIntent(t) || t.ResumeState != "verifying_recovery" {
+			if !originalResolutionRead(t) || t.ResumeState != "verifying_recovery" {
 				return false
 			}
 		case "waiting_recheck", "stopped", "stale", "waiting_condition":
 		default:
 			return false
 		}
-		return t.Capture == nil || t.Capture.Expected.Generation == t.OriginalFailure.Generation
+		return resolutionGenerationMatches(t, *t.OriginalFailure)
 	})
+}
+
+func originalResolutionRead(t Task) bool {
+	return readonlyRefreshIntent(t) || originalNamespaceObservationIntent(t)
+}
+
+func resolutionGenerationMatches(t Task, f model.AIFailure) bool {
+	if t.Capture == nil || t.Capture.Expected.Generation == f.Generation {
+		return true
+	}
+	current := t.Capture.Expected
+	return f.Target.Type == "namespace_op" && f.Target.EntryID == "" && f.Generation == 0 && f.Target.NamespaceID != "" && current.Target.NamespaceID == f.Target.NamespaceID && current.Target.MountID == f.Target.MountID && current.Target.EntryID != "" && current.Generation != 0 && t.Capture.Kind == model.KindFolder
 }
 
 func (r *Repository) claimReadOnlyChecks(ctx context.Context, now time.Time, limit int, prefix string, eligible func(Task) bool) (out []Task, err error) {
@@ -102,7 +114,7 @@ func (r *Repository) claimReadOnlyChecks(ctx context.Context, now time.Time, lim
 
 func matchesResolution(t Task, p ResolutionProof) bool {
 	f, result := p.Result.Failure, p.Result
-	if t.CancellationRequested || t.State == "canceled" || t.State == "completed" || t.State == "resolved_by_rule" || t.State == "resolved_by_followup" || t.Apply != nil || t.Recovery != nil && !readonlyRefreshIntent(t) || t.Receipt != nil || t.OriginalFailure == nil {
+	if t.CancellationRequested || t.State == "canceled" || t.State == "completed" || t.State == "resolved_by_rule" || t.State == "resolved_by_followup" || t.Apply != nil || t.Recovery != nil && !originalResolutionRead(t) || t.Receipt != nil || t.OriginalFailure == nil {
 		return false
 	}
 	if p.TaskID != t.ID || p.TaskRevision != t.Revision || p.CycleID != t.CycleID || p.OwnerKey == "" || p.OwnerKey != t.OwnerKey || wakeOwner(p.Scope, f.Target) != t.OwnerKey || f.EpisodeID != t.EpisodeID || hashJSON(*t.OriginalFailure) != hashJSON(f) {
@@ -111,7 +123,7 @@ func matchesResolution(t Task, p ResolutionProof) bool {
 	if result.SchemaVersion != 1 || f.SourceBinding == "" || result.IdentityHash != p.Scope.IdentityHash || result.VerifiedAt.IsZero() || result.VerifiedAt.Before(f.Failure.At) || result.AfterEvidenceHash == "" || result.ProofHash != result.Digest() {
 		return false
 	}
-	if t.Capture != nil && t.Capture.Expected.Generation != f.Generation {
+	if !resolutionGenerationMatches(t, f) {
 		return false
 	}
 	switch f.Target.Type {

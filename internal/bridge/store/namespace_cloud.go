@@ -27,17 +27,24 @@ type NamespaceWork struct {
 	Completed  map[string]bool
 }
 
+func (w NamespaceWork) WritePaused() bool { return namespaceWritePaused(w.Online) }
+
 func (s *Store) NamespaceJournal(ctx context.Context, id string) (out NamespaceWork, err error) {
 	err = s.view(ctx, func(tx *bolt.Tx) error {
 		var r namespaceRecord
 		if err := get(tx, "namespace", id, &r); err != nil {
 			return err
 		}
-		out = NamespaceWork{Online: r.Op.Online, Ordinal: r.Ordinal, ActionPending: r.ActionPending, SafeSaveBackup: r.SafeSaveBackup, SafeSaveCompleted: r.SafeSaveCompleted, LocalReceipt: r.LocalReceipt, LocalCancel: r.LocalCancel, TemporaryName: r.TemporaryName, Op: r.Op, Before: r.Before, Step: r.CloudStep, Dispatched: r.Dispatched, Completed: r.CompletedSteps}
+		out = namespaceWork(r)
 		return nil
 	})
 	return
 }
+
+func namespaceWork(r namespaceRecord) NamespaceWork {
+	return NamespaceWork{Online: r.Op.Online, Ordinal: r.Ordinal, ActionPending: r.ActionPending, SafeSaveBackup: r.SafeSaveBackup, SafeSaveCompleted: r.SafeSaveCompleted, LocalReceipt: r.LocalReceipt, LocalCancel: r.LocalCancel, TemporaryName: r.TemporaryName, Op: r.Op, Before: r.Before, Step: r.CloudStep, Dispatched: r.Dispatched, Completed: r.CompletedSteps}
+}
+
 func (s *Store) BeginNamespaceDispatch(ctx context.Context, id, step string) error {
 	switch step {
 	case "move", "rename", "delete", "create_folder", "cleanup_source":
