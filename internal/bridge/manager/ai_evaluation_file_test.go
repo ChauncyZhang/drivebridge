@@ -60,27 +60,7 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 		SHA256: completed.OutputHash, StartedAt: now, CompletedAt: now}, ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64)}
 	var wrongBuild atomic.Bool
 	wrongBuild.Store(true)
-	serve := func(mount model.MountID, respond func(*http.Request) (any, bool)) (string, string, int) {
-		key := strings.Repeat("e", 64)
-		instance := uuid.NewString()
-		pid := os.Getpid()
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("Authorization") != "Bearer "+key || r.Header.Get("X-DriveBridge-Instance") != instance {
-				w.WriteHeader(http.StatusForbidden)
-				return
-			}
-			value, ok := respond(r)
-			if !ok {
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
-			payload, _ := json.Marshal(value)
-			_ = json.NewEncoder(w).Encode(envelope{Ready: true, InstanceID: instance, PID: pid, MountID: mount, ConfigFile: m.ConfigFile(), Data: payload})
-		}))
-		t.Cleanup(server.Close)
-		return server.URL, instance, pid
-	}
-	url, instance, pid := serve("", func(r *http.Request) (any, bool) {
+	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
 		switch r.URL.Path {
 		case "/task":
 			var in struct {
@@ -101,7 +81,7 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	require.NoError(t, os.WriteFile(filepath.Join(root, "control.key"), []byte(strings.Repeat("e", 64)), 0600))
 	require.NoError(t, platform.SecurePrivate(filepath.Join(root, "control.key"), false))
 	var reads atomic.Int32
-	workerURL, workerInstance, workerPID := serve(mount, func(r *http.Request) (any, bool) {
+	workerURL, workerInstance, workerPID := serveEvaluationTestEndpoint(t, m, mount, func(r *http.Request) (any, bool) {
 		var in evaluationFileIPCRequest
 		if r.URL.Path != "/ai/evaluation-file" || decodeInput(r, &in) != nil || in.SourceCommit != commit ||
 			in.AccountSHA256 != evaluationAccountSHA256(spec) ||
@@ -148,4 +128,25 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	prepare.BeforeSHA256 = strings.Repeat("7", 64)
 	_, err = evaluationFileCase(manifest, manifestPath, prepare)
 	require.ErrorIs(t, err, ErrInstanceChanged)
+}
+
+func serveEvaluationTestEndpoint(t *testing.T, m *Manager, mount model.MountID, respond func(*http.Request) (any, bool)) (string, string, int) {
+	key := strings.Repeat("e", 64)
+	instance := uuid.NewString()
+	pid := os.Getpid()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+key || r.Header.Get("X-DriveBridge-Instance") != instance {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		value, ok := respond(r)
+		if !ok {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		payload, _ := json.Marshal(value)
+		_ = json.NewEncoder(w).Encode(envelope{Ready: true, InstanceID: instance, PID: pid, MountID: mount, ConfigFile: m.ConfigFile(), Data: payload})
+	}))
+	t.Cleanup(server.Close)
+	return server.URL, instance, pid
 }

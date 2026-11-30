@@ -28,3 +28,12 @@ type AIEvaluationFileProof struct {
 	ObjectSHA256 string            `json:"object_sha256"`
 	ParentSHA256 string            `json:"parent_sha256"`
 }
+
+// AIEvaluationFailureRequest binds discovery to a dedicated fixture and the
+// single save generation intentionally exercised by an evaluation run.
+type AIEvaluationFailureRequest struct {
+	ExecutionID     string   `json:"execution_id"`
+	Target          AITarget `json:"target"`
+	Generation      uint64   `json:"generation"`
+	RequireConflict bool     `json:"require_conflict,omitempty"`
+}

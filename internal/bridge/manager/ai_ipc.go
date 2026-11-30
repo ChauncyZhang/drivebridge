@@ -31,6 +31,23 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		return buildinfo.CleanSourceRevision(), nil
+	case "/evaluation-original":
+		var in evaluationOriginalIPCRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Scope.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		account, err := m.spec(ctx, in.Scope.MountID)
+		if err != nil {
+			return nil, err
+		}
+		if !account.Remote.AccountRoot || in.Scope.ProfileID != account.Profile.ID || in.Scope.IdentityHash != account.Profile.IdentityHash {
+			return nil, model.ErrIdentityChanged
+		}
+		task, err := repo.OriginalEvaluationTask(ctx, in.Scope, in.Failure)
+		if err != nil || task == nil {
+			return nil, err
+		}
+		return publicAITask(*task), nil
 	case "/bootstrap/inventory":
 		var in ai.RepositoryInventoryRequest
 		if decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.options.ConfigFile) {

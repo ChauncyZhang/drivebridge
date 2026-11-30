@@ -28,6 +28,7 @@ type AIEvaluationPreparation struct {
 	Slot         ai.AutonomyRunSlot `json:"slot"`
 	ExecutionID  string             `json:"execution_id"`
 	Target       model.AITarget     `json:"target"`
+	Generation   uint64             `json:"generation,omitempty"`
 	BeforeSHA256 string             `json:"before_sha256"`
 }
 
@@ -59,6 +60,7 @@ type AIEvaluationResumeStatus struct {
 	State         string                       `json:"state"`
 	Preparation   *AIEvaluationPreparation     `json:"preparation,omitempty"`
 	Original      *AIEvaluationOriginal        `json:"original,omitempty"`
+	Failure       *model.AIFailure             `json:"original_failure,omitempty"`
 	Observation   *AIEvaluationObservation     `json:"observation,omitempty"`
 	FileReadback  *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
 	Budget        *ai.BudgetUsage              `json:"budget,omitempty"`
@@ -78,6 +80,7 @@ type aiEvaluationJournal struct {
 	Header       aiEvaluationHeader           `json:"header"`
 	Preparation  *AIEvaluationPreparation     `json:"preparation,omitempty"`
 	Original     *AIEvaluationOriginal        `json:"original,omitempty"`
+	Failure      *model.AIFailure             `json:"original_failure,omitempty"`
 	Observation  *AIEvaluationObservation     `json:"observation,omitempty"`
 	FileReadback *model.AIEvaluationFileProof `json:"file_readback,omitempty"`
 	Budget       *ai.BudgetUsage              `json:"budget,omitempty"`
@@ -149,6 +152,9 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if request.AttachTaskID != "" && (j.Preparation == nil || !validID(request.AttachTaskID)) {
 		return out, ErrConfig
 	}
+	if request.AttachTaskID != "" && j.Preparation.Generation != 0 && j.Original == nil {
+		return out, ErrConfig
+	}
 	if j.Original != nil && request.AttachTaskID != "" && request.AttachTaskID != j.Original.TaskID {
 		return out, ErrInstanceChanged
 	}
@@ -158,8 +164,18 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 
 	// Always read the original task before considering day limits or new work.
 	taskID := request.AttachTaskID
+	var discovered *ai.Task
 	if j.Original != nil {
 		taskID = j.Original.TaskID
+	}
+	if taskID == "" && j.Preparation != nil && j.Preparation.Generation != 0 {
+		discovered, err = m.discoverAIEvaluationTask(ctx, options, account, &j)
+		if err != nil {
+			return out, err
+		}
+		if discovered != nil {
+			taskID = discovered.ID
+		}
 	}
 	out.State = "awaiting_fixture"
 	if j.Preparation != nil {
@@ -167,11 +183,17 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	}
 	if taskID != "" {
 		var task ai.Task
-		ep, key, err := m.readAIEndpoint(ctx)
-		if err == nil {
-			err = callEndpoint(ctx, ep, key, "/task", struct {
-				ID string `json:"id"`
-			}{taskID}, &task)
+		var ep endpoint
+		var key string
+		if discovered != nil {
+			task = *discovered
+		} else {
+			ep, key, err = m.readAIEndpoint(ctx)
+			if err == nil {
+				err = callEndpoint(ctx, ep, key, "/task", struct {
+					ID string `json:"id"`
+				}{taskID}, &task)
+			}
 		}
 		if err != nil {
 			if j.Original == nil {
@@ -219,7 +241,8 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 }
 
 func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state string) AIEvaluationResumeStatus {
-	out.State, out.Preparation, out.Original, out.Observation, out.FileReadback, out.Budget = state, j.Preparation, j.Original, j.Observation, j.FileReadback, j.Budget
+	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
+	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
 	return out
 }
 
@@ -253,6 +276,11 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		(stored.Original == nil) != (stored.Observation == nil) || stored.Preparation == nil && stored.Original != nil {
 		return j, ErrInstanceChanged
 	}
+	if stored.Failure != nil && (stored.Preparation == nil || !evaluationFailureMatches(*stored.Preparation, *stored.Failure) ||
+		stored.Original != nil && stored.Original.EpisodeID != stored.Failure.EpisodeID) ||
+		stored.Preparation != nil && stored.Preparation.Generation != 0 && stored.Original != nil && stored.Failure == nil {
+		return j, ErrInstanceChanged
+	}
 	if original := stored.Original; original != nil && (!validID(original.TaskID) || original.OwnerKey == "" ||
 		original.EpisodeID == "" || original.CycleID == "" || stored.Observation.TaskRevision == 0) {
 		return j, ErrInstanceChanged
@@ -268,8 +296,12 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 func validEvaluationPreparation(manifest ai.AutonomyManifest, account mountSpec, p AIEvaluationPreparation) bool {
 	if !validID(p.ExecutionID) || !evaluationHash(p.BeforeSHA256, 32) ||
 		p.Target.MountID != account.Mount.ID || p.Target.ProfileID != account.Profile.ID ||
-		p.Target.DiagnosticCycle == "" || p.Target.EntryID == "" && p.Target.NamespaceID == "" ||
+		p.Target.EntryID == "" && p.Target.NamespaceID == "" ||
 		p.Slot.Layer == "deterministic" || p.Slot.Layer == "native" && p.Slot.Platform != runtime.GOOS {
+		return false
+	}
+	if p.Generation == 0 && p.Target.DiagnosticCycle == "" || p.Generation != 0 &&
+		(p.Target.Type != "file_entry" || !validID(string(p.Target.EntryID)) || p.Target.NamespaceID != "" || p.Target.RepositoryID != "") {
 		return false
 	}
 	for _, run := range ai.RequiredAutonomyRuns(manifest) {
@@ -281,7 +313,16 @@ func validEvaluationPreparation(manifest ai.AutonomyManifest, account mountSpec,
 }
 
 func observeAIEvaluationTask(j *aiEvaluationJournal, taskID string, task ai.Task) error {
-	if task.ID != taskID || task.Target != j.Preparation.Target || task.Revision == 0 || task.OwnerKey == "" ||
+	expected := j.Preparation.Target
+	if f := j.Failure; f != nil {
+		expected = f.Target
+		original := task.OriginalFailure
+		if task.EpisodeID != f.EpisodeID || original == nil || original.EpisodeID != f.EpisodeID || original.Target != f.Target ||
+			original.Generation != f.Generation || original.SourceBinding != f.SourceBinding || original.EvidenceHash != f.EvidenceHash {
+			return ErrInstanceChanged
+		}
+	}
+	if task.ID != taskID || task.Target != expected || task.Revision == 0 || task.OwnerKey == "" ||
 		task.EpisodeID == "" || task.CycleID == "" || task.Failure == "probe" {
 		return ErrInstanceChanged
 	}
