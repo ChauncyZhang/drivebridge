@@ -1,12 +1,91 @@
 package syncer
 
 import (
+	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/lib/larkcli"
 )
+
+type mkdirDeadlineCloud struct {
+	*namespaceRecoveryCloud
+	delayFirstList time.Duration
+	renameCalls    int
+}
+
+func (c *mkdirDeadlineCloud) List(ctx context.Context, parent string) ([]larkcli.DriveItem, error) {
+	if delay := c.delayFirstList; delay != 0 {
+		c.delayFirstList = 0
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return c.namespaceRecoveryCloud.List(ctx, parent)
+}
+
+func (c *mkdirDeadlineCloud) Rename(ctx context.Context, token string, kind model.Kind, name string) error {
+	c.renameCalls++
+	select {
+	case <-time.After(2 * time.Second):
+		return c.namespaceRecoveryCloud.Rename(ctx, token, kind, name)
+	case <-ctx.Done():
+		return errors.Join(model.ErrUnknownResult, ctx.Err())
+	}
+}
+
+func TestMkdirWithLittleTimeLeftResumesBeforeRenameDispatch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, engine, source, _ := setup(t, model.KindFile)
+		cloud := &mkdirDeadlineCloud{namespaceRecoveryCloud: &namespaceRecoveryCloud{fixtureCloud: source}, delayFirstList: 8 * time.Second}
+		engine.source = cloud
+		engine.opt.BackgroundTimeout = 9 * time.Second
+		op, folder := finishRecoveryNamespace(t, s, model.NamespaceOp{Kind: "mkdir", Dst: "requested-folder"})
+		dispatcher := newBackgroundDispatcher(bg, engine)
+		defer dispatcher.close()
+		dispatcher.metadataWanted = true
+		dispatcher.pump()
+		first := <-dispatcher.results
+		dispatcher.completed(first)
+
+		work, err := s.NamespaceJournal(bg, op.ID)
+		if err != nil || !work.ActionPending || !work.Completed["create_folder"] || work.Dispatched || cloud.folders != 1 || cloud.renameCalls != 0 || work.Online != nil {
+			t.Fatalf("short metadata pass left a rename in flight: journal=%+v rename calls=%d err=%v pass=%v", work, cloud.renameCalls, err, first.err)
+		}
+		if !dispatcher.metadataWanted || dispatcher.metadataActive {
+			t.Fatal("background dispatcher did not queue a fresh metadata pass")
+		}
+		destination, err := s.NamespaceDestinationProof(bg, op.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		dispatcher.pump()
+		second := <-dispatcher.results
+		dispatcher.completed(second)
+		if second.err != nil {
+			t.Fatal(second.err)
+		}
+		work, err = s.NamespaceJournal(bg, op.ID)
+		items, listErr := cloud.List(bg, destination.ParentToken)
+		if err != nil || listErr != nil || work.ActionPending || !work.Completed["rename"] || cloud.folders != 1 || cloud.renameCalls != 1 {
+			t.Fatalf("fresh pass did not finish the original namespace: %v %v %+v", err, listErr, work)
+		}
+		current, err := s.Entry(bg, folder.ID)
+		if err != nil || current.Token == "" {
+			t.Fatal("lost original folder identity", err)
+		}
+		item, found, err := listedNamespaceResource(items, current.Token, model.KindFolder)
+		if err != nil || !found || item.Name != "requested-folder" {
+			t.Fatal("original remote folder did not have the requested name", found, err)
+		}
+	})
+}
 
 func TestMkdirTemporaryNameIsRecordedWithoutReplayingUnknownRename(t *testing.T) {
 	for _, wrongName := range []bool{false, true} {

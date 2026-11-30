@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
@@ -150,7 +151,7 @@ func TestAINamespaceParentDependencyKeepsOriginalFailureUntilParentReady(t *test
 	e.source = phasedSource{source}
 	parentOp, _ := finishRecoveryNamespace(t, s, model.NamespaceOp{Kind: "mkdir", Dst: "controlled-new-parent"})
 	op, _ := finishRecoveryNamespace(t, s, model.NamespaceOp{Kind: "rename", Src: en.Remote, Dst: "controlled-new-parent/note.md"})
-	if err := e.namespaceAction(bg, op); !errors.Is(err, errParentPending) {
+	if err := e.namespaceAction(bg, op, time.Time{}); !errors.Is(err, errParentPending) {
 		t.Fatal("unbound parent lost its dependency classification", err)
 	}
 	work, err := s.NamespaceJournal(bg, op.ID)

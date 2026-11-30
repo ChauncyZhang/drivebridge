@@ -138,6 +138,9 @@ func (d *backgroundDispatcher) accept(r dispatchRequest) {
 func (d *backgroundDispatcher) completed(r dispatchResult) {
 	if r.metadata {
 		d.metadataActive = false
+		if errors.Is(r.err, errNamespaceRenameYield) {
+			d.metadataWanted = true
+		}
 		d.resumeParentWaiters()
 		return
 	}

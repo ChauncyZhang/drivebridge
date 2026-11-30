@@ -3,18 +3,27 @@ package syncer
 import (
 	"context"
 	"errors"
-	"github.com/rclone/rclone/fs"
-	"github.com/rclone/rclone/internal/bridge/cloud"
 	"path"
 	"strings"
+	"time"
 
+	"github.com/rclone/rclone/fs"
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/online"
 	"github.com/rclone/rclone/internal/bridge/store"
 	"github.com/rclone/rclone/lib/larkcli"
 )
 
+var errNamespaceRenameYield = errors.New("folder rename deferred to a fresh metadata pass")
+
 func (e *Engine) syncNamespace(ctx context.Context) error {
+	var renameBefore time.Time
+	if deadline, ok := ctx.Deadline(); ok {
+		// Reserve a share of this pass before slower namespace work consumes
+		// it. The rename and its verification both need usable time.
+		renameBefore = deadline.Add(-min(time.Until(deadline)/3, e.opt.SliceDuration))
+	}
 	ctx, admission, err := e.store.AdmitHistoryReferences(ctx)
 	if err != nil {
 		return err
@@ -61,7 +70,7 @@ func (e *Engine) syncNamespace(ctx context.Context) error {
 		e.namespaceCursor = work.Ordinal
 		// Whole-file recovery backups retain the caller's transfer budget. Only
 		// namespace list reads use short slices, and the cursor survives timeouts.
-		err = e.namespaceAction(ctx, work.Op)
+		err = e.namespaceAction(ctx, work.Op, renameBefore)
 		if err != nil {
 			failures = append(failures, err)
 			continue
@@ -143,9 +152,9 @@ func listedNamespaceResource(items []larkcli.DriveItem, token string, kind model
 	}
 	return
 }
-func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (retErr error) {
+func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp, renameBefore time.Time) (retErr error) {
 	defer func() {
-		if retErr == nil || errors.Is(retErr, store.ErrBusy) && !errors.Is(retErr, errParentPending) || errors.Is(retErr, store.ErrSafeSavePending) || errors.Is(retErr, store.ErrFrozen) || errors.Is(retErr, store.ErrNamespaceWritePaused) {
+		if retErr == nil || errors.Is(retErr, errNamespaceRenameYield) || errors.Is(retErr, store.ErrBusy) && !errors.Is(retErr, errParentPending) || errors.Is(retErr, store.ErrSafeSavePending) || errors.Is(retErr, store.ErrFrozen) || errors.Is(retErr, store.ErrNamespaceWritePaused) {
 			return
 		}
 		// The action may have dispatched a mutation since its scheduling snapshot.
@@ -214,7 +223,7 @@ func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp) (ret
 		return e.store.AcknowledgeNamespaceAction(ctx, op.ID)
 	}
 	if op.Kind == "mkdir" {
-		return e.createFolder(ctx, work, en)
+		return e.createFolder(ctx, work, en, renameBefore)
 	}
 	if op.Kind == "replace" {
 		src, err := e.store.Entry(ctx, op.SrcID)
@@ -454,7 +463,7 @@ func (e *Engine) reconcileNamespaceDelete(ctx context.Context, work store.Namesp
 	}
 	return true, nil
 }
-func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en model.Entry) error {
+func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en model.Entry, renameBefore time.Time) error {
 	binding, err := e.store.NamespaceCreateParent(ctx, work.Op.ID)
 	if err != nil {
 		if errors.Is(err, store.ErrBusy) || errors.Is(err, store.ErrFrozen) {
@@ -560,6 +569,9 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 				return online.AtPhase(errors.Join(model.ErrUnknownResult, online.ErrMkdirStillTemporary), "mkdir", "namespace_verify")
 			}
 			return model.ErrUnknownResult
+		}
+		if !renameBefore.IsZero() && !time.Now().Before(renameBefore) {
+			return errNamespaceRenameYield
 		}
 		if err = e.store.BeginNamespaceDispatch(ctx, work.Op.ID, "rename"); err != nil {
 			return err
