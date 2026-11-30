@@ -28,6 +28,124 @@ func TestDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T) {
 	}
 }
 
+func TestDeleteMountVerifiesPreviouslyArchivedAISnapshotAfterLocalEviction(t *testing.T) {
+	for _, mode := range []string{"original_archive", "interrupted_after_seal", "missing_archive"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+			defer cancel()
+			m, owner := historyStoreOwner(t)
+			s, err := m.openHistoryStore(ctx, owner, store.Options{}, true)
+			require.NoError(t, err)
+			defer s.Close()
+			e, err := s.ObserveEntry(ctx, store.Observation{Remote: "already-archived.md", Kind: model.KindFile, Token: "original-archived-token"})
+			require.NoError(t, err)
+			at := time.Now().UTC()
+			publish := func(content string, observed time.Time) model.Snapshot {
+				t.Helper()
+				sum := sha256.Sum256([]byte(content))
+				snapshot, err := s.SaveFileSnapshot(ctx, e.Token, model.FileIdentity{Kind: model.FileIdentityObservation,
+					ObservationID: uuid.NewString(), SHA256: hex.EncodeToString(sum[:]), StartedAt: observed, CompletedAt: observed}, strings.NewReader(content))
+				require.NoError(t, err)
+				candidate, err := s.OfferRemote(ctx, e.ID, e.Generation, snapshot, snapshot.FileData)
+				require.NoError(t, err)
+				e, err = s.CommitPublication(ctx, candidate)
+				require.NoError(t, err)
+				return snapshot
+			}
+			const original = "the archived original file"
+			snapshot := publish(original, at)
+			for i := 1; i <= store.MinimumSnapshots; i++ {
+				publish(strings.Repeat("newer version ", i), at.Add(time.Duration(i)*time.Second))
+			}
+			events, err := s.HistoryEvents(ctx, 0, 100)
+			require.NoError(t, err)
+			var archivedID, source string
+			for _, event := range events {
+				if event.RemoteSnapshot != nil && event.RemoteSnapshot.ID == snapshot.ID {
+					archivedID, source = event.ID, event.Source
+				}
+			}
+			require.NotEmpty(t, archivedID)
+			r, err := m.historyRepository(ctx, owner.Scope.ProfileID)
+			require.NoError(t, err)
+			if mode == "missing_archive" {
+				for _, event := range events {
+					require.NoError(t, s.AckHistory(ctx, event.Sequence, event.ID))
+				}
+			} else {
+				_, err = r.Ingest(ctx, s)
+				require.NoError(t, err)
+				data, err := r.Read(ctx, archivedID, "remote")
+				require.NoError(t, err)
+				require.Equal(t, original, string(data))
+			}
+			// Reproduce an older cache cleanup with no knowledge of the AI projection.
+			_, err = s.GC(ctx, store.GCOptions{Now: at.Add(2 * store.SnapshotRetention)})
+			require.NoError(t, err)
+			_, err = s.Snapshot(ctx, snapshot.ID)
+			require.ErrorIs(t, err, store.ErrNotFound)
+			require.NoFileExists(t, filepath.Join(owner.Root, "blobs", string(snapshot.FileData)))
+			require.NoError(t, s.Close())
+
+			root, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			legacy, err := ai.OpenRepository(root)
+			require.NoError(t, err)
+			target := model.AITarget{Type: "file_entry", MountID: owner.Scope.MountID, ProfileID: owner.Scope.ProfileID, EntryID: e.ID}
+			task, err := legacy.Enqueue(ctx, target, "format", "archived-capture")
+			require.NoError(t, err)
+			task.Capture = &model.AICapture{RemoteSnapshot: snapshot.ID, Expected: model.AIExpected{Target: target, IdentityDigest: owner.Scope.IdentityHash}}
+			task, err = legacy.SaveTask(ctx, task)
+			require.NoError(t, err)
+			require.NoError(t, legacy.Close())
+			require.NoError(t, m.enrollCurrentAIChargeRoot(ctx, root))
+			require.NoError(t, m.activateNativeChargeRoots(ctx))
+			current := offlineCoordinatedChargeRepository(t, m, root)
+			bound, err := m.bindAIHistoricalTarget(ctx, current, task.ID, task.Revision, owner)
+			require.NoError(t, err)
+			require.NotEmpty(t, bound.TargetBinding)
+			require.NoError(t, current.Close())
+			projection, err := m.prepareRemovalAIProjection(ctx, owner, []ownership{owner})
+			require.NoError(t, err)
+			require.True(t, projection.references[model.HistorySnapshotReference{MountID: target.MountID, EntryID: e.ID, SnapshotID: snapshot.ID, Source: source}])
+
+			if mode == "interrupted_after_seal" {
+				spec, err := m.spec(ctx, owner.Scope.MountID)
+				require.NoError(t, err)
+				record := removalRecord{Schema: 1, Mount: spec.Mount.ID, Owners: []ownership{owner}, Cache: spec.Paths.Cache, Mountpoint: spec.Mount.Mountpoint}
+				require.NoError(t, atomicJSON(m.removalPath(record.Mount), record))
+				require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+					c.Mounts = nil
+					return nil
+				}))
+				require.NoError(t, m.retireRemovedHistoryRoot(ctx, owner))
+			}
+			err = m.DeleteMount(ctx, owner.Scope.MountID)
+			if mode == "missing_archive" {
+				require.ErrorIs(t, err, ErrHistoryProtectionSnapshot)
+				require.DirExists(t, owner.Root)
+				_, err := m.ResolveMount(ctx, string(owner.Scope.MountID))
+				require.NoError(t, err, "an old Store receipt alone cannot authorize deletion")
+				return
+			}
+			require.NoError(t, err)
+			require.NoDirExists(t, owner.Root)
+			page, err := r.List(ctx, history.Query{MountID: target.MountID, EntryID: e.ID})
+			require.NoError(t, err)
+			var kept []string
+			for _, version := range page.Versions {
+				if version.Event.RemoteSnapshot != nil && version.Event.RemoteSnapshot.ID == snapshot.ID {
+					kept = append(kept, version.ID)
+				}
+			}
+			require.Equal(t, []string{archivedID}, kept, "reuse the verified original version")
+			data, err := r.Read(ctx, archivedID, "remote")
+			require.NoError(t, err)
+			require.Equal(t, original, string(data))
+		})
+	}
+}
+
 func testDeleteMountArchivesSnapshotOwnedOnlyByAI(t *testing.T, mode string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)

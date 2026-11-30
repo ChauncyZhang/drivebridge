@@ -19,8 +19,8 @@ type retirementSnapshotKey struct {
 }
 
 // ArchiveAIRetirementSnapshots stages immutable snapshot evidence in the normal
-// history outbox. The owner must archive and verify each returned event before
-// removing the Store. Repeating this step reuses the same outbox version IDs.
+// history outbox or returns the original acknowledged event for an evicted
+// snapshot. The owner must independently verify every returned archive version.
 func (s *Store) ArchiveAIRetirementSnapshots(ctx context.Context, refs map[model.HistorySnapshotReference]bool) (events []model.HistoryEvent, err error) {
 	if len(refs) == 0 {
 		return nil, ctx.Err()
@@ -50,10 +50,12 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 	}
 	source := string(tx.Bucket([]byte("meta")).Get([]byte("history_source")))
 	wanted := map[retirementSnapshotKey]bool{}
+	entryIDs := map[model.EntryID]bool{}
 	for ref, keep := range refs {
 		if keep && ref.MountID == s.scope.MountID && (ref.Source == "" || ref.Source == source) {
 			key := retirementSnapshotKey{entry: ref.EntryID, id: ref.SnapshotID}
 			wanted[key] = wanted[key] || ref.Source == source
+			entryIDs[ref.EntryID] = true
 		}
 	}
 	if len(wanted) == 0 {
@@ -62,18 +64,34 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 	if !canonicalUUID(source) {
 		return nil, ErrIntegrity
 	}
+	for _, name := range []string{"history_events", "history_receipts", "snapshots", "entries", "history_media_cache"} {
+		if tx.Bucket([]byte(name)) == nil {
+			return nil, ErrIntegrity
+		}
+	}
 	recorded := map[retirementSnapshotKey]model.HistoryEvent{}
+	archived := map[retirementSnapshotKey]model.HistoryEvent{}
+	events := tx.Bucket([]byte("history_events"))
+	receipts := tx.Bucket([]byte("history_receipts"))
 	type originalObject struct {
 		entry model.EntryID
 		token string
 	}
 	originalEntries := map[originalObject]model.Entry{}
-	if err := each[model.HistoryEvent](tx, "history_events", func(event model.HistoryEvent) error {
+	if err := events.ForEach(func(keyBytes, raw []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if event.Source != source || event.MountID != s.scope.MountID || event.ProfileID != s.scope.ProfileID || event.IdentityHash != s.scope.IdentityHash {
+		var event model.HistoryEvent
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return err
+		}
+		if event.Source != source || event.MountID != s.scope.MountID || event.ProfileID != s.scope.ProfileID || event.IdentityHash != s.scope.IdentityHash ||
+			event.Sequence == 0 || string(historyKey(event.Sequence)) != string(keyBytes) {
 			return ErrIntegrity
+		}
+		if !entryIDs[event.Entry.ID] {
+			return nil
 		}
 		if event.Entry.Token != "" {
 			originalEntries[originalObject{event.Entry.ID, event.Entry.Token}] = event.Entry
@@ -83,10 +101,33 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 				return ErrIntegrity
 			}
 			key := retirementSnapshotKey{entry: event.Entry.ID, id: event.RemoteSnapshot.ID}
+			if _, referenced := wanted[key]; !referenced {
+				return nil
+			}
 			if _, duplicate := recorded[key]; duplicate {
 				return ErrIntegrity
 			}
 			recorded[key] = event
+			return nil
+		}
+		if event.Entry.MountID != s.scope.MountID || event.Entry.ProfileID != s.scope.ProfileID {
+			return nil
+		}
+		for _, snapshot := range []*model.Snapshot{event.RemoteSnapshot, event.LocalSnapshot, event.ConflictRemoteSnapshot} {
+			if snapshot == nil {
+				continue
+			}
+			key := retirementSnapshotKey{entry: event.Entry.ID, id: snapshot.ID}
+			if _, referenced := wanted[key]; !referenced {
+				continue
+			}
+			// The original Store confirms this snapshot belonged to it even
+			// when the task did not yet have a source binding.
+			wanted[key] = true
+			if event.Sequence > archived[key].Sequence && event.ID == fmt.Sprintf("%s:%d", source, event.Sequence) &&
+				string(receipts.Get(keyBytes)) == event.ID && historyEventCoversSnapshot(event, *snapshot) {
+				archived[key] = event
+			}
 		}
 		return nil
 	}); err != nil {
@@ -103,6 +144,7 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 		return ordered[i].id < ordered[j].id
 	})
 	var out []model.HistoryEvent
+	reused := map[string]bool{}
 	for _, key := range ordered {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -113,11 +155,21 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 		}
 		var record snapshotRecord
 		if err := get(tx, "snapshots", string(key.id), &record); err != nil {
-			if errors.Is(err, ErrNotFound) && !wanted[key] {
-				// An unbound original may be kept by a different physical Store.
+			if !errors.Is(err, ErrNotFound) {
+				return nil, err
+			}
+			if original, ok := archived[key]; ok {
+				if !reused[original.ID] {
+					reused[original.ID] = true
+					out = append(out, original)
+				}
 				continue
 			}
-			return nil, err
+			if wanted[key] {
+				return nil, err
+			}
+			// An unbound original may be kept by a different physical Store.
+			continue
 		}
 		sn := record.Snapshot
 		if !create || sn.ID != key.id || sn.Token == "" || sn.ContentBlob() == "" || record.SavedAt.IsZero() {
@@ -162,8 +214,7 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 				event.Media["remote:"+name] = blob
 			}
 		}
-		bucket := tx.Bucket([]byte("history_events"))
-		event.Sequence, err = bucket.NextSequence()
+		event.Sequence, err = events.NextSequence()
 		if err != nil {
 			return nil, err
 		}
@@ -172,12 +223,30 @@ func (s *Store) aiRetirementHistory(ctx context.Context, tx *bolt.Tx, refs map[m
 		if err != nil {
 			return nil, err
 		}
-		if err = bucket.Put(historyKey(event.Sequence), raw); err != nil {
+		if err = events.Put(historyKey(event.Sequence), raw); err != nil {
 			return nil, err
 		}
 		out = append(out, event)
 	}
 	return out, nil
+}
+
+// An old history event can name a snapshot without archiving every body it
+// referenced. Reuse it only when the complete dependency set is in that event.
+func historyEventCoversSnapshot(event model.HistoryEvent, snapshot model.Snapshot) bool {
+	if snapshot.Token == "" || snapshot.ContentBlob() == "" {
+		return false
+	}
+	bodies := map[model.BlobID]bool{}
+	for _, blob := range event.Blobs() {
+		bodies[blob] = true
+	}
+	for _, blob := range snapshot.Blobs() {
+		if blob != "" && !bodies[blob] {
+			return false
+		}
+	}
+	return true
 }
 
 // A legacy captured document may keep downloaded media in a sibling record
