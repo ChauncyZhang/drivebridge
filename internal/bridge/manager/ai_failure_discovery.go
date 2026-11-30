@@ -95,7 +95,7 @@ func (m *Manager) discoverAIMountFailures(ctx context.Context, repo *ai.Reposito
 		}
 		// Admit this scan's failures together after traversing the mounts,
 		// so the first page cannot take all slots before other domains arrive.
-		result, err := repo.AcceptFailurePage(ctx, scope, page, 0)
+		result, err := m.acceptAIMountFailurePage(ctx, repo, spec, scope, ep, key, page)
 		if err != nil {
 			if errors.Is(err, ai.ErrFailurePage) {
 				return endpoint{}, noteAIFailureScan(ctx, repo, scope, "waiting_upgrade", "invalid_failure_page")

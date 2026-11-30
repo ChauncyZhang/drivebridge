@@ -50,6 +50,7 @@ type ManagedOptions struct {
 type Runner struct {
 	beforeRequest                 func(context.Context) error
 	afterRequest                  func(context.Context, error) error
+	providerRequestScope          func(context.Context) string
 	executable, authRef, authRoot string
 	identity                      Identity
 	expectedIdentity              Identity
@@ -64,6 +65,14 @@ func (r *Runner) WithRequestHooks(before func(context.Context) error, after func
 	copy := *r
 	copy.beforeRequest = before
 	copy.afterRequest = after
+	return &copy
+}
+
+// WithProviderRequestScope samples an opaque scope after preflight and under
+// the credential lock. The callback must only read local state.
+func (r *Runner) WithProviderRequestScope(scope func(context.Context) string) *Runner {
+	copy := *r
+	copy.providerRequestScope = scope
 	return &copy
 }
 
@@ -202,8 +211,18 @@ func (r *Runner) Run(ctx context.Context, req Request) (resp Response, err error
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
 		var runErr error
+		var providerScope string
+		if r.providerRequestScope != nil {
+			providerScope = r.providerRequestScope(ctx)
+		}
+		requestStarted := time.Now().UTC()
 		started, runErr = runBusinessCommand(cmd)
 		resp, err = decodeResponse(stdout.Bytes(), stderr.Bytes(), runErr)
+		var provider *Error
+		if started && errors.As(err, &provider) && provider.RetryAfter > 0 {
+			provider.RequestStartedAt = requestStarted
+			provider.ProviderRequestScope = providerScope
+		}
 		if ctx.Err() != nil {
 			origin := "unspecified_cancel"
 			if errors.Is(context.Cause(ctx), errRequestBudget) {

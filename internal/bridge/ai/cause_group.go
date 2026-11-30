@@ -62,7 +62,7 @@ func technicalCauseKey(t Task, s config.AISettings, scope FailureScope, epoch st
 	}
 	if f.SchemaVersion != 1 || !technicalLabel(f.Operation, false) || !technicalLabel(f.Phase, false) || !technicalLabel(f.Action, true) ||
 		f.CancelOrigin != "" && f.CancelOrigin != "phase_deadline" ||
-		len(f.APICode) > 20 || strings.Trim(f.APICode, "0123456789") != "" {
+		!technicalAPICode(f.APICode) {
 		return "", facts
 	}
 	facts = technicalCauseEvidence{Operation: f.Operation, Phase: f.Phase, Cause: f.Cause, APICode: f.APICode, Outcome: f.Outcome, Action: f.Action, CancelOrigin: f.CancelOrigin, ReadOnly: []ActionDescriptor{}}
@@ -73,12 +73,20 @@ func technicalCauseKey(t Task, s config.AISettings, scope FailureScope, epoch st
 	}
 	// Include the worker's capability set even when this release cannot use an
 	// advertised capability. Only the normalized local read subset goes on wire.
+	return hashJSON([]any{technicalCausePrompt, scope, epoch, ModelConfigurationEpoch(s), s.Revision, s.PolicyRevision, s.Mode, technicalCapabilities(advertised), facts}), facts
+}
+
+func technicalCapabilities(advertised []ActionDescriptor) []string {
 	capabilities := make([]string, 0, len(advertised))
 	for _, action := range advertised {
 		capabilities = append(capabilities, hashJSON([]any{action.ID, action.Version, action.ReadOnly}))
 	}
 	slices.Sort(capabilities)
-	return hashJSON([]any{technicalCausePrompt, scope, epoch, ModelConfigurationEpoch(s), s.Revision, s.PolicyRevision, s.Mode, capabilities, facts}), facts
+	return capabilities
+}
+
+func technicalAPICode(code string) bool {
+	return len(code) <= 20 && strings.Trim(code, "0123456789") == ""
 }
 
 func technicalLabel(s string, optional bool) bool {

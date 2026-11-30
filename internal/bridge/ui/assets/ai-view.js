@@ -44,14 +44,18 @@
       $('ai-save').disabled=false;$('ai-probe').disabled=settings.mode==='off';
     }
     function taskCard(task){
-      const resolved=Boolean(task.rule_resolution||task.resolution),card=make('article');card.className='ai-result';const heading=make('strong',(task.state==='waiting_condition'&&waitLabels[task.wait?.reason])||labels[task.state]||task.state);card.append(heading,make('p',(resolved?'原诊断：':'')+(task.summary||task.last_error||'后台处理中')));
+      const resolved=Boolean(task.rule_resolution||task.resolution),card=make('article');card.className='ai-result';
+      const waiting=task.state==='waiting_condition',sharedCooldown=waiting&&task.wait?.condition?.event==='shared_cooldown_elapsed';
+      const heading=sharedCooldown?'等待飞书限流结束':(waiting&&waitLabels[task.wait?.reason])||labels[task.state]||task.state;
+      const summary=sharedCooldown?'同类操作共用飞书返回的等待时间。后台会自动复核。':(resolved?'原诊断：':'')+(task.summary||task.last_error||'后台处理中');
+      card.append(make('strong',heading),make('p',summary));
       if(task.rule_resolution)card.append(make('p','确认规则已处理该输入，云端回读成功。原失败记录和预算保留。'));
       if(task.resolution){const kinds={job_f3:'原同步任务回读确认',directory_observation:'目录完整刷新确认',namespace_confirmation:'原目录操作确认',ai_followup_f3:'后续 AI 修复回读确认'};card.append(make('p','确认依据：'+(kinds[task.resolution.result?.kind]||'原任务独立核验')+'。原失败记录和预算保留。'));}
       if(task.state==='waiting_condition'&&task.wait?.reason==='daily_budget')card.append(make('p','每日额度在 UTC 00:00（北京时间 08:00）恢复，后台将按原任务继续。'));
       if(task.state==='waiting_condition'&&task.wait?.reason==='ai_configuration')card.append(make('p','保存新的接口、模型或密钥后，后台将按原任务和预算重新检查，无需逐个重试。'));
       if(task.state==='waiting_condition'&&task.wait?.reason==='cycle_budget')card.append(make('p','本周期消耗跨日或重启不会清零。'+(['cycle_calls','learning_calls'].includes(task.budget_stop?.dimension)?'明确提高对应限额后，后台重新核验。':'当前保护上限保持，已保留原输入和诊断。')));
       if(task.losses?.length)card.append(make('p','表现格式变化：'+task.losses.join('；')));
-      if(task.last_error)card.append(make('p',(resolved?'历史状态：':'状态：')+task.last_error));
+      if(task.last_error&&!sharedCooldown)card.append(make('p',(resolved?'历史状态：':'状态：')+task.last_error));
       if(task.validation_feedback){const f=task.validation_feedback;card.append(make('p','校验反馈：'+f.code+' · '+f.field+(f.allowed?.length?' · 允许值：'+f.allowed.join(', '):'')));}
       if(task.budget_stop){const b=task.budget_stop,names={daily_calls:'每日调用',cycle_calls:'本问题周期调用',learning_calls:'学习调用',cycle_active_seconds:'本周期活动秒数',candidate_plans:'不同候选方案',entry_cycles_24h:'本文件24小时问题周期'};card.append(make('p',(resolved?'历史预算：':'触发预算：')+(names[b.dimension]||b.dimension)+' '+b.used+' / '+b.limit));}
       if(task.response?.decisions?.length){const detail=make('details');detail.append(make('summary','查看处理依据'));for(const d of task.response.decisions)detail.append(make('p',d.reason+'（'+d.choice+'）'));card.append(detail);}

@@ -66,6 +66,8 @@ type WakeEvent struct {
 	MountRunning    bool
 	PolicyRevision  uint64
 	Budgets         config.AIBudgets
+	SharedCooldown  *SharedCooldownScope
+	VerifyCooldown  func(context.Context) bool
 }
 
 func waitTask(t Task, reason WaitReason, condition ResumeCondition, now time.Time) Task {
@@ -116,6 +118,10 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 	if w.Reason == WaitAIConfiguration && !event.ModelConfigured {
 		return false
 	}
+	shared := w.Condition.Event == SharedCooldownEvent
+	if shared && (w.Reason != WaitService || passiveReceipt(t) || event.SharedCooldown == nil || event.SharedCooldown.failureScope != event.Scope) {
+		return false
+	}
 	credentialsChanged := event.Kind == "credentials_changed" && (w.Reason == WaitCredentials || w.Reason == WaitPermission) && w.Condition.CredentialEpoch != "" && event.CredentialEpoch != "" && event.CredentialEpoch != CredentialEpochUnobserved && event.CredentialEpoch != w.Condition.CredentialEpoch
 	if event.Kind != w.Condition.Event && !(w.Reason == WaitDailyBudget && event.Kind == "budget_changed") && !credentialsChanged {
 		return false
@@ -138,7 +144,7 @@ func waitMatches(t Task, event WakeEvent, now time.Time) bool {
 		if int64(limit) <= t.BudgetStop.Limit {
 			return false
 		}
-	} else if now.Before(w.Condition.NotBefore) {
+	} else if !shared && now.Before(w.Condition.NotBefore) {
 		return false
 	}
 	if !credentialsChanged && w.Condition.Epoch != "" && (event.Epoch == "" || event.Epoch == w.Condition.Epoch) {
@@ -176,10 +182,21 @@ func waitBelongsToTask(t Task) bool {
 // proof checks. Neither probe changes task CAS or consumes a model attempt.
 func (r *Repository) ObservationCandidates(ctx context.Context, scope FailureScope, now time.Time, limit int) ([]Task, error) {
 	return r.claimReadOnlyChecks(ctx, now, limit, "wait:", func(t Task) bool {
-		if !boundWait(t, scope) || now.Before(t.Wait.Condition.NotBefore) {
+		if !boundWait(t, scope) {
+			return false
+		}
+		if now.Before(t.Wait.Condition.NotBefore) {
 			return false
 		}
 		return t.Wait.Condition.Event == "capture_changed" || t.Wait.Condition.Event == "cooldown_elapsed" || t.Wait.Condition.Event == "worker_available" || t.Wait.Condition.Event == "receipt_observation" && passiveReceipt(t)
+	})
+}
+
+// Shared windows use a separate read-only check allowance. An unexpired
+// shared window cannot displace an original receipt or credential recheck.
+func (r *Repository) SharedCooldownCandidates(ctx context.Context, scope FailureScope, now time.Time, limit int) ([]Task, error) {
+	return r.claimReadOnlyChecks(ctx, now, limit, "cooldown:", func(t Task) bool {
+		return boundWait(t, scope) && t.Wait.Condition.Event == SharedCooldownEvent && !passiveReceipt(t)
 	})
 }
 
@@ -286,6 +303,9 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 		return
 	}
 	err = r.update(ctx, func(tx *bolt.Tx) error {
+		if event.Kind == SharedCooldownEvent && (event.VerifyCooldown == nil || !event.VerifyCooldown(ctx)) {
+			return nil
+		}
 		active, err := countActiveFailureTasks(tx)
 		if err != nil {
 			return err
@@ -302,6 +322,18 @@ func (r *Repository) WakeEligible(ctx context.Context, event WakeEvent, now time
 			}
 			if !waitMatches(t, event, now) {
 				return nil
+			}
+			if event.Kind == SharedCooldownEvent {
+				until, err := sharedCooldownForTaskTx(tx, t, *event.SharedCooldown, now)
+				if err != nil || now.Before(until) {
+					return err
+				}
+				// A revoked group cannot erase the target's own provider
+				// or producer backoff. Its original journal still owns it.
+				if fact, found := currentTaskFailure(tx, t, event.Scope); found &&
+					(now.Before(fact.NotBefore) || now.Before(RetryAfterDeadline(fact.Failure))) {
+					return nil
+				}
 			}
 			passive := passiveReceipt(t)
 			if !passive {

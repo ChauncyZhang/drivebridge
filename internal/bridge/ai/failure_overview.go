@@ -135,14 +135,3 @@ func failureCorroboratesAccountWait(t Task, current model.OnlineFailure) bool {
 	return capture != nil && capture.Expected == wait.Expected && externalWaitReason(capture.Failure.Cause) == wait.Reason &&
 		!current.At.IsZero() && capture.Failure.At.After(current.At) && !capture.Failure.At.After(wait.Since)
 }
-
-func currentTaskFailure(tx *bolt.Tx, task Task, scope FailureScope) (model.AIFailure, bool) {
-	if task.OriginalFailure == nil || task.OwnerKey == "" || task.EpisodeID == "" || wakeOwner(scope, task.Target) != task.OwnerKey {
-		return model.AIFailure{}, false
-	}
-	var row FailureIntake
-	err := aiGet(tx, "failure_intake", failureIntakeKey(scope, task.OwnerKey, task.EpisodeID), &row)
-	ok := err == nil && row.SchemaVersion == 1 && row.Current && row.TaskID == task.ID && row.OwnerKey == task.OwnerKey &&
-		row.ScopeKey == scope.key() && row.Failure.EpisodeID == task.EpisodeID
-	return row.Failure, ok
-}

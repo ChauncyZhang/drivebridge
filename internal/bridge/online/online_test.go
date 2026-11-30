@@ -313,3 +313,20 @@ func TestChangedGenerationAndVersionRequireReplanningWithoutLosingUnknownWrite(t
 		})
 	}
 }
+
+func TestCaptureSeparatesProviderThrottleFromLocalBackoff(t *testing.T) {
+	at := time.Now().UTC()
+	start := at.Add(-time.Second)
+	local := waitError{at.Add(20 * time.Second)}
+	original := &larkcli.Error{Type: "api", Code: "99991400", RetryAfter: 5 * time.Second, RequestStartedAt: start, ProviderRequestScope: strings.Repeat("a", 64)}
+	got := online.Capture(context.Background(), errors.Join(original, local), "upload", "dispatch", "rejected_verified", at)
+	if got.RetryAfterSeconds != 20 || got.ProviderRetryAfterSeconds != 5 || got.ProviderRequestStartedUnixNano != start.UnixNano() || got.ProviderRequestScope != original.ProviderRequestScope {
+		t.Fatalf("the provider's own window was obscured by local backoff: %+v", got)
+	}
+	for _, err := range []error{local, &larkcli.Error{Type: "api", Code: "99991400", RetryAfter: 2 * time.Second}} {
+		got = online.Capture(context.Background(), err, "upload", "dispatch", "not_dispatched", at)
+		if got.RetryAfterSeconds <= 0 || got.ProviderRetryAfterSeconds != 0 || got.ProviderRequestStartedUnixNano != 0 || got.ProviderRequestScope != "" {
+			t.Fatalf("unattributed local retry became a provider window: %+v", got)
+		}
+	}
+}

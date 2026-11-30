@@ -186,7 +186,7 @@ func (m *Manager) RunWorker(ctx context.Context, id model.MountID) error {
 		return err
 	}
 	defer server()
-	services, err := m.factory(ctx, spec)
+	services, err := m.factory(context.WithValue(ctx, workerCooldownContextKey{}, w.instance), spec)
 	if err != nil {
 		w.recordError(err)
 		return err

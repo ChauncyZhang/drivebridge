@@ -47,6 +47,7 @@ type Pipeline struct {
 	Model                DecisionModel
 	Settings             func(context.Context) (config.AISettings, error)
 	Ready                func(context.Context, config.AISettings, string) error
+	SharedCooldown       func(context.Context, Task, config.AISettings, time.Time) (time.Time, error)
 }
 
 func (p *Pipeline) technicalScopeCurrent(ctx context.Context) bool {
@@ -117,6 +118,20 @@ func (p *Pipeline) Process(ctx context.Context, t Task) (Task, error) {
 		t.Summary = "Responses 协议和自动处理能力检查通过"
 		t.LastError = ""
 		return t, nil
+	}
+	if p.SharedCooldown != nil && t.OwnerKey != "" && !t.CancellationRequested && !passiveReceipt(t) {
+		switch t.State {
+		case "queued", "diagnosing", "recovering":
+			now := time.Now()
+			until, err := p.SharedCooldown(ctx, t, s, now)
+			if err != nil {
+				return t, err
+			}
+			if now.Before(until) {
+				t.LastError = "shared_server_cooldown"
+				return waitTask(t, WaitService, ResumeCondition{Event: SharedCooldownEvent, NotBefore: until}, now), nil
+			}
+		}
 	}
 	switch t.State {
 	case "waiting_worker":

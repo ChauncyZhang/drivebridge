@@ -15,7 +15,12 @@ type OnlineFailure struct {
 	APICode           string    `json:"api_code,omitempty"`
 	At                time.Time `json:"at"`
 	RetryAfterSeconds int64     `json:"retry_after_seconds,omitempty"`
-	CancelOrigin      string    `json:"cancel_origin,omitempty"`
+	// Explicit provider delay and the real original CLI request boundary.
+	// Ordinary local coordination/backoff remains only in RetryAfterSeconds.
+	ProviderRetryAfterSeconds      int64  `json:"provider_retry_after_seconds,omitempty"`
+	ProviderRequestStartedUnixNano int64  `json:"provider_request_started_unix_nano,omitempty"`
+	ProviderRequestScope           string `json:"provider_request_scope,omitempty"`
+	CancelOrigin                   string `json:"cancel_origin,omitempty"`
 }
 
 // OnlineRecord supplements the existing operation history. LegacyAttempts must

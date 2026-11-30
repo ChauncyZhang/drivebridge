@@ -178,6 +178,11 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	if err != nil {
 		return nil, err
 	}
+	if instance, _ := ctx.Value(workerCooldownContextKey{}).(string); instance != "" {
+		runner = runner.WithProviderRequestScope(func(ctx context.Context) string {
+			return m.providerCooldownScope(ctx, spec, instance)
+		})
+	}
 	exe, err := ResolveCLI(m.options.CLIExecutable, m.options.Executable)
 	if err != nil {
 		return nil, err

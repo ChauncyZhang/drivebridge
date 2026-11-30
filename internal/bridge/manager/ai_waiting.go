@@ -115,7 +115,7 @@ func (m *Manager) wakeAIObservedTasks(ctx context.Context, repo *ai.Repository, 
 			return err
 		}
 	}
-	return nil
+	return m.wakeAISharedCooldowns(ctx, repo, scope, worker, now, settings, spec)
 }
 
 func sameAIObservationTarget(want, got model.AITarget) bool {

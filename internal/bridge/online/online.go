@@ -287,7 +287,14 @@ func Capture(ctx context.Context, err error, operation, phase, outcome string, a
 	if cause == "rate_limited" {
 		for _, api := range apis {
 			if cliCause(api) == "rate_limited" {
-				f.RetryAfterSeconds = max(f.RetryAfterSeconds, ceilSeconds(api.RetryAfter))
+				seconds := ceilSeconds(api.RetryAfter)
+				f.RetryAfterSeconds = max(f.RetryAfterSeconds, seconds)
+				if seconds > f.ProviderRetryAfterSeconds && numericCode(api.Code) && api.Code == f.APICode &&
+					!api.RequestStartedAt.IsZero() && !api.RequestStartedAt.After(at) {
+					f.ProviderRetryAfterSeconds = seconds
+					f.ProviderRequestStartedUnixNano = api.RequestStartedAt.UnixNano()
+					f.ProviderRequestScope = api.ProviderRequestScope
+				}
 			}
 		}
 		walkErrors(err, func(err error) {

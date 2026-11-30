@@ -21,10 +21,12 @@ var (
 // Error contains machine-readable fields only. Upstream messages and command
 // arguments may contain credentials or document content and are never retained.
 type Error struct {
-	Type, Subtype, Code string
-	Retryable           bool
-	RetryAfter          time.Duration
-	Cause               error
+	Type, Subtype, Code  string
+	Retryable            bool
+	RetryAfter           time.Duration
+	RequestStartedAt     time.Time
+	ProviderRequestScope string
+	Cause                error
 }
 
 func (e *Error) Error() string {

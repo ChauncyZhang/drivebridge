@@ -23,6 +23,9 @@ const root={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../as
  await ui.refresh();assert.match(text(get('ai-tasks')),/等待本问题预算条件/);assert.match(text(get('ai-tasks')),/跨日或重启不会清零/);
  tasks=[{state:'waiting_condition',wait:{reason:'ai_configuration'},last_error:'unauthorized'}];
  await ui.refresh();assert.match(text(get('ai-tasks')),/等待 AI 接口设置修正/);assert.match(text(get('ai-tasks')),/保存新的接口、模型或密钥后/);assert.match(text(get('ai-tasks')),/原任务和预算/);
+ tasks=[{state:'waiting_condition',wait:{reason:'service',condition:{event:'shared_cooldown_elapsed'}},last_error:'shared_server_cooldown'}];
+ await ui.refresh();assert.match(text(get('ai-tasks')),/等待飞书限流结束/);assert.match(text(get('ai-tasks')),/后台会自动复核/);
+ assert.doesNotMatch(text(get('ai-tasks')),/shared_server_cooldown|前往账号授权/);
  tasks=[{state:'resolved_by_followup',resolution:{result:{kind:'directory_observation'}},summary:'old diagnostic',last_error:'original_diagnostic',budget_stop:{dimension:'cycle_calls',used:8,limit:8}}];
  await ui.refresh();const result=text(get('ai-tasks'));
  assert.match(result,/已由后续处理修复/);assert.match(result,/目录完整刷新确认/);assert.match(result,/原诊断：old diagnostic/);assert.match(result,/历史预算：/);

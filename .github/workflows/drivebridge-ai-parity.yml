@@ -2,10 +2,10 @@ name: DriveBridge shared AI behavior
 
 on:
   pull_request:
-    paths: ['internal/bridge/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
+    paths: ['internal/bridge/**', 'lib/larkcli/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
   push:
     branches: [main]
-    paths: ['internal/bridge/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
+    paths: ['internal/bridge/**', 'lib/larkcli/**', 'vfs/**', 'cmd/feishu/**', 'go.mod', 'go.sum', '.github/workflows/drivebridge-ai-parity.yml']
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           evidence = pathlib.Path('ai-parity-evidence')
           evidence.mkdir()
           command = ['go', 'test', '-json', '-p', '2', '-count=1', '-timeout=25m',
-                     './internal/bridge/...', './cmd/feishu', './vfs/...']
+                     './internal/bridge/...', './lib/larkcli', './cmd/feishu', './vfs/...']
           log = evidence / 'go-tests.jsonl'
           with log.open('wb') as output:
               result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT)
@@ -81,6 +81,11 @@ jobs:
               'TestAIOverviewCoalescesCurrentLoginWaitsBeyondRecentTaskLimit',
               'TestFailureOverviewUsesOnlyCurrentOwnedModelWait',
               'TestActionableCredentialWaitUsesNewestBoundFailure',
+              'TestAISharedCooldownUsesScopedProviderDeadlineBeforeTargetCapture',
+              'TestSharedCooldownKeepsOriginalScopeAndIgnoresUnconfirmedOrReplayedWindows',
+              'TestCaptureSeparatesProviderThrottleFromLocalBackoff',
+              'TestRequestHookRecordsActualResponseWithoutMasking',
+              'TestAIContextUsesReadableText',
               'TestAIMkdirObservationReleasesAccountProtectionDuringNetwork',
               'TestAIMkdirPassiveReceiptHonorsDurableCancellationAdmission',
               'TestAIMkdirCrashOnlyDispatchCanCompleteWithoutInventingFailure',

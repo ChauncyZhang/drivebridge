@@ -57,6 +57,17 @@ func failureIntakeKey(scope FailureScope, owner, episode string) string {
 	return scope.key() + ":" + hashJSON([]string{owner, episode})
 }
 
+func currentTaskFailure(tx *bolt.Tx, task Task, scope FailureScope) (model.AIFailure, bool) {
+	if task.OriginalFailure == nil || task.OwnerKey == "" || task.EpisodeID == "" || wakeOwner(scope, task.Target) != task.OwnerKey {
+		return model.AIFailure{}, false
+	}
+	var row FailureIntake
+	err := aiGet(tx, "failure_intake", failureIntakeKey(scope, task.OwnerKey, task.EpisodeID), &row)
+	ok := err == nil && row.SchemaVersion == 1 && row.Current && row.TaskID == task.ID && row.OwnerKey == task.OwnerKey &&
+		row.ScopeKey == scope.key() && row.Failure.EpisodeID == task.EpisodeID
+	return row.Failure, ok
+}
+
 func failureOwner(s FailureScope, f model.AIFailure) (string, error) {
 	t := f.Target
 	if s.ConfigID == "" || s.ProfileID == "" || s.IdentityHash == "" || t.ProfileID != s.ProfileID || t.MountID != s.MountID {
@@ -164,7 +175,20 @@ func countActiveFailureTasks(tx *bolt.Tx) (int, error) {
 // Intake and cursor acceptance are one runner transaction. The worker retains
 // its source rows, so a lost acknowledgment can safely deliver the page again.
 // A zero limit records evidence without assigning active queue slots.
-func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int) (result IntakeResult, err error) {
+func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int) (IntakeResult, error) {
+	return r.acceptFailurePage(ctx, scope, page, limit, nil)
+}
+
+// Only the authenticated mount observer supplies a current scope and local
+// revalidation. Publication of the deadline shares the source cursor commit.
+func (r *Repository) AcceptFailurePageWithCooldown(ctx context.Context, scope FailureScope, page model.AIFailurePage, cooldown SharedCooldownScope, observedAt time.Time, confirm func(context.Context) bool) (IntakeResult, error) {
+	if confirm == nil || cooldown.failureScope != scope || observedAt.IsZero() {
+		return IntakeResult{}, ErrFailurePage
+	}
+	return r.acceptFailurePage(ctx, scope, page, 0, &sharedCooldownObservation{scope: cooldown, at: observedAt, confirm: confirm})
+}
+
+func (r *Repository) acceptFailurePage(ctx context.Context, scope FailureScope, page model.AIFailurePage, limit int, observation *sharedCooldownObservation) (result IntakeResult, err error) {
 	if err = ctx.Err(); err != nil {
 		return
 	}
@@ -220,6 +244,10 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 			return aiPut(tx, "failure_cursors", scope.key(), cursor)
 		}
 		active := 0
+		var shared map[string]sharedCooldownRecord
+		if observation != nil {
+			shared = map[string]sharedCooldownRecord{}
+		}
 		if limit > 0 {
 			active, e = countActiveFailureTasks(tx)
 			if e != nil {
@@ -271,6 +299,9 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 					result.ChangedTaskIDs = append(result.ChangedTaskIDs, task.ID)
 				}
 			} else {
+				if observation != nil {
+					observation.add(shared, f)
+				}
 				source := failureSource(scope, f)
 				if previous := tx.Bucket([]byte("failure_sources")).Get([]byte(source)); previous != nil && string(previous) != key {
 					var prior FailureIntake
@@ -348,6 +379,11 @@ func (r *Repository) AcceptFailurePage(ctx context.Context, scope FailureScope, 
 				}
 			}
 			if err := aiPut(tx, "failure_intake", key, row); err != nil {
+				return err
+			}
+		}
+		if len(shared) > 0 && observation.confirm(ctx) {
+			if err := extendSharedCooldowns(tx, shared); err != nil {
 				return err
 			}
 		}

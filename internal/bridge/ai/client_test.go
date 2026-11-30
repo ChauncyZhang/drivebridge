@@ -108,6 +108,7 @@ func TestAIEndpointAndCapabilityBinding(t *testing.T) {
 }
 
 func TestAIContextUsesReadableText(t *testing.T) {
+	privateScope := strings.Repeat("a", 64)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {
 			Input []struct {
@@ -121,6 +122,7 @@ func TestAIContextUsesReadableText(t *testing.T) {
 		}
 		var input struct {
 			Capture struct {
+				Failure map[string]json.RawMessage `json:"failure"`
 				Sources []struct {
 					Body string `json:"body"`
 				} `json:"sources"`
@@ -129,6 +131,14 @@ func TestAIContextUsesReadableText(t *testing.T) {
 		if json.Unmarshal([]byte(payload.Input[0].Content[0].Text), &input) != nil || len(input.Capture.Sources) != 1 || input.Capture.Sources[0].Body != "请保留原文" {
 			t.Error("model received base64 instead of document text")
 		}
+		for _, field := range []string{"provider_retry_after_seconds", "provider_request_started_unix_nano", "provider_request_scope"} {
+			if _, ok := input.Capture.Failure[field]; ok {
+				t.Errorf("model received local provider provenance in %s", field)
+			}
+		}
+		if string(input.Capture.Failure["retry_after_seconds"]) != "9" {
+			t.Error("model lost ordinary retry evidence")
+		}
 		_, _ = w.Write([]byte(responseText(goodDecision, "completed")))
 	}))
 	defer server.Close()
@@ -136,7 +146,11 @@ func TestAIContextUsesReadableText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{Sources: []model.AISource{{Ref: "local", Body: []byte("请保留原文")}}}})
+	failure := model.OnlineFailure{Cause: "rate_limited", RetryAfterSeconds: 9, ProviderRetryAfterSeconds: 7,
+		ProviderRequestStartedUnixNano: time.Now().Add(-time.Second).UnixNano(), ProviderRequestScope: privateScope}
+	_, _, err = c.Decide(context.Background(), DecisionRequest{Kind: "diagnose", Capture: model.AICapture{
+		Failure: failure, Sources: []model.AISource{{Ref: "local", Body: []byte("请保留原文")}},
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}

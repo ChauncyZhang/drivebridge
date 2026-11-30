@@ -12,7 +12,10 @@ import (
 func TestRequestHookRejectionIsProvablyUndispatched(t *testing.T) {
 	wait := errors.New("cooldown")
 	after := false
-	r := NewDirect("must-not-start").WithRequestHooks(func(context.Context) error { return wait }, func(context.Context, error) error { after = true; return nil })
+	r := NewDirect("must-not-start").WithRequestHooks(func(context.Context) error { return wait }, func(context.Context, error) error { after = true; return nil }).WithProviderRequestScope(func(context.Context) string {
+		t.Fatal("a rejected preflight cannot bind an upstream request")
+		return ""
+	})
 	_, err := r.Run(context.Background(), Request{Args: []string{"drive", "files", "list"}})
 	if !errors.Is(err, ErrNotDispatched) || !errors.Is(err, wait) || after {
 		t.Fatal(err, after)
@@ -47,15 +50,35 @@ func TestResponseHookPersistsBeforeReleasingCredentialGate(t *testing.T) {
 
 func TestRequestHookRecordsActualResponseWithoutMasking(t *testing.T) {
 	called := false
-	r := NewDirect(testExecutable(t, "stderr")).WithRequestHooks(nil, func(_ context.Context, err error) error {
+	notBefore := time.Now()
+	gate := &hookLock{}
+	r, err := NewManaged(ManagedOptions{Executable: testExecutable(t, "stderr"), AuthRef: "ref", AuthRoot: t.TempDir(), Identity: Identity{Brand: "feishu", AppID: "app", UserOpenID: "user"}, Coordinator: gate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sampledAt time.Time
+	r = r.WithProviderRequestScope(func(context.Context) string {
+		if gate.mu.TryLock() {
+			gate.mu.Unlock()
+			t.Fatal("the scope must be sampled under the credential lock")
+		}
+		sampledAt = time.Now()
+		return "original-scope"
+	}).WithRequestHooks(nil, func(_ context.Context, err error) error {
 		var api *Error
 		if !errors.As(err, &api) || api.RetryAfter != 3*time.Second {
 			t.Fatalf("lost response: %v", err)
 		}
+		if sampledAt.Before(notBefore) || api.RequestStartedAt.Before(sampledAt) || api.RequestStartedAt.After(time.Now()) {
+			t.Fatalf("reported retry delay has no original request boundary: %v", api.RequestStartedAt)
+		}
+		if api.ProviderRequestScope != "original-scope" {
+			t.Fatal("the response lost the original request scope")
+		}
 		called = true
 		return errors.New("record unavailable")
 	})
-	_, err := r.Run(context.Background(), Request{Args: []string{"drive", "files", "list"}})
+	_, err = r.Run(context.Background(), Request{Args: []string{"drive", "files", "list"}})
 	var api *Error
 	if !called || !errors.As(err, &api) || api.Code != "429" {
 		t.Fatal(err, called)

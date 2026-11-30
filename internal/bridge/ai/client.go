@@ -291,6 +291,10 @@ func marshalDecisionInput(r DecisionRequest) ([]byte, error) {
 		}
 		sources = append(sources, source{s.Ref, s.Side, s.SHA256, string(s.Body), s.OriginalStart, s.Complete, len(s.Body)})
 	}
+	// The worker scope and raw provider timing are local admission evidence.
+	r.Capture.Failure.ProviderRequestScope = ""
+	r.Capture.Failure.ProviderRequestStartedUnixNano = 0
+	r.Capture.Failure.ProviderRetryAfterSeconds = 0
 	raw, err := json.Marshal(r)
 	if err != nil {
 		return nil, err
