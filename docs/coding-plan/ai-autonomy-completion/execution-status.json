@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "3064f2a2262ba095d24fbf184b96492d2f3abc6f",
+  "source_commit": "4342cd5a17bef4685a1ea92aeb2eb0c1bcc33129",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -13,17 +13,17 @@
     "T07": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T08": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T09": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
-    "T10": "partial: settings save binds the sole nonarchived account drive automatically; runner, discovery, budget/condition wake, manual enqueue and connection probe use current queue settings at publication; first-time failure admission rotates ready file/directory/namespace domains across restarts; shared diagnosis, cross-path fairness, queue age/priority and costs pending",
+    "T10": "partial: settings save binds the sole nonarchived account drive automatically; runner, discovery, budget/condition wake, manual enqueue and connection probe use current queue settings at publication; first-time failure admission rotates ready file/directory/namespace domains across restarts; verified daily budget and reported-token display, upload queue age and unknown-time display; shared diagnosis, cross-path fairness, priority and notification still pending",
     "T11": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope",
     "T12": "pending: see development.md and evidence/t06-ai-bootstrap-next-preflight.md for full scope"
   },
   "next": [
     "T04/T06: complete original global Store+AI source/root/account roster, AI-only historical StateDirs/probes/orphan counters/attempts, alias/epoch/scope evolution and explicit retirement; preserve original genesis/archive/binding hashes and budgets.",
     "T06: compose protected3 native Run/Ensure/startup with original old-owner drain and manager policy/cancel/credential/endpoint restoration before readiness; original Task/intake/episode/wait owner and global quota adoption before dispatch, full typed/raw references and fresh short all-root publication coordinator. Readonly bootstrap is not this integration.",
-    "T04/T05 mkdir source chain locally verified at e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: ResultID/protected ownership/original readonly completion/legacy budget/parent/successor/cancel/crash/concurrency. Installed0.2.43 unchanged; current cloud/native acceptance remains T11/T12. T10 queued-file age/priority diagnostics remain pending. Evidence: evidence/mkdir-ai-observation.md",
+    "T04/T05 mkdir source chain locally verified at e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: ResultID/protected ownership/original readonly completion/legacy budget/parent/successor/cancel/crash/concurrency. Installed0.2.43 unchanged; current cloud/native acceptance remains T11/T12. Evidence: evidence/mkdir-ai-observation.md",
     "T07–T10: unchanged history20000versions/~6GiB/interrupt/corrupt/space/reference gates, merge/undo, formats/resources/rule learning/compensation, fairness/cause/cost/UI. Prior readiness jitter still needs native/performance verification.",
     "T11/T12: frozen160/44positive+negative/repeats, real production-manager model/cloud with ORIGINAL persistent quota, original7native outcomes, final Go/Node/race/packaging/ONE fresh wholebranch review/mainmerge/final package/install. No intermediate installation. Full R/V/S/T scope unchanged.",
-    "Paired CI46353629735 at ea7c48805 reported eight Windows worker readiness failures. The unchanged readiness deadline and the Windows path-attribute optimization are included in the next shared CI candidate, which still requires an actual Windows run."
+    "Paired CI46353629735 at ea7c48805 reported eight Windows worker readiness failures. The current main 7a8668e94 includes the unchanged readiness deadline and the Windows path-attribute optimization. Paired CI46360631209 was created at 2026-11-30 05:35:41 UTC. First result check at or after 06:05:41 UTC as requested."
   ],
   "remaining_tasks": [
     "T04",
@@ -50,6 +50,9 @@
     "waiting_failure_domain_rotation": "95fd220dbb936e22b66154443e79f2c5c8d198bd: reproduced starvation with 100 older file failures and a stale cooling deadline; authenticated intake is persisted before current-policy promotion; durable domain rotation, cooldown updates and the 10000+100 source case verified. Go1329 test/subtest PASS/59skip; named race x3 15PASS; Windows amd64 AI/manager compile. Windows execution pending.",
     "queue_publication_settings": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87: authenticated intake and condition observation regressions reproduced, current settings rechecked at the local publication boundary; affected Go1405 test/subtest PASS/59skip; named race suite x2 98PASS; Windows amd64 AI/manager tests compile. Native Windows execution pending.",
     "single_account_and_queue_admission": "3be152f2b1c3941eebef7e74a3889bdc32010f47: AI/config/manager/UI/integration Go1518 test/subtest PASS/59skip; Node47PASS; 3 named regressions and subtests race x5 (30PASS); Windows amd64 AI/manager/UI test executables compile. Windows execution and native app acceptance pending.",
-    "authenticated_queue_publication": "3064f2a2262ba095d24fbf184b96492d2f3abc6f: affected Go 1466 test/subtest PASS/60skip and selected race x2 52PASS, Node47PASS and four Windows cross-compiles. A macOS readiness case previously timed out under parallel load and passed three isolated runs at the original deadline. Re-reviewed locally. Managed worker instance and config races closed in controlled tests. A direct restart after a crash can briefly own the runtime lock before replacing its old descriptor; this local admission edge remains open. Hosted runtime and final installation pending."
+    "authenticated_queue_publication": "3064f2a2262ba095d24fbf184b96492d2f3abc6f: affected Go 1466 test/subtest PASS/60skip and selected race x2 52PASS, Node47PASS and four Windows cross-compiles. A macOS readiness case previously timed out under parallel load and passed three isolated runs at the original deadline. Re-reviewed locally. Managed worker instance and config races closed in controlled tests. The direct-restart edge identified in this review is covered in worker_instance_ownership. Hosted runtime and final installation pending.",
+    "budget_usage": "7c74e44969da17aa80e30289531780931f4d73ae: affected Go 1428 PASS/52 skip, 14 selected race passes across two runs, Node 47 PASS, three Windows test packages compiled. Daily durable charge count, known input/output token totals and incomplete usage are read atomically without invoking the model.",
+    "worker_instance_ownership": "bf14de6255c4ba865021a7c23e8004775e44e163: manager and integration Go 724 PASS/13 skip, 30 selected race passes across two runs, Windows manager test package compiled. Restored old descriptor and newly held runtime lock cannot confer active queue authority before the replacement worker publishes its own instance proof.",
+    "upload_queue_age": "4342cd5a17bef4685a1ea92aeb2eb0c1bcc33129: model, manager and UI Go 809 PASS/6 skip, four selected race passes across two runs, Node 47 PASS, three Windows test packages compiled. Authenticated status reports current queued revisions only, tracks missing timestamps and stops advancing stale status."
   }
 }
