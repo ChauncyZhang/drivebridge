@@ -69,6 +69,30 @@ func TestEvidenceQualifiedCapabilitySubmitsOnlyOneMutation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCreateListLossInsertIsNotDispatchedWithoutNativeAdjacency(t *testing.T) {
+	const envelope = `{"ok":true,"identity":"user","data":{"has_more":false,"items":[{"block_id":"doc","block_type":1,"children":["anchor","other","next"]},{"block_id":"anchor","parent_id":"doc","block_type":13,"children":["code"]},{"block_id":"code","parent_id":"anchor","block_type":14},{"block_id":"other","parent_id":"doc","block_type":2},{"block_id":"next","parent_id":"doc","block_type":13}]}}`
+	calls := 0
+	grant := CapabilityGrant{Descriptor: model.OperationCapability{ID: "test-insert", Kind: model.OperationBlockInsertAfter, Route: ShortcutXMLRoute}, CLISourceRevision: CLIRevision, Evidence: "controlled", Verified: true}
+	client, err := New(managed(t, fakeCLI(t, envelope, 0, "", nil)), Options{
+		Capabilities: []CapabilityGrant{grant},
+		CheckMutation: func(context.Context) error {
+			calls++
+			return nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.ApplyDoc(context.Background(), "doc", "3", []model.Operation{{
+		Kind: model.OperationBlockInsertAfter, AfterBlockID: "anchor", Route: ShortcutXMLRoute, CapabilityID: grant.Descriptor.ID,
+		Payload: []byte(`{"xml":"<p>original</p>","context_hash":"test-bound","create_list_loss":{"next_id":"next"}}`),
+	}})
+	if !errors.Is(err, ErrNotDispatched) || !errors.Is(err, model.ErrIdentityChanged) || errors.Is(err, model.ErrUnknownResult) || calls != 0 {
+		t.Fatal("native adjacency did not prevent mutation admission", calls, err)
+	}
+}
+
 func TestCloudObservationHasCanonicalIdentity(t *testing.T) {
 	script := fakeCLI(t, `{"ok":true,"identity":"user","data":{"saved_path":"download","size_bytes":5}}`, 0, "download", []byte("bytes"))
 	c, err := New(managed(t, script), Options{TempDir: t.TempDir()})

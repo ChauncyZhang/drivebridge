@@ -59,3 +59,93 @@ func TestProveCreateListLossOnlyFromUnchangedCreation(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateListLossInsertionVerifiesOnlyItsOriginalEffect(t *testing.T) {
+	const original = `<title id="title">Fixture</title><ol><li id="before" seq="4">Heading<pre id="code" lang="text"><code>run<br/></code></pre></li><li id="next" seq="5">Next</li></ol><p id="tail">Keep unchanged</p>`
+	const inserted = `<title id="title">Fixture</title><ol><li id="before" seq="4">Heading<pre id="code" lang="text"><code>run<br/></code></pre></li></ol><p id="added1">Missing <a href="https://example.invalid/code">link</a>.</p><p id="added2"><b>Another</b> line.</p><ol><li id="next" seq="5">Next</li></ol><p id="tail">Keep unchanged</p>`
+	const payload = `<p>Missing <a href="https://example.invalid/code">link</a>.</p><p><b>Another</b> line.</p>`
+	codec := defaultCodec()
+	before, err := codec.Decode([]byte(original), "17", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := CreateLossInsertion{AfterID: "before", NextID: "next", ParagraphXML: payload}
+	op, err := codec.PlanCreateLossInsertion(before, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = codec.ProjectHash(op, before); err != nil {
+		t.Fatal("ordinary validation rejected the creation-loss proof", err)
+	}
+	simulated, added, err := simulateOperation(before, op, 0)
+	if err != nil || added != 2 {
+		t.Fatal("simulation did not place exactly two paragraphs", added, err)
+	}
+	after, err := codec.Decode(simulated, "18", Options{})
+	if err != nil || codec.Verify(before, after, op) != nil {
+		t.Fatal("simulated insert did not satisfy readback proof", err)
+	}
+	for _, tc := range []struct {
+		name, xml, revision string
+		ok                  bool
+	}{
+		{"independent inserted blocks", inserted, "18", true},
+		{"lost acknowledgement with exact effect", inserted, "20", true},
+		{"same revision", inserted, "17", false},
+		{"unchanged after uncertain request", original, "18", false},
+		{"other edits", strings.Replace(inserted, "Keep unchanged", "Changed", 1), "18", false},
+		{"original list item renumbered", strings.Replace(inserted, `seq="5"`, `seq="1"`, 1), "18", false},
+		{"missing adjacent paragraph", strings.Replace(inserted, `<p id="added2"><b>Another</b> line.</p>`, "", 1), "18", false},
+		{"changed link", strings.Replace(inserted, "example.invalid/code", "example.invalid/changed", 1), "18", false},
+		{"duplicate effect", strings.Replace(inserted, "<ol><li id=\"next\"", `<p id="more">Unexpected.</p><ol><li id="next"`, 1), "18", false},
+		{"next item changed ID", strings.Replace(inserted, `id="next"`, `id="replacement"`, 1), "18", false},
+		{"duplicate block identity", strings.Replace(inserted, `id="added2"`, `id="next"`, 1), "18", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			next, decodeErr := codec.Decode([]byte(tc.xml), tc.revision, Options{})
+			if decodeErr != nil && !tc.ok {
+				return
+			}
+			err := codec.Verify(before, next, op)
+			if (err == nil) != tc.ok {
+				t.Fatal("unexpected independent verification outcome", err)
+			}
+		})
+	}
+	wrong := request
+	wrong.NextID = "tail"
+	if _, err = codec.PlanCreateLossInsertion(before, wrong); err == nil {
+		t.Fatal("accepted stale adjacency")
+	}
+	wrong = request
+	wrong.ParagraphXML = `<ol><li seq="5">Other</li></ol>`
+	if _, err = codec.PlanCreateLossInsertion(before, wrong); err == nil {
+		t.Fatal("accepted a non-paragraph mutation")
+	}
+	wrong.ParagraphXML = `<p>Keep <a id="before" href="https://example.invalid/code">link</a>.</p>`
+	if _, err = codec.PlanCreateLossInsertion(before, wrong); err == nil {
+		t.Fatal("accepted an identity in the derived paragraph payload")
+	}
+	before.Revision = "18"
+	if _, err = codec.ProjectHash(op, before); err == nil {
+		t.Fatal("previously prepared insertion was admitted against a new revision")
+	}
+}
+
+func TestCreateListLossInsertionAtEndOfListPreservesNextSection(t *testing.T) {
+	const original = `<ol><li id="first" seq="9">Run<pre lang="bash"><code>echo<br/></code></pre></li></ol><h2 id="heading">Next section</h2>`
+	const final = `<ol><li id="first" seq="9">Run<pre lang="bash"><code>echo<br/></code></pre></li></ol><p id="inserted">After code</p><h2 id="heading">Next section</h2>`
+	codec := defaultCodec()
+	before, err := codec.Decode([]byte(original), "1", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := codec.Decode([]byte(final), "2", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	op, err := codec.PlanCreateLossInsertion(before, CreateLossInsertion{AfterID: "first", NextID: "heading", ParagraphXML: "<p>After code</p>"})
+	if err != nil || codec.Verify(before, after, op) != nil {
+		t.Fatal("valid end-of-list insertion not independently verified", err)
+	}
+}

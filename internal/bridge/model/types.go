@@ -460,9 +460,16 @@ const (
 // OperationPayload hashes semantic content without remote IDs. Delete has empty XML.
 type OperationPayload struct {
 	// ContextHash binds an automatically matched target to its exact input view.
-	ContextHash        string `json:"context_hash,omitempty"`
-	ExplicitResolution bool   `json:"explicit_resolution,omitempty"`
-	XML                string `json:"xml,omitempty"`
-	BeforeHash         string `json:"before_hash,omitempty"`
-	AfterHash          string `json:"after_hash,omitempty"`
+	ContextHash        string                  `json:"context_hash,omitempty"`
+	ExplicitResolution bool                    `json:"explicit_resolution,omitempty"`
+	XML                string                  `json:"xml,omitempty"`
+	BeforeHash         string                  `json:"before_hash,omitempty"`
+	AfterHash          string                  `json:"after_hash,omitempty"`
+	CreateListLoss     *CreateListLossBoundary `json:"create_list_loss,omitempty"`
+}
+
+// CreateListLossBoundary allows only the synthetic ordered-list wrapper break
+// that accompanies an independently proved original paragraph insertion.
+type CreateListLossBoundary struct {
+	NextID string `json:"next_id"`
 }

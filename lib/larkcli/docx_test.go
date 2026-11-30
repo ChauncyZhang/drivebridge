@@ -2,6 +2,7 @@ package larkcli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,47 @@ import (
 
 func handleDocxProcess(s string, args []string, emit func(string)) bool {
 	switch s {
+	case "doc-list-sibling", "doc-list-sibling-at-end", "doc-list-sibling-two-pages", "doc-list-sibling-incomplete", "doc-list-sibling-foreign", "doc-list-sibling-not-adjacent":
+		if len(args) < 3 || args[0] != "api" || args[1] != "GET" || args[2] != "/open-apis/docx/v1/documents/doc/blocks" {
+			os.Exit(2)
+		}
+		var params struct {
+			Revision int    `json:"document_revision_id"`
+			PageSize int    `json:"page_size"`
+			Page     string `json:"page_token"`
+		}
+		if json.Unmarshal([]byte(arg(args, "--params")), &params) != nil || params.Revision != 17 || params.PageSize < 1 {
+			os.Exit(2)
+		}
+		const root = `{"block_id":"doc","block_type":1,"children":["anchor","next"]}`
+		const anchor = `{"block_id":"anchor","parent_id":"doc","block_type":13,"children":["code"]}`
+		const code = `{"block_id":"code","parent_id":"anchor","block_type":14}`
+		const next = `{"block_id":"next","parent_id":"doc","block_type":13}`
+		items := []string{root, anchor, code, next}
+		switch s {
+		case "doc-list-sibling-at-end":
+			items[0] = strings.Replace(root, `["anchor","next"]`, `["anchor"]`, 1)
+			items = items[:3]
+		case "doc-list-sibling-two-pages":
+			switch params.Page {
+			case "":
+				emit(`{"has_more":true,"page_token":"remaining","items":[` + root + "," + anchor + "]}")
+			case "remaining":
+				emit(`{"has_more":false,"items":[` + code + "," + next + "]}")
+			default:
+				os.Exit(2)
+			}
+			return true
+		case "doc-list-sibling-incomplete":
+			emit(`{"has_more":true,"items":[` + root + "]}")
+			return true
+		case "doc-list-sibling-foreign":
+			items[3] = strings.Replace(next, `"parent_id":"doc"`, `"parent_id":"foreign"`, 1)
+		case "doc-list-sibling-not-adjacent":
+			items[0] = strings.Replace(root, `["anchor","next"]`, `["anchor","other","next"]`, 1)
+			items = append(items, `{"block_id":"other","parent_id":"doc","block_type":2}`)
+		}
+		emit(`{"has_more":false,"items":[` + strings.Join(items, ",") + "]}")
 	case "doc-fetch":
 		if arg(args, "--doc-format") != "xml" || arg(args, "--detail") != "full" || arg(args, "--scope") != "full" {
 			os.Exit(2)
@@ -51,6 +93,32 @@ func handleDocxProcess(s string, args []string, emit func(string)) bool {
 		return false
 	}
 	return true
+}
+
+func TestDocxConfirmsOrderedSiblingAtExactRevision(t *testing.T) {
+	for _, tc := range []struct {
+		scenario, next string
+		ok             bool
+	}{
+		{"doc-list-sibling", "next", true},
+		{"doc-list-sibling-at-end", "", true},
+		{"doc-list-sibling-two-pages", "next", true},
+		{"doc-list-sibling", "", false},
+		{"doc-list-sibling-incomplete", "next", false},
+		{"doc-list-sibling-foreign", "next", false},
+		{"doc-list-sibling-not-adjacent", "next", false},
+	} {
+		t.Run(tc.scenario+" "+tc.next, func(t *testing.T) {
+			docx := NewDocx(NewDirect(testExecutable(t, tc.scenario)))
+			err := docx.ConfirmOrderedSibling(context.Background(), "doc", "17", "anchor", tc.next)
+			if (err == nil) != tc.ok {
+				t.Fatal("unexpected block evidence", err)
+			}
+		})
+	}
+	if err := NewDocx(nil).ConfirmOrderedSibling(context.Background(), "doc", "", "anchor", "next"); !errors.Is(err, ErrProtocol) {
+		t.Fatal("accepted an unpinned request", err)
+	}
 }
 func TestDocxNestedContentAndID(t *testing.T) {
 	d := NewDocx(NewDirect(testExecutable(t, "doc-fetch")))

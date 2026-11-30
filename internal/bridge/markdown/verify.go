@@ -16,6 +16,9 @@ func VerifyOperation(before, after model.DocView, op model.Operation) error {
 	if json.Unmarshal(op.Payload, &p) != nil {
 		return unknown
 	}
+	if p.CreateListLoss != nil {
+		return verifyCreateLossStep(before, after, op, p)
+	}
 	contextual := p.ContextHash != "" && p.ContextHash == operationContextHash(before, op, p)
 	if p.ContextHash != "" && !contextual {
 		return unknown

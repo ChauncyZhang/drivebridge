@@ -103,6 +103,17 @@ func simulateOperation(before model.DocView, op model.Operation, step int) ([]by
 			replacement = append(replacement, []byte(serializeSimulation(node))...)
 		}
 	}
+	if payload.CreateListLoss != nil {
+		prefix, suffix, _, valid := createLossStep(before, op, payload)
+		if !valid {
+			return nil, 0, model.ErrUnsupportedContent
+		}
+		var out bytes.Buffer
+		out.Write(prefix)
+		out.Write(replacement)
+		out.Write(suffix)
+		return out.Bytes(), count, nil
+	}
 	nodes, err := parseXML(before.XML)
 	if err != nil {
 		return nil, 0, err

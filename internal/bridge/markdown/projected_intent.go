@@ -47,6 +47,12 @@ func (codec *Codec) ProjectOperationHash(op model.Operation, before model.DocVie
 	if err := json.Unmarshal(op.Payload, &p); err != nil {
 		return op, model.ErrUnsupportedContent
 	}
+	if p.CreateListLoss != nil {
+		if _, _, _, valid := createLossStep(before, op, p); !valid {
+			return op, model.ErrUnsupportedContent
+		}
+		return op, nil
+	}
 	contextual := p.ContextHash != "" && p.ContextHash == operationContextHash(before, op, p)
 	if p.ContextHash != "" && !contextual {
 		return op, model.ErrUnsupportedContent
