@@ -163,10 +163,20 @@ func TestAISharedCooldownUsesScopedProviderDeadlineBeforeTargetCapture(t *testin
 	require.NoError(t, err)
 	tasks, err := repo.Tasks(ctx)
 	require.NoError(t, err)
-	require.Len(t, tasks, 4)
 	rows := map[model.EntryID]ai.Task{}
 	for _, task := range tasks {
+		// History maintenance can report its own account-level wait while
+		// these directory failures are pending.
+		if task.Target.Type == "profile_history" {
+			continue
+		}
+		require.Equal(t, "directory_entry", task.Target.Type)
+		require.NotContains(t, rows, task.Target.EntryID)
 		rows[task.Target.EntryID] = task
+	}
+	require.Len(t, rows, len(entries))
+	for _, entry := range entries {
+		require.Contains(t, rows, entry)
 	}
 	require.Equal(t, "waiting_slot", rows[entries["long-wait"]].State)
 	secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
