@@ -308,6 +308,7 @@ func (w *worker) dispatch(r *http.Request) (any, error) {
 	case "/ai/evaluation-failure":
 		var in evaluationFailureIPCRequest
 		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || !validID(string(in.Source.Target.EntryID)) ||
+			in.Source.LocalSHA256 != "" && !evaluationHash(in.Source.LocalSHA256, 32) ||
 			!w.spec.Remote.AccountRoot || s.store == nil {
 			return nil, ErrConfig
 		}

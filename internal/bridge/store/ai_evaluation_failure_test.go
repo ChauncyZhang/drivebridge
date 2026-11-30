@@ -1,6 +1,9 @@
 package store
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
 	"strings"
 	"testing"
 
@@ -33,6 +36,17 @@ func TestAIEvaluationDiscoversOnlyThePreparedFailureGeneration(t *testing.T) {
 	got, err = s.EvaluationFailure(ctx, request)
 	require.NoError(t, err)
 	require.Nil(t, got, "a merge slot must not attach the upload diagnosis before its actual conflict")
+	correctSum := sha256.Sum256([]byte("original controlled merge input"))
+	wrongSum := sha256.Sum256([]byte("another save at that version"))
+	upload := request
+	upload.RequireConflict = false
+	upload.LocalSHA256 = hex.EncodeToString(wrongSum[:])
+	_, err = s.EvaluationFailure(ctx, upload)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	upload.LocalSHA256 = hex.EncodeToString(correctSum[:])
+	matchedUpload, err := s.EvaluationFailure(ctx, upload)
+	require.NoError(t, err)
+	require.Equal(t, job.ID, matchedUpload.Target.JobID)
 	item := model.Conflict{ID: model.ConflictID(uuid.NewString()), EntryID: entry.ID, Generation: entry.Generation, Reason: "text_overlap",
 		Base: entry.Local, Local: entry.Local, Remote: entry.Local, Draft: entry.Local}
 	require.NoError(t, s.SaveConflict(ctx, item))
@@ -42,6 +56,15 @@ func TestAIEvaluationDiscoversOnlyThePreparedFailureGeneration(t *testing.T) {
 	require.Empty(t, got.Target.DiagnosticCycle, "ordinary conflict does not have an upload diagnostic cycle")
 	require.Equal(t, item.ID, got.Target.ConflictID)
 	require.Equal(t, request.Generation, got.Generation)
+
+	request.LocalSHA256 = hex.EncodeToString(wrongSum[:])
+	observed, err := s.EvaluationFailure(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	require.Nil(t, observed)
+	request.LocalSHA256 = hex.EncodeToString(correctSum[:])
+	observed, err = s.EvaluationFailure(ctx, request)
+	require.NoError(t, err)
+	require.Equal(t, got, observed)
 
 	duplicate := item
 	duplicate.ID = model.ConflictID(uuid.NewString())
@@ -69,4 +92,9 @@ func TestAIEvaluationDiscoversOnlyThePreparedFailureGeneration(t *testing.T) {
 	request.Target.ProfileID = model.ProfileID(uuid.NewString())
 	_, err = s.EvaluationFailure(ctx, request)
 	require.ErrorIs(t, err, model.ErrIdentityChanged)
+	request.Target.ProfileID = scope.ProfileID
+	require.NoError(t, os.WriteFile(s.blobPath(item.Local), []byte("corrupt same content address"), 0600))
+	observed, err = s.EvaluationFailure(ctx, request)
+	require.ErrorIs(t, err, ErrIntegrity)
+	require.Nil(t, observed)
 }

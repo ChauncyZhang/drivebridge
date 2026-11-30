@@ -90,6 +90,15 @@ func (s *Store) EvaluationFailure(ctx context.Context, req model.AIEvaluationFai
 			if state.Active && (current == nil || current.EvidenceHash != f.EvidenceHash) || !state.Active && current != nil {
 				return model.ErrVersionChanged
 			}
+			if req.LocalSHA256 != "" {
+				local, err := evaluationFailureLocalTx(tx, f)
+				if err != nil {
+					return err
+				}
+				if string(local) != req.LocalSHA256 {
+					return model.ErrVersionChanged
+				}
+			}
 			if match != nil {
 				return model.ErrUnknownResult
 			}
@@ -100,5 +109,31 @@ func (s *Store) EvaluationFailure(ctx context.Context, req model.AIEvaluationFai
 	if err != nil {
 		return nil, err
 	}
+	if match != nil && req.LocalSHA256 != "" {
+		if err := s.verifyResolutionBlob(ctx, model.BlobID(req.LocalSHA256)); err != nil {
+			return nil, err
+		}
+	}
 	return match, nil
+}
+
+func evaluationFailureLocalTx(tx *bolt.Tx, f model.AIFailure) (model.BlobID, error) {
+	if id := f.Target.ConflictID; id != "" {
+		var c model.Conflict
+		if err := get(tx, "conflicts", string(id), &c); err != nil {
+			return "", err
+		}
+		if c.ID != id || c.EntryID != f.Target.EntryID || c.Generation != f.Generation {
+			return "", model.ErrVersionChanged
+		}
+		return c.Local, nil
+	}
+	j, err := jobTx(tx, f.Target.JobID)
+	if err != nil {
+		return "", err
+	}
+	if j.Job.ID != f.Target.JobID || j.Job.EntryID != f.Target.EntryID || j.Job.Generation != f.Generation {
+		return "", model.ErrVersionChanged
+	}
+	return j.Job.Local, nil
 }

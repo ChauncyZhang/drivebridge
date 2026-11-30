@@ -36,7 +36,7 @@ func (m *Manager) discoverAIEvaluationTask(ctx context.Context, options AIEvalua
 		var discovered *model.AIFailure
 		request := evaluationFailureIPCRequest{SourceCommit: runnerSource, AccountSHA256: journal.Header.AccountSHA256,
 			Source: model.AIEvaluationFailureRequest{ExecutionID: prepared.ExecutionID, Target: prepared.Target, Generation: prepared.Generation,
-				RequireConflict: evaluationRequiresConflict(prepared)}}
+				LocalSHA256: prepared.LocalSHA256, RequireConflict: evaluationRequiresConflict(prepared)}}
 		if err := m.call(ctx, prepared.Target.MountID, "/ai/evaluation-failure", request, &discovered); err != nil {
 			return nil, err
 		}

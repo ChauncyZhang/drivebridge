@@ -35,6 +35,7 @@ type AIEvaluationFailureRequest struct {
 	ExecutionID     string   `json:"execution_id"`
 	Target          AITarget `json:"target"`
 	Generation      uint64   `json:"generation"`
+	LocalSHA256     string   `json:"local_sha256,omitempty"`
 	RequireConflict bool     `json:"require_conflict,omitempty"`
 }
 

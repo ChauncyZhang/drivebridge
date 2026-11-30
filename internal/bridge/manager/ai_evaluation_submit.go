@@ -1,0 +1,199 @@
+package manager
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/markdown"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+type AIEvaluationSubmission struct {
+	StartedAt time.Time `json:"started_at"`
+	SavedAt   time.Time `json:"saved_at,omitzero"`
+}
+
+func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluationResumeOptions, manifest ai.AutonomyManifest, account mountSpec, j *aiEvaluationJournal) (string, error) {
+	if j.Preparation == nil || j.Baseline == nil || j.Failure != nil || j.Original != nil {
+		return "", ErrPending
+	}
+	prepared, baseline := *j.Preparation, *j.Baseline
+	values, err := evaluationMountedInputs(manifest, options.ManifestPath, prepared.Slot.CaseID)
+	if err != nil {
+		return "", err
+	}
+	body := []byte(*values.Local)
+	if len(body) > markdown.MaxMarkdownBytes || digestEvaluationBytes(body) != prepared.LocalSHA256 ||
+		digestEvaluationBytes([]byte(*values.Base)) != baseline.BaseSHA256 || digestEvaluationBytes([]byte(*values.Remote)) != baseline.File.SHA256 {
+		return "", ErrInstanceChanged
+	}
+	runner, runnerKey, err := m.readAIEndpoint(ctx)
+	if err != nil {
+		return "", err
+	}
+	var build string
+	if err = callEndpoint(ctx, runner, runnerKey, "/evaluation-build", nil, &build); err != nil {
+		return "", err
+	}
+	if build != j.Header.SourceCommit {
+		return "", ErrInstanceChanged
+	}
+	var budget ai.BudgetUsage
+	if err = callEndpoint(ctx, runner, runnerKey, "/budget-usage", nil, &budget); err != nil {
+		return "budget_unavailable", nil
+	}
+	if !validEvaluationBudget(budget, j.Budget, time.Now()) {
+		return "", ErrInstanceChanged
+	}
+	j.Budget = &budget
+	if budget.Remaining == 0 {
+		return "waiting_daily_budget", atomicJSON(options.JournalPath, j)
+	}
+	root, err := m.aiRoot(ctx)
+	if err != nil {
+		return "", err
+	}
+	marker := filepath.Join(root, "evaluation-submissions", j.Header.AccountSHA256, prepared.ExecutionID+".json")
+	lease, err := privateLock(marker + ".lock")
+	if err != nil {
+		return "", err
+	}
+	locked, err := lease.TryLockContext(ctx, 15*time.Millisecond)
+	if err != nil {
+		return "", err
+	}
+	if !locked {
+		return "", ErrPending
+	}
+	defer lease.Unlock()
+	if _, err := os.Lstat(marker); !errors.Is(err, os.ErrNotExist) {
+		return "", errors.Join(ErrPending, err)
+	}
+	worker, workerKey, err := m.readEndpoint(account.Mount.ID)
+	if err != nil {
+		return "", err
+	}
+	idle, err := evaluationUploadQueueIdle(ctx, worker, workerKey)
+	if err != nil || !idle {
+		return "waiting_upload_queue", err
+	}
+	var fresh model.AIEvaluationFileBaseline
+	check := evaluationBaselineIPCRequest{SourceCommit: build, AccountSHA256: j.Header.AccountSHA256,
+		Baseline: model.AIEvaluationBaselineRequest{ExecutionID: prepared.ExecutionID, BaseSHA256: baseline.BaseSHA256, RemoteSHA256: baseline.File.SHA256}}
+	if err = callEndpoint(ctx, worker, workerKey, "/ai/evaluation-baseline", check, &fresh); err != nil {
+		return "", err
+	}
+	freshDownload := fresh.File
+	fresh.File = baseline.File
+	if fresh != baseline || freshDownload.Kind != model.FileIdentityObservation || freshDownload.Validate() != nil ||
+		freshDownload.SHA256 != baseline.File.SHA256 || freshDownload.ObservationID == baseline.File.ObservationID ||
+		freshDownload.StartedAt.Before(baseline.File.CompletedAt) {
+		return "", ErrInstanceChanged
+	}
+	file, err := openEvaluationMountedFile(account.Mount.Mountpoint, prepared.ExecutionID)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	before, err := io.ReadAll(io.LimitReader(file, markdown.MaxMarkdownBytes+1))
+	if err != nil {
+		return "", err
+	}
+	if len(before) > markdown.MaxMarkdownBytes || digestEvaluationBytes(before) != baseline.BaseSHA256 {
+		return "", model.ErrVersionChanged
+	}
+	idle, err = evaluationUploadQueueIdle(ctx, worker, workerKey)
+	if err != nil || !idle {
+		return "waiting_upload_queue", err
+	}
+	if err = ctx.Err(); err != nil {
+		return "", err
+	}
+	j.Submission = &AIEvaluationSubmission{StartedAt: time.Now().UTC()}
+	if err = atomicJSON(options.JournalPath, j); err != nil {
+		return "", err
+	}
+	// The account record blocks replay through a different journal. An
+	// interrupted record update always precedes the filesystem operation.
+	if err = atomicJSON(marker, j.Submission); err != nil {
+		return "", err
+	}
+	// One save through the existing native filesystem. Once an intent exists,
+	// a lost reply or process restart resumes discovery instead of saving again.
+	if err = saveEvaluationMountedFile(file, len(before), body); err != nil {
+		return "fixture_save_unconfirmed", nil
+	}
+	j.Submission.SavedAt = time.Now().UTC()
+	return "", atomicJSON(options.JournalPath, j)
+}
+
+func saveEvaluationMountedFile(file *os.File, priorSize int, body []byte) error {
+	_, writeErr := file.WriteAt(body, 0)
+	if writeErr == nil && len(body) < priorSize {
+		writeErr = file.Truncate(int64(len(body)))
+	}
+	if writeErr == nil {
+		writeErr = file.Sync()
+	}
+	return errors.Join(writeErr, file.Close())
+}
+
+func evaluationUploadQueueIdle(ctx context.Context, worker endpoint, key string) (bool, error) {
+	var status model.MountStatus
+	if err := callEndpoint(ctx, worker, key, "/status", nil, &status); err != nil {
+		return false, err
+	}
+	if status.SchemaVersion != 1 || status.MountID != worker.MountID {
+		return false, ErrInstanceChanged
+	}
+	return status.Running && status.LocalSaved && status.VFSPending == 0 && status.Queued == 0 && status.Inflight == 0, nil
+}
+
+func openEvaluationMountedFile(mountpoint, executionID string) (*os.File, error) {
+	if isDrive(mountpoint) && len(mountpoint) == 2 {
+		mountpoint += string(filepath.Separator)
+	}
+	if !filepath.IsAbs(mountpoint) {
+		return nil, ErrConfig
+	}
+	dir, err := model.AIEvaluationDirectory(executionID)
+	if err != nil {
+		return nil, ErrConfig
+	}
+	root, err := os.OpenRoot(mountpoint)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	parent, err := root.Lstat(dir)
+	if err != nil || !parent.IsDir() {
+		return nil, errors.Join(model.ErrIdentityChanged, err)
+	}
+	fixture, err := root.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer fixture.Close()
+	attached, err := fixture.Stat(".")
+	if err != nil || !os.SameFile(parent, attached) {
+		return nil, errors.Join(model.ErrIdentityChanged, err)
+	}
+	before, err := fixture.Lstat(model.AIEvaluationFileName)
+	if err != nil || !before.Mode().IsRegular() {
+		return nil, errors.Join(model.ErrIdentityChanged, err)
+	}
+	file, err := fixture.OpenFile(model.AIEvaluationFileName, os.O_RDWR, 0)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(before, opened) {
+		return nil, errors.Join(model.ErrIdentityChanged, err, file.Close())
+	}
+	return file, nil
+}

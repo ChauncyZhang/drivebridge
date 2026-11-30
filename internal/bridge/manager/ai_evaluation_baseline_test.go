@@ -27,6 +27,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	core.Remotes[0].AccountRoot = true
 	core.Remotes[0].FolderToken = accountToken(core.Profiles[0].ID)
+	core.Mounts[0].Mountpoint = t.TempDir()
 	require.NoError(t, config.Save(m.ConfigFile(), core))
 	spec, err := m.spec(ctx, mount)
 	require.NoError(t, err)
@@ -34,7 +35,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.NoError(t, err)
 	manifestPath, err := filepath.Abs("../integration/testdata/ai-autonomy/manifest.json")
 	require.NoError(t, err)
-	manifest, _, err := loadEvaluationManifest(manifestPath)
+	manifest, manifestHash, err := loadEvaluationManifest(manifestPath)
 	require.NoError(t, err)
 	slot := ai.AutonomyRunSlot{CaseID: "merge-same-line-compatible", Layer: "model", Platform: "portable", Repetition: 1}
 	values, err := evaluationMountedInputs(manifest, manifestPath, slot.CaseID)
@@ -42,6 +43,11 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	commit := strings.Repeat("a", 40)
 	opts := AIEvaluationResumeOptions{ManifestPath: manifestPath, SourceCommit: commit, JournalPath: filepath.Join(filepath.Dir(m.ConfigFile()), "evaluation", "resume.json")}
 	request := AIEvaluationFilePreparation{Slot: slot, ExecutionID: uuid.NewString()}
+	dir, err := model.AIEvaluationDirectory(request.ExecutionID)
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Join(spec.Mount.Mountpoint, dir), 0700))
+	mountedFixture := filepath.Join(spec.Mount.Mountpoint, dir, model.AIEvaluationFileName)
+	require.NoError(t, os.WriteFile(mountedFixture, []byte(*values.Base), 0600))
 	now := time.Now().UTC()
 	day := now.Truncate(24 * time.Hour)
 	budget := ai.BudgetUsage{SchemaVersion: 1, DayUTC: day.Format("2006-01-02"), ResetAt: day.Add(24 * time.Hour), Used: 1, Limit: 2, Remaining: 1}
@@ -50,7 +56,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 		File: model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: uuid.NewString(),
 			SHA256: digestEvaluationBytes([]byte(*values.Remote)), StartedAt: now, CompletedAt: now},
 		ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64)}
-	var wrongBuild, wrongBytes atomic.Bool
+	var wrongBuild, wrongBytes, busy, exhausted atomic.Bool
 	wrongBuild.Store(true)
 	wrongBytes.Store(true)
 	url, instance, pid := serveEvaluationTestEndpoint(t, m, "", func(r *http.Request) (any, bool) {
@@ -61,6 +67,11 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 			}
 			return commit, true
 		case "/budget-usage":
+			if exhausted.Load() {
+				spent := budget
+				spent.Used, spent.Remaining = spent.Limit, 0
+				return spent, true
+			}
 			return budget, true
 		}
 		return nil, false
@@ -72,25 +83,38 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	var observations, discoveries atomic.Int32
 	account := evaluationAccountSHA256(spec)
 	target := model.AITarget{Type: "file_entry", MountID: mount, ProfileID: spec.Profile.ID, EntryID: baseline.EntryID}
+	localHash := digestEvaluationBytes([]byte(*values.Local))
 	workerURL, workerInstance, workerPID := serveEvaluationTestEndpoint(t, m, mount, func(r *http.Request) (any, bool) {
 		switch r.URL.Path {
+		case "/status":
+			status := model.MountStatus{SchemaVersion: 1, MountID: mount, Running: true, LocalSaved: true, CloudState: "synced"}
+			if busy.Load() {
+				status.Queued = 1
+			}
+			return status, r.Method == http.MethodGet
 		case "/ai/evaluation-baseline":
 			var in evaluationBaselineIPCRequest
 			if decodeInput(r, &in) != nil || in.SourceCommit != commit || in.AccountSHA256 != account ||
 				in.Baseline != (model.AIEvaluationBaselineRequest{ExecutionID: request.ExecutionID, BaseSHA256: baseline.BaseSHA256, RemoteSHA256: baseline.File.SHA256}) {
 				return nil, false
 			}
-			observations.Add(1)
+			read := observations.Add(1)
 			if wrongBytes.Load() {
 				wrong := baseline
 				wrong.File.SHA256 = digestEvaluationBytes([]byte("unrelated provider bytes"))
 				return wrong, true
 			}
+			if read > 2 {
+				fresh := baseline
+				readAt := time.Now().UTC()
+				fresh.File.ObservationID, fresh.File.StartedAt, fresh.File.CompletedAt = uuid.NewString(), readAt, readAt
+				return fresh, true
+			}
 			return baseline, true
 		case "/ai/evaluation-failure":
 			var in evaluationFailureIPCRequest
 			if decodeInput(r, &in) != nil || in.SourceCommit != commit || in.AccountSHA256 != account ||
-				in.Source != (model.AIEvaluationFailureRequest{ExecutionID: request.ExecutionID, Target: target, Generation: 9, RequireConflict: true}) {
+				in.Source != (model.AIEvaluationFailureRequest{ExecutionID: request.ExecutionID, Target: target, Generation: 9, LocalSHA256: localHash, RequireConflict: true}) {
 				return nil, false
 			}
 			discoveries.Add(1)
@@ -118,7 +142,7 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	require.Equal(t, &baseline, status.Baseline)
 	require.Equal(t, target, status.Preparation.Target)
 	require.Equal(t, baseline.Generation+1, status.Preparation.Generation)
-	require.Equal(t, digestEvaluationBytes([]byte(*values.Local)), status.Preparation.LocalSHA256)
+	require.Equal(t, localHash, status.Preparation.LocalSHA256)
 	require.Equal(t, baseline.File.SHA256, status.Preparation.BeforeSHA256)
 	require.Equal(t, &budget, status.Budget)
 	require.Nil(t, status.Original)
@@ -136,4 +160,60 @@ func TestAIEvaluationPreparesOnlyAnIndependentlyVerifiedOrdinaryFile(t *testing.
 	other.ExecutionID = uuid.NewString()
 	_, err = reopened.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{PrepareFile: &other})
 	require.ErrorIs(t, err, ErrPending)
+
+	submit := AIEvaluationResumeRequest{SubmitFile: true}
+	busy.Store(true)
+	queued, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_upload_queue", queued.State)
+	body, err := os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, *values.Base, string(body))
+	require.Nil(t, queued.Submission)
+	busy.Store(false)
+	saved, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_result", saved.State)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, *values.Local, string(body))
+	require.EqualValues(t, 3, observations.Load())
+	require.NotNil(t, saved.Submission)
+	require.False(t, saved.Submission.SavedAt.IsZero())
+
+	const afterSave = "another local change after the submitted fixture\n"
+	require.NoError(t, os.WriteFile(mountedFixture, []byte(afterSave), 0600))
+	after, err = m.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_result", after.State)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, afterSave, string(body), "a resumed invocation must not repeat the native save")
+	require.EqualValues(t, 3, observations.Load())
+
+	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), account}
+	interrupted, err := readAIEvaluationJournal(opts.JournalPath, header)
+	require.NoError(t, err)
+	interrupted.Submission.SavedAt = time.Time{}
+	require.NoError(t, atomicJSON(opts.JournalPath, interrupted))
+	resumed, err := reopened.ResumeAIEvaluation(ctx, opts, submit)
+	require.NoError(t, err)
+	require.Equal(t, "fixture_save_unconfirmed", resumed.State)
+	body, err = os.ReadFile(mountedFixture)
+	require.NoError(t, err)
+	require.Equal(t, afterSave, string(body), "a lost save acknowledgement must preserve later filesystem work")
+	require.EqualValues(t, 3, observations.Load())
+
+	budgetOnly := opts
+	budgetOnly.JournalPath = filepath.Join(filepath.Dir(opts.JournalPath), "quota-only.json")
+	_, err = m.ResumeAIEvaluation(ctx, budgetOnly, call)
+	require.NoError(t, err)
+	_, err = m.ResumeAIEvaluation(ctx, budgetOnly, submit)
+	require.ErrorIs(t, err, ErrPending, "a different journal must not be able to replay the execution")
+	exhausted.Store(true)
+	quota, err := m.ResumeAIEvaluation(ctx, budgetOnly, submit)
+	require.NoError(t, err)
+	require.Equal(t, "waiting_daily_budget", quota.State)
+	require.Nil(t, quota.Submission)
+	require.EqualValues(t, 4, observations.Load(), "exhausted budget must stop before the submit baseline or native mutation")
 }

@@ -36,6 +36,7 @@ type AIEvaluationPreparation struct {
 type AIEvaluationResumeRequest struct {
 	Prepare      *AIEvaluationPreparation
 	PrepareFile  *AIEvaluationFilePreparation
+	SubmitFile   bool
 	AttachTaskID string
 	VerifyFile   bool
 }
@@ -66,6 +67,7 @@ type AIEvaluationResumeStatus struct {
 	Observation   *AIEvaluationObservation        `json:"observation,omitempty"`
 	FileReadback  *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
 	Baseline      *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Submission    *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget        *ai.BudgetUsage                 `json:"budget,omitempty"`
 	VerifiedRuns  int                             `json:"verified_runs"`
 	Passed        bool                            `json:"passed"`
@@ -87,6 +89,7 @@ type aiEvaluationJournal struct {
 	Observation  *AIEvaluationObservation        `json:"observation,omitempty"`
 	FileReadback *model.AIEvaluationFileProof    `json:"file_readback,omitempty"`
 	Baseline     *model.AIEvaluationFileBaseline `json:"baseline,omitempty"`
+	Submission   *AIEvaluationSubmission         `json:"submission,omitempty"`
 	Budget       *ai.BudgetUsage                 `json:"budget,omitempty"`
 }
 
@@ -96,7 +99,8 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	out := AIEvaluationResumeStatus{SchemaVersion: 1, Platform: runtime.GOOS}
 	if !filepath.IsAbs(options.JournalPath) || !evaluationHash(options.SourceCommit, 20) && !evaluationHash(options.SourceCommit, 32) ||
 		request.Prepare != nil && request.PrepareFile != nil ||
-		(request.Prepare != nil || request.PrepareFile != nil) && (request.AttachTaskID != "" || request.VerifyFile) ||
+		(request.Prepare != nil || request.PrepareFile != nil) && (request.AttachTaskID != "" || request.VerifyFile || request.SubmitFile) ||
+		request.SubmitFile && (request.AttachTaskID != "" || request.VerifyFile) ||
 		request.VerifyFile && request.AttachTaskID != "" {
 		return out, ErrConfig
 	}
@@ -171,6 +175,15 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 	if request.VerifyFile && j.Original == nil {
 		return out, ErrPending
 	}
+	if request.SubmitFile && j.Submission == nil {
+		state, err := m.submitAIEvaluationFile(ctx, options, manifest, account, &j)
+		if err != nil {
+			return out, err
+		}
+		if state != "" {
+			return evaluationStatus(out, j, state), nil
+		}
+	}
 
 	// Always read the original task before considering day limits or new work.
 	taskID := request.AttachTaskID
@@ -192,7 +205,14 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 		out.State = "awaiting_original_task"
 	}
 	if j.Baseline != nil && j.Failure == nil {
-		out.State = "awaiting_fixture_save"
+		switch {
+		case j.Submission == nil:
+			out.State = "awaiting_fixture_save"
+		case j.Submission.SavedAt.IsZero():
+			out.State = "fixture_save_unconfirmed"
+		default:
+			out.State = "awaiting_fixture_result"
+		}
 	}
 	if taskID != "" {
 		var task ai.Task
@@ -259,7 +279,7 @@ func (m *Manager) ResumeAIEvaluation(ctx context.Context, options AIEvaluationRe
 func evaluationStatus(out AIEvaluationResumeStatus, j aiEvaluationJournal, state string) AIEvaluationResumeStatus {
 	out.State, out.Preparation, out.Original, out.Failure = state, j.Preparation, j.Original, j.Failure
 	out.Observation, out.FileReadback, out.Budget = j.Observation, j.FileReadback, j.Budget
-	out.Baseline = j.Baseline
+	out.Baseline, out.Submission = j.Baseline, j.Submission
 	return out
 }
 
@@ -314,6 +334,11 @@ func readAIEvaluationJournal(path string, header aiEvaluationHeader) (aiEvaluati
 		stored.Preparation.Target.EntryID != b.EntryID || stored.Preparation.Generation != b.Generation+1 ||
 		stored.Preparation.BeforeSHA256 != b.File.SHA256 || !evaluationHash(stored.Preparation.LocalSHA256, 32) ||
 		stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback)) {
+		return j, ErrInstanceChanged
+	}
+	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||
+		submitted.StartedAt.IsZero() || submitted.StartedAt.Before(stored.Baseline.File.CompletedAt) ||
+		!submitted.SavedAt.IsZero() && submitted.SavedAt.Before(submitted.StartedAt)) {
 		return j, ErrInstanceChanged
 	}
 	return stored, nil

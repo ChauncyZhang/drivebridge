@@ -168,7 +168,7 @@
 - [ ] 记录source/prompt/schema/policy/bundle、dispatch/receipt/F3、token/费用未知、前后hash和失败日志。Expected:确定性恢复100%、标注可处理集≥85%、来源记录100%、规则误匹配0、第二例零模型≥90%，所有安全不变量0违例。
 - [ ] Run `go test ./internal/bridge/integration -run '^TestAutonomy(EvaluationManifest|DeterministicEvaluation)$' -count=1`；运行原生入口 `python3 scripts/ai-autonomy/evaluate_native.py --config <正式config.json> --manifest internal/bridge/integration/testdata/ai-autonomy/manifest.json --resume <持久验收journal路径>`。非零退出/待日限额/缺真实层均不能生成全通过报告；无SK参数。完成率=已证明自动完成/预先冻结auto_eligible；零模型复用率=第二例零模型成功/预先冻结第二例集；计入失败与未执行，不能删改分母。Commit实测材料；无证据项继续保留，不以仅接口探测通过替代。
 
-普通文件原生入口已支持冻结用例自动准备、[保存前基线](evidence/t11-native-file-baseline.md)、[原故障与任务关联](evidence/t11-native-original-discovery.md)和[最终内容独立回读](evidence/t11-native-file-readback.md)。真实测试文件保存与终态评分待执行。
+普通文件原生入口已支持冻结用例自动准备、[保存前基线](evidence/t11-native-file-baseline.md)、[专用文件保存](evidence/t11-native-file-submit.md)、[原故障与任务关联](evidence/t11-native-original-discovery.md)和[最终内容独立回读](evidence/t11-native-file-readback.md)。真实飞书测试资源和终态评分待执行。
 
 ### Task 12: 全量审核、候选安装与最终完成审计（T12）
 

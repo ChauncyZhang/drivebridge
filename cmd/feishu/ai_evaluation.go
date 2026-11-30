@@ -18,6 +18,7 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 	command := &cobra.Command{Use: "_ai_evaluation MANIFEST JOURNAL", Hidden: true, Args: exactArgs(2)}
 	command.Flags().String("prepare", "", "Read the prepared evaluation slot from this JSON file")
 	command.Flags().String("prepare-file", "", "Observe the baseline of the dedicated mounted fixture in this JSON file")
+	command.Flags().Bool("submit-file", false, "Save the prepared fixture through the native mount once")
 	command.Flags().String("attach-task", "", "Observe the original authenticated runner task for the prepared slot")
 	command.Flags().Bool("verify-file", false, "Independently download the prepared evaluation file")
 	command.RunE = commandRun(o, func(ctx context.Context, m *manager.Manager, args []string) (any, error) {
@@ -26,7 +27,8 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 			return nil, manager.ErrConfig
 		}
 		var err error
-		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"), VerifyFile: flagString(command, "verify-file") == "true"}
+		request := manager.AIEvaluationResumeRequest{AttachTaskID: flagString(command, "attach-task"),
+			VerifyFile: flagString(command, "verify-file") == "true", SubmitFile: flagString(command, "submit-file") == "true"}
 		if path := flagString(command, "prepare"); path != "" {
 			request.Prepare, err = readAIEvaluationInput[manager.AIEvaluationPreparation](path)
 			if err != nil {
@@ -39,7 +41,11 @@ func newAIEvaluationCommand(o CommandOptions) *cobra.Command {
 				return nil, err
 			}
 		}
-		ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		timeout := 20 * time.Second
+		if request.SubmitFile {
+			timeout = 45 * time.Second
+		}
+		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		return m.ResumeAIEvaluation(ctx, manager.AIEvaluationResumeOptions{ManifestPath: args[0], JournalPath: args[1], SourceCommit: commit}, request)
 	})
