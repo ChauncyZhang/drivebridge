@@ -1,0 +1,42 @@
+[
+  {
+    "mutation": "config_guard",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryMembershipConfigGuardPrecedesAccountlessRootAndBudgetWrites"
+    ],
+    "restored_sha256": "a4bb3ed892e8c6742a51c61eccc7bc1e915955e72a3259f9284027d2ef0d380c"
+  },
+  {
+    "mutation": "ambiguous_profile",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryMembershipDoesNotDispatchAnAmbiguousProfileEpoch"
+    ],
+    "restored_sha256": "a4bb3ed892e8c6742a51c61eccc7bc1e915955e72a3259f9284027d2ef0d380c"
+  },
+  {
+    "mutation": "live_chain",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryMembershipDamagedLiveChainRejectsReferenceAndBudgetWrites"
+    ],
+    "restored_sha256": "a4bb3ed892e8c6742a51c61eccc7bc1e915955e72a3259f9284027d2ef0d380c"
+  },
+  {
+    "mutation": "retain_members",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryMembershipDoesNotRemovePreviousAccountsOnReopen"
+    ],
+    "restored_sha256": "515bfd5f4f32a1012be1c7aeea5f4ddb8b9197a64257c1994c961180e2c8064f"
+  },
+  {
+    "mutation": "reset_allowance",
+    "exit": 1,
+    "behavior_failures": [
+      "TestAIRepositoryMembershipAdoptsOriginalAccountlessProbeWithoutNewAllowance"
+    ],
+    "restored_sha256": "a4bb3ed892e8c6742a51c61eccc7bc1e915955e72a3259f9284027d2ef0d380c"
+  }
+]

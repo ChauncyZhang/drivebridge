@@ -1,0 +1,15 @@
+--- FAIL: TestAIRuleProofSurvivesCompletedJobPruning (0.16s)
+    ai_rule_retry_test.go:146: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_rule_retry_test.go:146
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestAIRuleProofSurvivesCompletedJobPruning
+--- FAIL: TestMissingUnconfirmedRuleJobDoesNotBecomeSuccessful (0.11s)
+    ai_rule_retry_test.go:173: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_rule_retry_test.go:173
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestMissingUnconfirmedRuleJobDoesNotBecomeSuccessful
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.189s
+FAIL

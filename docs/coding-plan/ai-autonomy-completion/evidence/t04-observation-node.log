@@ -1,0 +1,85 @@
+AI budget settings roundtrip passed
+✔ internal/bridge/ui/testdata/ai-budget.test.cjs (107.451584ms)
+AI failure coverage, domain counts, bounded queue and incomplete/proof states verified
+✔ internal/bridge/ui/testdata/ai-failure-health.test.cjs (107.729666ms)
+Typed waits, automatic budget boundary and independently confirmed followup history rendered correctly
+✔ internal/bridge/ui/testdata/ai-waiting.test.cjs (99.007167ms)
+auth-view default clock uses timers safely
+✔ internal/bridge/ui/testdata/auth-native-timers.test.cjs (140.328459ms)
+authorization-owned mount wait, safe continuation, expiry, account isolation and historical-error handling verified
+✔ internal/bridge/ui/testdata/auth-recovery-status.test.cjs (164.766209ms)
+automatic auth monitoring, stage handoff, restoration, deduplication and terminal errors verified
+✔ internal/bridge/ui/testdata/auth-view.test.cjs (128.935791ms)
+batch files run independently with bounded work, same-file ordering and reviewed versions
+✔ internal/bridge/ui/testdata/batch-isolation.test.cjs (110.214125ms)
+slow and stalled batch items stay visible, release the controls, accept late answers and can be retried
+✔ internal/bridge/ui/testdata/batch-stall.test.cjs (550.25225ms)
+batch queue preserves per-file intent, partial outcomes, bounded requests, and newer edits
+✔ internal/bridge/ui/testdata/batch-view.test.cjs (111.161041ms)
+conversion rules preserve newline targets, custom IDs, drafts and focus across load/save errors
+✔ internal/bridge/ui/testdata/conversion-rules.test.cjs (131.780959ms)
+✔ source rows preserve exact UTF-8, CRLF, LF and missing final newline (2.136167ms)
+✔ only changed local line is highlighted, adjacent unchanged context stays plain (0.187375ms)
+✔ insertions and deletions have visible zero-width anchors on the missing side (0.254125ms)
+✔ choosing remote hunk preserves untouched Unicode and original newlines (0.153708ms)
+✔ snippets stay plain text and truncate at Unicode codepoints (0.188292ms)
+scoped directory requests, duplicate suppression, stopped/stale controls and cache-age status verified
+✔ internal/bridge/ui/testdata/directory-refresh.test.cjs (289.470334ms)
+discovery states, cached polling and per-account login controls verified
+✔ internal/bridge/ui/testdata/discovery-view.test.cjs (140.568958ms)
+overall status preserves file semantics while exposing directory and history failures
+✔ internal/bridge/ui/testdata/global-failure-health.test.cjs (72.738792ms)
+hidden shared defaults, false saves, account isolation, stale GET protection and failure rollback verified
+✔ internal/bridge/ui/testdata/hidden-shared.test.cjs (80.385542ms)
+✔ restore uses the observed current identity and generation, never the historical generation (1.161875ms)
+friendly mount status, file manager entry, guarded cache deletion, restore/start and history navigation verified
+✔ internal/bridge/ui/testdata/mount-management.test.cjs (102.351875ms)
+parent waiting is normal progress; uncertain deletion remains visible without replay
+✔ internal/bridge/ui/testdata/namespace-recovery.test.cjs (129.535583ms)
+one authorization action automatically reaches mounted UI without confirmation or directory selection
+✔ internal/bridge/ui/testdata/onboarding-flow.test.cjs (129.42825ms)
+✔ presenter keeps cause, phase, cloud outcome and old counts independent (11.081625ms)
+✔ missing legacy cause and unknown errors do not invent history or network evidence (0.405125ms)
+✔ diagnostic export only includes whitelisted machine facts (0.454959ms)
+✔ real issue render shows new facts and preserves creation action permission gates (11.523334ms)
+✔ diagnostic copy succeeds with safe JSON and gives diagnostic-specific feedback (4.036334ms)
+✔ diagnostic copy unavailable reports failure without leaking clipboard error (2.093791ms)
+✔ diagnostic copy rejected reports failure without leaking clipboard error (1.648708ms)
+✔ legacy harness without online module still renders and does not infer missing history (1.807792ms)
+✔ business observations and service failures retain precise safe causes (0.485208ms)
+✔ generation and version changes survive safe export and suggest replanning or observation (0.382125ms)
+✔ new creation recovery counters keep pre-policy history separate without online metadata (0.183416ms)
+✔ cloud completion is independent of local persistence and resolved records leave active issues (1.403875ms)
+✔ stale and stopped creation actions remain disabled and recreate needs explicit permission (2.391583ms)
+✔ legacy latest check reason stays visible separately from missing initial failure (0.180417ms)
+✔ a capability downgrade retires creation controls even when the old row has focus (1.9715ms)
+background prefetch, instant open, explicit refresh and untouched editor verified
+✔ internal/bridge/ui/testdata/prepared-open.test.cjs (114.169416ms)
+deterministic sticky order and source change draft safety verified
+✔ internal/bridge/ui/testdata/prepared-stable.test.cjs (157.767167ms)
+recovery controls preserve offline editing and gate unavailable actions
+retry gating, status chips, cache size and retention wording verified
+✔ internal/bridge/ui/testdata/recovery-view.test.cjs (115.279ms)
+deletion banner, native confirmation, binary restore request and inactive resolved controls verified
+✔ internal/bridge/ui/testdata/remote-deleted-ui.test.cjs (227.457834ms)
+local-only pending deletions require explicit decisions and retain captured binary data
+deletion decisions, binary restore, protected drafts, and resolved queue rows verified
+✔ internal/bridge/ui/testdata/remote-deleted.test.cjs (164.146458ms)
+stable keyed mount rows and untouched editor verified
+✔ internal/bridge/ui/testdata/stable-rows.test.cjs (173.78925ms)
+quiet polling, partial status, single-flight and user-action feedback verified
+✔ internal/bridge/ui/testdata/status-refresh.test.cjs (175.728792ms)
+blocked upload visibility, advice, safe copy, retry and stale fallback verified
+captured diagnostic type, source lines and text are visible safely
+create recovery confirmation, current snapshot and per-file isolation verified
+✔ internal/bridge/ui/testdata/sync-issues.test.cjs (132.687542ms)
+merged re-authorization, reconciled flow, auth error codes, merge summary and session-lost state verified
+✔ internal/bridge/ui/testdata/ui-states.test.cjs (123.20075ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 622.099958

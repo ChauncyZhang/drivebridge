@@ -1,0 +1,6 @@
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+    protection_test.go:269: exclusive owner could not publish {1 3 } history reader changed; rebuild deferred
+--- FAIL: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (1.54s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	2.112s
+FAIL

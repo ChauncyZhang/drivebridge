@@ -1,0 +1,5 @@
+--- FAIL: TestAcceptedDocumentReadPersistsNewCooldownBeforeInputVersionRejection (0.27s)
+    ai_read_missing_test.go:118: read input rejection discarded new server backoff 3
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.907s
+FAIL

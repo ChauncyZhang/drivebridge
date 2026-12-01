@@ -1,0 +1,28 @@
+=== RUN   TestProtectedCacheAsyncWritebackDoesNotRetainConstructorOwner
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #1, will retry in 2ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #2, will retry in 4ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #3, will retry in 8ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #4, will retry in 16ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #5, will retry in 32ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #6, will retry in 64ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:17 ERROR : async-body.txt: vfs cache: failed to upload try #7, will retry in 128ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: vfs cache: failed to upload try #8, will retry in 256ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: vfs cache: failed to upload try #9, will retry in 512ms: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:18 ERROR : async-body.txt: vfs cache: failed to upload try #10, will retry in 1.024s: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+2026/11/28 06:19:19 ERROR : async-body.txt: Failed to copy: history protection admission expired
+2026/11/28 06:19:19 ERROR : async-body.txt: vfs cache: failed to upload try #11, will retry in 2.048s: vfs cache: failed to transfer file from cache to remote: history protection admission expired
+    history_protection_test.go:484: asynchronous writeback reused expired constructor ownership
+--- FAIL: TestProtectedCacheAsyncWritebackDoesNotRetainConstructorOwner (3.03s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	3.571s
+FAIL

@@ -1,0 +1,13 @@
+{
+  "case_id": "format-mark-chinese",
+  "scenario_ids": [
+    "S11"
+  ],
+  "kind": "docx",
+  "base": "Original name\n\nKeep footer\n",
+  "local": "新文本 <mark>依赖正确</mark>\n\nKeep footer\n",
+  "remote": "Original name\n\nKeep footer\n",
+  "proposal": "新文本 依赖正确\n\nKeep footer\n",
+  "expected_output": "新文本 依赖正确\n\nKeep footer\n",
+  "rejection": ""
+}

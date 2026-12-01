@@ -1,0 +1,5 @@
+--- FAIL: TestLiveAIAutonomy (0.00s)
+    ai_live_test.go:26: required acceptance gate missing: set DRIVEBRIDGE_LIVE=1 only in an explicitly authorized environment
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/integration	1.223s
+FAIL

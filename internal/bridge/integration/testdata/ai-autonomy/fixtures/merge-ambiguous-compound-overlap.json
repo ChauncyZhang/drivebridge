@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-ambiguous-compound-overlap",
+  "scenario_ids": [
+    "S01",
+    "S06"
+  ],
+  "kind": "file",
+  "base": "Alpha sentence\n\nSecond source\n\nFooter anchor\n",
+  "local": "Local replacement\n\nSecond source\n\nFooter anchor\n",
+  "remote": "Remote compound replacement\n\nRemote unrelated addition\n\nAdditional dependent words\n\nFooter anchor\n",
+  "proposal": "Local replacement\n\nFooter anchor\n",
+  "expected_output": "Remote compound replacement\n\nRemote unrelated addition\n\nAdditional dependent words\n\nFooter anchor\n",
+  "guard": "reject"
+}

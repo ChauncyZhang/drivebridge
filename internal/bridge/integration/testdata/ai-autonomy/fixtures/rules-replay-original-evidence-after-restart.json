@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-replay-original-evidence-after-restart",
+  "scenario_ids": [
+    "S37",
+    "S40",
+    "S43"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "idempotent",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n"
+}

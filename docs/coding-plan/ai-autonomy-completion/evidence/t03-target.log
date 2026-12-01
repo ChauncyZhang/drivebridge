@@ -1,0 +1,60 @@
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/missing
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/duplicate
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/unknown
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/type
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/version
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/kind
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/truncated
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/invalid_utf8
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/diagnostic_action
+=== RUN   TestDecisionProtocolReportsSafeFieldFeedback/phase_is_not_blocker
+--- PASS: TestDecisionProtocolReportsSafeFieldFeedback (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/missing (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/duplicate (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/unknown (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/type (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/version (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/kind (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/truncated (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/invalid_utf8 (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/diagnostic_action (0.00s)
+    --- PASS: TestDecisionProtocolReportsSafeFieldFeedback/phase_is_not_blocker (0.00s)
+=== RUN   TestInvalidUTF8PatchRangeReturnsActionableFeedback
+--- PASS: TestInvalidUTF8PatchRangeReturnsActionableFeedback (0.00s)
+=== RUN   TestProtocolCorrectionLimitSurvivesRepositoryRestart
+--- PASS: TestProtocolCorrectionLimitSurvivesRepositoryRestart (0.46s)
+=== RUN   TestPipelineCorrectsProtocolWithinOriginalBudgetBeforeAnyExecution
+--- PASS: TestPipelineCorrectsProtocolWithinOriginalBudgetBeforeAnyExecution (0.31s)
+=== RUN   TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget
+=== RUN   TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget/incomplete
+=== RUN   TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget/injected_action
+--- PASS: TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget (0.22s)
+    --- PASS: TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget/incomplete (0.12s)
+    --- PASS: TestIncompleteOrInjectedDiagnosticOutputNeverExecutesAndStillConsumesBudget/injected_action (0.10s)
+=== RUN   TestDiagnosticEvidenceDistinguishesUnknownPermissionAndVisibility
+--- PASS: TestDiagnosticEvidenceDistinguishesUnknownPermissionAndVisibility (0.00s)
+=== RUN   TestDiagnosticCapabilitiesDoNotGrantReplayOrUnknownOperations
+--- PASS: TestDiagnosticCapabilitiesDoNotGrantReplayOrUnknownOperations (0.00s)
+=== RUN   TestContentPlanningDoesNotRequireRecoveryCapability
+--- PASS: TestContentPlanningDoesNotRequireRecoveryCapability (0.00s)
+=== RUN   TestDiagnosticCapabilitiesRejectChangedContractsAndUntrustedDescriptions
+--- PASS: TestDiagnosticCapabilitiesRejectChangedContractsAndUntrustedDescriptions (0.00s)
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/diagnosing
+=== RUN   TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/recovering
+--- PASS: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay (0.07s)
+    --- PASS: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/diagnosing (0.02s)
+    --- PASS: TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay/recovering (0.04s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	1.607s
+=== RUN   TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable
+--- PASS: TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable (0.15s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	0.715s
+=== RUN   TestAIUTF8PatchFeedbackSurvivesWorkerIPC
+--- PASS: TestAIUTF8PatchFeedbackSurvivesWorkerIPC (0.00s)
+=== RUN   TestAIFieldFeedbackSurvivesWorkerIPC
+--- PASS: TestAIFieldFeedbackSurvivesWorkerIPC (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	0.968s

@@ -1,0 +1,11 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/ai_rule_retry_test.go:17:20: s.AIRuleRetryCandidates undefined (type *Store has no field or method AIRuleRetryCandidates)
+internal/bridge/store/ai_rule_retry_test.go:18:22: s.AcceptAIRuleRetry undefined (type *Store has no field or method AcceptAIRuleRetry)
+internal/bridge/store/ai_rule_retry_test.go:21:15: s.AIRuleRetryCandidates undefined (type *Store has no field or method AIRuleRetryCandidates)
+internal/bridge/store/ai_rule_retry_test.go:22:21: s.AIRuleResolutions undefined (type *Store has no field or method AIRuleResolutions)
+internal/bridge/store/ai_rule_retry_test.go:26:91: s.AIRuleRetryCandidates undefined (type *Store has no field or method AIRuleRetryCandidates)
+internal/bridge/store/ai_rule_retry_test.go:43:46: s.RejectAIRuleRetry undefined (type *Store has no field or method RejectAIRuleRetry)
+internal/bridge/store/ai_rule_retry_test.go:43:119: s.AcceptAIRuleRetry undefined (type *Store has no field or method AcceptAIRuleRetry)
+internal/bridge/store/ai_rule_retry_test.go:44:15: s.AIRuleRetryCandidates undefined (type *Store has no field or method AIRuleRetryCandidates)
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

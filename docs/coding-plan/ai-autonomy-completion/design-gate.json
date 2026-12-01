@@ -1,0 +1,60 @@
+{
+  "kind": "gate",
+  "work_id": "ai-autonomy-completion",
+  "stage": "design",
+  "baseline": "main f82929ca7 / installed0.2.43",
+  "checks": [
+    {
+      "id": "1",
+      "score": 10,
+      "evidence": "用户已明确一个账号盘、AI处理盘内所有冲突、无需额外范围配置；要求功能完善方案与可验证方法，本轮不编码。"
+    },
+    {
+      "id": "2",
+      "score": 10,
+      "evidence": "基线main f82929ca7、安装0.2.43；读取overlay/directory_cache.go、manager/ai_ipc.go、ai/repository.go、sync/ai_recovery.go、manager/history_maintenance.go及history/compact.go。baseline.json为认证IPC的脱敏快照。"
+    },
+    {
+      "id": "3",
+      "score": 10,
+      "evidence": "定义故障清单、诊断、受限恢复、等待/唤醒、维护、规则学习、可观测；区分陈旧/排队与失败、动作执行与最终恢复。"
+    },
+    {
+      "id": "4",
+      "score": 10,
+      "evidence": "目标为全量发现和正确自动处置；禁止未知写入重放、跨身份写入、清理保护版本、偷偷放大预算、执行模型代码；不承诺外部权限可自救。"
+    },
+    {
+      "id": "5",
+      "score": 10,
+      "evidence": "worker拥有挂载store，manager拥有账号历史维护，runner拥有AI队列；模型只做建议，文件/目录/namespace/profile-history使用明确目标类型。"
+    },
+    {
+      "id": "6",
+      "score": 10,
+      "evidence": "方案明确带scope/episode/evidence的分页故障接口、至多一次变更准入、按原因唤醒、去重及回读证明；历史分批checkpoint/保护重验/epoch发布。"
+    },
+    {
+      "id": "7",
+      "score": 10,
+      "evidence": "复用已实现官方CLI及7个恢复描述符、Responses结构化协议，不引入未核实API。新增授权或无可验证资源身份时等待人工；真实契约验收独立设门。"
+    },
+    {
+      "id": "8",
+      "score": 10,
+      "evidence": "沿用用户同意的单账号盘自动授权和本地明文SK；模型不接触密钥/原始资源映射；历史只按既有30天/10版本/5GiB政策维护，不自行扩大删除权限。"
+    },
+    {
+      "id": "9",
+      "score": 10,
+      "evidence": "安装0.2.43继续运行；新增索引可回填，任务/维护日志有版本；不把历史任务重建为新预算；确需不兼容持久化时设计备份和reader-floor守卫。"
+    },
+    {
+      "id": "10",
+      "score": 5,
+      "evidence": "列出每项功能正反例、故障注入、真实同账号测试子目录及量化门槛。当前仅方案验证；第二账号/选择性真实断响应等外部设施尚未配置，相关真实门槛必须保持未通过，不能以mock替代。"
+    }
+  ],
+  "critical_unknowns": [],
+  "notes": "95/100是设计信息闭合度，不是产品通过率。新增外部API不属于本方案依赖；缺少真实故障设施为明确的实施验收条件，不作已验证承诺。所有新功能和未来验收均尚未实施。"
+}

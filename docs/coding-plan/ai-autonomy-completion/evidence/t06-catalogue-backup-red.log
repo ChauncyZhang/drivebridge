@@ -1,0 +1,8 @@
+--- FAIL: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch (0.37s)
+    --- FAIL: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/missing (0.23s)
+        catalogue_upgrade_test.go:180: backup mirror was lost or recovery changed active epoch open /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch818939891/001/history/catalogue-v1-backup.json: no such file or directory
+    --- FAIL: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/damaged (0.14s)
+        catalogue_upgrade_test.go:180: backup mirror was lost or recovery changed active epoch <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	0.911s
+FAIL

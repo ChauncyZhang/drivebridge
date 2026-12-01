@@ -1,0 +1,151 @@
+{
+  "cross_process_options_correction": {
+    "history_package_passing_test_and_subtest_events": 91,
+    "repeat_race_passes": 3,
+    "source_sha256": "ff75227d08fc4ca22f466339bc52969bfe5583e8b4187301ab14a24620fe4d52",
+    "test_sha256": "a6f2f0c41ad726d77905a33cf8ca973ab08544e7ace71760087edefcd744b0a3"
+  },
+  "final_local_go": {
+    "artifacts_sha256": {
+      "materialized-full-current.jsonl": "36cabaaee0e44255165f3d8763bf854afa3c4dd459d95b89821c8ef404716d7f",
+      "materialized-full-current.sha256.json": "cebdb3b82d9830d6b3f8f893bc5089b292e6de59358c8d598ae38b06c25d6e73"
+    },
+    "command": "go test ./internal/bridge/... ./cmd/feishu -count=1",
+    "packages_passing": 23,
+    "packages_without_tests": 3,
+    "platform": "darwin",
+    "test_and_subtest_passes": 3958,
+    "test_and_subtest_skips": 83
+  },
+  "materialized_history_and_manager_sha256": {
+    "internal/bridge/history/commit.go": "3940b7907a955056c9e1692b1d3646c4930b36ed7d86d23e64f42ca9a4dee7c7",
+    "internal/bridge/history/compact.go": "b0441ba11a76b0aa18b3b0f98b272fb5890e39f5ae3a048160c9b7b0dc5660d0",
+    "internal/bridge/history/history_index_batch.go": "79f1c7e085e4fb58ff0411b65771a8fded5549402096d1d0b90fa26ded6b899b",
+    "internal/bridge/history/history_index_batch_test.go": "ccf3539e001538ad89fb6529f00c6e689ad7f92151b0a1089151bc7d791d476c",
+    "internal/bridge/history/history_index_scale_probe_test.go": "38637e288ddbfdd5aa43edb0911e15e025813903cace35d7c3590b643306b02b",
+    "internal/bridge/history/maintenance_abandoned.go": "79fc32f09bb6afe0c584daa25c1475d58f9afc565a41b9ef562c4f71ee90bd43",
+    "internal/bridge/history/maintenance_abandoned_cleanup_test.go": "784e2e872c06501e4aad017bdfdf16326a50671b97854744abf68590d72e5424",
+    "internal/bridge/history/maintenance_blob.go": "5fcefc3622e1ceb82137c8dd6b0397b303d95390335295852d90fe0054eceec2",
+    "internal/bridge/history/maintenance_blob_test.go": "a7ff19356cb9ccbb2d161eadb152d8656a0362191ae7935268886498ab171066",
+    "internal/bridge/history/maintenance_concurrency_test.go": "d507cc0e753566772eac34a4f66198d5e432d160294c9f37f43aade669221c65",
+    "internal/bridge/history/maintenance_expand.go": "11699fbdbaa6d945fe81158f9a3b66485fc2a8f2452bae20266aa54dde6bdf3c",
+    "internal/bridge/history/maintenance_expand_test.go": "18460aec370fceea74250e6bde453fb081a08365a314e0a1fe6db9a90cd8a0ab",
+    "internal/bridge/history/maintenance_job.go": "a54ce5e528ac06cc786750d0d9701b552027e1fcb613cb78781bdf7d05b9b2f1",
+    "internal/bridge/history/maintenance_job_test.go": "b57f382c19394c8f09cc1b36eda2dafe4c4ece7702c8b67a2eec12ea7be6eb73",
+    "internal/bridge/history/maintenance_legacy_assets.go": "fe223bd8f98fc7161cbffe4dc61fb15b2ad5d04930d8a36a566f9387be8ea1d8",
+    "internal/bridge/history/maintenance_legacy_assets_test.go": "9f9b81b016c2d22467ca2013b8aff7c25e969ba7ee821c2bcde1fc3731afc3bc",
+    "internal/bridge/history/maintenance_pending_ref_test.go": "186cf01acf9ed9e9cd3fa5919de441e0f21d05b1e398e3f5ce56b8d5dab0c830",
+    "internal/bridge/history/maintenance_policy_replan_test.go": "d9ec2ad9688f1ac28213fc3788f63b5f3a683be5568a513585972cf9e1fd24f1",
+    "internal/bridge/history/maintenance_publish.go": "39fe8d3ba140e2106117a1384a627334a44b70bbc85308bd91a5969567cceee3",
+    "internal/bridge/history/maintenance_publish_test.go": "011e9a89ed5ca6671e850ebcf59283b1e9e47543089f22e74447fe6658efe913",
+    "internal/bridge/history/maintenance_reclaim.go": "3cabbea41c8e8d87dc7810276ae9582b80fabea55334d9647b8a1e2a0a3532a9",
+    "internal/bridge/history/maintenance_reclaim_test.go": "ea84aade843c7a5caf5c465f57f72b65607a0053deb94efc005a3dd3b195b4ce",
+    "internal/bridge/history/maintenance_retired_lease_test.go": "bb7bcdc9888f522dbb48278675f9b15dc6e78f0e8d98f07a2770368f1c7d0e8c",
+    "internal/bridge/history/maintenance_scale_fixture_test.go": "02d548259c4b5a8ecfdcca0f75cd7293fc173d571a4bd3ed456641d8fbbc9438",
+    "internal/bridge/history/maintenance_scale_reopen_test.go": "700e61cf64d7403c7a630493983b2488a39e811a4ca8708f5af93223777293bd",
+    "internal/bridge/history/maintenance_scale_resume_test.go": "b10cd65e8c56f973987200c2594f43a485508233606d6999cd2fc83992af29ab",
+    "internal/bridge/history/maintenance_space.go": "84ec508233ea08cf51cd15d9d476d8ae9ec69c910b2c6b57c7830a7e8e4ffc6c",
+    "internal/bridge/history/maintenance_space_test.go": "cbbae1f33c555336a078d5e5191f8ac7e4f21a9f9576ed222b900ba6bea045a2",
+    "internal/bridge/history/maintenance_tail.go": "72bbe10a555ae725a4fb42133625411d5cbd341799c11dd2739372e81f56338b",
+    "internal/bridge/history/maintenance_tail_test.go": "997eb0fce626e16906249654e72f16017b190b2bca6e151b6db0ad934c8de972",
+    "internal/bridge/history/repository.go": "7344fe1f87c1b8ad19e647bbb3fd167966ad6ad750b518f7d6f3efd9e0586cec",
+    "internal/bridge/manager/ai_charge_migration.go": "e110a32560aef4b60838befda67fb82b943fb9cb8df7c8ce6c7b15c129c42ae1",
+    "internal/bridge/manager/ai_connection_probe_test.go": "e8acff1b9621acf301577a8ed3394144983912334efadba9abc7ae2352ac668f",
+    "internal/bridge/manager/ai_cycle_quota.go": "95ab2839dddbd6f56d8e2d02d4c1ec49dbe55711c456ef01f87ff25c05bd878c",
+    "internal/bridge/manager/ai_discovery_test.go": "dcbcf4eb1e46e91d9b209f80bcd339d6117a025a7af3963215e737d839107075",
+    "internal/bridge/manager/ai_entry_cycles.go": "f077b4417080d9812666c1872058b4725ac835cddf21cbb50915f91ec1c6645a",
+    "internal/bridge/manager/ai_global_daily_charge.go": "311b46e958d65fdaa1d6119a305da29eb8c86e36874e6e61e94e904ca84dbb19",
+    "internal/bridge/manager/ai_history.go": "9800097890e90a5540b741b58a71f9ab3a83db06aca4c7a78e212d98fc8d173d",
+    "internal/bridge/manager/ai_history_runtime_test.go": "3cf64a56d68b727dfd18d20de32b7f156db928055e821a5ac06a9e609ea22a00",
+    "internal/bridge/manager/ai_history_snapshot_test.go": "a77d87417f5309a7a497e666dee26bff3b89fff20a60a0df861d7b8c2628445d",
+    "internal/bridge/manager/ai_ipc.go": "008e6196fd6132c859894b10f917158b184a7f5731124de9350e9f86d916dbb2",
+    "internal/bridge/manager/ai_original_apply_readback.go": "7887dd46bf16ceaf7439a5b5e3d8de9c3083b5737aa8bcb884c0d6f8fc964bab",
+    "internal/bridge/manager/ai_original_namespace_readback_test.go": "5aa07eab265da427e08041b674c6b8b476c175ae9538f6123928b99ef5000110",
+    "internal/bridge/manager/ai_policy.go": "114dfa1052e6a66c3d1c240c4b6feb8b9b13e7b0498f51956fc5ea2abf232662",
+    "internal/bridge/manager/ai_repository_bootstrap.go": "6b3451323bae8a6d3dfde17d39053c064f60bf70ce00b63b64963e64f215d4be",
+    "internal/bridge/manager/ai_repository_bootstrap_test.go": "78ca8f7a5b587fc038a35729a6d29c9223d64c5fde31518750a9511806bdbe7b",
+    "internal/bridge/manager/ai_root_roster.go": "a5f4d69730c58890aade934dc21733e6e001562c97bc4574a3bb6451aacc9355",
+    "internal/bridge/manager/ai_root_roster_journal.go": "ae83c47857b81e7165f3ece91a040d46c97326a00f48c55c32b7006821a73d1c",
+    "internal/bridge/manager/ai_runner.go": "9a63732332e8ba424447877fca0de26cb99f7cca76203d5762f31ec9a375bf37",
+    "internal/bridge/manager/ai_settings_test.go": "fc5851abac57d89fda336f20190bddebf8dbd89024b43c00c76259419906571f",
+    "internal/bridge/manager/ai_startup_admission_test.go": "79db57a4590cedff19ef9053c29633745a8fe43ef49a7a05ed3ea4dcb2bcc192",
+    "internal/bridge/manager/ai_target_binding.go": "3638903733a40a32c31c84d4ac1058c9097eee5e307a8690277d3fe6b77a7a62",
+    "internal/bridge/manager/ai_target_binding_test.go": "3588420aca6e02b0e55846a450f973beec409d16ae47a87bb7e053e64751d9b5",
+    "internal/bridge/manager/ai_target_ownership.go": "1a3eefbed510fdba58318bf6c19fcfcc98c3a5148ea3eeadd246e003e14bc90a",
+    "internal/bridge/manager/ai_target_ownership_test.go": "d827617f4d9c989ef107dc177bc237f78f6f0da93bbdea0042e631fa3c5c346b",
+    "internal/bridge/manager/history.go": "93786727f6418e1b75420a024366b8de41f78cc4ec4644de66ba55b8591dc715",
+    "internal/bridge/manager/history_maintenance.go": "987a2f34f4c767eb505210685e8bb939c8e86dc22ab65d83f06047a7e1d48dd0",
+    "internal/bridge/manager/history_policy_replan_test.go": "750e8fa6d8bcba15cc7a962efa38122f535e61135715cb7cf1173342e3d326b8",
+    "internal/bridge/manager/history_protection.go": "d78fd617d8bd3d5aa343dd8257c85deb2ff92f0f1cd19650f51aa54bcac9335b",
+    "internal/bridge/manager/ipc.go": "a6d9e09c33d0de30a92ce21b770cfd9fcb90b0f197c7b52f8806cf9218435a0b",
+    "internal/bridge/manager/native.go": "5eb7d399577111ce37695f0f5e55d2665491d413c6b1c528a6fdafe085354d9f",
+    "internal/bridge/manager/status.go": "46117de95a435e8b17dccabd21fef8408e7587b8db0cece7bc55e98611cb844b",
+    "internal/bridge/manager/worker.go": "4a2ac2d012ba83cbbff9e6d9fc92f1fcf1650a32d1cf652b25569590764a1b18",
+    "internal/bridge/platform/history_protection_admission.go": "416b1aacca9b334f93faa468028cfa6049f1313cc6af834ea7be3b18d1c09bfe"
+  },
+  "normal_source_reopen": {
+    "elapsed_seconds": 14.32,
+    "retained_verified_blobs": 4002,
+    "retained_verified_bytes": 1280320023
+  },
+  "platform": "darwin-arm64",
+  "scale_runs": {
+    "full": {
+      "observations": {
+        "candidate_free_before_publication": 9737465856,
+        "elapsed": "30m15.885117125s",
+        "free_after_publication": 9750208512,
+        "interruptions": 3,
+        "result": {
+          "epoch": "epochs/80d88917-a7e8-45c7-a744-b46ab0498ca6/history.git",
+          "expired": 15999,
+          "retained": 4003
+        },
+        "resumed_offsets": [
+          131072,
+          196608,
+          262144
+        ],
+        "retained_verified_blobs": 4002,
+        "retained_verified_bytes": 1280320023,
+        "source": {
+          "head": "76cfe0c357e4a4e802dc1966adacd2b26e9525f9",
+          "pack_bytes": 6428141283,
+          "payload_bytes": 6400000000,
+          "recent": 4000,
+          "versions": 20000
+        }
+      },
+      "sha256": "da63ded03673578a63ca9ee030c6803ca1f8a8bcdf6b4a32568fe62a04c45690"
+    },
+    "optimized": {
+      "observations": {
+        "candidate_free_before_publication": 9716088832,
+        "elapsed": "24m22.768433833s",
+        "free_after_publication": 9704869888,
+        "interruptions": 3,
+        "result": {
+          "epoch": "epochs/5cd8f9fc-3e84-408d-aa7f-bf2260dadcf2/history.git",
+          "expired": 15999,
+          "retained": 4003
+        },
+        "resumed_offsets": [
+          131072,
+          196608,
+          262144
+        ],
+        "retained_verified_blobs": 4002,
+        "retained_verified_bytes": 1280320023,
+        "source": {
+          "head": "76cfe0c357e4a4e802dc1966adacd2b26e9525f9",
+          "pack_bytes": 6428141283,
+          "payload_bytes": 6400000000,
+          "recent": 4000,
+          "versions": 20000
+        }
+      },
+      "sha256": "51b09fcab59f8089259cf06e41aecf2d00e5de3afb9b9292bb2b71d9003da157"
+    }
+  },
+  "source_base": "5ca9baad2de70368dc042a23c773cda65eacb3a5"
+}

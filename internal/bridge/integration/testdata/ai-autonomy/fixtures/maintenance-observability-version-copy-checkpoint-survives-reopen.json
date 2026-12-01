@@ -1,0 +1,15 @@
+{
+  "case_id": "maintenance-observability-version-copy-checkpoint-survives-reopen",
+  "scenario_ids": [
+    "S29",
+    "S43"
+  ],
+  "mode": "resume_version",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 2
+}

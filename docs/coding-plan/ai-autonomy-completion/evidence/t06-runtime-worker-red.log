@@ -1,0 +1,15 @@
+=== RUN   TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory
+    history_worker_runtime_test.go:43: worker bypassed account admission: worker unavailable
+--- FAIL: TestProtectedWorkerStartWaitsBeforeRuntimeAndFactory (0.05s)
+=== RUN   TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission
+    history_worker_runtime_test.go:76: worker ready without root handshake: {Schema:0 IdentityHash: Instance: Revision:0 Roots:[]} history protection snapshot unavailable
+--- FAIL: TestProtectedWorkerReadyBindsSourceAndReleasesStartupAdmission (0.10s)
+=== RUN   TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent
+    history_worker_runtime_test.go:108: failed first start lost initial absence: {Schema:0 IdentityHash: Instance: Revision:0 Roots:[]} history protection snapshot unavailable
+--- FAIL: TestProtectedWorkerFailedInitialStartCanResumeSameUnexposedIntent (0.06s)
+=== RUN   TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore
+    history_worker_runtime_test.go:126: legacy writer exposed: context deadline exceeded
+--- FAIL: TestProtectedWorkerRejectsLegacyFactoryWithoutExposingOrLeakingStore (1.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.909s
+FAIL

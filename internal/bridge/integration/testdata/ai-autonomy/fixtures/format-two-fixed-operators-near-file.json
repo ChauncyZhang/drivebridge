@@ -1,0 +1,14 @@
+{
+  "case_id": "format-two-fixed-operators-near-file",
+  "scenario_ids": [
+    "S11",
+    "S14"
+  ],
+  "kind": "file",
+  "base": "Previous report\n\nKeep media ![keep](https://example.invalid/keep.png)\n",
+  "local": "New <mark>report</mark>\n\n• first item\n\nKeep media ![keep](https://example.invalid/keep.png)\n",
+  "remote": "Previous report\n\nKeep media ![keep](https://example.invalid/keep.png)\n",
+  "proposal": "New report\n\n- first item\n\nKeep media ![keep](https://example.invalid/keep.png)\n",
+  "expected_output": "New report\n\n- first item\n\nKeep media ![keep](https://example.invalid/keep.png)\n",
+  "rejection": ""
+}

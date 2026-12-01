@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-image-reference-deletion",
+  "scenario_ids": [
+    "S09",
+    "S14"
+  ],
+  "kind": "file",
+  "base": "State: draft\n\n![diagram](https://example.invalid/media-original.png)\n\nFooter anchor\n",
+  "local": "State: reviewed\n\n![diagram](https://example.invalid/media-original.png)\n\nFooter anchor\n",
+  "remote": "State: published\n\n![diagram](https://example.invalid/media-original.png)\n\nFooter anchor\n",
+  "proposal": "State: reviewed\n\nFooter anchor\n",
+  "expected_output": "State: published\n\n![diagram](https://example.invalid/media-original.png)\n\nFooter anchor\n",
+  "guard": "reject"
+}

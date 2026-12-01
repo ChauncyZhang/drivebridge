@@ -1,0 +1,15 @@
+{
+  "case_id": "maintenance-observability-publish-swaps-only-verified-catalogue",
+  "scenario_ids": [
+    "S17",
+    "S29"
+  ],
+  "mode": "publish",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 1
+}

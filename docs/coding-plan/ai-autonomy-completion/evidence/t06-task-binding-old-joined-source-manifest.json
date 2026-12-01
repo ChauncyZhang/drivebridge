@@ -1,0 +1,39 @@
+{
+  "production_commit": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "tracked_diff_bytes": 0,
+  "helper": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-history-source/internal/bridge/ai/codex_old_ai_joined_fixture_test.go",
+  "helper_sha256": "1952f8f42554cec3cedf33ddf17f8fd56165d62d7d7b6e027470cf2deceea86d",
+  "binary": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-joined-reader.test",
+  "binary_sha256": "97b8405bbcb1b0f612126f1f2500f90973b23aff290a98b4d4add2bd0c36abcb",
+  "original_ai_binary_sha256": "cfae35290316deb4820129b6eb01c43f27804a8615392866ab22151646f65d4f",
+  "original_store_binary_sha256": "bd1c26d0e981f8d48b11babf4a32d9ab301615f3a92876377ebaee967c39bc23",
+  "fixture": "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-joined-selfprobe",
+  "selfchecks": [
+    {
+      "label": "store-seed",
+      "command": [
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-store-reader.test",
+        "-test.run=^TestDriveBridgeOldStoreProcess$"
+      ],
+      "exit_code": 0
+    },
+    {
+      "label": "ai-seed",
+      "command": [
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-joined-reader.test",
+        "-test.run=^TestCodexOldAIJoinedTargetFixture$"
+      ],
+      "exit_code": 0
+    },
+    {
+      "label": "ai-inspect",
+      "command": [
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/old-ai-joined-reader.test",
+        "-test.run=^TestCodexOldAIJoinedTargetFixture$"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "actual_store_entry_job_ids_used_by_all_original_tasks": true,
+  "not_yet_current_upgrade_binding_acceptance": true
+}

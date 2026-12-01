@@ -1,0 +1,1086 @@
+{
+  "title": "DriveBridge 操作手册与实机验证",
+  "date": "2026-11-10 ～ 2026-11-11",
+  "platform": "macOS 26.5.1 / Apple Silicon",
+  "version": "0.1.0 开发版；macOS 应用内登录、持久目录清单与占位文件按需读取",
+  "source_head": "dd5819985",
+  "overall": "partial",
+  "summary": "本机新版已安装并运行：Finder“位置”显示友好账号盘，个人和共享两个分组可浏览，个人子目录可打开；目录元数据持久保存，正文按实际读取下载。默认7天未使用或超过5 GiB软容量时释放已安全同步正文，保留文件名。真实kernel冷读取和mmap各5174字节完整；test目录新增Markdown自动写回并回读确认。171个受保护文件升级前后不变。托盘视觉/真实登录自启动、Windows/Linux实机和签名公证仍未完成。",
+  "steps": [
+    {
+      "id": "install",
+      "title": "安装驱动与 DriveBridge",
+      "status": "verified",
+      "body": "从 macFUSE 官方网站下载驱动，打开镜像中的 Install macFUSE。完成许可和系统授权后，再安装带挂载引擎的 DriveBridge 桌面包。",
+      "observed": "最新 dd5819985 完整桌面包已通过系统 Installer 升级成功，安装二进制与候选一致。升级时两份真实冲突和一份合并草稿存在；84个既有Store/Blob文件逐字节哈希保持不变，短期安装descriptor已清理。仍为unsigned开发包。",
+      "checks": [
+        "安装载荷匹配；84个既有Store/Blob文件哈希不变，包含真实冲突与已保存草稿",
+        "账号和官方CLI保持；完整macOS桌面/挂载包构建通过",
+        "Bridge、feishu、desktop全包cmount测试通过；同源码Windows桌面/Linux双架构CLI交叉编译通过",
+        "正式签名公证与Windows/Linux原生安装仍未验证"
+      ],
+      "screenshots": [
+        {
+          "src": "assets/48-draftfix-upgrade-success.png",
+          "caption": "最新dd5819985修复包由系统Installer安装成功，真实冲突与草稿保留。"
+        }
+      ]
+    },
+    {
+      "id": "first-open",
+      "title": "打开软件与托盘",
+      "status": "partial",
+      "body": "安装后打开 DriveBridge，在菜单栏点击图标查看菜单并打开管理页。",
+      "observed": "Finder 双击已安装 .app 后，独立原生桌面进程启动，desktop status 确认 running=true。Computer Use 无法定位没有窗口的菜单栏程序，因此未声称托盘可见性已验证；通过产品 desktop start 打开真实本机管理页，并由 Computer Use 检查。",
+      "screenshots": [
+        {
+          "src": "assets/08-manager-first-open.png",
+          "caption": "此前已安装程序打开真实本机管理页；原生托盘图标可见性仍待验证。"
+        }
+      ]
+    },
+    {
+      "id": "login",
+      "title": "登录飞书账号",
+      "status": "verified",
+      "body": "在飞书官方页面完成用户授权，后台自动核验并接续应用内登录，不需点击完成确认。",
+      "observed": "首次配置顺序修复后新增账号成功。通过官方页面选择已有飞书 CLI 应用，完成应用配置；再次发起用户授权，授权页明确为此前已授予权限的重用。返回管理页完成身份核验后，账号显示已授权。没有复制此前验证工具的凭据，未记录授权码或二维码。上述人工确认是历史版本实测。新自动接续通过后台生命周期、模拟官方结果、HTTP与前端流程回归测试；本轮未重置现有账号重做首次真实授权。",
+      "screenshots": [
+        {
+          "src": "assets/12-account-authorized.png",
+          "caption": "官方授权完成后的本机账号状态。"
+        }
+      ],
+      "scope": "official CLI authorization; formal native-login flow is recorded separately"
+    },
+    {
+      "id": "owned-login",
+      "title": "应用内登录与后台目录发现",
+      "status": "verified",
+      "body": "macOS 14+ 正式应用使用自有 WKWebView helper，不安装浏览器扩展。",
+      "observed": "已安装开发载荷使用正式 Manager 与 WKWebView helper 自动完成账号核验和12个目录入口扫描，账号盘运行、队列0、冲突0；关闭结果窗口后新扫描和完整 Manager/helper 重启复用通过。Finder根目录与共享分组已实测。此项不等于Windows/Linux或正式签名发布验收。本轮目录缓存升级后，正式Finder根只显示个人与共享两个分组；补录按核验归属放置。",
+      "screenshots": [
+        {
+          "src": "assets/60-owned-login-complete.png",
+          "caption": "真实应用原生完成页：账号核验与目录发现已完成，云盘网页已隐藏。"
+        },
+        {
+          "src": "assets/59-owned-account-disk.png",
+          "caption": "历史版本账号盘的三个分组；本轮已改为个人与共享两个分组，见下方新截图。"
+        }
+      ]
+    },
+    {
+      "id": "mount",
+      "title": "登录后自动挂载账号盘",
+      "status": "verified",
+      "body": "正常账号盘由登录流程自动创建或复用，用户无需选择挂载目录。自定义目录仅在高级设置中提供。",
+      "observed": "再次重启后，kmutil确认io.macfuse.filesystems.macfuse.25（5.5.0）已加载。专用Kernel验收挂载后台启动成功，Finder能列出真实卷内的sync-check.md、conflict-B.md与sync-check.txt。旧FSKit挂载保持停用，未清理其待处理数据。此处使用指定共享目录，不代表自动发现全部共享目录。本轮升级后，真实账号盘以“DriveBridge — 本机验收账号”出现在Finder“位置”；个人根7项、共享9入口，3个个人子目录均可读取。",
+      "checks": [
+        "内核驱动实际加载，真实卷可读取",
+        "专用挂载路径：~/Shared/DriveBridge-Kernel-20261111",
+        "旧FSKit实例停用；全部共享目录自动发现仍未满足"
+      ],
+      "screenshots": [
+        {
+          "src": "assets/42-kernel-mount-files.png",
+          "caption": "kernel真实虚拟卷中的三份合成测试文件。"
+        },
+        {
+          "src": "assets/61-account-volume-locations.png",
+          "caption": "本轮真实Finder：“位置”中的友好账号盘，根目录只显示个人与共享两个分组。旁边的Placeholder Check为当时的合成测试卷，测试后已卸载。"
+        }
+      ]
+    },
+    {
+      "id": "placeholder-cache",
+      "title": "浏览占位文件与自动释放正文",
+      "status": "verified",
+      "body": "目录元数据持久保留，首次后台索引后直接展示已有文件名；实际读取时获取正文。",
+      "observed": "真实macFUSE kernel合成卷：未知长度占位首次普通读取与mmap均获得完整5174字节，元数据列举不获取正文，后台新增名称可由操作系统重新列出。Store+真实VFS联调覆盖淘汰后重新下载、实际Open更新LRU、打开和dirty缓存保护、访问时间CAS；7天与软容量通过可控时间测试，未等待7个真实日历日。管理页显示目录索引进度及7天/5G默认设置。",
+      "checks": [
+        "默认7天未使用，或超过每挂载5 GiB软容量时按最久未用顺序释放已同步正文",
+        "文件名保留；正在使用、未上传、冲突和恢复数据不清理；24小时新Blob保护期可能暂时超限",
+        "Finder预览属于实际读取，可能下载正文；未实现File Provider逐文件云朵徽标"
+      ],
+      "screenshots": [
+        {
+          "src": "assets/61-account-volume-locations.png",
+          "caption": "文件名和两类入口作为本地虚拟卷展示；正文缓存与目录清单分开管理。"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "title": "在 test 目录上传与同步",
+      "status": "verified",
+      "body": "在独立 test 目录创建本轮专用 Markdown 和普通文件，等待上传，再到飞书核对名称、正文、大小。",
+      "observed": "Finder 将 sync-check.md（120字节）和 sync-check.txt（60字节）复制到独立 test 子目录。后台自动创建飞书原生文档 sync-check 与普通文件 sync-check.txt；分别通过飞书网页回读完整正文。最终 running=true、local_saved=true、cloud_state=synced，vfs_pending/queued/inflight/conflicts 均为 0。本节仅验证两个根目录文件，子目录上传尚未实测。本轮在test子目录新建110字节合成MD，自动上传并经同步引擎回读确认后恢复synced/队列0/在途0/冲突0；TextEdit打开完整正文。MD投影为飞书原生文档，回读可能规范化Markdown转义，不承诺字节不变；本轮未另作网页比对。",
+      "checks": [
+        "源 MD 120 字节，上传后采用受支持的飞书文档投影格式",
+        "源 TXT 60 字节，后台验证云端内容哈希一致",
+        "首次自动上传后队列和冲突均为0"
+      ],
+      "screenshots": [
+        {
+          "src": "assets/30-md-cloud-readback.png",
+          "caption": "本地 MD 自动创建为飞书原生文档，网页回读标题、正文与 local-1 标记。"
+        },
+        {
+          "src": "assets/31-txt-cloud-readback.png",
+          "caption": "普通 TXT 自动上传后的云端原文和 local-1 标记。"
+        },
+        {
+          "src": "assets/62-synced-test-markdown-open.png",
+          "caption": "本轮TextEdit打开已同步的合成Markdown，正文完整；截图仅证明本地打开，云端确认来自后台状态及回读核验。"
+        }
+      ]
+    },
+    {
+      "id": "bidirectional",
+      "title": "验证双向更新",
+      "status": "verified",
+      "body": "分别修改测试文件的本地和云端内容，核对最终内容及同步确认状态。",
+      "observed": "kernel下在飞书网页把MD标记改为cloud-4-longer-content-for-kernel-refresh-validation，再缩短为cloud-5-short；不重挂载，Finder QuickLook均回读完整正文与末行。TextEdit将普通TXT改为kernel-3并保存，延迟写回后同一UJWG…Token的飞书预览显示完整新正文与identity-must-stay-the-same，当前挂载队列归零。先前MD本地local-2写回同一原生文档，以及本轮非重叠修改自动合并也已实际观察。",
+      "screenshots": [
+        {
+          "src": "assets/44-kernel-longer-local-readback.png",
+          "caption": "云端变长后，本地QuickLook完整显示新版本及末行。"
+        },
+        {
+          "src": "assets/45-kernel-shorter-local-readback.png",
+          "caption": "云端再缩短后，本地自动显示完整短版本。"
+        },
+        {
+          "src": "assets/46-kernel-txt-same-token-readback.png",
+          "caption": "TextEdit保存后，同一飞书文件Token回读kernel-3与身份保持标记。"
+        }
+      ],
+      "checks": [
+        "云端长度增加和缩短都完整回读，无需重挂载",
+        "TextEdit普通文件保存后Token不变，正文完成云端确认",
+        "本轮只覆盖受支持的合成MD和TXT，不代表所有格式兼容"
+      ]
+    },
+    {
+      "id": "conflict",
+      "title": "处理多个文件冲突",
+      "status": "verified",
+      "body": "只对测试文件制造双方变更，在网页 diff 中逐文件编辑草稿并提交已选文件，核对每个文件的独立结果。",
+      "observed": "两份真实overlapping_edits分别为A本地AAA/云端BBB、B本地local-B/云端cloud-B。网页三方diff保存两份独立合并草稿，切换后保留；导出base/local/remote/draft与manifest成功，draft哈希一致。仅选中两份文件批量提交，页面本机接受2份、失败0份。120s写回后，两份原飞书文档分别回读merged-A / AAA + BBB与merged-B / local-B + cloud-B；Finder亦回读完整规范化MD。当前挂载vfs_pending/queued/inflight/conflicts均0、cloud_state=synced。历史5份误冲突留在停用的旧实例，不计入本次通过。",
+      "screenshots": [
+        {
+          "src": "assets/49-real-conflict-a-saved.png",
+          "caption": "A的原版、本地AAA、云端BBB与已保存合并草稿。"
+        },
+        {
+          "src": "assets/50-real-conflict-b-saved.png",
+          "caption": "B的独立草稿已保存，升级前草稿也成功恢复。"
+        },
+        {
+          "src": "assets/51-two-merges-accepted.png",
+          "caption": "仅两份已复核文件批量接受；“等待同步”尚不等于飞书确认。"
+        },
+        {
+          "src": "assets/52-merge-a-cloud-confirmed.png",
+          "caption": "同一飞书原生文档A确认merged-A / AAA + BBB。"
+        },
+        {
+          "src": "assets/53-merge-b-cloud-confirmed.png",
+          "caption": "同一飞书原生文档B确认merged-B / local-B + cloud-B。"
+        },
+        {
+          "src": "assets/54-merge-a-local-confirmed.png",
+          "caption": "本地真实挂载完整回读A合并内容。"
+        },
+        {
+          "src": "assets/55-merge-b-local-confirmed.png",
+          "caption": "本地真实挂载完整回读B合并内容。"
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "title": "安全停止与恢复",
+      "status": "verified",
+      "body": "检查待上传、冲突和未确认状态，再安全停止；重启后检查测试文件及队列是否保留。",
+      "observed": "最新dd5819985在当前kernel挂载云端确认且所有待处理数归零后，mount stop --wait-upload 60s返回stopped=true；running=false且队列/冲突仍0。随后mount start --background恢复running=true、cloud_state=synced，各计数0，Finder重新打开卷后再次完整回读A/B最终合并内容。桌面和同步worker保留运行，旧实例继续停用；未注册登录自启动。",
+      "screenshots": [
+        {
+          "src": "assets/56-restart-final-readback.png",
+          "caption": "最新安装版安全停止并后台恢复后，Finder完整回读最终合并正文。"
+        },
+        {
+          "src": "assets/57-kernel-final-synced-status.png",
+          "caption": "最新kernel挂载显示已确认、队列0/在途0/冲突0；旧实例的历史待处理记录仍保留。"
+        }
+      ]
+    },
+    {
+      "id": "owned-login-prototype",
+      "title": "macOS 应用内登录兼容原型（历史实测范围）",
+      "status": "verified",
+      "body": "此项仅记录已执行的 macOS WKWebView 原型，不代表正式安装 App 验收。",
+      "observed": "用户在原生窗口完成官方页面登录；按官方CLI user_id核对网页owner_id。个人3项、可见共享3项、隐藏共享7项，去重12个入口；隐藏窗口、helper重启和完整验证程序重启后均有新读取。新UUID存储未登录且0入口，原存储仍正常；没有安装浏览器扩展或读取日常浏览器Cookie。",
+      "checks": [
+        "当前租户原型只读目录与身份核验通过，未执行上传、覆盖、删除或挂载",
+        "云盘正文空白/加载骨架，不宣称整站内嵌兼容",
+        "正式安装、其他SSO、长期过期和Windows/Linux原生登录没有由本项证明"
+      ],
+      "screenshots": [
+        {
+          "src": "assets/58-owned-login-native-after-restart.png",
+          "caption": "真实macOS原型重启后的原生窗口；云盘正文仅部分框架和骨架。目录API另行核对读到12个入口，截图不代表正式App或整站兼容。"
+        }
+      ]
+    }
+  ],
+  "candidate_source_head": "feature/feishu-transparent-sync native-login working tree",
+  "history": [
+    {
+      "title": "早期候选包的失败与修复记录",
+      "observed": "以下为早期版本的真实失败和阶段截图，保留用于追溯，不作为最终版本通过证据。",
+      "screenshots": [
+        {
+          "src": "assets/01-macfuse-official.png",
+          "caption": "本轮实拍：macFUSE 官方下载页面。"
+        },
+        {
+          "src": "assets/02-macfuse-image.png",
+          "caption": "本轮实拍：官方驱动镜像中的安装入口。"
+        },
+        {
+          "src": "assets/03-macfuse-installer.png",
+          "caption": "本轮实拍：安装欢迎页。到达此页不代表驱动已安装。"
+        },
+        {
+          "src": "assets/04-drivebridge-installer.png",
+          "caption": "本轮实拍：完整 DriveBridge 桌面包安装向导。"
+        },
+        {
+          "src": "assets/05-current-user-install.png",
+          "caption": "本轮实拍：安装器选择当前用户主目录作为安装范围。"
+        },
+        {
+          "src": "assets/06-installation-failed.png",
+          "caption": "本轮实拍：安装保护检查未通过，安装失败；不记为已安装。"
+        },
+        {
+          "src": "assets/07-installation-success.png",
+          "caption": "修复后本轮实拍：系统安装器明确显示安装成功。"
+        },
+        {
+          "src": "assets/10-setupfix-install-success.png",
+          "caption": "本轮实拍：包含首次配置修复的完整桌面包再次安装成功。"
+        },
+        {
+          "src": "assets/08-manager-first-open.png",
+          "caption": "本轮实拍：已安装程序的真实本机管理页，账号配置为空。"
+        },
+        {
+          "src": "assets/11-account-created.png",
+          "caption": "修复后本轮实拍：本机账号已成功创建并持久保存，尚待授权。"
+        },
+        {
+          "src": "assets/12-account-authorized.png",
+          "caption": "本轮实拍：产品账号完成官方用户授权并经本机服务核验，显示已授权。"
+        },
+        {
+          "src": "assets/14-fskit-by-category.png",
+          "caption": "本轮实拍：切换到“按类别 → 文件系统扩展”的正确入口，两项 macFUSE 开关已列出，尚待启用。"
+        },
+        {
+          "src": "assets/15-fskit-extensions-on.png",
+          "caption": "本轮实拍：按类别页面中两项 macFUSE 均已启用。"
+        },
+        {
+          "src": "assets/16-fskit-probe-read.png",
+          "caption": "本轮实拍：Finder 从真实 FSKit 卷读取到诊断文本。"
+        },
+        {
+          "src": "assets/17-fskit-client-installed.png",
+          "caption": "本轮实拍：FSKit 完整客户端更新安装成功。"
+        },
+        {
+          "src": "assets/18-feishu-mount-running.png",
+          "caption": "本轮实拍：飞书测试挂载后台运行，初始无待上传或冲突。"
+        },
+        {
+          "src": "assets/19-finder-copy-failed.png",
+          "caption": "本轮实拍：Finder 复制合成测试文件被错误判为正在使用。"
+        },
+        {
+          "src": "assets/20-editor-save-failed.png",
+          "caption": "本轮实拍：TextEdit 直接保存的对照同样失败。"
+        },
+        {
+          "src": "assets/21-cloud-origin-preview.png",
+          "caption": "飞书网页中的合成云端文件及正文。"
+        },
+        {
+          "src": "assets/24-cloud-file-local-readback.png",
+          "caption": "Finder 从真实挂载卷回读到同一正文和 cloud-1 标记，云端到本地回读通过。"
+        }
+      ]
+    },
+    {
+      "title": "补充实机调试现场",
+      "observed": "以下截图只说明对应阶段的实际观察；没有用历史失败、重装成功或名称一致替代最终同步验收。",
+      "screenshots": [
+        {
+          "src": "assets/09-first-account-error.png",
+          "caption": "早期首次账号配置失败的真实现场，后续已修复。"
+        },
+        {
+          "src": "assets/13-fskit-extensions-off.png",
+          "caption": "FSKit 扩展尚未启用时的系统状态。"
+        },
+        {
+          "src": "assets/22-directoryfix-installed.png",
+          "caption": "目录兼容修复候选的安装完成记录。"
+        },
+        {
+          "src": "assets/23-finder-copy-parameter-error.png",
+          "caption": "早期 Finder 复制返回参数错误，后续首次复制已验证修复。"
+        },
+        {
+          "src": "assets/26-writefix-installed.png",
+          "caption": "早期写入修复候选的安装完成记录。"
+        },
+        {
+          "src": "assets/27-final-cloud-empty.png",
+          "caption": "本轮首次上传前，独立验收云端目录为空。"
+        },
+        {
+          "src": "assets/32-txt-local-edit.png",
+          "caption": "TextEdit 保存 local-2 合成正文的现场；不等于文件身份保持已通过。"
+        },
+        {
+          "src": "assets/33-md-local-read-investigation.png",
+          "caption": "MD 规范化投影首次出现旧长度截断的调查现场。"
+        },
+        {
+          "src": "assets/34-textedit-backup-name-investigation.png",
+          "caption": "TextEdit 保存后再次核对云端目录；名称一致不能证明 Token 保持。"
+        }
+      ]
+    },
+    {
+      "title": "FSKit 外部内容变化的上游限制",
+      "observed": "本轮FSKit长度截断与上游开放问题吻合；维护者另在#1207说明内部缓存不能由属性超时控制。随后按用户选择切换kernel，长度增加/缩短的实机复测已通过。",
+      "source_url": "https://github.com/macfuse/macfuse/issues/1222",
+      "screenshots": []
+    },
+    {
+      "title": "重启后 kernel 授权状态复核",
+      "observed": "第一次重启后驱动仍被判定未批准。再次开启Benjamin Fleischer并确认OK后，系统日志记录macFUSE为approvedUnbuiltExtensions，随后错误28要求重启。没有批准无关的Samsung驱动，也没有把仍未加载的kernel后端记为通过。",
+      "source_url": "https://github.com/macfuse/macfuse/wiki/Getting-Started",
+      "screenshots": []
+    },
+    {
+      "title": "真实冲突验收中修复的两个问题",
+      "observed": "旧版搜索冲突遇到无关离线Store锁会提前失败，导致保存草稿503；另有刷新云端与保存草稿并发时旧副本覆盖草稿。分别用可重现的小范围测试修复，再集成全Bridge测试并安装dd5819985。更新后网页保存草稿、切换文件和批量接受均已实测。",
+      "screenshots": [
+        {
+          "src": "assets/47-real-conflict-b-diff-draft.png",
+          "caption": "修复前真实三方冲突现场：可见编辑内容不代表草稿已持久保存。"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "source_head": "dd5819985",
+    "bridge_tests": "CGO_CFLAGS=-I/usr/local/include/fuse go test -p 4 -tags cmount ./internal/bridge/... ./cmd/feishu ./cmd/desktop -count=1；退出0",
+    "platform_builds": "同源码macOS arm64完整桌面包构建/安装通过；Windows amd64桌面、Linux amd64/arm64 CLI交叉编译通过。后两平台没有原生运行证据。",
+    "upgrade": {
+      "protected_files": 84,
+      "changed_files": 0,
+      "installed_matches_candidate": true,
+      "pending_real_conflicts": 2,
+      "saved_merge_drafts": 1
+    },
+    "active_mount": {
+      "backend": "kernel",
+      "write_back": "120s",
+      "running": true,
+      "queued": 0,
+      "inflight": 0,
+      "conflicts": 0,
+      "vfs_pending": 0,
+      "cloud_state": "synced"
+    },
+    "remaining": [
+      "全部共享目录自动发现未满足，本轮明确配置指定共享目录",
+      "托盘图标/菜单视觉与真实登录自启动未完成实测",
+      "Windows/Linux原生安装、挂载与同步未完成实测",
+      "开发包未签名/公证；子目录首次上传及非TXT二进制格式尚未实测",
+      "Feishu接口没有CAS，本地合并不提供原子多人事务保证"
+    ],
+    "owned_login": {
+      "schema_version": 1,
+      "date": "2026-11-11",
+      "scope": "macOS native login compatibility prototype; not integrated into installed product",
+      "platform": {
+        "os": "macOS 26.5.1",
+        "architecture": "arm64",
+        "engine": "WKWebView",
+        "prototype_target": "macOS 14.0"
+      },
+      "source": "8332f1ef8 working tree + ignored owned-login-probe verification source",
+      "login": {
+        "official_login_page_observed": true,
+        "user_completed_login": true,
+        "specific_qr_or_enterprise_sso_variant": "not separately verified",
+        "owner_matches_official_cli": true,
+        "cookies_exported": false,
+        "daily_browser_profiles_accessed": false,
+        "browser_extension_installed": false
+      },
+      "directory_sources": {
+        "personal": {
+          "status": "complete",
+          "count": 3,
+          "pages": 1
+        },
+        "shared_hidden": {
+          "status": "complete",
+          "count": 7,
+          "pages": 1
+        },
+        "shared_visible": {
+          "status": "complete",
+          "count": 3,
+          "pages": 1
+        }
+      },
+      "unique_folder_entrances": 12,
+      "source_scope": "observed personal, shared-visible and shared-hidden entrance lists only; descendants and arbitrary link-accessible folders are not an exhaustive inventory",
+      "checks": {
+        "window_close_keeps_fresh_reads": {
+          "passed": true,
+          "verified_at": "2026-11-11T06:04:08.332577Z"
+        },
+        "helper_restart_keeps_session": {
+          "passed": true,
+          "verified_at": "2026-11-11T06:04:51.662613Z"
+        },
+        "full_verification_program_restart_keeps_session": {
+          "passed": true,
+          "verified_at": "2026-11-11T06:07:11.644964Z"
+        },
+        "separate_store_does_not_inherit_session": {
+          "passed": true,
+          "verified_at": "2026-11-11T06:09:19.417639Z"
+        },
+        "original_store_survives_isolation_probe": {
+          "passed": true,
+          "verified_at": "2026-11-11T06:09:47.784638Z"
+        }
+      },
+      "limitations": [
+        "Cloud drive body was blank or only partially rendered as a loading skeleton; directory requests succeeded. The app login completion view still needs implementation.",
+        "Formal Manager default provider, installed app login entry and packaging have not been switched from the earlier extension development build.",
+        "Windows and Linux native login have not been implemented or tested.",
+        "OS reboot, long-duration expiry, enterprise SSO variants and two fully logged-in real accounts were not tested.",
+        "No upload, writeback, mount or conflict operation was performed by this read-only prototype."
+      ],
+      "screenshot": "../../../../manual/assets/58-owned-login-native-after-restart.png",
+      "verification_tools": {
+        "swift_build": "passed",
+        "go_harness_race_test": "passed; Darwin linker LC_DYSYMTAB warning, exit 0"
+      }
+    },
+    "owned_login_formal": "macOS development payload verified; see separate formal checks and limits",
+    "catalog_cache": {
+      "schema_version": 1,
+      "date": "2026-11-11",
+      "base_head": "35f3cb67e7d92d094efc86a82700980994f5aad9",
+      "source_state": "Verified feature candidate based on base_head; exact installed binary bound by SHA-256 below. Development payload, not a signed release.",
+      "evidence_basis": {
+        "execution": "Root agent directly observed tool exits, actual kernel probes, installed worker status and Computer Use Finder/TextEdit results.",
+        "documentation_task": "Read source and assembled this sanitized record; no tests, mounts, payload upgrades or computer operations rerun by the documentation task.",
+        "contains_account_ids_tokens_credentials": false
+      },
+      "defaults": {
+        "body_max_age_hours": 168,
+        "body_max_age_days": 7,
+        "combined_data_soft_budget_bytes": 5368709120,
+        "combined_data_soft_budget_gib": 5,
+        "max_age_zero": "capacity-only cleaning",
+        "metadata_index_default_interval_seconds": 30,
+        "body_sweep_interval_seconds": 300,
+        "index_and_sweep_independent_workers": true,
+        "prepared_blob_grace_hours": 24
+      },
+      "body_eviction": {
+        "eligibility": "Reconstructible, safely synced clean bodies only; retain identity, metadata and placeholders.",
+        "protected": [
+          "open readers/writers",
+          "dirty VFS cache",
+          "pending uploads and unconfirmed durable work",
+          "conflicts and drafts/copies",
+          "recovery records",
+          "active Blob leases",
+          "shared protected references",
+          "prepared Blobs within 24-hour grace"
+        ],
+        "selection": "Age expiry or combined Store/VFS data above soft budget, ordered by actual body access time then remote path.",
+        "access_clock": "Actual Open, including VFS cache hits; metadata stat/readdir do not count as use.",
+        "cas": [
+          "generation",
+          "candidate access timestamp",
+          "current durable graph protection"
+        ],
+        "busy_policy": "Skip busy path and continue; never force protected content deletion.",
+        "zero_byte_shared_candidates": "Still attempted; final reference release can reclaim shared content.",
+        "measurement": "Store GC RetainedBytes plus immediate VFS fetched-data-byte recalculation; excludes filesystem allocation/metadata overhead.",
+        "quota_is_soft": true
+      },
+      "kernel_probe": {
+        "status": "passed_reported_probe",
+        "backend": "macFUSE kernel",
+        "scope": "Unknown-size managed placeholder on a real local mount; not final installed-payload acceptance.",
+        "before_fix": {
+          "cold_read_bytes": 0,
+          "mmap_status": "failed"
+        },
+        "after_fix": {
+          "normal_io": true,
+          "managed_open_purge_attr": true,
+          "managed_open_purge_ubc": true,
+          "global_direct_io_enabled": false,
+          "read_bytes": 5174,
+          "mmap_bytes": 5174,
+          "read_mmap_contents_equal": true
+        },
+        "metadata_listing": {
+          "materializes_body": false
+        },
+        "background_catalog_update": {
+          "new_name_visible_via_os_readdir": true
+        },
+        "all_editors_and_formats_verified": false
+      },
+      "finder_locations": {
+        "prior_cua_synthetic_probe": "observed under Locations",
+        "existing_user_home_mountpoint_retained": true,
+        "finder_preferences_modified": true,
+        "system_volumes_directory_created": false,
+        "formal_payload_finder_acceptance": {
+          "status": "passed_reported",
+          "observation": "CUA window interface restored; friendly account volume observed under Finder Locations, and a personal child directory listed one Markdown file.",
+          "screenshot": "docs/manual/assets/61-account-volume-locations.png",
+          "scope": "Formal installed payload Finder location and directory-listing observation; not File Provider/cloud-badge acceptance."
+        },
+        "file_provider_or_cloud_badges_implemented": false,
+        "finder_preference_detail": "Previously hidden Finder sidebar was shown through View → Show Sidebar for the user-requested Locations verification; no disk visibility or security preferences changed."
+      },
+      "tests": [
+        {
+          "suite": "Complete bridge/backend/VFS tests",
+          "status": "passed_reported",
+          "duration_seconds": null
+        },
+        {
+          "suite": "Upstream cmd/cmount TestMount",
+          "status": "failed_reported",
+          "failure": "EPERM during a temporary non-local synthetic mount",
+          "included_in_cmount_unit_pass": false,
+          "failure_resolved": false
+        },
+        {
+          "suite": "cmd/cmount units excluding upstream TestMount",
+          "command": "go test -tags cmount ./cmd/cmount -skip '^TestMount$'",
+          "status": "passed_reported",
+          "duration_seconds": 0.853
+        },
+        {
+          "suite": "cgofuse explicitly tagged compatibility bridge tests",
+          "working_directory": "lib/cgofuse",
+          "command": "go test -tags=cgofuse_bridge_test ./fuse -run '^(TestFileInfoBridge|TestHostNotifyOptionalMac)'",
+          "status": "passed_reported",
+          "duration_seconds": 0.689,
+          "performs_real_mount": false
+        },
+        {
+          "suite": "Packaging fixtures",
+          "status": "passed_reported",
+          "test_count": 39,
+          "does_not_prove_signed_or_notarized_release": true
+        }
+      ],
+      "formal_payload_upgrade": {
+        "status": "passed_reported",
+        "protected_data_files_checked": 171,
+        "protected_data_file_hash_changes": 0,
+        "installed_binary_matches_candidate": true,
+        "previously_active_mounts_running": 2,
+        "installed_payload_identifier": null,
+        "identifier_note": "Exact candidate identifier not supplied in the parent report; not inferred from the base source head.",
+        "installed_binary_sha256": "7d16f1d660221997bde21604f47574cd71d0ab9b237fe27e0e3ebcd0dbe45ab3"
+      },
+      "not_verified": [
+        "Windows real-machine behavior",
+        "Linux real-machine behavior",
+        "Production signing and notarization",
+        "Universal inventory of all resources reachable through arbitrary shared links",
+        "Cold-open behavior for every editor and file format",
+        "Complete File Provider lifecycle, cloud badges and offline-after-exit behavior"
+      ],
+      "references": {
+        "macfuse_mount_options": "https://github.com/macfuse/macfuse/wiki/Mount-Options",
+        "macfuse_file_info_flags": "https://github.com/macfuse/library/blob/master/include/fuse_common.h",
+        "google_file_provider_comparison": "https://support.google.com/drive/answer/12178485?hl=en"
+      },
+      "formal_payload_directory_samples": {
+        "scope": "Current authenticated account sample after upgrade; no universal inventory claim.",
+        "root_groups": [
+          "personal",
+          "shared"
+        ],
+        "personal_root_items": 7,
+        "shared_entrances": 9,
+        "personal_child_samples": [
+          {
+            "items": 1,
+            "first_listing_seconds": 0.001,
+            "repeat_listing_seconds": 0
+          },
+          {
+            "items": 0,
+            "first_listing_seconds": 0,
+            "repeat_listing_seconds": 0
+          },
+          {
+            "items": 5,
+            "first_listing_seconds": 0.337,
+            "repeat_listing_seconds": 0
+          }
+        ]
+      },
+      "formal_payload_upload_probe": {
+        "status": "passed_reported",
+        "resource": "Synthetic Markdown in the authorized real test directory",
+        "remote_path": "test/drivebridge-cache-acceptance-20261111-161719.md",
+        "markdown_bytes": 110,
+        "local_save_readback_equal": true,
+        "mount_writeback_seconds": 120,
+        "writeback_note": "Existing validation mount setting; not the global product default.",
+        "automatically_uploaded_after_configured_delay": true,
+        "engine_readback_verified": true,
+        "confirmed_at": "2026-11-11T08:20:45.916925Z",
+        "validation_mount_status": {
+          "cloud_state": "synced",
+          "queued": 0,
+          "inflight": 0,
+          "conflicts": 0
+        },
+        "status_count_scope": "Validation mount only; not aggregate counts across historical mounts.",
+        "independent_web_comparison_performed": false,
+        "local_editor": "Computer Use opened the synced synthetic Markdown in TextEdit and observed complete normalized Markdown; screenshot assets/62-synced-test-markdown-open.png.",
+        "markdown_projection": "New MD is projected to native Feishu document; readback may normalize Markdown escapes, not byte-preserving for MD projection."
+      },
+      "cross_builds": [
+        {
+          "target": "Windows cmount, no CGO",
+          "status": "passed_reported",
+          "exit_code": 0,
+          "real_machine_tested": false
+        },
+        {
+          "target": "Linux amd64 CLI",
+          "status": "passed_reported",
+          "exit_code": 0,
+          "real_machine_tested": false
+        }
+      ],
+      "baseline_comparison": {
+        "base_head": "35f3cb67e",
+        "test": "CGO_CFLAGS=-I/usr/local/include/fuse go test -tags cmount ./cmd/cmount -run ^TestMount$ -count=1",
+        "exit_code": 1,
+        "same_operation_not_permitted": true,
+        "scope": "Pristine main baseline reproduces the same upstream non-local temporary-volume permission failure; no claim the failing test passed."
+      }
+    }
+  },
+  "owned_login_formal": {
+    "status": "macos_development_payload_verified_with_remaining_platform_and_release_limits",
+    "scope": "formal installed-product native login; prototype results do not establish these checks",
+    "platform": "macOS 14+",
+    "bundle_id": "org.drivebridge.sessionhost",
+    "helper_payload": "libexec/DriveBridge Session.app/Contents/MacOS/drivebridge-session-host",
+    "packaging_policy_tests": "passed: 39 unit tests; not a native install check",
+    "checks": {
+      "source_integration_build": "passed: cmount,desktop bridge/cmd block; Feishu backend/larkcli/VFS; manager+ownedlogin race; Windows/Linux CLI cross-build",
+      "installed_app_login_and_fresh_scan": "passed: installed helper + production Manager; first 06:55:04Z, fresh restart 06:59:38Z; same 12 entrances",
+      "hidden_window_fresh_scan": "passed: completion button hid window; fresh read 07:01:06Z still 12 complete entrances",
+      "full_app_restart_session_reuse": "passed: installed desktop stopped/upgraded/restarted; first Rescan action restored native store and completed all three entrance sources without user login",
+      "real_account_isolation": "not verified for two real accounts; prototype independent empty store result remains historical",
+      "helper_shutdown_before_native_quit": "Manager.Close observed helper exit; native tray drain covered by tests, manual Quit not re-run",
+      "account_disk_mount_and_refresh": "passed: running true; Finder personal/shared/manual categories, 9 canonical shared entries; queued0/conflicts0",
+      "upgrade_preserves_session_and_pending_data": "passed: 162 protected files including Store databases unchanged, with prior pending blobs/conflicts retained; current-user development payload, not signed installer"
+    },
+    "other_platforms": {
+      "windows": "native login unavailable; CLI/sync retained",
+      "linux": "native login unavailable; CLI/sync retained"
+    },
+    "signing_notarization_release": "not verified",
+    "observed_at": "2026-11-11T07:06:33.087471Z",
+    "unique_folder_entrances": 12,
+    "directory_sources": {
+      "personal": {
+        "status": "complete",
+        "count": 3,
+        "pages": 1
+      },
+      "shared_hidden": {
+        "status": "complete",
+        "count": 7,
+        "pages": 1
+      },
+      "shared_visible": {
+        "status": "complete",
+        "count": 3,
+        "pages": 1
+      }
+    },
+    "mountpoint": "/Users/rrong/DriveBridge/0523cb31-19ad-48a8-ba6e-78a0c09689bb",
+    "upgrade": {
+      "protected_files": 162,
+      "changed_files": 0,
+      "candidate_matches_installed": true,
+      "includes_store_databases": true
+    },
+    "screenshots": [
+      "../../../../manual/assets/59-owned-account-disk.png",
+      "../../../../manual/assets/60-owned-login-complete.png"
+    ],
+    "first_hidden_rescan_after_desktop_restart": {
+      "passed": true,
+      "verified_at": "2026-11-11T07:06:33.087471Z",
+      "unique_folder_entrances": 12,
+      "sources": {
+        "personal": {
+          "status": "complete",
+          "count": 3,
+          "pages": 1
+        },
+        "shared_hidden": {
+          "status": "complete",
+          "count": 7,
+          "pages": 1
+        },
+        "shared_visible": {
+          "status": "complete",
+          "count": 3,
+          "pages": 1
+        }
+      },
+      "user_reauthentication_required": false,
+      "loading_race_fixed": true
+    }
+  },
+  "owned_login_prototype": {
+    "schema_version": 1,
+    "date": "2026-11-11",
+    "scope": "macOS native login compatibility prototype; not integrated into installed product",
+    "platform": {
+      "os": "macOS 26.5.1",
+      "architecture": "arm64",
+      "engine": "WKWebView",
+      "prototype_target": "macOS 14.0"
+    },
+    "source": "8332f1ef8 working tree + ignored owned-login-probe verification source",
+    "login": {
+      "official_login_page_observed": true,
+      "user_completed_login": true,
+      "specific_qr_or_enterprise_sso_variant": "not separately verified",
+      "owner_matches_official_cli": true,
+      "cookies_exported": false,
+      "daily_browser_profiles_accessed": false,
+      "browser_extension_installed": false
+    },
+    "directory_sources": {
+      "personal": {
+        "status": "complete",
+        "count": 3,
+        "pages": 1
+      },
+      "shared_hidden": {
+        "status": "complete",
+        "count": 7,
+        "pages": 1
+      },
+      "shared_visible": {
+        "status": "complete",
+        "count": 3,
+        "pages": 1
+      }
+    },
+    "unique_folder_entrances": 12,
+    "source_scope": "observed personal, shared-visible and shared-hidden entrance lists only; descendants and arbitrary link-accessible folders are not an exhaustive inventory",
+    "checks": {
+      "window_close_keeps_fresh_reads": {
+        "passed": true,
+        "verified_at": "2026-11-11T06:04:08.332577Z"
+      },
+      "helper_restart_keeps_session": {
+        "passed": true,
+        "verified_at": "2026-11-11T06:04:51.662613Z"
+      },
+      "full_verification_program_restart_keeps_session": {
+        "passed": true,
+        "verified_at": "2026-11-11T06:07:11.644964Z"
+      },
+      "separate_store_does_not_inherit_session": {
+        "passed": true,
+        "verified_at": "2026-11-11T06:09:19.417639Z"
+      },
+      "original_store_survives_isolation_probe": {
+        "passed": true,
+        "verified_at": "2026-11-11T06:09:47.784638Z"
+      }
+    },
+    "limitations": [
+      "Cloud drive body was blank or only partially rendered as a loading skeleton; directory requests succeeded. The app login completion view still needs implementation.",
+      "Formal Manager default provider, installed app login entry and packaging have not been switched from the earlier extension development build.",
+      "Windows and Linux native login have not been implemented or tested.",
+      "OS reboot, long-duration expiry, enterprise SSO variants and two fully logged-in real accounts were not tested.",
+      "No upload, writeback, mount or conflict operation was performed by this read-only prototype."
+    ],
+    "screenshot": "../../../../manual/assets/58-owned-login-native-after-restart.png",
+    "verification_tools": {
+      "swift_build": "passed",
+      "go_harness_race_test": "passed; Darwin linker LC_DYSYMTAB warning, exit 0"
+    }
+  },
+  "automatic_onboarding": {
+    "base_head": "2fd85f1fe",
+    "auto_complete_confirmation_removed": true,
+    "manual_mount_selection_required": false,
+    "backend_lifetime_survives_page_close": "covered by tests",
+    "frontend_tests": 11,
+    "ui_manager_race": "passed",
+    "bridge_feishu_desktop_tests": "passed",
+    "windows_mountpoint_strategy": "parent created, final target absent; tests and cross-build passed",
+    "fresh_real_authorization_replayed": false,
+    "windows_linux_native_web_login": "not implemented",
+    "system_login_autostart_enabled_by_this_change": false,
+    "existing_session_helper_not_running_copy": "retained login/catalog; background revalidation, not forced login",
+    "installed_verification": {
+      "checked_at": "2026-11-11T09:18:13.839579+00:00",
+      "auto_auth_module_served": true,
+      "progress_endpoint_validates_input": true,
+      "unknown_progress_returns_404": true,
+      "completion_button_hidden": true,
+      "custom_mount_settings_collapsed": true,
+      "active_mounts": 2,
+      "active_mount_queues_inflight_conflicts": [
+        0,
+        0,
+        0
+      ],
+      "fresh_official_authorization_performed": false,
+      "installed_sha256": "c016863a6117d78e804c874ee7e270ac101a21e00c792a3601de3786fdebd5ad",
+      "upgrade": {
+        "protected_files": 218,
+        "changed_files": 0,
+        "candidate_matches_installed": true
+      },
+      "base_head": "2fd85f1fe",
+      "cua": {
+        "default_custom_mount_settings_collapsed": true,
+        "manual_login_verification_collapsed": true,
+        "stored_session_not_misreported_as_logout": true
+      },
+      "tests": {
+        "frontend": 11,
+        "bridge_feishu_desktop": "passed",
+        "ui_manager_race": "passed",
+        "automatic_login_target_race_after_timeout_alignment": "passed",
+        "windows_manager_target_race_and_test_cross_compile": "passed",
+        "windows_cmount_cli_cross_build": "passed",
+        "linux_amd64_cli_cross_build": "passed"
+      },
+      "limits": [
+        "Fresh real official authorization was not replayed; no account credentials were reset.",
+        "Windows/Linux native web login remains unimplemented; cross-build is not full native acceptance.",
+        "System-login startup was not enabled or retested in this change."
+      ]
+    }
+  },
+  "mount_management_pull_policy_search": {
+    "checked_at": "2026-11-11T10:00:00.456969+00:00",
+    "installed_sha256": "57ed77c6444b0fcdc59dc609ebf3e86e6b788bd04c2215442137a37818b88c9a",
+    "custom_rules_normalized": true,
+    "explicit_empty_persisted": true,
+    "archive_hides_mount_and_preserves_counts": true,
+    "restore_does_not_start": true,
+    "original_test_mount_rules_restored": true,
+    "pending_inflight_conflicts_before": [
+      13,
+      0,
+      5
+    ],
+    "pending_inflight_conflicts_after": [
+      13,
+      0,
+      5
+    ],
+    "active_mounts": 2,
+    "active_queues_inflight_conflicts": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "upgrade": {
+      "protected_files": 219,
+      "changed_files": 0,
+      "candidate_matches_installed": true
+    },
+    "cua": {
+      "remove_visible_in_main_list": true,
+      "archived_recovery_panel": true,
+      "restore_confirmation_stays_stopped": true,
+      "editable_filter_input_default_log_db": true
+    },
+    "tests": {
+      "bridge_feishu_desktop": "passed",
+      "frontend": 12,
+      "config_manager_sync_ui_race": "passed",
+      "mac_native_build": "passed",
+      "windows_cmount_cli_cross_build": "passed",
+      "linux_cli_cross_build": "passed"
+    }
+  },
+  "native_login_accessory": {
+    "date": "2026-11-11",
+    "scope": "macOS installed native login helper",
+    "helper_sha256": "82209a1ca32c86abc67fcaaa1aee3c19163c49e25f639cb7769fcf28fdae990d",
+    "bundle_identity_preserved": true,
+    "ls_ui_element": true,
+    "swift_activation_policy": "accessory",
+    "packaging_tests": 39,
+    "swift_build": "passed",
+    "go_ownedlogin_manager_ui": "passed",
+    "cua": {
+      "open_window": true,
+      "auto_verified_existing_session": true,
+      "hide_window": true,
+      "rescan_after_hide": true,
+      "reopen_window": true,
+      "final_window_hidden": true,
+      "dock_accessibility_observation": "unavailable; Dock target timed out"
+    },
+    "fresh_login_required": false,
+    "directory_entrances": 12,
+    "active_mounts": 2,
+    "pending_inflight_conflicts": [
+      13,
+      0,
+      5
+    ],
+    "upgrade": {
+      "protected_files": 219,
+      "changed_files": 0,
+      "candidate_matches_installed": true
+    }
+  },
+  "plain_markdown_merge": {
+    "date": "2026-11-11",
+    "base_head": "a1ec8876e",
+    "installed_sha256": "2aa065ede0809dc6fc9f3b034bfb7417d6a68f8da2bcd11197971405f1d54935",
+    "installed_matches_candidate": true,
+    "active_mounts": 1,
+    "all_desired_mounts_running": true,
+    "stopped_mounts_not_reenabled": true,
+    "pending_inflight_conflicts": [
+      13,
+      0,
+      5
+    ],
+    "upgrade": {
+      "protected_files": 219,
+      "changed_files": 0,
+      "candidate_matches_installed": true
+    },
+    "tests": {
+      "bridge_feishu_desktop": "passed",
+      "markdown_store_sync_integration_ui_race": "passed",
+      "frontend": 12,
+      "markdown_fuzz_executions": 197215,
+      "mac_native_build": "passed",
+      "windows_cmount_cli_cross_build": "passed",
+      "linux_amd64_cli_cross_build": "passed",
+      "http_store_engine_overlay_vfs_ordinary_md": "passed"
+    },
+    "native": {
+      "cold_read": true,
+      "driver": "macFUSE kernel cmount/local",
+      "human_resolution": true,
+      "independent_edit_merge": true,
+      "merged_native_read_bytes": 38,
+      "overlap_conflict": true,
+      "provider": "synthetic; no cloud mutations",
+      "resolved_native_read_bytes": 47,
+      "token_preserved": true
+    },
+    "native_test_mount_cleaned": true,
+    "real_cloud_mutations_in_this_change": false,
+    "limits": [
+      "Remote API has no atomic compare-and-swap; recheck narrows the last check/write window.",
+      "Windows/Linux cross-builds are not native acceptance.",
+      "Plain text merge/edit requires valid UTF-8, no NUL and <=10MiB; complexity limits preserve conflicts."
+    ]
+  },
+  "hidden_shared_sync": {
+    "disabled_saved": true,
+    "disabled_source_status": true,
+    "raw_catalog_retained": true,
+    "shared_roots_before": 9,
+    "shared_roots_disabled": 2,
+    "pending_inflight_conflicts": [
+      13,
+      0,
+      5
+    ],
+    "reenabled_saved": true,
+    "shared_roots_restored": 9,
+    "original_preference_restored": true,
+    "installed_sha256": "472fee9102d56bc48fead1bddf71c56d93f574bf6c21e7c75d71cc19dce090a2",
+    "date": "2026-11-11",
+    "base_head": "3c994c499",
+    "cua": {
+      "checkbox_visible": true,
+      "disable_feedback": true,
+      "reenable_feedback": true
+    },
+    "upgrade": {
+      "protected_files": 219,
+      "changed_files": 0,
+      "candidate_matches_installed": true
+    },
+    "tests": {
+      "bridge_feishu_desktop": "passed",
+      "discovery_manager_overlay_sync_ui_integration_race": "passed",
+      "frontend": 13,
+      "mac_native_build": "passed",
+      "windows_cmount_cli_cross_build": "passed",
+      "linux_amd64_cli_cross_build": "passed",
+      "functional_vfs_queued_retention_visible_sync_and_resume": "passed"
+    },
+    "real_cloud_mutations": false,
+    "limits": [
+      "Already-dispatched requests may complete; protected open/dirty nodes may remain visible temporarily.",
+      "Explicit personal/visible/manual access keeps a resource and any necessary canonical anchor active.",
+      "Windows/Linux cross-builds do not establish native acceptance."
+    ]
+  }
+}

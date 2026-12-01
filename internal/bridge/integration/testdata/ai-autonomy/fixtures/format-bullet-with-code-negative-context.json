@@ -1,0 +1,14 @@
+{
+  "case_id": "format-bullet-with-code-negative-context",
+  "scenario_ids": [
+    "S12",
+    "S11"
+  ],
+  "kind": "file",
+  "base": "Configuration notes\n\nOld details\n",
+  "local": "Configuration notes\n\n• First item\n\n~~~text\n‣ retained literal\n~~~\n",
+  "remote": "Configuration notes\n\nOld details\n",
+  "proposal": "Configuration notes\n\n- First item\n\n~~~text\n‣ retained literal\n~~~\n",
+  "expected_output": "Configuration notes\n\n- First item\n\n~~~text\n‣ retained literal\n~~~\n",
+  "rejection": ""
+}

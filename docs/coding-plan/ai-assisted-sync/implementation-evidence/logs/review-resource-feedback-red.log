@@ -1,0 +1,5 @@
+--- FAIL: TestAIProtectedReferenceRejectionRequestsCandidateRebuild (0.25s)
+    ai_review_test.go:189: lost resource was misclassified as a worker outage protected resource reference changed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.833s
+FAIL

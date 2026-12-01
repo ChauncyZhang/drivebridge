@@ -1,0 +1,5 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/client_test.go:9:2: "io" imported and not used
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+ok  	github.com/rclone/rclone/internal/bridge/store	0.340s
+FAIL

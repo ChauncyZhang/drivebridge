@@ -1,0 +1,20 @@
+--- FAIL: TestAIStageSelectsAndPinsLearnedBundleInGenerationTransaction (0.09s)
+    ai_records_test.go:135: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_records_test.go:135
+        	Error:      	Not equal: 
+        	            	expected: model.AIBundleRef{ID:"9fd41e5a1b9d60c33a48d15814e06a94fce08f59602a53d4fbae323abd0da092", CodecVersion:0x1, ProjectionVersion:2}
+        	            	actual  : model.AIBundleRef{ID:"41315b486e79389fd062b7a368db22e90e2534b49e925700921a023bdb24d9e6", CodecVersion:0x1, ProjectionVersion:2}
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1,3 +1,3 @@
+        	            	 (model.AIBundleRef) {
+        	            	- ID: (string) (len=64) "9fd41e5a1b9d60c33a48d15814e06a94fce08f59602a53d4fbae323abd0da092",
+        	            	+ ID: (string) (len=64) "41315b486e79389fd062b7a368db22e90e2534b49e925700921a023bdb24d9e6",
+        	            	  CodecVersion: (uint32) 1,
+        	Test:       	TestAIStageSelectsAndPinsLearnedBundleInGenerationTransaction
+        	Messages:   	save did not bind currently selected scope bundle
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.573s
+FAIL

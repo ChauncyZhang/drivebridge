@@ -1,0 +1,32 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/update
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/rename
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/media
+--- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks (4.91s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/update (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/modtime (0.64s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/rename (0.60s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/refresh (0.58s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog (0.61s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize (0.61s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch (0.59s)
+    --- PASS: TestProtectedOverlayAdmissionPrecedesLocalLocks/media (0.66s)
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename
+=== RUN   TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh
+--- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance (0.57s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/update (0.22s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/rename (0.18s)
+    --- PASS: TestProtectedOverlayPublicationWaitResumesLocalAcceptance/refresh (0.17s)
+=== RUN   TestProtectedOverlayExposesReferenceAdmissionForVFS
+--- PASS: TestProtectedOverlayExposesReferenceAdmissionForVFS (0.16s)
+=== RUN   TestProtectedOverlayVFSCompositionKeepsPublicationPathAvailable
+--- PASS: TestProtectedOverlayVFSCompositionKeepsPublicationPathAvailable (0.14s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/overlay	6.185s

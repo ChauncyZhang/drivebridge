@@ -1,0 +1,14 @@
+{
+  "base": "de5f9cfa89b66df3bf8e9781266e62397cd9a35b",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/manager/ai_target_ownership.go": "b8adc2fbf7784fab2f12c047242a548faec45a68e0d76873276386e6c9dba340",
+    "internal/bridge/manager/ai_target_ownership_test.go": "7b382911df69b0ee38c760ac8738384ebac9f8e4bb50f864eee5ac213a5edb43",
+    "internal/bridge/manager/ipc.go": "06b9a71768c2adafa945fc224d0fc309b08c6f75d5ccbbed5447f0916706e061",
+    "internal/bridge/model/ai_target_ownership.go": "907666ffe06d14cd65b48b481387a11f65d6cb5fe14e57f41cc2bcffdee54f0a",
+    "internal/bridge/store/ai_target_ownership.go": "f1acad91d5d350f92615bedd1d03b15e95ff87b3700ff0540c522fb0f9bbeaa1",
+    "internal/bridge/store/ai_target_ownership_test.go": "1fb15ce19dff495e46bd4eb0faef8d3589355e4c9ad4a277aeee42af7022c7e7",
+    "internal/bridge/store/history_protection_legacy_test.go": "ca1d9f294eb196ef9e0f4e749216ab0ab24bed4e3c6634837902da991a3af7e9",
+    "internal/bridge/store/history_protection_offline.go": "83bc4e31e516243c57e5f6fa363baf1bc79d3d416e75f90b1ac6dc3549c8b1e0"
+  }
+}

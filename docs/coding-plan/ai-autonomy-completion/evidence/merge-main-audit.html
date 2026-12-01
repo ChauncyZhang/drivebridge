@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-autonomy-completion-main-merge · 代码审核</title>
+<style>
+:root{color-scheme:light;--ink:#182329;--muted:#566870;--line:#dce3e6;--paper:#f4f6f5;--accent:#0c675e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:1440px;margin:auto;padding:40px 28px 72px}header{border-top:5px solid var(--accent);padding-top:22px}.eyebrow{letter-spacing:.12em;color:var(--accent);font:12px ui-monospace,monospace}h1{font-size:30px;line-height:1.25;margin:12px 0}h2{font-size:18px;margin:30px 0 12px}.meta{color:var(--muted)}.verdict{display:inline-block;padding:5px 14px;border-radius:4px;font-weight:700}.ready{background:#d9eee6;color:#17573c}.needs-fixes{background:#fae0dc;color:#8e2820}.inconclusive{background:#faedcc;color:#74530b}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}.tile{border:1px solid var(--line);background:white;padding:16px}.tile b{font:30px ui-monospace,monospace;display:block}.tile span{color:var(--muted)}section{background:white;border:1px solid var(--line);padding:18px 20px;margin-top:16px}section h2:first-child{margin-top:0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{font-weight:650;background:#edf2ef}td{min-width:100px}tr[data-severity=P0]{border-left:4px solid #a62922}tr[data-severity=P1]{border-left:4px solid #c8601b}tr[data-severity=P2]{border-left:4px solid #c59b28}tr[data-severity=P3]{border-left:4px solid #6e8391}pre{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.filters{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}select{font:inherit;padding:4px;border:1px solid var(--line)}ul{padding-left:22px}.legend,footer{color:var(--muted);font-size:12px}summary{cursor:pointer;font-weight:650}@media(max-width:650px){main{padding:24px 12px}.tiles{grid-template-columns:repeat(2,1fr)}section{padding:12px}h1{font-size:25px}}@media print{.filters{display:none}main{padding:0}.scroll{overflow:visible}section{break-inside:avoid}body{background:white}}
+</style>
+<style>
+.filters label{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}.filters select{min-width:0;max-width:100%;flex:1}
+.cell{max-height:280px;min-width:100px;max-width:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{.cell{max-height:none;max-width:none;overflow:visible}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">CODING-PLAN / AUDIT</div><h1>ai-autonomy-completion-main-merge 代码审核</h1><span class="verdict inconclusive">验证不足，暂不能判断</span><p class="meta">同模型新上下文复审 · 生成于 2026-11-29T02:41:52+00:00</p><p>No remaining known code-merge blocker in reviewed changes; candidate source and builds verified. Overall readiness remains inconclusive for complete feature/native Windows claims.</p></header>
+<div class="tiles"><div class="tile"><b>0</b><span>P0 未关闭</span></div><div class="tile"><b>0</b><span>P1 未关闭</span></div><div class="tile"><b>0</b><span>P2 未关闭</span></div><div class="tile"><b>0</b><span>P3 未关闭</span></div></div>
+<section><h2>目标与实际检查范围</h2><pre>{
+  &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+  &quot;base&quot;: &quot;f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca&quot;,
+  &quot;head&quot;: &quot;75fd594b1f002a121f1d6e7c4d1427f1d0b09a6a&quot;
+}</pre><p>Current branch candidate for the explicitly requested local main merge; shared AI/Store/manager/runtime and platform adapters, actual original GC compatibility, frozen full/race and builds. Not an exhaustive review of all rclone backends and not full-plan completion.</p></section>
+<section><h2>验证缺口与恢复条件</h2><ul><li><strong>关键：</strong>Native Windows execution/WinFsp/GUI not performed. Cannot conclude tested runtime equivalence from cross-compilation.</li><li><strong>关键：</strong>Full original feature plan remains incomplete; this audit concerns integration of currently verified code.</li></ul></section>
+<section><h2>需求覆盖</h2><div class="scroll"><table><thead><tr><th scope="col">需求</th><th scope="col">覆盖</th><th scope="col">依据</th></tr></thead><tbody><tr><td><div class="cell">U-SHARED-LOGIC</div></td><td><div class="cell">implemented</div></td><td><div class="cell">Shared Go business pipeline, platform adapters only, same14 required CI parents; macOS full Go passed and both applications built.</div></td></tr><tr><td><div class="cell">U-WINDOWS-RUNTIME</div></td><td><div class="cell">partial</div></td><td><div class="cell">Windows cross-build passed, actual Windows run unavailable; source parity is not native runtime proof.</div></td></tr><tr><td><div class="cell">ORIGINAL-FULL-PLAN</div></td><td><div class="cell">partial</div></td><td><div class="cell">execution-status.json: T04/T06 partial, T07–T12 pending; user authorized integrating current verified work now.</div></td></tr></tbody></table></div></section>
+<section><h2>问题、争议与处置</h2><p class="legend">P0 紧急严重 · P1 高影响 · P2 一般 · P3 低影响；是否阻塞单独判断。true 已验证成立；false 已验证不成立；unverified 未能验证。fixed 保留已修复问题，not-an-issue 保留被推翻意见。</p>
+<div class="filters"><label>严重度 <select id="severity"><option value="">全部</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label><label>处置 <select id="status"><option value="">全部</option><option value="open">未关闭</option><option value="fixed">已修复</option><option value="not-an-issue">非问题</option></select></label><label>来源 <select id="source"><option value="">全部</option><option value="Independent whole-branch review">Independent whole-branch review</option><option value="One fresh reviewer and actual original producer binaries">One fresh reviewer and actual original producer binaries</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>ID</th><th>严重度</th><th>阻塞</th><th>类型</th><th>问题</th><th>场景</th><th>位置</th><th>来源</th><th>核验</th><th>处置</th><th>证据 / 方法</th><th>动作</th></tr></thead><tbody id="findings"><tr data-severity="P1" data-status="fixed" data-source="One fresh reviewer and actual original producer binaries"><td><div class="cell">I1</div></td><td><div class="cell">P1</div></td><td><div class="cell">阻塞</div></td><td><div class="cell">compatibility</div></td><td><div class="cell">Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence</div></td><td><div class="cell">Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.</div></td><td><div class="cell">internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go</div></td><td><div class="cell">One fresh reviewer and actual original producer binaries</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Three exact original GC golden fixtures and checksums&quot;,
+  &quot;Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original&quot;,
+  &quot;Store/manager positive and negative tests, full/race final gates0&quot;
+]</div></td><td><div class="cell">Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection.</div></td></tr><tr data-severity="P3" data-status="fixed" data-source="Independent whole-branch review"><td><div class="cell">M1</div></td><td><div class="cell">P3</div></td><td><div class="cell">非阻塞</div></td><td><div class="cell">verification</div></td><td><div class="cell">Windows package shared suite omitted independent AI package</div></td><td><div class="cell">Windows workflow did not exercise standalone AI package.</div></td><td><div class="cell">.github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml</div></td><td><div class="cell">Independent whole-branch review</div></td><td><div class="cell">true</div></td><td><div class="cell">fixed</div></td><td><div class="cell">[
+  &quot;Windows suite includes internal/bridge/ai&quot;,
+  &quot;Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked&quot;
+]</div></td><td><div class="cell">Added AI suite and paired hosted CI; actual Windows execution is still an explicit gap.</div></td></tr></tbody></table></div></section>
+<section><h2>实际验证结果</h2><div class="scroll"><table><thead><tr><th scope="col">命令</th><th scope="col">必需</th><th scope="col">结果</th><th scope="col">退出码</th><th scope="col">证据 / 未运行原因</th></tr></thead><tbody><tr><td><div class="cell">go test -json ./lib/larkcli ./backend/feishu ./cmd/desktop ./internal/bridge/... ./cmd/feishu ./vfs/... -count=1 -timeout=20m</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate full</div></td></tr><tr><td><div class="cell">go test -race -json ./internal/bridge/platform ./internal/bridge/ai ./internal/bridge/store ./internal/bridge/manager ./internal/bridge/sync -count=1 -timeout=20m</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate race</div></td></tr><tr><td><div class="cell">go test -c ./internal/bridge/ai -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-ai.test</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate windows-ai</div></td></tr><tr><td><div class="cell">go test -c ./internal/bridge/store -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-store.test</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate windows-store</div></td></tr><tr><td><div class="cell">go test -c ./internal/bridge/manager -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-manager.test</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate windows-manager</div></td></tr><tr><td><div class="cell">go test -c ./internal/bridge/platform -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-platform.test</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate windows-platform</div></td></tr><tr><td><div class="cell">go build -trimpath -tags cmount,desktop,drivebridge_feishu -ldflags -s -w -H=windowsgui -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-desktop.exe .</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate windows-desktop</div></td></tr><tr><td><div class="cell">go build -trimpath -tags cmount,desktop,drivebridge_feishu -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-darwin-desktop .</div></td><td><div class="cell">True</div></td><td><div class="cell">passed</div></td><td><div class="cell">0</div></td><td><div class="cell">merge-main-summary.json; actual final gate darwin-desktop</div></td></tr><tr><td><div class="cell">native Windows shared AI CI / WinFsp / GUI</div></td><td><div class="cell">True</div></td><td><div class="cell">not-run</div></td><td><div class="cell">None</div></td><td><div class="cell">No Windows VM/runner exposed locally; no remote push or CI dispatch performed.</div></td></tr></tbody></table></div></section>
+<section><details><summary>完整记录、历史问题与审查者信息（已脱敏）</summary><pre>{
+  &quot;kind&quot;: &quot;audit&quot;,
+  &quot;work_id&quot;: &quot;ai-autonomy-completion-main-merge&quot;,
+  &quot;target&quot;: {
+    &quot;repo&quot;: &quot;/Users/rrong/.codex/worktrees/8609/drivebridge&quot;,
+    &quot;base&quot;: &quot;f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca&quot;,
+    &quot;head&quot;: &quot;75fd594b1f002a121f1d6e7c4d1427f1d0b09a6a&quot;
+  },
+  &quot;mode&quot;: &quot;same-model&quot;,
+  &quot;completed&quot;: true,
+  &quot;scope&quot;: &quot;Current branch candidate for the explicitly requested local main merge; shared AI/Store/manager/runtime and platform adapters, actual original GC compatibility, frozen full/race and builds. Not an exhaustive review of all rclone backends and not full-plan completion.&quot;,
+  &quot;verdict&quot;: &quot;inconclusive&quot;,
+  &quot;requirements&quot;: [
+    {
+      &quot;id&quot;: &quot;U-SHARED-LOGIC&quot;,
+      &quot;status&quot;: &quot;implemented&quot;,
+      &quot;evidence&quot;: &quot;Shared Go business pipeline, platform adapters only, same14 required CI parents; macOS full Go passed and both applications built.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;U-WINDOWS-RUNTIME&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;Windows cross-build passed, actual Windows run unavailable; source parity is not native runtime proof.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;ORIGINAL-FULL-PLAN&quot;,
+      &quot;status&quot;: &quot;partial&quot;,
+      &quot;evidence&quot;: &quot;execution-status.json: T04/T06 partial, T07–T12 pending; user authorized integrating current verified work now.&quot;
+    }
+  ],
+  &quot;findings&quot;: [
+    {
+      &quot;id&quot;: &quot;I1&quot;,
+      &quot;type&quot;: &quot;compatibility&quot;,
+      &quot;title&quot;: &quot;Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence&quot;,
+      &quot;scenario&quot;: &quot;Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.&quot;,
+      &quot;location&quot;: &quot;internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go&quot;,
+      &quot;source&quot;: &quot;One fresh reviewer and actual original producer binaries&quot;,
+      &quot;severity&quot;: &quot;P1&quot;,
+      &quot;blocking&quot;: true,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Three exact original GC golden fixtures and checksums&quot;,
+        &quot;Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original&quot;,
+        &quot;Store/manager positive and negative tests, full/race final gates0&quot;
+      ],
+      &quot;action&quot;: &quot;Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;M1&quot;,
+      &quot;type&quot;: &quot;verification&quot;,
+      &quot;title&quot;: &quot;Windows package shared suite omitted independent AI package&quot;,
+      &quot;scenario&quot;: &quot;Windows workflow did not exercise standalone AI package.&quot;,
+      &quot;location&quot;: &quot;.github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml&quot;,
+      &quot;source&quot;: &quot;Independent whole-branch review&quot;,
+      &quot;severity&quot;: &quot;P3&quot;,
+      &quot;blocking&quot;: false,
+      &quot;verification&quot;: &quot;true&quot;,
+      &quot;status&quot;: &quot;fixed&quot;,
+      &quot;evidence&quot;: [
+        &quot;Windows suite includes internal/bridge/ai&quot;,
+        &quot;Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked&quot;
+      ],
+      &quot;action&quot;: &quot;Added AI suite and paired hosted CI; actual Windows execution is still an explicit gap.&quot;
+    }
+  ],
+  &quot;tests&quot;: [
+    {
+      &quot;command&quot;: &quot;go test -json ./lib/larkcli ./backend/feishu ./cmd/desktop ./internal/bridge/... ./cmd/feishu ./vfs/... -count=1 -timeout=20m&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate full&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -race -json ./internal/bridge/platform ./internal/bridge/ai ./internal/bridge/store ./internal/bridge/manager ./internal/bridge/sync -count=1 -timeout=20m&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate race&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -c ./internal/bridge/ai -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-ai.test&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate windows-ai&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -c ./internal/bridge/store -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-store.test&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate windows-store&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -c ./internal/bridge/manager -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-manager.test&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate windows-manager&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go test -c ./internal/bridge/platform -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-platform.test&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate windows-platform&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go build -trimpath -tags cmount,desktop,drivebridge_feishu -ldflags -s -w -H=windowsgui -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-windows-desktop.exe .&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate windows-desktop&quot;
+    },
+    {
+      &quot;command&quot;: &quot;go build -trimpath -tags cmount,desktop,drivebridge_feishu -o /Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/merge-main-final-darwin-desktop .&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;passed&quot;,
+      &quot;exit_code&quot;: 0,
+      &quot;evidence&quot;: &quot;merge-main-summary.json; actual final gate darwin-desktop&quot;
+    },
+    {
+      &quot;command&quot;: &quot;native Windows shared AI CI / WinFsp / GUI&quot;,
+      &quot;required&quot;: true,
+      &quot;status&quot;: &quot;not-run&quot;,
+      &quot;exit_code&quot;: null,
+      &quot;evidence&quot;: &quot;No Windows VM/runner exposed locally; no remote push or CI dispatch performed.&quot;
+    }
+  ],
+  &quot;gaps&quot;: [
+    {
+      &quot;description&quot;: &quot;Native Windows execution/WinFsp/GUI not performed. Cannot conclude tested runtime equivalence from cross-compilation.&quot;,
+      &quot;critical&quot;: true
+    },
+    {
+      &quot;description&quot;: &quot;Full original feature plan remains incomplete; this audit concerns integration of currently verified code.&quot;,
+      &quot;critical&quot;: true
+    }
+  ],
+  &quot;summary&quot;: &quot;No remaining known code-merge blocker in reviewed changes; candidate source and builds verified. Overall readiness remains inconclusive for complete feature/native Windows claims.&quot;,
+  &quot;reviewers&quot;: [
+    {
+      &quot;id&quot;: &quot;/root/merge_main_cross_platform_review&quot;,
+      &quot;mode&quot;: &quot;same-model fresh context&quot;,
+      &quot;report&quot;: &quot;merge-main-review.md.gz&quot;,
+      &quot;completed&quot;: true
+    }
+  ],
+  &quot;decisions&quot;: [
+    &quot;User2026-11-29 explicitly requested all current work merged locally now, overriding previous wait-until-T12 merge timing only.&quot;,
+    &quot;No remote publication, install or real API call inferred from this local merge request.&quot;
+  ]
+}</pre></details></section>
+<footer><p>本地离线报告。当前记录和格式校验不替代事实核验。未发现问题不代表未检查的路径没有风险。</p></footer>
+</main><script>
+function filterRows(){const severity=document.getElementById('severity').value;const status=document.getElementById('status').value;const source=document.getElementById('source').value;document.querySelectorAll('#findings tr[data-severity]').forEach(row=>{row.hidden=Boolean((severity&&row.dataset.severity!==severity)||(status&&row.dataset.status!==status)||(source&&row.dataset.source!==source));});}
+['severity','status','source'].forEach(id=>document.getElementById(id).addEventListener('change',filterRows));
+</script></body></html>

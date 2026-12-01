@@ -1,0 +1,10 @@
+--- FAIL: TestAIJobAdmissionRechecksRevocationAtActualResume (1.65s)
+    --- FAIL: TestAIJobAdmissionRechecksRevocationAtActualResume/worker_canceled (0.29s)
+        ai_job_admission_fence_test.go:76: revoked/changed original job admitted after durable intent worker_canceled 2 queued 0
+    --- FAIL: TestAIJobAdmissionRechecksRevocationAtActualResume/manager_canceled (0.27s)
+        ai_job_admission_fence_test.go:76: revoked/changed original job admitted after durable intent manager_canceled 2 queued 0
+    --- FAIL: TestAIJobAdmissionRechecksRevocationAtActualResume/source_cooldown (0.29s)
+        ai_job_admission_fence_test.go:76: revoked/changed original job admitted after durable intent source_cooldown 2 queued 0
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.664s
+FAIL

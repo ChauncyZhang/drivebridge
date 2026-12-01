@@ -1,0 +1,13 @@
+{
+  "case_id": "format-bullet-two-items",
+  "scenario_ids": [
+    "S12"
+  ],
+  "kind": "file",
+  "base": "Configuration details\n\nPrevious item\n",
+  "local": "Configuration details\n\n◦ First item\n◦ Second item\n",
+  "remote": "Configuration details\n\nPrevious item\n",
+  "proposal": "Configuration details\n\n- First item\n- Second item\n",
+  "expected_output": "Configuration details\n\n- First item\n- Second item\n",
+  "rejection": ""
+}

@@ -1,0 +1,28 @@
+{
+  "audited": {
+    "manifest_sha256": "34f75e9ca3a971247e95c333b39403ade9e27f4c156e88fc878b35aee4b6214b",
+    "scope": "controlled deterministic tests",
+    "case_runs": 176,
+    "scenario_test_paths": 176,
+    "verified_case_runs": 176,
+    "missing_or_duplicate_tests": [],
+    "missing_or_duplicate_packages": [],
+    "failed_tests_or_packages": [],
+    "log_sha256": [
+      {
+        "name": "t11-approved-deterministic-race.jsonl",
+        "sha256": "b29657123c7b9b9ebdefec0b18982d8a7e8f80736a908a9a336cb5f922f44f11"
+      },
+      {
+        "name": "t11-scenario-companion-race.jsonl",
+        "sha256": "161b8b997536765bffd698b5b0fc577b861c20b54a824a92b6ea1d6321923a46"
+      }
+    ],
+    "passed": true
+  },
+  "negative_controls": {
+    "required_third_run": "integration.TestAutonomyDeterministicEvaluation/merge/merge-docx-independent-paragraphs/run-3",
+    "required_guard": "integration.TestAutonomyDeterministicEvaluation/scenario-paired-controls/S02_conflicting_sentence"
+  },
+  "windows_compile": "amd64 integration test binary"
+}

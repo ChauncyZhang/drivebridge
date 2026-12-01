@@ -1,0 +1,5 @@
+--- FAIL: TestTransformBundleCannotBeMutatedThroughExport (0.00s)
+    transform_proof_test.go:75: caller changed immutable rules:  unsupported_content: RawHTML
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/markdown	0.742s
+FAIL

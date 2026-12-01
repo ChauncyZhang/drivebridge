@@ -1,0 +1,94 @@
+=== RUN   TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection
+--- PASS: TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection (0.08s)
+=== RUN   TestOfflineHistorySnapshotCannotReadAnOwnedStore
+--- PASS: TestOfflineHistorySnapshotCannotReadAnOwnedStore (0.02s)
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/root
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock
+--- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState (0.06s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/root (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/database (0.01s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database (0.01s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock (0.02s)
+=== RUN   TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating
+--- PASS: TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating (0.02s)
+=== RUN   TestHistorySnapshotChecksExpectedSourceAndIncarnation
+--- PASS: TestHistorySnapshotChecksExpectedSourceAndIncarnation (0.02s)
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/seal
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/source
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/floor
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/bucket
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/event
+--- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair (0.25s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/seal (0.04s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/source (0.04s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/floor (0.04s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/bucket (0.04s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/event (0.07s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	0.744s
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source
+=== RUN   TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance
+--- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier (0.09s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/method (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/mount (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/profile (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/identity (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/root (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/scope (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/fence (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/source (0.00s)
+    --- PASS: TestHistorySnapshotAuthenticatedWorkerDoesNotReenterAccountBarrier/instance (0.00s)
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store
+=== RUN   TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline
+--- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners (0.15s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/runtime (0.04s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/store (0.05s)
+    --- PASS: TestHistorySnapshotUnreachableWorkerRequiresBothOriginalOwners/offline (0.06s)
+=== RUN   TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig
+--- PASS: TestHistorySnapshotHistoricalOwnerUsesRecordedRootAndConfig (0.06s)
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body
+=== RUN   TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance
+--- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply (0.15s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/schema (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/mount (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/profile (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/identity (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/root (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/scope (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/fence (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/source (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/instance (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/revision (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/missing_body (0.01s)
+    --- PASS: TestHistorySnapshotRejectsAuthenticatedMismatchedReply/stale_instance (0.01s)
+=== RUN   TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks
+--- PASS: TestHistorySnapshotSeesLateReferenceWhileWriterWaitsOutsideLocalLocks (0.20s)
+=== RUN   TestHistorySnapshotWaitClassificationSurvivesIPC
+--- PASS: TestHistorySnapshotWaitClassificationSurvivesIPC (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	0.988s

@@ -1,0 +1,14 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/waiting_observation_test.go:29:16: undefined: CaptureEpoch
+internal/bridge/ai/waiting_observation_test.go:34:7: undefined: CaptureEpoch
+internal/bridge/ai/waiting_observation_test.go:38:7: undefined: CaptureEpoch
+internal/bridge/ai/waiting_observation_test.go:67:37: unknown field OwnerKey in struct literal of type WakeEvent
+internal/bridge/ai/waiting_observation_test.go:67:62: unknown field TaskID in struct literal of type WakeEvent
+internal/bridge/ai/waiting_observation_test.go:67:79: unknown field TaskRevision in struct literal of type WakeEvent
+internal/bridge/ai/waiting_observation_test.go:67:140: undefined: CaptureEpoch
+internal/bridge/ai/waiting_observation_test.go:72:23: event.OwnerKey undefined (type WakeEvent has no field or method OwnerKey)
+internal/bridge/ai/waiting_observation_test.go:72:34: undefined: CaptureEpoch
+internal/bridge/ai/waiting_observation_test.go:76:10: event.OwnerKey undefined (type WakeEvent has no field or method OwnerKey)
+internal/bridge/ai/waiting_observation_test.go:76:10: too many errors
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

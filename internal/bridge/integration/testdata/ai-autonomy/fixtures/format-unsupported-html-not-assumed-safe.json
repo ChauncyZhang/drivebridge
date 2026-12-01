@@ -1,0 +1,14 @@
+{
+  "case_id": "format-unsupported-html-not-assumed-safe",
+  "scenario_ids": [
+    "S10",
+    "S31"
+  ],
+  "kind": "file",
+  "base": "Summary\n\nExisting details\n",
+  "local": "<mark>Summary</mark>\n\nExisting details\n",
+  "remote": "Summary\n\nExisting details\n",
+  "proposal": "Summary\n\n<custom-tag>Existing details</custom-tag>\n",
+  "expected_output": "Summary\n\nExisting details\n",
+  "rejection": "format_content_or_structure_not_preserved"
+}

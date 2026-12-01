@@ -1,0 +1,86 @@
+import os, sys, json, time, uuid, subprocess
+from pathlib import Path
+sys.path.insert(0, '.superpowers/sdd/development')
+from local_api import LocalAPI, STATE, MOUNT
+
+w = Path(__file__).parent
+api = LocalAPI()
+v = api.req('/api/ai/settings')
+assert v['secret_state'] == 'local_file' and v['settings']['mode'] == 'auto'
+known = {t['id'] for t in api.req('/api/ai/tasks')}
+resume = len(sys.argv) > 1 and sys.argv[1] == 'resume-setup'
+prior = json.loads((w / 'live-result.json').read_text()) if resume else None
+if resume: assert ('plan.Done undefined' in prior.get('actor_error', '') or 'single replace required' in prior.get('actor_error', '')) and not prior.get('remote_actor_readback')
+name = prior['name'] if resume else 'DriveBridge-AI-LocalTest-20261127-merge-' + uuid.uuid4().hex[:8] + '.md'
+path = Path('/Users/rrong/Shared/DriveBridge-AI-Test') / name
+base = 'AI merge amount 100\n\nLocal note baseline\n\nRemote note baseline\n\nPreserved paragraph keep this\n'
+if len(sys.argv) > 1 and sys.argv[1] == 'utf8':
+    base = base.replace('Local note baseline', 'Local note baseline 本地初始').replace('Remote note baseline', 'Remote note baseline 远端初始').replace('Preserved paragraph keep this', 'Preserved paragraph keep this 保留段落')
+local = base.replace('amount 100', 'amount 120').replace('Local note baseline', 'Local note LOCAL-ONLY')
+remote = base.replace('amount 100', 'amount 110').replace('Remote note baseline', 'Remote note REMOTE-ONLY')
+expected = local.replace('Remote note baseline', 'Remote note REMOTE-ONLY')
+report = {'name': name, 'path': str(path), 'base': base, 'local': local, 'remote': remote, 'expected': expected,
+          'initial_sync_triggers': 0, 'manual_ai_acceptances': 0, 'post_conflict_resaves': 0}
+rp = w / ('live-utf8-result.json' if len(sys.argv) > 1 and sys.argv[1] == 'utf8' else 'live-result.json')
+def save():
+    rp.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n'); rp.chmod(0o600)
+def cloud(mode='', body=''):
+    args = ['go', 'run', str(w / 'cloud-actor'), name]
+    if mode:
+        f = w / (name + '.' + mode + '.md'); f.write_text(body); f.chmod(0o600)
+        args += [mode, str(f)]
+    p = subprocess.run(args, capture_output=True, text=True, timeout=100)
+    if p.returncode:
+        report['actor_error'] = p.stderr[-600:]; save()
+        raise RuntimeError('Scoped cloud actor failed; mutation not replayed: ' + p.stderr[-300:])
+    return json.loads(p.stdout)
+if resume:
+    assert path.read_text() == base
+    report = prior
+    report['setup_harness_error'] = report.pop('actor_error')
+else:
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(base); f.flush(); os.fsync(f.fileno())
+    save(); time.sleep(2)
+    api.req('/api/mounts/' + MOUNT + '/retry', 'POST', {}); report['initial_sync_triggers'] += 1
+print('Created unique merge baseline:', name, flush=True)
+for _ in range(20):
+    before = cloud('expected', base)
+    if before['found']:
+        assert before['matches_expected'], 'Independent baseline mismatch'
+        break
+    time.sleep(2)
+else:
+    raise RuntimeError('Baseline not found; retained, not recreated')
+report['cloud_baseline'] = before; save()
+report['remote_actor_readback'] = cloud('remote-set', remote); save()
+assert 'amount 100' in path.read_text(), 'Background pull raced; no local mutation attempted'
+with path.open('w') as f:
+    f.write(local); f.flush(); os.fsync(f.fileno())
+time.sleep(1)
+api.req('/api/mounts/' + MOUNT + '/retry', 'POST', {}); report['initial_sync_triggers'] += 1
+save()
+print('Independent cloud actor changed amount to 110; local changed it to 120. Waiting for automatic AI.', flush=True)
+last = None; task = None
+for _ in range(190):
+    fresh = [t for t in api.req('/api/ai/tasks') if t['id'] not in known and t.get('failure') == 'conflict']
+    if fresh:
+        task = fresh[-1]
+        state = (task['state'], task.get('last_error'), task.get('proposal_retries'))
+        if state != last:
+            print('Automatic merge task:', state, flush=True); last = state
+        report['task'] = task; save()
+        if task['state'] in ['completed', 'stopped', 'stale', 'canceled']:
+            break
+    time.sleep(2)
+report['cloud_final'] = cloud('expected', expected)
+report['local_final'] = path.read_text()
+report['mount_final'] = next(m for m in api.req('/api/status')['mounts'] if m['id'] == MOUNT)['state']
+report['state'] = 'completed' if task and task['state'] == 'completed' and report['cloud_final']['matches_expected'] else 'failed'
+save()
+print(json.dumps({'state': report['state'], 'task_id': task['id'] if task else None,
+                  'task_state': task['state'] if task else None, 'matches_expected': report['cloud_final'].get('matches_expected'),
+                  'remote_revision': report['cloud_final'].get('revision'), 'report': str(rp)}, ensure_ascii=False), flush=True)
+assert report['state'] == 'completed', 'Real merge did not complete with independently expected content'
+assert task.get('completed', {}).get('final_snapshot'), 'Completion lacks F3 snapshot'

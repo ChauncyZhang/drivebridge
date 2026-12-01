@@ -1,0 +1,18 @@
+--- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob (7.50s)
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/unknown_partial/after_read (0.53s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/unknown_partial/ai_off (0.47s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/unknown_partial/canceled (0.47s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/verified_guard_rejection/after_read (0.62s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/verified_guard_rejection/before_read (0.57s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/verified_guard_rejection/ai_off (0.61s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+    --- FAIL: TestAIObserveCrashReconstructsVerifiedJournalWithoutCompletingOrReplayingOriginalJob/verified_guard_rejection/canceled (0.59s)
+        ai_observe_crash_test.go:168: durable original observation still stranded unknown result
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	8.116s
+FAIL

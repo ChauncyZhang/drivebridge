@@ -1,0 +1,239 @@
+{
+  "kind": "audit",
+  "work_id": "ai-autonomy-completion-native-shared-ci",
+  "target": {
+    "repo": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "base": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+    "head": "729a7f5dfaff1653566b9e481922b6d45dd677bd"
+  },
+  "mode": "same-model",
+  "completed": true,
+  "scope": "Current main integration and shared business behavior after actual macOS/Windows CI. One original fresh whole-branch reviewer plus the same retained reviewer for CI repairs. Not full original feature-plan, driver, GUI or live-cloud acceptance.",
+  "verdict": "needs-fixes",
+  "requirements": [
+    {
+      "id": "U-SHARED-LOGIC",
+      "status": "partial",
+      "evidence": "Same Go/UI workflow on both systems. macOS1999 mainPASS/54skip and UI47PASS; Windows1994 mainPASS/68skip/4FAIL and UI not run. Shared source is not proof of runtime equivalence."
+    },
+    {
+      "id": "U-WINDOWS-SHARED-RUNTIME",
+      "status": "partial",
+      "evidence": "Run46222234935 at source 729a7f5dfaff1653566b9e481922b6d45dd677bd; previous failures passed, but four current manager timing gates fail. One of14 required parents did not pass."
+    },
+    {
+      "id": "U-NATIVE-DRIVER-GUI",
+      "status": "partial",
+      "evidence": "CGO_ENABLED=0 shared suites do not exercise mounted WinFsp/FUSE, desktop GUI, live cloud/model or installation acceptance."
+    },
+    {
+      "id": "U-MKDIR-AI-CAPTURE",
+      "status": "partial",
+      "evidence": "New local diagnosis found original mkdir with no Before rows cannot obtain an AI target in installed0.2.43. Current main namespace capture still matches Before rows; ResultID-bound integration and native acceptance remain T04 work. CI success does not close this case."
+    },
+    {
+      "id": "ORIGINAL-FULL-PLAN",
+      "status": "partial",
+      "evidence": "Full R01-R12/V01-V22/S01-S44/T01-T12 scope unchanged: T04/T06 partial, T07-T12 pending."
+    }
+  ],
+  "findings": [
+    {
+      "id": "I1",
+      "type": "compatibility",
+      "title": "Original GC may retire AI jobs, snapshots and draft bytes still named by surviving receipts/evidence",
+      "scenario": "Supported original f829 Validate passes after real GC; strict new graph prevented ordinary startup.",
+      "location": "internal/bridge/store/ai_references.go; history_protection_protocol.go; validate.go; manager/native.go",
+      "source": "One fresh reviewer and actual original producer binaries",
+      "severity": "P1",
+      "blocking": true,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Three exact original GC golden fixtures and checksums",
+        "Actual old6 field-erasure RED, floor7 refusal GREEN with byte-identical original",
+        "Store/manager positive and negative tests, full/race final gates0"
+      ],
+      "action": "Seal original missing-reference graph against independent backup; selective reader7; startup-only audit; strict maintenance and schema2 proof rejection."
+    },
+    {
+      "id": "M1",
+      "type": "verification",
+      "title": "Windows package shared suite omitted independent AI package",
+      "scenario": "Windows workflow did not exercise standalone AI package.",
+      "location": ".github/workflows/drivebridge-windows-package.yml; drivebridge-ai-parity.yml",
+      "source": "Independent whole-branch review",
+      "severity": "P3",
+      "blocking": false,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Windows suite includes internal/bridge/ai",
+        "Identical macOS/Windows shared CI commands require14 cases to pass; YAML and Python syntax checked",
+        "Run46222234935: macOS14 requiredPASS and UI47PASS; Windows13 requiredPASS/one failed parent. Full raw outputs retained."
+      ],
+      "action": "AI package included and paired hosted CI now actually executes. Overall Windows gate is still failed, not a native success claim."
+    },
+    {
+      "id": "I2",
+      "type": "data-integrity",
+      "title": "Windows lazy Lstat identity could observe a replacement as the original opened source",
+      "scenario": "Real original-file swap test failed on Windows; lazy file ID could combine old metadata with replacement identity.",
+      "location": "internal/bridge/ai/repository_bootstrap.go",
+      "source": "Actual Windows CI and same retained reviewer",
+      "severity": "P1",
+      "blocking": true,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "First Windows run actual RED",
+        "Same-handle O_RDONLY Stat/Close with original handle and named-path checks retained",
+        "Final AI full race203 PASS",
+        "Final paired CI: original-file swap tests actualPASS on both systems"
+      ],
+      "action": "Read initial identity and metadata from one actual file handle; do not lazily identify a later pathname."
+    },
+    {
+      "id": "M2",
+      "type": "test-portability",
+      "title": "POSIX shell and open-file/locked-byte assumptions prevented equivalent Windows verification",
+      "scenario": "Shell fixture could not launch; Windows sharing/locking and closed Stat error differ from Unix.",
+      "location": "internal/bridge/cloud/*_test.go; ai/repository_bootstrap_test.go; store/history_protection_offline_test.go; manager/ai_catalogue_discovery_test.go; vfs/vfscache/grace_generation_test.go",
+      "source": "Actual Windows CI and same retained reviewer",
+      "severity": "P3",
+      "blocking": false,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Native managed subprocess fixture on both systems",
+        "Exact Windows32/33 errors only; original-byte and generation assertions retained",
+        "All former failing parents actualPASS on third paired CI; other manager gates still fail"
+      ],
+      "action": "Use native subprocesses and equivalent OS-observable invariants without skipping Windows cases."
+    },
+    {
+      "id": "M3",
+      "type": "verification",
+      "title": "Fixture preparation mixed bulk durable setup and initial migration into unrelated timing assertions",
+      "scenario": "Windows seed took1283.71s; later two1s contexts expired while setup/migration ran.",
+      "location": "manager/ai_failure_discovery_test.go; history_offline_runtime_test.go; startup_lock_test.go",
+      "source": "Actual Windows CI and same retained reviewer",
+      "severity": "P3",
+      "blocking": false,
+      "verification": "true",
+      "status": "fixed",
+      "evidence": [
+        "Production AdoptDirectory retains10100 children and100 failures; second Windows run6.95s",
+        "Original1s,40ms and fixture2s limits unchanged; initial source preparation precedes the timed phase",
+        "Contended-claim handshake; actual wait-removal testFAIL and exact SHA restore followed by15 racePASS",
+        "Third paired CI includes both original one-second cases passing; other readiness/concurrency gates still fail"
+      ],
+      "action": "Separate first initialization from the measured operation and explicitly observe real runtime contention."
+    },
+    {
+      "id": "I3",
+      "type": "verification",
+      "title": "Four Windows manager readiness/concurrency gates still fail",
+      "scenario": "Hosted Windows run46222234935 failed TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence, TestDesktopStopSerializesWithAutomaticStart, TestHistoryRootsConcurrentRegistrationPreservesEveryRevision and TestWorkerStartupDoesNotTakeLiveWorkerOwnership.",
+      "location": "internal/bridge/manager tests and native startup/ownership path",
+      "source": "Actual hosted Windows runner",
+      "severity": "P1",
+      "blocking": true,
+      "verification": "true",
+      "status": "open",
+      "evidence": [
+        "Windows Go exit1,1994 mainPASS/68skip/4FAIL",
+        "Required AI wake parent failed in four child scenarios at the original2s readiness gate",
+        "Desktop/concurrent-registration/live-worker checks exceeded their original contexts; no timeout was raised to claim success"
+      ],
+      "action": "Measure the actual Windows startup/ownership critical path, retain original bounds and cancellation/identity assertions, then rerun paired CI. Root cause is not yet established."
+    }
+  ],
+  "tests": [
+    {
+      "command": "CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual macOS)",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "Run46222234935;1999 mainPASS/54skip,14 requiredPASS"
+    },
+    {
+      "command": "CGO_ENABLED=0 go test -json -p 2 -count=1 -timeout=25m ./internal/bridge/... ./cmd/feishu ./vfs/... (actual Windows)",
+      "required": true,
+      "status": "failed",
+      "exit_code": 1,
+      "evidence": "Run46222234935;1994 mainPASS/68skip/4FAIL,13 requiredPASS/one failed parent; raw Go log"
+    },
+    {
+      "command": "node --test <all sorted internal/bridge/ui/testdata/*.test.cjs> (actual macOS)",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "47PASS/0FAIL/0skip; raw UI log"
+    },
+    {
+      "command": "node --test <all sorted internal/bridge/ui/testdata/*.test.cjs> (actual Windows)",
+      "required": true,
+      "status": "not-run",
+      "exit_code": null,
+      "evidence": "Workflow skipped this step after its Go step failed. Not counted as PASS."
+    },
+    {
+      "command": "go test -race -json ./internal/bridge/ai -count=1 -timeout=10m",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "Final product code at059d938e, unchanged in729a7f5d;203PASS/26skip; local-final-ai-race.jsonl"
+    },
+    {
+      "command": "related manager race5 rounds, bounded-wait removal RED, exact source restore and restored3-case race5 rounds",
+      "required": true,
+      "status": "passed",
+      "exit_code": 0,
+      "evidence": "60PASS; mutation runner confirms real testFAIL(exit1) and restored exactSHA; restored15PASS. Raw logs and runtime-claim-wait-mutation.json retained."
+    },
+    {
+      "command": "Native WinFsp/FUSE mounting, desktop GUI, live model/cloud and installation acceptance",
+      "required": true,
+      "status": "not-run",
+      "exit_code": null,
+      "evidence": "Separate full-plan/native gates; not exercised by hosted shared-business CI."
+    }
+  ],
+  "gaps": [
+    {
+      "description": "Actual Windows suite is failed, including a required AI wake parent. Runtime parity is not yet verified.",
+      "critical": true
+    },
+    {
+      "description": "Native WinFsp/FUSE/GUI, real cloud/model and installation acceptance remain unverified by this shared CI.",
+      "critical": true
+    },
+    {
+      "description": "Old-executable actor tests needing local historical binaries are explicitly skipped in hosted CI; their skips are retained, never counted as passes.",
+      "critical": false
+    },
+    {
+      "description": "Full original R/V/S/T feature plan remains incomplete. This integrates currently verified work under explicit user authorization.",
+      "critical": true
+    },
+    {
+      "description": "Empty-Before mkdir target/capture integration is a known remaining functional gap. Installed0.2.43 live read-only target lookup returned unavailable; current-main end-to-end closure remains unverified. No real user data is published with these CI artifacts.",
+      "critical": true
+    }
+  ],
+  "summary": "Current main passed macOS shared CI but failed four Windows manager timing gates. Previous Windows failures were repaired; runtime parity is not yet verified. The full original plan, including the newly observed empty-Before mkdir capture case, is incomplete. Overall full-feature/native acceptance remains inconclusive.",
+  "reviewers": [
+    {
+      "id": "/root/merge_main_cross_platform_review",
+      "mode": "same-model fresh original branch review; same retained context for CI repairs",
+      "report": "merge-main-audit.json; ci-cross-platform-summary.json (incremental-review.md.gz and phase-review.md.gz)",
+      "completed": true
+    }
+  ],
+  "decisions": [
+    "User2026-11-29 explicitly requested all current work merged locally now, overriding previous wait-until-T12 merge timing only.",
+    "No remote publication, install or real API call inferred from this local merge request.",
+    "User explicitly authorized pushing current main to LeoCeasar/drivebridge and running paired hosted CI. No installation or real API access inferred."
+  ]
+}

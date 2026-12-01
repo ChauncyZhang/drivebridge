@@ -1,0 +1,54 @@
+=== RUN   TestDesktopQuiescencePreservesIntent
+    desktop_test.go:264: active handles or unconfirmed data prevent operation
+        context deadline exceeded
+--- FAIL: TestDesktopQuiescencePreservesIntent (1.18s)
+=== RUN   TestQuiescenceStopsMountAndExcludesWorkerStarts
+panic: test timed out after 10s
+	running tests:
+		TestQuiescenceStopsMountAndExcludesWorkerStarts (9s)
+
+goroutine 131 [running]:
+testing.(*M).startAlarm.func1()
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:2682 +0x2b0
+created by time.goFunc
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/time/sleep.go:215 +0x38
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x14000782380, {0x102da8430?, 0x1400031fb38?}, 0x103141c70)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:2005 +0x378
+testing.runTests.func1(0x14000782380)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:2477 +0x38
+testing.tRunner(0x14000782380, 0x1400031fc68)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1934 +0xc8
+testing.runTests(0x1400013c000, {0x1037c5680, 0x10e, 0x10e}, {0x14000130460?, 0x7?, 0x1037cfb20?})
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:2475 +0x3b8
+testing.(*M).Run(0x1400017c280)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:2337 +0x530
+main.main()
+	_testmain.go:583 +0x80
+
+goroutine 29 [select]:
+github.com/gofrs/flock.tryCtx({0x103151a08, 0x103804060}, 0x1400004e550, 0xf4240)
+	/Users/rrong/go/pkg/mod/github.com/gofrs/flock@v0.13.0/flock.go:174 +0xc8
+github.com/gofrs/flock.(*Flock).TryRLockContext(...)
+	/Users/rrong/go/pkg/mod/github.com/gofrs/flock@v0.13.0/flock.go:161
+github.com/rclone/rclone/internal/bridge/manager.fixtureLease({0x103151a08, 0x103804060}, {0x140003f00a0?, 0x1?}, 0x1)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/manager_test.go:498 +0x68
+github.com/rclone/rclone/internal/bridge/manager.fixture.func1({0x103151a08, 0x103804060})
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/manager_test.go:89 +0x7c
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).Status(0x140001e6140, {0x103151a08, 0x103804060}, {0x140003424e0, 0x24})
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/status.go:373 +0x158
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).stopAdmittedOrigin(0x140001e6140, {0x103151a08, 0x103804060}, {0x140003424e0, 0x24}, 0xdf8475800, {0x102d7c381, 0x10})
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/worker.go:576 +0x230
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).stopAdmitted(...)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/worker.go:562
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).WithQuiescence(0x140001e6140, {0x103151a08, 0x103804060}, 0x1400004fe70)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/quiescence.go:42 +0x210
+github.com/rclone/rclone/internal/bridge/manager.TestQuiescenceStopsMountAndExcludesWorkerStarts(0x14000782540)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/manager_test.go:449 +0x114
+testing.tRunner(0x14000782540, 0x103141c70)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1934 +0xc8
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1997 +0x364
+FAIL	github.com/rclone/rclone/internal/bridge/manager	10.714s
+FAIL

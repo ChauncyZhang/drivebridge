@@ -1,0 +1,221 @@
+{
+  "components-final": {
+    "main_pass": 17,
+    "nested_pass": 15,
+    "main_skip": 1,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/auth",
+        "test": "TestReferenceInventoryNonregularHelper"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/config": 1.2770000000000001,
+      "github.com/rclone/rclone/internal/bridge/auth": 1.581,
+      "github.com/rclone/rclone/internal/bridge/manager": 1.288
+    },
+    "exit_code": 0
+  },
+  "full": {
+    "main_pass": 1892,
+    "nested_pass": 1981,
+    "main_skip": 24,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestAIEvidencePruneCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestHistoricalTaskScanCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestAIModelEvaluation"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveAIAutonomy"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeAIAutonomy"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestFailureIntakeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeDirectoryFreshness"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveFeishuFileObservations"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestLiveFeishuFullAcceptanceGate"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/integration",
+        "test": "TestNativeMount"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/platform",
+        "test": "TestHistoryProtectionProcessHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/auth",
+        "test": "TestReferenceInventoryNonregularHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestProtectedAIRepositoryUpgradeCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/ai",
+        "test": "TestTargetBindingCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/vfs",
+        "test": "TestRcPollInterval"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestAICreationObservationCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/history",
+        "test": "TestHistoryProtectionWorkerHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/vfs",
+        "test": "TestCaseSensitivity"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestAIJobAdmissionCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/store",
+        "test": "TestProtectedStoreCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestAIObserveRecoveryCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestAIReadRecoveryCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestAIDirectoryRecoveryCrashHelper"
+      },
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/sync",
+        "test": "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/desktopstartup": 1.756,
+      "github.com/rclone/rclone/internal/bridge/desktop": 1.883,
+      "github.com/rclone/rclone/internal/bridge/config": 4.069,
+      "github.com/rclone/rclone/internal/bridge/discovery": 2.202,
+      "github.com/rclone/rclone/internal/bridge/cloud": 13.402,
+      "github.com/rclone/rclone/internal/bridge/model": 2.55,
+      "github.com/rclone/rclone/internal/bridge/online": 4.036,
+      "github.com/rclone/rclone/internal/bridge/markdown": 4.828,
+      "github.com/rclone/rclone/internal/bridge/onlinecooldown": 5.125,
+      "github.com/rclone/rclone/internal/bridge/ownedlogin": 1.414,
+      "github.com/rclone/rclone/internal/bridge/platform": 4.487,
+      "github.com/rclone/rclone/internal/bridge/migrate": 10.98,
+      "github.com/rclone/rclone/internal/bridge/auth": 34.926,
+      "github.com/rclone/rclone/internal/bridge/tray": 1.272,
+      "github.com/rclone/rclone/internal/bridge/ui": 11.964,
+      "github.com/rclone/rclone/cmd/feishu": 7.239,
+      "github.com/rclone/rclone/internal/bridge/ai": 69.681,
+      "github.com/rclone/rclone/vfs/vfscache/writeback": 3.659,
+      "github.com/rclone/rclone/vfs/vfscommon": 0.639,
+      "github.com/rclone/rclone/vfs/vfscache/downloaders": 20.772,
+      "github.com/rclone/rclone/internal/bridge/overlay": 81.101,
+      "github.com/rclone/rclone/internal/bridge/integration": 116.618,
+      "github.com/rclone/rclone/vfs/vfscache": 44.244,
+      "github.com/rclone/rclone/internal/bridge/history": 123.814,
+      "github.com/rclone/rclone/vfs": 57.427,
+      "github.com/rclone/rclone/internal/bridge/store": 163.844,
+      "github.com/rclone/rclone/internal/bridge/sync": 287.136,
+      "github.com/rclone/rclone/internal/bridge/manager": 325.055
+    },
+    "exit_code": 0
+  },
+  "auth-config-race": {
+    "main_pass": 77,
+    "nested_pass": 67,
+    "main_skip": 1,
+    "skips": [
+      {
+        "package": "github.com/rclone/rclone/internal/bridge/auth",
+        "test": "TestReferenceInventoryNonregularHelper"
+      }
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/config": 4.351,
+      "github.com/rclone/rclone/internal/bridge/auth": 60.491
+    },
+    "exit_code": 0
+  },
+  "manager-race": {
+    "main_pass": 62,
+    "nested_pass": 57,
+    "main_skip": 0,
+    "skips": [],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/manager": 36.562
+    },
+    "exit_code": 0
+  },
+  "compile": [
+    {
+      "os": "windows",
+      "package": "auth",
+      "exit": 0
+    },
+    {
+      "os": "windows",
+      "package": "config",
+      "exit": 0
+    },
+    {
+      "os": "windows",
+      "package": "manager",
+      "exit": 0
+    },
+    {
+      "os": "linux",
+      "package": "auth",
+      "exit": 0
+    },
+    {
+      "os": "linux",
+      "package": "config",
+      "exit": 0
+    },
+    {
+      "os": "linux",
+      "package": "manager",
+      "exit": 0
+    }
+  ],
+  "frozen_10_sources_unchanged": true,
+  "all_handles_terminal": [
+    2508,
+    5782,
+    39630,
+    48916,
+    25169,
+    34168
+  ],
+  "main": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca"
+}

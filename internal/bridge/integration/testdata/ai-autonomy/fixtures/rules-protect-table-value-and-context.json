@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-protect-table-value-and-context",
+  "scenario_ids": [
+    "S13",
+    "S39"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "protect_structure",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "| A | B |\n|---|---|\n| <mark>cell</mark> | 927 |\n\n• item\n",
+  "second_expected": "| A | B |\n|---|---|\n| <mark>cell</mark> | 927 |\n\n• item\n"
+}

@@ -1,0 +1,6 @@
+=== RUN   TestAIReadRecoveryPersistsReadRetryAfterAcrossRestart
+    ai_read_recovery_cooldown_test.go:76: receipt polling bypassed source read Retry-After 4
+--- FAIL: TestAIReadRecoveryPersistsReadRetryAfterAcrossRestart (0.28s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.956s
+FAIL

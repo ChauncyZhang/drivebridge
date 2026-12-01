@@ -1,0 +1,15 @@
+{
+  "case_id": "discovery-wake-missing-model-connection-keeps-wait",
+  "scenario_ids": [
+    "S30"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_condition",
+  "condition": "model_configuration_changed",
+  "reason": "ai_configuration",
+  "change": "not_configured"
+}

@@ -1,0 +1,5 @@
+--- FAIL: TestAIGenerationCannotResetOriginalDiagnosticCycle (0.25s)
+    ai_apply_test.go:189: AI generation reset the original diagnostic cycle
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.835s
+FAIL

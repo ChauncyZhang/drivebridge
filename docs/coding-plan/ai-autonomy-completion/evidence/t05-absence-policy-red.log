@@ -1,0 +1,10 @@
+--- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob (0.31s)
+    --- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob/retry_not_dispatched (0.02s)
+        recovery_absence_test.go:60: wrong original-job absence admission retry_not_dispatched verifying_recovery
+    --- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob/replan_latest (0.02s)
+        recovery_absence_test.go:60: wrong original-job absence admission replan_latest verifying_recovery
+    --- FAIL: TestAbsentRecoveryMayOnlyReadmitExactAuthorizedOriginalJob/resume_dependency (0.02s)
+        recovery_absence_test.go:60: wrong original-job absence admission resume_dependency verifying_recovery
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.793s
+FAIL

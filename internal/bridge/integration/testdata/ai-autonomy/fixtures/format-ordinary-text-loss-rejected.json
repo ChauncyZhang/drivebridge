@@ -1,0 +1,14 @@
+{
+  "case_id": "format-ordinary-text-loss-rejected",
+  "scenario_ids": [
+    "S10",
+    "S11"
+  ],
+  "kind": "file",
+  "base": "Summary\n\nFuture intention\n",
+  "local": "<mark>Summary</mark>\n\nFuture intention\n",
+  "remote": "Summary\n\nFuture intention\n",
+  "proposal": "Summary\n",
+  "expected_output": "Summary\n\nFuture intention\n",
+  "rejection": "format_content_or_structure_not_preserved"
+}

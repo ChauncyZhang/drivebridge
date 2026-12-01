@@ -1,0 +1,11 @@
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_token_wrong_kind
+    ai_namespace_resolution_test.go:112: unproven or unrelated namespace outcome became completion same_token_wrong_kind
+=== RUN   TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/duplicate_token
+    ai_namespace_resolution_test.go:112: unproven or unrelated namespace outcome became completion duplicate_token
+--- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition (0.28s)
+    --- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/same_token_wrong_kind (0.14s)
+    --- FAIL: TestAINamespaceOriginalCompletionNeedsExactObservedPostcondition/duplicate_token (0.14s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.909s
+FAIL

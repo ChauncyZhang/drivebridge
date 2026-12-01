@@ -1,0 +1,77 @@
+=== RUN   TestAILocalSecretSurvivesRestartAndStaysInConfiguration
+--- PASS: TestAILocalSecretSurvivesRestartAndStaysInConfiguration (0.02s)
+=== RUN   TestAILocalSecretRejectsTraversalAndLinks
+--- PASS: TestAILocalSecretRejectsTraversalAndLinks (0.00s)
+=== RUN   TestAISessionSecretEndsWithRunner
+--- PASS: TestAISessionSecretEndsWithRunner (0.00s)
+=== RUN   TestHistoryProtectionSharedWritersAndExclusivePublication
+--- PASS: TestHistoryProtectionSharedWritersAndExclusivePublication (0.34s)
+=== RUN   TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes
+--- PASS: TestHistoryProtectionAdmissionRetainsFixedInodeAndBytes (0.13s)
+=== RUN   TestHistoryProtectionContextOnlyBoundsAcquisition
+--- PASS: TestHistoryProtectionContextOnlyBoundsAcquisition (0.09s)
+=== RUN   TestHistoryProtectionCanceledWaiterDoesNotAffectHolder
+--- PASS: TestHistoryProtectionCanceledWaiterDoesNotAffectHolder (0.09s)
+=== RUN   TestHistoryProtectionDefaultCanceledAdmission
+--- PASS: TestHistoryProtectionDefaultCanceledAdmission (0.00s)
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-""
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n"
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain
+=== RUN   TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock
+--- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths (0.01s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account\x00other" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"_account-a" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/identity-"account-a\n" (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/relative-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/symlink-domain (0.00s)
+    --- PASS: TestHistoryProtectionRejectsUnboundIdentityAndAliasedPaths/nonregular-lock (0.01s)
+=== RUN   TestHistoryProtectionAcrossRealProcesses
+=== RUN   TestHistoryProtectionAcrossRealProcesses/worker-before-publisher
+=== RUN   TestHistoryProtectionAcrossRealProcesses/publisher-before-worker
+=== RUN   TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart
+--- PASS: TestHistoryProtectionAcrossRealProcesses (0.43s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/worker-before-publisher (0.11s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/publisher-before-worker (0.11s)
+    --- PASS: TestHistoryProtectionAcrossRealProcesses/crashed-holder-and-restart (0.21s)
+=== RUN   TestHistoryProtectionProcessHelper
+    history_protection_test.go:359: subprocess only
+--- SKIP: TestHistoryProtectionProcessHelper (0.00s)
+=== RUN   TestLinkClipboardPreservesNewContent
+--- PASS: TestLinkClipboardPreservesNewContent (0.00s)
+=== RUN   TestLinkClipboardCopyCancelAndBusy
+=== RUN   TestLinkClipboardCopyCancelAndBusy/copy
+=== RUN   TestLinkClipboardCopyCancelAndBusy/cancel
+=== RUN   TestLinkClipboardCopyCancelAndBusy/busy
+=== RUN   TestLinkClipboardCopyCancelAndBusy/cancel_during_lock
+--- PASS: TestLinkClipboardCopyCancelAndBusy (0.00s)
+    --- PASS: TestLinkClipboardCopyCancelAndBusy/copy (0.00s)
+    --- PASS: TestLinkClipboardCopyCancelAndBusy/cancel (0.00s)
+    --- PASS: TestLinkClipboardCopyCancelAndBusy/busy (0.00s)
+    --- PASS: TestLinkClipboardCopyCancelAndBusy/cancel_during_lock (0.00s)
+=== RUN   TestLinkClipboardCancellationDuringSequencePreservesContent
+--- PASS: TestLinkClipboardCancellationDuringSequencePreservesContent (0.00s)
+=== RUN   TestLinkFeedbackSilentSuccessAndBoundedFailure
+--- PASS: TestLinkFeedbackSilentSuccessAndBoundedFailure (0.00s)
+=== RUN   TestBrowserURLRejectsExecutableAndCredentialSchemes
+--- PASS: TestBrowserURLRejectsExecutableAndCredentialSchemes (0.00s)
+=== RUN   TestFolderOpenCommandUsesPlatformOpenerWithoutShell
+--- PASS: TestFolderOpenCommandUsesPlatformOpenerWithoutShell (0.00s)
+=== RUN   TestFolderOpenCommandRejectsOptionsURLsAndRelativePaths
+--- PASS: TestFolderOpenCommandRejectsOptionsURLsAndRelativePaths (0.00s)
+=== RUN   TestPrivateDirectory
+--- PASS: TestPrivateDirectory (0.00s)
+=== RUN   TestReplaceSharedFileRejectsDifferentDirectories
+--- PASS: TestReplaceSharedFileRejectsDifferentDirectories (0.00s)
+=== RUN   TestReplaceSharedFileRejectsInvalidPaths
+--- PASS: TestReplaceSharedFileRejectsInvalidPaths (0.00s)
+=== RUN   TestSyncFilePersistsAndReportsClosedHandles
+--- PASS: TestSyncFilePersistsAndReportsClosedHandles (0.01s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/platform	1.682s

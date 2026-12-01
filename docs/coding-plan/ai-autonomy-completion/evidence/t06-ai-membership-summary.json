@@ -1,0 +1,490 @@
+{
+  "product_commit": "60a309e95309fd091bbff441d44dc83744a1d7b1",
+  "source_files": 11,
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "scope": "additive original AI account membership and readonly bootstrap, not native/global roster/quota/adoption/reference coordinator",
+  "artifacts": [
+    {
+      "file": "t06-ai-membership-ambiguous-red.jsonl.gz",
+      "original_sha256": "014a9e7b8387a34e881ff90e77bbee657285b0bcbd13686fd60e0330b180035a",
+      "stored_sha256": "bbd8ea4bf2aecc34fa1fabfc1b27742fde04120f30213c364ab3f83af2dabb8d",
+      "original_bytes": 3644,
+      "stored_bytes": 796
+    },
+    {
+      "file": "t06-ai-membership-bootstrap-red.jsonl.gz",
+      "original_sha256": "69a9c095198c1a28c6d5839fb6e7d7444082ff3eb48920c319579e8759fa3b7f",
+      "stored_sha256": "683fbd403e8152719820f551d9a0ab9268d18c20bee4b08cfe4bd52b749d699c",
+      "original_bytes": 9207,
+      "stored_bytes": 1051
+    },
+    {
+      "file": "t06-ai-membership-compile-linux-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-compile-linux-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-compile-linux-platform.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-compile-windows-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-compile-windows-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-compile-windows-platform.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-components.jsonl.gz",
+      "original_sha256": "d186f2c95b35ca904ad2c28dbfb9c39219aff579fe836acd8b97106a3c805802",
+      "stored_sha256": "afcecad54bf13f365eb9754fd1e2a8a11fa295931161a5bbb533763907a1ea8e",
+      "original_bytes": 30512,
+      "stored_bytes": 2263
+    },
+    {
+      "file": "t06-ai-membership-first-green.jsonl.gz",
+      "original_sha256": "0c62975587b6a2c4c596c36e12014153293590118b1895cf467692b496918227",
+      "stored_sha256": "506ca06b3ae992a1381e6807e4330a0d77cf9c1be00bb1225de5086fbd743802",
+      "original_bytes": 4481,
+      "stored_bytes": 581
+    },
+    {
+      "file": "t06-ai-membership-frozen-source.json",
+      "original_sha256": "dbdaf3808f42e5f5f73cf5fac8b9526f625e936f3ec62117317461ce92084368",
+      "stored_sha256": "dbdaf3808f42e5f5f73cf5fac8b9526f625e936f3ec62117317461ce92084368",
+      "original_bytes": 1547,
+      "stored_bytes": 1547
+    },
+    {
+      "file": "t06-ai-membership-full.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-membership-full.jsonl.gz",
+      "original_sha256": "2de44d1e7fb6ede19148947fef992127ed107d77b7e4154d7d433d9503a8dd53",
+      "stored_sha256": "c135d17fa4d4ac80e40a823f19862c4f81390d5be61435f15c3514268360d964",
+      "original_bytes": 3966211,
+      "stored_bytes": 273958
+    },
+    {
+      "file": "t06-ai-membership-gates.json",
+      "original_sha256": "1ec4ca9fd0d088c152a5a5d924d45751215878eb7cf860248ec0ec271a4a3ae1",
+      "stored_sha256": "1ec4ca9fd0d088c152a5a5d924d45751215878eb7cf860248ec0ec271a4a3ae1",
+      "original_bytes": 2113,
+      "stored_bytes": 2113
+    },
+    {
+      "file": "t06-ai-membership-integrity-components.jsonl.gz",
+      "original_sha256": "358e0ffbea2ec35f1507848505394f3f10883655ea8fdaa987c3bfef98cb3b35",
+      "stored_sha256": "35c6ae3b2627ee7efb977c6de2a6e80c84960fc12d3e80e1aea26c33a35447b3",
+      "original_bytes": 101287,
+      "stored_bytes": 6616
+    },
+    {
+      "file": "t06-ai-membership-mutant-ambiguous_profile.jsonl.gz",
+      "original_sha256": "d20666bfc9b0a4beb0d9e28e8c8f7744c04882b1f0b66e17966891bd6c3614aa",
+      "stored_sha256": "161a02df82f5e0604f6c88fb0433d60c75fdd4b06a56246123fa266c9d432215",
+      "original_bytes": 3646,
+      "stored_bytes": 802
+    },
+    {
+      "file": "t06-ai-membership-mutant-config_guard.jsonl.gz",
+      "original_sha256": "df830e34c9db97443e0543f37ef45025c9955ef55c0764ecb2adde77b2a98743",
+      "stored_sha256": "230b52c8fe4e6a01d9e9d31340231fc5124ab3603286a5a0a909f25dff8a4813",
+      "original_bytes": 2826,
+      "stored_bytes": 501
+    },
+    {
+      "file": "t06-ai-membership-mutant-live_chain.jsonl.gz",
+      "original_sha256": "6c7804cb29649f3364b7bab35dd53fccc0fa169fccf42dd78fe24f7a0cabf585",
+      "stored_sha256": "a4ba98fce79311a1dc5e740206d7afd9a69c145cad0d8e660f30967c3006f708",
+      "original_bytes": 2832,
+      "stored_bytes": 505
+    },
+    {
+      "file": "t06-ai-membership-mutant-reset_allowance.jsonl.gz",
+      "original_sha256": "084493c26fe498d1be4392cce1e9ce7b34da4f6805fe535e8179e84df395b969",
+      "stored_sha256": "75b23d7dd7b0163ee30549ade102893eb360ff5451be7ed808273c0ac2d6018a",
+      "original_bytes": 2826,
+      "stored_bytes": 498
+    },
+    {
+      "file": "t06-ai-membership-mutant-retain_members.jsonl.gz",
+      "original_sha256": "93556365f0e36fbc6433f75df5c5dd306709525a4fa595bc8218e6a6eb2ea1bc",
+      "stored_sha256": "fc9c3ca9666f3ce04c51d75e1cd6b3b3bcaff8fdf9585495290131dfba41ef02",
+      "original_bytes": 2682,
+      "stored_bytes": 482
+    },
+    {
+      "file": "t06-ai-membership-mutations.json",
+      "original_sha256": "849b00aeeaff0ecb746f09fdd5332cb4cb9b92f532c3e06212b728f79f7f1268",
+      "stored_sha256": "849b00aeeaff0ecb746f09fdd5332cb4cb9b92f532c3e06212b728f79f7f1268",
+      "original_bytes": 1306,
+      "stored_bytes": 1306
+    },
+    {
+      "file": "t06-ai-membership-next-preflight.md",
+      "original_sha256": "2b799f446f06f46c1c600865fd2bd3c9048ecf4f9f67a23e804cf3d31ccb689f",
+      "stored_sha256": "2b799f446f06f46c1c600865fd2bd3c9048ecf4f9f67a23e804cf3d31ccb689f",
+      "original_bytes": 7965,
+      "stored_bytes": 7965
+    },
+    {
+      "file": "t06-ai-membership-old3-binary.json",
+      "original_sha256": "b8d71daa4a325f1eb81fa923558c1fcd76089f6d9f3f6255eb6f58af426b9967",
+      "stored_sha256": "b8d71daa4a325f1eb81fa923558c1fcd76089f6d9f3f6255eb6f58af426b9967",
+      "original_bytes": 584,
+      "stored_bytes": 584
+    },
+    {
+      "file": "t06-ai-membership-old3-build.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-old3-final-build.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-membership-old3-helper.txt",
+      "original_sha256": "07dd6db3eee7396a2d7c6da079365abe368907494ac8b44358b14bee85b0fa01",
+      "stored_sha256": "07dd6db3eee7396a2d7c6da079365abe368907494ac8b44358b14bee85b0fa01",
+      "original_bytes": 3714,
+      "stored_bytes": 3714
+    },
+    {
+      "file": "t06-ai-membership-old3-setup.json",
+      "original_sha256": "bce878c91e62c43edaa4c917d6369e8c5e99ec9ad422eb1afe87ff6d5f8ea8d1",
+      "stored_sha256": "bce878c91e62c43edaa4c917d6369e8c5e99ec9ad422eb1afe87ff6d5f8ea8d1",
+      "original_bytes": 450,
+      "stored_bytes": 450
+    },
+    {
+      "file": "t06-ai-membership-old3-source.json.gz",
+      "original_sha256": "a2e514a3d2b301222c50a621a183141595920bd19d1ce23e1348d85c8e044552",
+      "stored_sha256": "3c7ef3f144cc8f7dc7f48e4a2657361453433676cf458d33fbe59b779c5a90a0",
+      "original_bytes": 597064,
+      "stored_bytes": 155572
+    },
+    {
+      "file": "t06-ai-membership-platform-actual-red.jsonl.gz",
+      "original_sha256": "72a8e309d9e483c931f0f350cffa1047682aebad804dda092a4c73c09ae4a9cf",
+      "stored_sha256": "82cb37891c89f7523f55b13d5c00a4a96c2891375e65c19d27e864c74d565be2",
+      "original_bytes": 5385,
+      "stored_bytes": 706
+    },
+    {
+      "file": "t06-ai-membership-platform-final-components.jsonl.gz",
+      "original_sha256": "1567cd8d1b8323346ac77ade073364acf2ed2b8d8e5670ea73ed184a22e17dc4",
+      "stored_sha256": "ad06bcb962a156a96a045b47abd150ecc388fbd0c0eb50919c8ecda1dc6ac4eb",
+      "original_bytes": 28232,
+      "stored_bytes": 2159
+    },
+    {
+      "file": "t06-ai-membership-platform-green.jsonl.gz",
+      "original_sha256": "df3fe06502feb7b54b28e8ccaeba9547c4a5bd5b7e3fe5da84f4a887a19238b6",
+      "stored_sha256": "57fb25c7bbb00f92e727a036c3b537637dae76a54c7baa08b8ee4dd770b5db43",
+      "original_bytes": 31147,
+      "stored_bytes": 2363
+    },
+    {
+      "file": "t06-ai-membership-platform-red.jsonl.gz",
+      "original_sha256": "6ee2ef2ce1a756551b1dfb470112ac3026a84ddd9e7d3130c41c967d6b1ffab9",
+      "stored_sha256": "efc43b729e844a4b4b9339d5a463a8a13d3b9e6a9892f55ce02a8e14ee5a402b",
+      "original_bytes": 5530,
+      "stored_bytes": 629
+    },
+    {
+      "file": "t06-ai-membership-process-components.jsonl.gz",
+      "original_sha256": "957c6d8011ecd035c0acba766480ad1f02493d0cb04e717b05ffcea04412743f",
+      "stored_sha256": "f0d89d088802261398a60e34c4baf630630c76b3f6362d89d3be5ac5554d2e0c",
+      "original_bytes": 1230,
+      "stored_bytes": 336
+    },
+    {
+      "file": "t06-ai-membership-process-final-components.jsonl.gz",
+      "original_sha256": "c9229902c26d98a57e3651fdc104d01caf3e554a2d1710a562aad34650ba4278",
+      "stored_sha256": "a93589d188a27c8aac24af9aa7989305ff426c6ce34f9ab03aa7d1a738e7f7e7",
+      "original_bytes": 14733,
+      "stored_bytes": 1369
+    },
+    {
+      "file": "t06-ai-membership-race.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-membership-race.jsonl.gz",
+      "original_sha256": "6dc2890f8e44b5d920887eebf1d9ab88500cc2e87b5416cafaa9b15cf11fb044",
+      "stored_sha256": "f2e49513b2fa14baef6bdbdb2a75b8b66452a1d8737a04a1a9fd1dcec40d5916",
+      "original_bytes": 1667125,
+      "stored_bytes": 109661
+    },
+    {
+      "file": "t06-ai-membership-red.jsonl.gz",
+      "original_sha256": "7cedfac49e0c6db5f2cf1b92efaa4d2ff17343c84da51b2d525eb3393d494d6b",
+      "stored_sha256": "70c0b83c052bec4cb0419d409cb268a1e9210e020b540c5b0f11702ce5842a27",
+      "original_bytes": 9553,
+      "stored_bytes": 975
+    }
+  ],
+  "gates": [
+    {
+      "gate": "full",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/...",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "race",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/platform",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager",
+        "./internal/bridge/sync",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "compile-windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-ai.test.exe",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "compile-windows-platform",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-platform.test.exe",
+        "./internal/bridge/platform"
+      ]
+    },
+    {
+      "gate": "compile-windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-windows-manager.test.exe",
+        "./internal/bridge/manager"
+      ]
+    },
+    {
+      "gate": "compile-linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "compile-linux-platform",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-platform.test",
+        "./internal/bridge/platform"
+      ]
+    },
+    {
+      "gate": "compile-linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        ".superpowers/sdd/development-ai-autonomy-completion/t06-ai-membership-linux-manager.test",
+        "./internal/bridge/manager"
+      ]
+    }
+  ],
+  "full": {
+    "main_tests": {
+      "pass": 1958,
+      "skip": 27
+    },
+    "failures": [],
+    "skipped_tests": [
+      "TestAIEvidencePruneCrashHelper",
+      "TestHistoricalTaskScanCrashHelper",
+      "TestFailureIntakeCrashHelper",
+      "TestAIModelEvaluation",
+      "TestLiveAIAutonomy",
+      "TestNativeAIAutonomy",
+      "TestNativeDirectoryFreshness",
+      "TestLiveFeishuFileObservations",
+      "TestLiveFeishuFullAcceptanceGate",
+      "TestNativeMount",
+      "TestReferenceInventoryNonregularHelper",
+      "TestHistoryProtectionProcessHelper",
+      "TestAIRepositoryMembershipCrashHelper",
+      "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "TestTargetBindingCrashHelper",
+      "TestAICreationObservationCrashHelper",
+      "TestHistoryProtectionWorkerHelper",
+      "TestAIJobAdmissionCrashHelper",
+      "TestRcPollInterval",
+      "TestCaseSensitivity",
+      "TestProtectedStoreCrashHelper",
+      "TestAIObserveRecoveryCrashHelper",
+      "TestAIReadRecoveryCrashHelper",
+      "TestAIDirectoryRecoveryCrashHelper",
+      "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate",
+      "TestHistoryRootCheckpointCrashHelper",
+      "TestHistoryRootResumeCrashHelper"
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/buildinfo": "skip",
+      "github.com/rclone/rclone/internal/bridge/doccache": "skip",
+      "github.com/rclone/rclone/internal/bridge/desktopstartup": "pass",
+      "github.com/rclone/rclone/internal/bridge/desktop": "pass",
+      "github.com/rclone/rclone/internal/bridge/discovery": "pass",
+      "github.com/rclone/rclone/internal/bridge/config": "pass",
+      "github.com/rclone/rclone/internal/bridge/markdown": "pass",
+      "github.com/rclone/rclone/internal/bridge/online": "pass",
+      "github.com/rclone/rclone/internal/bridge/model": "pass",
+      "github.com/rclone/rclone/internal/bridge/onlinecooldown": "pass",
+      "github.com/rclone/rclone/internal/bridge/migrate": "pass",
+      "github.com/rclone/rclone/internal/bridge/cloud": "pass",
+      "github.com/rclone/rclone/internal/bridge/ownedlogin": "pass",
+      "github.com/rclone/rclone/internal/bridge/platform": "pass",
+      "github.com/rclone/rclone/internal/bridge/auth": "pass",
+      "github.com/rclone/rclone/internal/bridge/tray": "pass",
+      "github.com/rclone/rclone/internal/bridge/ui/preview": "skip",
+      "github.com/rclone/rclone/internal/bridge/ui": "pass",
+      "github.com/rclone/rclone/cmd/feishu": "pass",
+      "github.com/rclone/rclone/internal/bridge/ai": "pass",
+      "github.com/rclone/rclone/internal/bridge/overlay": "pass",
+      "github.com/rclone/rclone/vfs/test_vfs": "skip",
+      "github.com/rclone/rclone/vfs/vfscommon": "pass",
+      "github.com/rclone/rclone/vfs/vfsflags": "skip",
+      "github.com/rclone/rclone/vfs/vfstest": "skip",
+      "github.com/rclone/rclone/vfs/vfscache/writeback": "pass",
+      "github.com/rclone/rclone/internal/bridge/integration": "pass",
+      "github.com/rclone/rclone/internal/bridge/history": "pass",
+      "github.com/rclone/rclone/vfs/vfscache/downloaders": "pass",
+      "github.com/rclone/rclone/vfs": "pass",
+      "github.com/rclone/rclone/vfs/vfscache": "pass",
+      "github.com/rclone/rclone/internal/bridge/store": "pass",
+      "github.com/rclone/rclone/internal/bridge/sync": "pass",
+      "github.com/rclone/rclone/internal/bridge/manager": "pass"
+    }
+  },
+  "race": {
+    "main_tests": {
+      "pass": 785,
+      "skip": 15
+    },
+    "failures": [],
+    "skipped_tests": [
+      "TestHistoryProtectionProcessHelper",
+      "TestAIEvidencePruneCrashHelper",
+      "TestHistoricalTaskScanCrashHelper",
+      "TestFailureIntakeCrashHelper",
+      "TestAIRepositoryMembershipCrashHelper",
+      "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "TestAICreationObservationCrashHelper",
+      "TestTargetBindingCrashHelper",
+      "TestAIJobAdmissionCrashHelper",
+      "TestAIObserveRecoveryCrashHelper",
+      "TestAIReadRecoveryCrashHelper",
+      "TestAIDirectoryRecoveryCrashHelper",
+      "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate",
+      "TestHistoryRootCheckpointCrashHelper",
+      "TestHistoryRootResumeCrashHelper"
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/platform": "pass",
+      "github.com/rclone/rclone/internal/bridge/ai": "pass",
+      "github.com/rclone/rclone/internal/bridge/sync": "pass",
+      "github.com/rclone/rclone/internal/bridge/manager": "pass"
+    }
+  },
+  "integrity-components": {
+    "main_tests": {
+      "pass": 41,
+      "skip": 3
+    },
+    "failures": [],
+    "skipped_tests": [
+      "TestAIRepositoryBootstrapReadsExactOldProducerWithoutUpgrade",
+      "TestAIRepositoryMembershipCrashHelper",
+      "TestHistoryProtectionProcessHelper"
+    ],
+    "packages": {
+      "github.com/rclone/rclone/internal/bridge/manager": "pass",
+      "github.com/rclone/rclone/internal/bridge/ai": "pass",
+      "github.com/rclone/rclone/internal/bridge/platform": "pass"
+    }
+  }
+}

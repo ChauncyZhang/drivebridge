@@ -1,0 +1,12 @@
+{
+  "old_source": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "tracked_production_diff_empty": true,
+  "old_fixture_source_floors": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "harness_sha256": "bed0e3514fca094dc1a7a305f0c123326a2f2f59a37b4003fe3bb8d0439e0038",
+  "binary_sha256": "bd1c26d0e981f8d48b11babf4a32d9ab301615f3a92876377ebaee967c39bc23"
+}

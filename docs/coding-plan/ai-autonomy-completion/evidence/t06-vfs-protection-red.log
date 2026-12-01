@@ -1,0 +1,22 @@
+2026/11/28 05:22:12 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3583806352", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4292461617", Modify Window "1ns"
+    history_protection_test.go:122: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3583806352", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4292461617", Modify Window "1ns"
+    history_protection_test.go:122: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3583806352", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4292461617", Modify Window "1ns"
+    history_protection_test.go:113: producer bypassed admission <nil>
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3583806352", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone4292461617", Modify Window "1ns"
+    history_protection_test.go:122: profile waiter retained managed path ownership 1 0
+--- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations (0.05s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.02s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.01s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs	1.087s
+FAIL

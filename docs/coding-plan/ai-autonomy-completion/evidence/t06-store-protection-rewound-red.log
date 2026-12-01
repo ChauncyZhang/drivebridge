@@ -1,0 +1,6 @@
+=== RUN   TestProtectedStoreRejectsRewoundFloorWithCommittedSeal
+    history_protection_protocol_test.go:584: committed seal silently overwritten after floor rewind: <nil>
+--- FAIL: TestProtectedStoreRejectsRewoundFloorWithCommittedSeal (0.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.563s
+FAIL

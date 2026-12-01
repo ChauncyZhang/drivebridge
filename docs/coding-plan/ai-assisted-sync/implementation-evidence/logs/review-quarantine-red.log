@@ -1,0 +1,9 @@
+--- FAIL: TestAIRecoveryQuarantinePreservesIndependentFormatPointer (0.06s)
+    ai_records_test.go:156: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_records_test.go:156
+        	Error:      	Received unexpected error:
+        	            	store record not found
+        	Test:       	TestAIRecoveryQuarantinePreservesIndependentFormatPointer
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.506s
+FAIL

@@ -1,0 +1,4 @@
+Copied original tool stderr from the first helper-setup invocation (not a behavioral test failure):
+zsh:1: no such file or directory: .superpowers/sdd/development-ai-autonomy-completion/old-root-488af-source/internal/bridge/manager/root_protocol_old_process_test.go
+stat .superpowers/sdd/development-ai-autonomy-completion/old-root-488af-source/internal/bridge/manager/root_protocol_old_process_test.go: no such file or directory
+The helperless compiler subsequently exited0; original empty compile log and distinct helperless binary remain preserved. Correct fixture write/build happened after that process terminated.

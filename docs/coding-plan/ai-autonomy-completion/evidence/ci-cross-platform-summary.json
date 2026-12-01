@@ -1,0 +1,603 @@
+{
+  "source_commit": "729a7f5dfaff1653566b9e481922b6d45dd677bd",
+  "repository": "LeoCeasar/drivebridge",
+  "original_run": {
+    "id": "46217372390",
+    "conclusion": "failure",
+    "url": "https://github.com/LeoCeasar/drivebridge/actions/runs/46217372390"
+  },
+  "intermediate_run": {
+    "id": "46220666556",
+    "conclusion": "failure",
+    "url": "https://github.com/LeoCeasar/drivebridge/actions/runs/46220666556"
+  },
+  "final_run": {
+    "id": "46222234935",
+    "conclusion": "failure",
+    "url": "https://github.com/LeoCeasar/drivebridge/actions/runs/46222234935"
+  },
+  "systems": {
+    "macos": {
+      "system": "Darwin",
+      "go_command": [
+        "go",
+        "test",
+        "-json",
+        "-p",
+        "2",
+        "-count=1",
+        "-timeout=25m",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/..."
+      ],
+      "go_exit": 0,
+      "go_parents": {
+        "pass": 1999,
+        "skip": 54
+      },
+      "go_all_cases": {
+        "pass": 4134,
+        "skip": 143
+      },
+      "failed_parents": [],
+      "ui": {
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "required_passed": [
+        "TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue",
+        "TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence",
+        "TestAIRootRosterRejectsWholeValidDBRollbackWithoutNewSource",
+        "TestAIRootRosterResumesRealProcessCrashesWithoutLosingOriginalMember",
+        "TestConnectionProbeIsConfigOwnedAndCancelSurvivesPruneAndReopen",
+        "TestConnectionProbeWakeHonorsActiveCapAndUserCancellation",
+        "TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay",
+        "TestLegacyAIQuarantineDoesNotHidePresentBlobCorruption",
+        "TestLegacyAIQuarantineNeverCoversNewOrChangedMissingReferences",
+        "TestLegacyAIQuarantineOfflineReadAndBackupPreserveIncompleteProof",
+        "TestLegacyAIQuarantineStartsWorkerButCannotAuthorizeMaintenance",
+        "TestLegacyPrunedAIJobAllowsMountWithoutInventingCompletion",
+        "TestLegacyPrunedAISnapshotAndDraftKeepOnlyStartupAvailable",
+        "TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch"
+      ],
+      "required_not_passed": [],
+      "required_skipped": [],
+      "former_failures_now_passed": [
+        "TestAIRepositoryBootstrapPinsActualOpenedOriginalFile",
+        "TestAIRepositoryBootstrapRejectsReplacedOriginalInodeWithIdenticalBytes",
+        "TestAIRootCatalogueDiscoveryDoesNotReenterOwnersOrRepairEvidence",
+        "TestCloudObservationHasCanonicalIdentity",
+        "TestCreateDocPreservesPartialEvidence",
+        "TestEvidenceQualifiedCapabilitySubmitsOnlyOneMutation",
+        "TestOfflineHistorySnapshotCannotReadAnOwnedStore",
+        "TestOpenDocMediaIdentityPreflightAndCanonicalErrors",
+        "TestOpenDocMediaReadRemainsAvailableWithMutationDisabled",
+        "TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner",
+        "TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata",
+        "TestWorkerStartupWaitsForShortOfflineStatusOwnership"
+      ],
+      "former_failures_not_passed": [],
+      "skipped_parents": [
+        "TestAICreationObservationCrashHelper",
+        "TestAIDirectoryRecoveryCrashHelper",
+        "TestAIEvidencePruneCrashHelper",
+        "TestAIJobAdmissionCrashHelper",
+        "TestAIModelEvaluation",
+        "TestAIObserveRecoveryCrashHelper",
+        "TestAIReadRecoveryCrashHelper",
+        "TestAIRepositoryBootstrapReadsExactOldProducerWithoutUpgrade",
+        "TestAIRepositoryMembershipCrashHelper",
+        "TestAIRepositoryMembershipExcludesActualLiveOldWriterAndKeepsLaterCommit",
+        "TestAIRepositoryMembershipPreservesExactOldProtectedWriterAndRefusesDowngrade",
+        "TestAIRootRosterCrashHelper",
+        "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate",
+        "TestCaseSensitivity",
+        "TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting",
+        "TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease",
+        "TestConnectionProbeCrashHelper",
+        "TestConnectionProbeOldProtectedWriterSkipsTargetAndRetainsCanceledOwner",
+        "TestDurableJSONFullSyncGCChild",
+        "TestFailureIntakeCrashHelper",
+        "TestHistoricalTaskScanActualOldRowsResumeAndRetainOriginalUsage",
+        "TestHistoricalTaskScanCrashHelper",
+        "TestHistoryProtectionProcessHelper",
+        "TestHistoryProtectionWorkerHelper",
+        "TestHistoryRootCheckpointCrashHelper",
+        "TestHistoryRootCheckpointsExactOldProducerAndReaderFloor",
+        "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions",
+        "TestHistoryRootResumeCrashHelper",
+        "TestLegacyAIQuarantineRejectsOriginalProtected6Writer",
+        "TestLiveAIAutonomy",
+        "TestLiveFeishuFileObservations",
+        "TestLiveFeishuFullAcceptanceGate",
+        "TestNativeAIAutonomy",
+        "TestNativeDirectoryFreshness",
+        "TestNativeMount",
+        "TestObservedRepositoryUpgradeCrashHelper",
+        "TestObservedRepositoryUpgradeMissingOriginalNeverCreatesReplacement",
+        "TestObservedRepositoryUpgradePreHandoffFloor4WriterPreservesObservation",
+        "TestObservedRepositoryUpgradePreservesOriginalOnCopyFailure",
+        "TestObservedRepositoryUpgradeRecordsIndependentCopyOfCallerSnapshot",
+        "TestObservedRepositoryUpgradeRefusesActualOldProtectedLateWrite",
+        "TestObservedRepositoryUpgradeRefusesEqualByteReplacement",
+        "TestObservedRepositoryUpgradeRefusesOriginalOldWriterThatDropsObservation",
+        "TestObservedRepositoryUpgradeRefusesReplacementDuringBackup",
+        "TestObservedRepositoryUpgradeSealsActualLegacyObservation",
+        "TestProtectedAIRepositoryCannotUpgradeActualLiveOldWriter",
+        "TestProtectedAIRepositoryUpgradeCrashHelper",
+        "TestProtectedAIRepositoryUpgradesActualOldDataWithStandaloneBackup",
+        "TestProtectedStoreCrashHelper",
+        "TestRcPollInterval",
+        "TestReferenceInventoryNonregularHelper",
+        "TestRepositoryInventoryReadsMalformedOriginalLegacyWithoutMigration",
+        "TestTargetBindingActualOldJoinedTaskAndStorePreserveOriginalLineage",
+        "TestTargetBindingCrashHelper"
+      ]
+    },
+    "windows": {
+      "system": "Windows",
+      "go_command": [
+        "go",
+        "test",
+        "-json",
+        "-p",
+        "2",
+        "-count=1",
+        "-timeout=25m",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/..."
+      ],
+      "go_exit": 1,
+      "go_parents": {
+        "pass": 1994,
+        "skip": 68,
+        "fail": 4
+      },
+      "go_all_cases": {
+        "pass": 4092,
+        "skip": 170,
+        "fail": 8
+      },
+      "failed_parents": [
+        "TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence",
+        "TestDesktopStopSerializesWithAutomaticStart",
+        "TestHistoryRootsConcurrentRegistrationPreservesEveryRevision",
+        "TestWorkerStartupDoesNotTakeLiveWorkerOwnership"
+      ],
+      "ui": null,
+      "required_passed": [
+        "TestAIFailurePollFindsAllBehindQueuedRecentAndFullQueue",
+        "TestAIRootRosterRejectsWholeValidDBRollbackWithoutNewSource",
+        "TestAIRootRosterResumesRealProcessCrashesWithoutLosingOriginalMember",
+        "TestConnectionProbeIsConfigOwnedAndCancelSurvivesPruneAndReopen",
+        "TestConnectionProbeWakeHonorsActiveCapAndUserCancellation",
+        "TestDiagnosticPipelineSuppliesCapabilitiesAndRejectsUnknownReplay",
+        "TestLegacyAIQuarantineDoesNotHidePresentBlobCorruption",
+        "TestLegacyAIQuarantineNeverCoversNewOrChangedMissingReferences",
+        "TestLegacyAIQuarantineOfflineReadAndBackupPreserveIncompleteProof",
+        "TestLegacyAIQuarantineStartsWorkerButCannotAuthorizeMaintenance",
+        "TestLegacyPrunedAIJobAllowsMountWithoutInventingCompletion",
+        "TestLegacyPrunedAISnapshotAndDraftKeepOnlyStartupAvailable",
+        "TestModelPolicyRevocationCancelsInflightAndSubsequentDispatch"
+      ],
+      "required_not_passed": [
+        "TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence"
+      ],
+      "required_skipped": [],
+      "former_failures_now_passed": [
+        "TestAIRepositoryBootstrapPinsActualOpenedOriginalFile",
+        "TestAIRepositoryBootstrapRejectsReplacedOriginalInodeWithIdenticalBytes",
+        "TestAIRootCatalogueDiscoveryDoesNotReenterOwnersOrRepairEvidence",
+        "TestCloudObservationHasCanonicalIdentity",
+        "TestCreateDocPreservesPartialEvidence",
+        "TestEvidenceQualifiedCapabilitySubmitsOnlyOneMutation",
+        "TestOfflineHistorySnapshotCannotReadAnOwnedStore",
+        "TestOpenDocMediaIdentityPreflightAndCanonicalErrors",
+        "TestOpenDocMediaReadRemainsAvailableWithMutationDisabled",
+        "TestProtectedOfflineCallbackReceivesNewlyAdmittedOwner",
+        "TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata",
+        "TestWorkerStartupWaitsForShortOfflineStatusOwnership"
+      ],
+      "former_failures_not_passed": [],
+      "skipped_parents": [
+        "TestAICreationObservationCrashHelper",
+        "TestAIDirectoryRecoveryCrashHelper",
+        "TestAIEvidencePruneCrashHelper",
+        "TestAIJobAdmissionCrashHelper",
+        "TestAIModelEvaluation",
+        "TestAIObserveRecoveryCrashHelper",
+        "TestAIReadRecoveryCrashHelper",
+        "TestAIRepositoryBootstrapReadsExactOldProducerWithoutUpgrade",
+        "TestAIRepositoryMembershipCrashHelper",
+        "TestAIRepositoryMembershipExcludesActualLiveOldWriterAndKeepsLaterCommit",
+        "TestAIRepositoryMembershipPreservesExactOldProtectedWriterAndRefusesDowngrade",
+        "TestAIRootRosterCrashHelper",
+        "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate",
+        "TestCaseSensitivity",
+        "TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting",
+        "TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease",
+        "TestConnectionProbeCrashHelper",
+        "TestConnectionProbeOldProtectedWriterSkipsTargetAndRetainsCanceledOwner",
+        "TestDirEntryModTimeInvalidation",
+        "TestFailureIntakeCrashHelper",
+        "TestHeadlessInitializesPrivateRootsBeforeUIAndOwnsUntilQuit",
+        "TestHeadlessRefusesUnclaimedOccupiedStateBeforeUI",
+        "TestHistoricalTaskScanActualOldRowsResumeAndRetainOriginalUsage",
+        "TestHistoricalTaskScanCrashHelper",
+        "TestHistoryProtectionProcessHelper",
+        "TestHistoryProtectionWorkerHelper",
+        "TestHistoryRootCheckpointCrashHelper",
+        "TestHistoryRootCheckpointsExactOldProducerAndReaderFloor",
+        "TestHistoryRootRecoveryRetainsCompatibleWriterExtensions",
+        "TestHistoryRootResumeCrashHelper",
+        "TestIndependentConfigUIRunsBesideDefaultHost",
+        "TestLegacyAIQuarantineRejectsOriginalProtected6Writer",
+        "TestLiveAIAutonomy",
+        "TestLiveFeishuFileObservations",
+        "TestLiveFeishuFullAcceptanceGate",
+        "TestManagedDirectoryHandlesAreReusedAndClosed",
+        "TestNativeAIAutonomy",
+        "TestNativeDirectoryFreshness",
+        "TestNativeMount",
+        "TestObservedRepositoryUpgradeCrashHelper",
+        "TestObservedRepositoryUpgradeMissingOriginalNeverCreatesReplacement",
+        "TestObservedRepositoryUpgradePreHandoffFloor4WriterPreservesObservation",
+        "TestObservedRepositoryUpgradePreservesOriginalOnCopyFailure",
+        "TestObservedRepositoryUpgradeRecordsIndependentCopyOfCallerSnapshot",
+        "TestObservedRepositoryUpgradeRefusesActualOldProtectedLateWrite",
+        "TestObservedRepositoryUpgradeRefusesEqualByteReplacement",
+        "TestObservedRepositoryUpgradeRefusesOriginalOldWriterThatDropsObservation",
+        "TestObservedRepositoryUpgradeRefusesReplacementDuringBackup",
+        "TestObservedRepositoryUpgradeSealsActualLegacyObservation",
+        "TestProtectedAIRepositoryCannotUpgradeActualLiveOldWriter",
+        "TestProtectedAIRepositoryUpgradeCrashHelper",
+        "TestProtectedAIRepositoryUpgradesActualOldDataWithStandaloneBackup",
+        "TestProtectedStoreCrashHelper",
+        "TestRcPollInterval",
+        "TestReferenceInventoryNeedsNoAccessToOriginalCredentialDirectory",
+        "TestRejectOccupiedOverrideWithoutChangingMode",
+        "TestRepositoryInventoryReadsMalformedOriginalLegacyWithoutMigration",
+        "TestSymlinkCannotAliasStateIntoMount",
+        "TestTargetBindingActualOldJoinedTaskAndStorePreserveOriginalLineage",
+        "TestTargetBindingCrashHelper",
+        "TestWindowsLinkClipboardBusyPreservesContent",
+        "TestWindowsLinkClipboardCancelledWritePreservesContent",
+        "TestWindowsLinkClipboardUnicodeAndChanged",
+        "TestWindowsLinkErrorWindowDoesNotActivate",
+        "TestWindowsLinkErrorWindowHiddenLaunch",
+        "TestWindowsLinkFeedbackDeadlineUnderMessages",
+        "TestWindowsLinkFeedbackSilentAndBounded",
+        "TestWriteFileHandleReadonly"
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "source": "ci-46217372390/run.json",
+      "stored": "ci-cross-platform/ci-46217372390/run.json.gz",
+      "raw_bytes": 5198,
+      "stored_bytes": 707,
+      "raw_sha256": "6cb30ca3c5e649d8ffe19087458bd0b13219a4c9d63aa8ce1777bba548ca36e5",
+      "stored_sha256": "8e7ef719206781171f3cb49465805d798daabeac2dc63a4676a446a10ac41376"
+    },
+    {
+      "source": "ci-46217372390/macos/summary.json",
+      "stored": "ci-cross-platform/ci-46217372390/macos/summary.json.gz",
+      "raw_bytes": 359,
+      "stored_bytes": 235,
+      "raw_sha256": "fbcbe234875ee119c03069950f85284aee85622c42d4898338566132e6f577f9",
+      "stored_sha256": "9b77c1631dd2428df89c558e92ea374b33f383e70390ab13158401c4877fa1cb"
+    },
+    {
+      "source": "ci-46217372390/macos/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/macos/go-tests.jsonl.gz",
+      "raw_bytes": 4045086,
+      "stored_bytes": 266944,
+      "raw_sha256": "48f34bb99fde1c75217e14591a1f5ab92e4168c971dd11467f2ef92396736b5f",
+      "stored_sha256": "1946f5cd01a0200e95895b51450c45f400304d500a7b7e41fd5fb8af96ffe744"
+    },
+    {
+      "source": "ci-46217372390/macos/ui-tests.log",
+      "stored": "ci-cross-platform/ci-46217372390/macos/ui-tests.log.gz",
+      "raw_bytes": 12047,
+      "stored_bytes": 3055,
+      "raw_sha256": "dfd756905140aaead2df0d9b639021477267e63688c5cdef32f9785871ddf34e",
+      "stored_sha256": "a6e781c4d5cd38d935ed338acdea29bc7193a367b7ebdc622b024f672beb1994"
+    },
+    {
+      "source": "ci-46217372390/windows/summary.json",
+      "stored": "ci-cross-platform/ci-46217372390/windows/summary.json.gz",
+      "raw_bytes": 453,
+      "stored_bytes": 286,
+      "raw_sha256": "61100e2bba18592c1fb101a8d2cf4180dbc845940813aa1cd096acb3d66264eb",
+      "stored_sha256": "50869e680c8f295d67b8deeed0e90307042e12dcc0349ac38c3b5be3a7e44517"
+    },
+    {
+      "source": "ci-46217372390/windows/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/windows/go-tests.jsonl.gz",
+      "raw_bytes": 3965496,
+      "stored_bytes": 245155,
+      "raw_sha256": "14d7b755848b90ef3ef02e2da7886383b3e0ffc128a0cc092c01c02cc3830b65",
+      "stored_sha256": "048eaa8254820c3a7bcdbfcbf924753202d8cff8525d6d8461104c99030b4634"
+    },
+    {
+      "source": "ci-46220666556/run.json",
+      "stored": "ci-cross-platform/ci-46220666556/run.json.gz",
+      "raw_bytes": 5198,
+      "stored_bytes": 675,
+      "raw_sha256": "9e7dc794dbe6796cc1017449f093c8b314f1d24dda0add16d0917a57e0e29d30",
+      "stored_sha256": "d112d4533c515c0a6188a6cc64f677325a3780f98723ad95a5dfb72484ce3dd3"
+    },
+    {
+      "source": "ci-46220666556/macos/summary.json",
+      "stored": "ci-cross-platform/ci-46220666556/macos/summary.json.gz",
+      "raw_bytes": 359,
+      "stored_bytes": 235,
+      "raw_sha256": "fbcbe234875ee119c03069950f85284aee85622c42d4898338566132e6f577f9",
+      "stored_sha256": "9b77c1631dd2428df89c558e92ea374b33f383e70390ab13158401c4877fa1cb"
+    },
+    {
+      "source": "ci-46220666556/macos/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/macos/go-tests.jsonl.gz",
+      "raw_bytes": 4032631,
+      "stored_bytes": 261732,
+      "raw_sha256": "142fdc99a39a150de853f723713cb1d63038d1faf2f00d662c50d6f4718e095e",
+      "stored_sha256": "ad10a7d363854520f75c69005024bb8bb9107cad4e7e8e2869ad302c57214be5"
+    },
+    {
+      "source": "ci-46220666556/macos/ui-tests.log",
+      "stored": "ci-cross-platform/ci-46220666556/macos/ui-tests.log.gz",
+      "raw_bytes": 12032,
+      "stored_bytes": 3042,
+      "raw_sha256": "bec51fb6fe6ef63242c3519d820cb604dcccd7e4efb0a9fca0a6f80770396e8a",
+      "stored_sha256": "5cfc8a575c1f1ac29ce441a45ae8f90410fdb35dac9352b273c75fec24de0e25"
+    },
+    {
+      "source": "ci-46220666556/windows/summary.json",
+      "stored": "ci-cross-platform/ci-46220666556/windows/summary.json.gz",
+      "raw_bytes": 378,
+      "stored_bytes": 240,
+      "raw_sha256": "659957f4bb1645ca42d9cefd5ecdbba9840e0d467da8b0b1cd7f80b094595fd4",
+      "stored_sha256": "b7e7ea038847161d4b97ee15bb2ad696d35cf39bdaae3af945eff8fb59e10dc0"
+    },
+    {
+      "source": "ci-46220666556/windows/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/windows/go-tests.jsonl.gz",
+      "raw_bytes": 4053969,
+      "stored_bytes": 249037,
+      "raw_sha256": "ab2421318f3ebe3e36c4e7b5f5f84ec5e702df885179d398458c9fec3c26127f",
+      "stored_sha256": "5dd2a924de40f74b5c5840ba572e4837057e774dd7d95c4a660829c369d76e33"
+    },
+    {
+      "source": "ci-46222234935/run.json",
+      "stored": "ci-cross-platform/ci-46222234935/run.json.gz",
+      "raw_bytes": 5198,
+      "stored_bytes": 704,
+      "raw_sha256": "0c8e14a3a409a16b5f478cf48a0507915ba8f8bad97a791c65775aeb4ae52ec0",
+      "stored_sha256": "596e436f4e430b84791974e67fa07fe3288df6bd277b20a430dde835b21b0f17"
+    },
+    {
+      "source": "ci-46222234935/macos/summary.json",
+      "stored": "ci-cross-platform/ci-46222234935/macos/summary.json.gz",
+      "raw_bytes": 359,
+      "stored_bytes": 235,
+      "raw_sha256": "fbcbe234875ee119c03069950f85284aee85622c42d4898338566132e6f577f9",
+      "stored_sha256": "9b77c1631dd2428df89c558e92ea374b33f383e70390ab13158401c4877fa1cb"
+    },
+    {
+      "source": "ci-46222234935/macos/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46222234935/macos/go-tests.jsonl.gz",
+      "raw_bytes": 4032955,
+      "stored_bytes": 263722,
+      "raw_sha256": "339c4a18712e87c07eefa12736173208fdc6f8fa581ebef04f3d426ee6fa43d5",
+      "stored_sha256": "ccc33105b87fb2bc256abee5032661eb7a329d7f7fd3d0f82a5c778d48633449"
+    },
+    {
+      "source": "ci-46222234935/macos/ui-tests.log",
+      "stored": "ci-cross-platform/ci-46222234935/macos/ui-tests.log.gz",
+      "raw_bytes": 12034,
+      "stored_bytes": 3035,
+      "raw_sha256": "b96ba4fe247d4bf177d2f2fc9fab67c3f381470933dbc304f02b5243247c7b33",
+      "stored_sha256": "f3be2000ded134938bfb96c876c44631a2d55537658dc3a22427c18faae6a7e3"
+    },
+    {
+      "source": "ci-46222234935/windows/summary.json",
+      "stored": "ci-cross-platform/ci-46222234935/windows/summary.json.gz",
+      "raw_bytes": 451,
+      "stored_bytes": 286,
+      "raw_sha256": "e9896895bdeece3126a8e41cdb2621eba9842b0634c163cb3c520d1d2c13ba30",
+      "stored_sha256": "70984fb075c232da168da669df8da79e13b9232a93a0ec24f92c9b62491d3de9"
+    },
+    {
+      "source": "ci-46222234935/windows/go-tests.jsonl",
+      "stored": "ci-cross-platform/ci-46222234935/windows/go-tests.jsonl.gz",
+      "raw_bytes": 4056781,
+      "stored_bytes": 252467,
+      "raw_sha256": "53f40a8b70ba0f624bcecb42d6a8d6c0bd3b9ac178a8a6f7edd5e2a8faaae49a",
+      "stored_sha256": "1aa0f79230a422f1546785b872badd0a32fb1b56ead0dc483035bf08e9afeb22"
+    },
+    {
+      "source": "ci-46217372390/failed-steps.log",
+      "stored": "ci-cross-platform/ci-46217372390/failed-steps.log.gz",
+      "raw_bytes": 12141,
+      "stored_bytes": 2007,
+      "raw_sha256": "4e5b18fbc588cf8d7601690cdcbad67c67f06126dd6af47c6588bc80ff65eb5a",
+      "stored_sha256": "9faba9b7e01e74fe35496e41129b85fd445d92553d67f4af13c64070a8f24035"
+    },
+    {
+      "source": "ci-46217372390/incremental-review.md",
+      "stored": "ci-cross-platform/ci-46217372390/incremental-review.md.gz",
+      "raw_bytes": 2501,
+      "stored_bytes": 1377,
+      "raw_sha256": "b5efa0394d1d4acc82584b2d471c33885523454c80eccb45dbeefff23643c8ea",
+      "stored_sha256": "39898aaf5e296cb9a7c9f50e24efa446388df2795037e8ed1b3fa5c90847ad9d"
+    },
+    {
+      "source": "ci-46217372390/local-fix-targeted.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/local-fix-targeted.jsonl.gz",
+      "raw_bytes": 20525,
+      "stored_bytes": 2049,
+      "raw_sha256": "d1517c94fb0d0fead009c7b3d73e7557374a6219d00c604764102974cda88366",
+      "stored_sha256": "6da2002c24309728c90b72f2711604bc7352f563bd9d5e34d578f8382b75b974"
+    },
+    {
+      "source": "ci-46217372390/local-fix-targeted-2.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/local-fix-targeted-2.jsonl.gz",
+      "raw_bytes": 20846,
+      "stored_bytes": 2064,
+      "raw_sha256": "de246d8b7e58d7f737b26e0f38df724d50fc1c67e2d6a4b74846edddafbedcb4",
+      "stored_sha256": "cb579778e881ff564b38a55dbcf14f4e191fd488495ffec390e2e912e04b9305"
+    },
+    {
+      "source": "ci-46217372390/local-fix-full.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/local-fix-full.jsonl.gz",
+      "raw_bytes": 4122238,
+      "stored_bytes": 270664,
+      "raw_sha256": "543fbae5e0158368c5c3409af78683783a78654baea7a5ee71fdbbdd88a880db",
+      "stored_sha256": "a344067e5600927297b531050997779a6f6d8b08ff49c85ca1667dcceeb5e436"
+    },
+    {
+      "source": "ci-46217372390/local-fix-race.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/local-fix-race.jsonl.gz",
+      "raw_bytes": 641731,
+      "stored_bytes": 40311,
+      "raw_sha256": "44fbfcda95cae1753266cbda6dd54ebdfd81aa0e21c4845fd0fce8cc0b86d27a",
+      "stored_sha256": "07b54300e7ddb6ffde8a2c9e8af9f06d94de0533acf0c66c41d954c0d75c4a41"
+    },
+    {
+      "source": "ci-46217372390/local-final-ai-race.jsonl",
+      "stored": "ci-cross-platform/ci-46217372390/local-final-ai-race.jsonl.gz",
+      "raw_bytes": 623051,
+      "stored_bytes": 38428,
+      "raw_sha256": "c3fc9e25e1aa59767405a2328c83c255d7873c36661c5798fe6024ee63ce6f65",
+      "stored_sha256": "0c5e5417c1402e0b66b9e60ff3b39c321e9391e09ea2907d0a43daaf15d1f544"
+    },
+    {
+      "source": "ci-46217372390/local-gates-counts.json",
+      "stored": "ci-cross-platform/ci-46217372390/local-gates-counts.json.gz",
+      "raw_bytes": 1272,
+      "stored_bytes": 513,
+      "raw_sha256": "5aed629a7048c232c9ab3de5b3cd68a33ef2ebc1f03fe39dff7e3d9d1af4639a",
+      "stored_sha256": "c0a5218c84b4b5a67b058a9a32147f2526608de878fac6475347511b44fbd001"
+    },
+    {
+      "source": "ci-46217372390/local-windows-compile.log",
+      "stored": "ci-cross-platform/ci-46217372390/local-windows-compile.log.gz",
+      "raw_bytes": 0,
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "source": "ci-46217372390/windows-live-log-attempt.log",
+      "stored": "ci-cross-platform/ci-46217372390/windows-live-log-attempt.log.gz",
+      "raw_bytes": 215,
+      "stored_bytes": 205,
+      "raw_sha256": "043c6189b6367f040212a00cfd5084db476405beedefe13d879e0950712cd94e",
+      "stored_sha256": "6283eb750ce768ada23372be7adf9261a36c83812f4158f703148cf247b78b1b"
+    },
+    {
+      "source": "ci-46217372390/windows-live-log-attempt.stderr",
+      "stored": "ci-cross-platform/ci-46217372390/windows-live-log-attempt.stderr.gz",
+      "raw_bytes": 13,
+      "stored_bytes": 33,
+      "raw_sha256": "6c5ec582d3b25e97273d17fd4088d0e13837c8384ee94aba555afc35856ec3ae",
+      "stored_sha256": "de02d943398529bb1ee08a881176a4379ac9dd294c2833c4391587219fe33128"
+    },
+    {
+      "source": "ci-46220666556/phase-review.md",
+      "stored": "ci-cross-platform/ci-46220666556/phase-review.md.gz",
+      "raw_bytes": 2605,
+      "stored_bytes": 1388,
+      "raw_sha256": "0ff7dd8a03586452f44069a3c0f66e348ad40cff59167ba4d9f9524b62a49d51",
+      "stored_sha256": "695c9e98c54a8149e400237c72a9a03b824088e9b9b67c1aec74e00097483614"
+    },
+    {
+      "source": "ci-46220666556/local-phase-gates.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/local-phase-gates.jsonl.gz",
+      "raw_bytes": 18911,
+      "stored_bytes": 967,
+      "raw_sha256": "767b366f4bdcff0edaad7890179e9298061c64df196c82f7ccae6066dadde7f2",
+      "stored_sha256": "a36d8cdf1e5aac37c77a7407792198193225a3c5ca6d86b07f3f3ac2b79d00eb"
+    },
+    {
+      "source": "ci-46220666556/local-phase-race.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/local-phase-race.jsonl.gz",
+      "raw_bytes": 40777,
+      "stored_bytes": 2424,
+      "raw_sha256": "c029b3377552ba72c834ea037225c5c47981c28d977e66b29fc6e642048950f7",
+      "stored_sha256": "2877432c5cfbddf782cbfa35f321f1b1ef5e885e7ad9c21d300cb8c38676302d"
+    },
+    {
+      "source": "ci-46220666556/local-phase-race-final.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/local-phase-race-final.jsonl.gz",
+      "raw_bytes": 67298,
+      "stored_bytes": 3356,
+      "raw_sha256": "6fce3c65d0d6ce3175a8fcf656de155d34031363da3061097f5c455ad36c9510",
+      "stored_sha256": "4135641cf7a66f83550c695e4eaa54506cf0203bad40244581eed61cad79f7a6"
+    },
+    {
+      "source": "ci-46220666556/runtime-claim-wait-removed.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/runtime-claim-wait-removed.jsonl.gz",
+      "raw_bytes": 1852,
+      "stored_bytes": 431,
+      "raw_sha256": "277ffbde698533767be317e79e6e5b5029f14cd4595ebcb633aee462aa76f06a",
+      "stored_sha256": "d04df8a92e19dddad36dfab6f2b0ef678bce62418e5a7b4b3a32829affaefd59"
+    },
+    {
+      "source": "ci-46220666556/runtime-claim-wait-mutation.json",
+      "stored": "ci-cross-platform/ci-46220666556/runtime-claim-wait-mutation.json.gz",
+      "raw_bytes": 331,
+      "stored_bytes": 198,
+      "raw_sha256": "70f43dd0257409f0094f0f9adb92be2d5359c3c162e4234fff3698616497390f",
+      "stored_sha256": "86520856438617b95a28c1dc6b6863611bdb60020294242912b9c5793392ee1f"
+    },
+    {
+      "source": "ci-46220666556/local-phase-restored-green.jsonl",
+      "stored": "ci-cross-platform/ci-46220666556/local-phase-restored-green.jsonl.gz",
+      "raw_bytes": 14334,
+      "stored_bytes": 1078,
+      "raw_sha256": "82b01f8fe933cc5147ce182cdcaedfab2deb74197510e5191a54a8b242ddc59d",
+      "stored_sha256": "e4ebee09e93ca539ba86ce572981a96f59edb738ab302a71e7819dcd4597ecaf"
+    },
+    {
+      "source": "merge-main-result.json",
+      "stored": "ci-cross-platform/merge-main-result.json.gz",
+      "raw_bytes": 343,
+      "stored_bytes": 257,
+      "raw_sha256": "e8d475373e12e6d73f7013af1155a013efcab80e4506bf518b57d7d1ce933ddd",
+      "stored_sha256": "e3c6a0bd063581340c2c2db352303b1d6905022f45b5776e21c524c882c2822b"
+    },
+    {
+      "source": "merge-main-post-merge.jsonl",
+      "stored": "ci-cross-platform/merge-main-post-merge.jsonl.gz",
+      "raw_bytes": 53788,
+      "stored_bytes": 4253,
+      "raw_sha256": "5c8016cd279716c48c7801c781402bd66264e39f371c47b83f8b4fb66a774ead",
+      "stored_sha256": "0454513bbd318e9e8b9cbd023de34183426ebef324b71710418bb4d1ed929cbe"
+    },
+    {
+      "source": "merge-main-post-merge-gate.json",
+      "stored": "ci-cross-platform/merge-main-post-merge-gate.json.gz",
+      "raw_bytes": 492,
+      "stored_bytes": 305,
+      "raw_sha256": "a9937fcce9b3efd79a41458c23098eb89be5a56eda690c4061036ae203206953",
+      "stored_sha256": "474007305001cbe8fa4951280422a4040e0d147d5a2a472a208a3981052e3f8c"
+    },
+    {
+      "source": "ci-pack.py",
+      "stored": "ci-cross-platform/ci-pack.py.gz",
+      "raw_bytes": 16317,
+      "stored_bytes": 5591,
+      "raw_sha256": "0a0f39fc78b0b7b9f3e9aebe960083fbc2dd35ea0f87009fd854db72cc63c099",
+      "stored_sha256": "cab6894499c7d1eba441178580a0bcc41d5ee6f922947b52dd577cd368d47eac"
+    }
+  ],
+  "local_gate_boundary": "Intermediate full1999/race216 preceded the final same-handle Stat change. Final AI race203 passed. Final whole-suite evidence is the paired CI at source_commit.",
+  "scope": "Shared Go business logic and settings/status UI. Not native WinFsp/FUSE/GUI, live model/cloud, installer acceptance, or full R/V/S/T completion."
+}

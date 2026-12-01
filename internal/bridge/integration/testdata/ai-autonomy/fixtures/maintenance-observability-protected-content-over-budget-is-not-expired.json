@@ -1,0 +1,13 @@
+{
+  "case_id": "maintenance-observability-protected-content-over-budget-is-not-expired",
+  "scenario_ids": [
+    "S29"
+  ],
+  "mode": "protected_over_budget",
+  "expected_disposition": "over_budget_protected",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ]
+}

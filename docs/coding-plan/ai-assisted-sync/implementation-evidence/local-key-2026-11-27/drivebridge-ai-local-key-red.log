@@ -1,0 +1,15 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/ai_settings_test.go:58:21: undefined: platform.NewAISecretsWithLocalDir
+internal/bridge/manager/ai_settings_test.go:58:48: m.aiLocalKeyDir undefined (type *Manager has no field or method aiLocalKeyDir)
+# github.com/rclone/rclone/internal/bridge/platform [github.com/rclone/rclone/internal/bridge/platform.test]
+internal/bridge/platform/ai_secret_local_test.go:13:10: undefined: SaveLocalAISecret
+internal/bridge/platform/ai_secret_local_test.go:14:5: undefined: NewAISecretsWithLocalDir
+internal/bridge/platform/ai_secret_local_test.go:16:9: undefined: NewAISecretsWithLocalDir
+internal/bridge/platform/ai_secret_local_test.go:18:9: undefined: NewAISecretsWithLocalDir
+internal/bridge/platform/ai_secret_local_test.go:20:10: undefined: SaveLocalAISecret
+internal/bridge/platform/ai_secret_local_test.go:21:10: undefined: DeleteLocalAISecret
+internal/bridge/platform/ai_secret_local_test.go:27:11: undefined: SaveLocalAISecret
+internal/bridge/platform/ai_secret_local_test.go:32:5: undefined: NewAISecretsWithLocalDir
+FAIL	github.com/rclone/rclone/internal/bridge/platform [build failed]
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

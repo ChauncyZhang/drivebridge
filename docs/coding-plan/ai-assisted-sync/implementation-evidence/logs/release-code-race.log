@@ -1,0 +1,22 @@
+# github.com/rclone/rclone/internal/bridge/ai.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1559058437/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/markdown.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-1416589172/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	github.com/rclone/rclone/internal/bridge/ai	7.654s
+# github.com/rclone/rclone/internal/bridge/store.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3617484104/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	github.com/rclone/rclone/internal/bridge/markdown	6.082s
+# github.com/rclone/rclone/internal/bridge/integration.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-4247238983/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/manager.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-2174817473/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# github.com/rclone/rclone/internal/bridge/sync.test
+ld: warning: '/private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/go-link-3866735125/000013.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	github.com/rclone/rclone/internal/bridge/store	168.928s
+ok  	github.com/rclone/rclone/internal/bridge/sync	279.343s
+--- FAIL: TestDesktopStopSerializesWithAutomaticStart (2.06s)
+    desktop_test.go:154: recovered stopped worker: {WaitingForParent:0 CloudSyncInterval:5m0s History:<nil> Issues:[] DirectoryIndex:<nil> CacheBytes:<nil> SchemaVersion:1 MountID:bb05c504-4ff1-4386-9f89-42b9b649ef74 Running:false LocalSaved:true VFSPending:0 Queued:0 Inflight:0 Conflicts:0 CloudState:stopped LastError:} context deadline exceeded
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	184.099s
+ok  	github.com/rclone/rclone/internal/bridge/integration	202.451s
+FAIL

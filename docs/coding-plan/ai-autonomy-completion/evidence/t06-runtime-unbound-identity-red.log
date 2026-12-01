@@ -1,0 +1,6 @@
+=== RUN   TestProtectedWorkerMissingIdentityStillRequiresLogin
+    history_worker_runtime_test.go:209: unbound worker lost login-required classification: invalid history protection scope
+--- FAIL: TestProtectedWorkerMissingIdentityStillRequiresLogin (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.610s
+FAIL

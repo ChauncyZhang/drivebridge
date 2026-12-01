@@ -1,0 +1,13 @@
+{
+  "case_id": "format-division-paragraph-html",
+  "scenario_ids": [
+    "S11"
+  ],
+  "kind": "file",
+  "base": "Previous input\n\nStable footer\n",
+  "local": "<div class=\"presentational\">Body text</div>\n\nStable footer\n",
+  "remote": "Previous input\n\nStable footer\n",
+  "proposal": "<p>Body text</p>\n\nStable footer\n",
+  "expected_output": "Body text\n\nStable footer\n",
+  "rejection": ""
+}

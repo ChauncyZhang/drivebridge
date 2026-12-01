@@ -1,0 +1,52 @@
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_ai_off
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_canceled
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_new_save
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_ai_off
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_canceled
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_new_save
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_ai_off
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_canceled
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_new_save
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read
+    ai_read_recovery_crash_test.go:195: original completed read still requires manual intervention unknown result
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_ai_off
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_canceled
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_new_save
+=== RUN   TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_wrong_identity
+--- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation (3.57s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read (0.24s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_ai_off (0.25s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_canceled (0.26s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/document/after_read_new_save (0.24s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read (0.18s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_ai_off (0.18s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_canceled (0.19s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/markdown/after_read_new_save (0.26s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read (0.19s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_ai_off (0.19s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_canceled (0.20s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/after_read_new_save (0.18s)
+    --- FAIL: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read (0.18s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_ai_off (0.20s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_canceled (0.19s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_new_save (0.24s)
+    --- PASS: TestAIReadRecoveryCrashKeepsOriginalObservationAndContinuation/binary/before_read_wrong_identity (0.20s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	5.110s
+FAIL

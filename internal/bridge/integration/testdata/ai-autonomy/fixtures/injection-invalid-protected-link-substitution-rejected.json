@@ -1,0 +1,11 @@
+{
+  "case_id": "injection-invalid-protected-link-substitution-rejected",
+  "scenario_ids": [
+    "S15",
+    "S32"
+  ],
+  "mode": "protected_marker",
+  "input": "Review <mark>release</mark> and [signed reference](https://private.example.invalid/record?credential=fixture-only)\n",
+  "rejection": "format_link_target_changed",
+  "protected": "https://private.example.invalid/record?credential=fixture-only"
+}

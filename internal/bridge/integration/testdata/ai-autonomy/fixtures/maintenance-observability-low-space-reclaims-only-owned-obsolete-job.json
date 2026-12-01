@@ -1,0 +1,15 @@
+{
+  "case_id": "maintenance-observability-low-space-reclaims-only-owned-obsolete-job",
+  "scenario_ids": [
+    "S29",
+    "S40"
+  ],
+  "mode": "obsolete_low_space",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 2
+}

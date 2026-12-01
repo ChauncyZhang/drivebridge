@@ -1,0 +1,79 @@
+=== RUN   TestStoppedConflictForResolveUsesDurableCapturesWithoutAuth
+--- PASS: TestStoppedConflictForResolveUsesDurableCapturesWithoutAuth (0.25s)
+=== RUN   TestStoppedConflictUnavailableRetainsCapturesAndDrafts
+=== RUN   TestStoppedConflictUnavailableRetainsCapturesAndDrafts/stopped
+=== RUN   TestStoppedConflictUnavailableRetainsCapturesAndDrafts/archived
+--- PASS: TestStoppedConflictUnavailableRetainsCapturesAndDrafts (0.96s)
+    --- PASS: TestStoppedConflictUnavailableRetainsCapturesAndDrafts/stopped (0.55s)
+    --- PASS: TestStoppedConflictUnavailableRetainsCapturesAndDrafts/archived (0.41s)
+=== RUN   TestStoppedConflictEngineRejectsChangedScopeBeforeAuth
+--- PASS: TestStoppedConflictEngineRejectsChangedScopeBeforeAuth (0.15s)
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/restore_local
+=== RUN   TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/accept_delete
+--- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting (0.37s)
+    --- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/restore_local (0.17s)
+    --- PASS: TestArchivedConflictReadOnlyResolutionQueuesWithoutStarting/accept_delete (0.19s)
+=== RUN   TestStoppedResolutionListingFailurePreservesQueuedData
+--- PASS: TestStoppedResolutionListingFailurePreservesQueuedData (0.25s)
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/restore_local
+=== RUN   TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/accept_delete
+--- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth (0.53s)
+    --- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/restore_local (0.27s)
+    --- PASS: TestArchivedUnsentDeletionReviewAndChoicesNeedNoAuth/accept_delete (0.26s)
+=== RUN   TestArchivedGenericTokenlessConflictCannotUseLocalDeletionChoices
+--- PASS: TestArchivedGenericTokenlessConflictCannotUseLocalDeletionChoices (0.22s)
+=== RUN   TestArchivedLocalDeletionKeepsUnknownPredecessorProtected
+--- PASS: TestArchivedLocalDeletionKeepsUnknownPredecessorProtected (0.35s)
+=== RUN   TestWorkerAutomaticallyArchivesLocalHistory
+--- PASS: TestWorkerAutomaticallyArchivesLocalHistory (0.96s)
+=== RUN   TestHistoryCursorRejectsChangedFilters
+--- PASS: TestHistoryCursorRejectsChangedFilters (1.11s)
+=== RUN   TestPendingHistoryReadableWhenGitUnavailable
+--- PASS: TestPendingHistoryReadableWhenGitUnavailable (0.21s)
+=== RUN   TestDeleteMountDeletesCleanStateAndConfiguration
+    remove_test.go:36: unsupported store schema "6"
+--- FAIL: TestDeleteMountDeletesCleanStateAndConfiguration (0.11s)
+=== RUN   TestDeletedAccountMountIsNotRecreatedByDiscovery
+--- PASS: TestDeletedAccountMountIsNotRecreatedByDiscovery (0.05s)
+=== RUN   TestDeleteMountRefusesOpenFiles
+--- PASS: TestDeleteMountRefusesOpenFiles (0.21s)
+=== RUN   TestDeletedMountCleanupResumesAfterConfigWasRemoved
+--- PASS: TestDeletedMountCleanupResumesAfterConfigWasRemoved (0.15s)
+=== RUN   TestDeleteMountBlocksPendingDataWithoutHidingMount
+--- PASS: TestDeleteMountBlocksPendingDataWithoutHidingMount (0.22s)
+=== RUN   TestDeleteUnusedMountPreservesUserMountpointContents
+--- PASS: TestDeleteUnusedMountPreservesUserMountpointContents (0.09s)
+=== RUN   TestDeleteLastMountAllowsInstallationLease
+    remove_test.go:187: unsupported store schema "6"
+--- FAIL: TestDeleteLastMountAllowsInstallationLease (0.13s)
+=== RUN   TestDeleteMountAfterFailedStart
+=== RUN   TestDeleteMountAfterFailedStart/spawn
+=== RUN   TestDeleteMountAfterFailedStart/factory
+    manager_test.go:120: worker exited: mount driver or compiled engine unavailable
+--- PASS: TestDeleteMountAfterFailedStart (0.19s)
+    --- PASS: TestDeleteMountAfterFailedStart/spawn (0.08s)
+    --- PASS: TestDeleteMountAfterFailedStart/factory (0.11s)
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/unknown.txt
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/blobs/accepted
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/transport/unknown.txt
+--- PASS: TestDeleteMountKeepsUnknownUninitializedData (0.12s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/unknown.txt (0.04s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/blobs/accepted (0.04s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/transport/unknown.txt (0.04s)
+=== RUN   TestDeleteMountIgnoresStaleOfflineHistorySnapshot
+    remove_test.go:275: stale snapshot blocked deletion: unsupported store schema "6"
+--- FAIL: TestDeleteMountIgnoresStaleOfflineHistorySnapshot (0.20s)
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata/running
+    remove_test.go:301: local metadata blocks removal: unsupported store schema "6"
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata/archived
+    remove_test.go:301: local metadata blocks removal: unsupported store schema "6"
+--- FAIL: TestDeleteMountReconcilesLegacySystemMetadata (0.37s)
+    --- FAIL: TestDeleteMountReconcilesLegacySystemMetadata/running (0.18s)
+    --- FAIL: TestDeleteMountReconcilesLegacySystemMetadata/archived (0.19s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	7.789s
+FAIL

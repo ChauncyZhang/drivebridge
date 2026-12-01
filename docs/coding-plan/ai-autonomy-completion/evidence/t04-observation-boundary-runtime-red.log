@@ -1,0 +1,31 @@
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum
+    ai_observation_test.go:138: wrong observation disposition: {OriginalFailure:0x140000bf340 Resolution:<nil> ResolvedFrom: Wait:<nil> WaitHistory:[{Reason:observation Condition:{Event:cooldown_elapsed Epoch: NotBefore:2026-11-27 20:28:52.528451 +0800 CST} TaskID:9129cf19-4e9b-4b18-8385-b508d17215db CycleID:67e202e85e2cee648e959996a9bc97526a836a3845a622d6c223c5be21cf139e OwnerKey:caef42f1f0901a92fea71f9482c8fec29a34a642adb9c12d19c9756f5ded8ce8 EpisodeID:452fc36f-6e4a-4474-bfdd-ce9b425add31 Target:{Type:directory_entry ProfileID:7747314a-60f2-4df7-8242-1240db929ae9 RepositoryID: NamespaceID: MountID:9fba06df-984f-4604-bc35-58e01ead2be0 EntryID:d86ea849-a539-46fd-aee4-9dfcbcff84f2 JobID: ConflictID: DiagnosticCycle:452fc36f-6e4a-4474-bfdd-ce9b425add31} Expected:{DraftEdited:false Target:{Type:directory_entry ProfileID:7747314a-60f2-4df7-8242-1240db929ae9 RepositoryID: NamespaceID: MountID:9fba06df-984f-4604-bc35-58e01ead2be0 EntryID:d86ea849-a539-46fd-aee4-9dfcbcff84f2 JobID: ConflictID: DiagnosticCycle:452fc36f-6e4a-4474-bfdd-ce9b425add31} Generation:1 IdentityDigest:original-object InputHash:volatile-record DraftHash: RemoteRevision: Bundle:{ID: CodecVersion:0 ProjectionVersion:0} PolicyRevision:0} ResumeState:diagnosing LastError: Since:0001-01-01 00:00:00 +0000 UTC ResumedAt:2026-11-27 12:29:52.586155 +0000 UTC}] OutputCorrections:0 OwnerKey:caef42f1f0901a92fea71f9482c8fec29a34a642adb9c12d19c9756f5ded8ce8 EpisodeID:452fc36f-6e4a-4474-bfdd-ce9b425add31 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:9129cf19-4e9b-4b18-8385-b508d17215db Revision:3 Target:{Type:directory_entry ProfileID:7747314a-60f2-4df7-8242-1240db929ae9 RepositoryID: NamespaceID: MountID:9fba06df-984f-4604-bc35-58e01ead2be0 EntryID:d86ea849-a539-46fd-aee4-9dfcbcff84f2 JobID: ConflictID: DiagnosticCycle:452fc36f-6e4a-4474-bfdd-ce9b425add31} Failure:api_error_unknown InputHash:a085f2b8aa5f029b2ded8089536e866db16d44320612fd220d58694c9d37260c CycleID:67e202e85e2cee648e959996a9bc97526a836a3845a622d6c223c5be21cf139e State:queued LastError: Failures:0 Completed:<nil> Summary: Capture:<nil> Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 12:29:52.444965 +0000 UTC UpdatedAt:2026-11-27 12:29:52.586155 +0000 UTC NextAt:2026-11-27 12:29:52.586155 +0000 UTC} <nil>
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked
+    ai_observation_test.go:61: invalid AI settings
+--- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (7.56s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/unchanged (0.65s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/changed (0.54s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/wrong_target (0.52s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/stopped (0.59s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/off (0.61s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/canceled (0.60s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown (0.69s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_extended (0.76s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/cooldown_maximum (0.83s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off (0.85s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped (0.58s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_revoked (0.34s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	8.452s
+FAIL

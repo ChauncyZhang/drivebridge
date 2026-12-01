@@ -1,0 +1,22 @@
+{
+  "rules-acceptance-before-first-readback.json": "204404dc62e74847709ea2f93beb14c72ae4d6e8fe3fb02343c7aaafefbd043e",
+  "rules-forged-confirmation-must-not-learn.json": "4aeda3faa741ae9a8b169f09a98bd782a5ac504661f1d67bed1793383c7bb484",
+  "rules-learning-disabled-keeps-confirmed-content.json": "b3f80c3f0e0b879662c7dcf8e73a3001f44df49a712d10c85e0857b7266be621",
+  "rules-promote-after-distinct-confirmed-documents.json": "f90eaea333157a6c480d9e8ff20ae297a72a6b11785e59668f40b671f5aab240",
+  "rules-protect-fenced-code-and-list.json": "7af80793e6ec3a10a1cea975a6cf2f827836905780776e83dde8aa50de3ec610",
+  "rules-protect-image-alt-and-resource.json": "0a98369bb85e7e47637714370dea8f4f9b7a5e5adb17fe4dbaf882efc72d4cff",
+  "rules-protect-inline-code.json": "6f96878ffb6d156c24bca70ca1f71c2a26ce089e8483780596b598fdf513d891",
+  "rules-protect-link-text-and-target.json": "9e95d7003a7a5c7b5a066e9f60c67f7831fed449f29bd44aa3d84d63a5591eba",
+  "rules-protect-table-value-and-context.json": "7803a2921cd72cbb71b6c13eb5b6383d6661602599d6bd4e0f1a6cfa90565156",
+  "rules-quarantine-preserves-later-user-draft.json": "64037290bda25dc4161ffd199c7d9745624b4440ad559976005b17e46443a543",
+  "rules-quarantined-pinned-bundle-cannot-write.json": "72df2847d78c61e5b6d94875ed9a31706f6bb2c50ce7e58bf79a681994364d1c",
+  "rules-replay-original-evidence-after-restart.json": "9107acc87fd005839cb54e6efe951b098985fa4b1c4a38be3964aaa18cb9d352",
+  "rules-reuse-compound-after-restart.json": "2af798b28fd79bb17451c28dff2b973987822387f3d9bf4ad1463275112536b8",
+  "rules-reuse-custom-bullet.json": "e1ddafe796b39b539c888022086499d9bb4cd7c21ecd092c75340176909af13b",
+  "rules-reuse-retains-chinese-and-count.json": "2aea16cc9906c6ceb0f8fa2dbe8f297ae988db026173b48d9c8e86ae298c32c0",
+  "rules-reuse-span-operator.json": "9cb0adcce237383ffb234f6ac70517ec500e6a7f205dba753dce060994eb31ae",
+  "rules-reuse-two-matched-spans.json": "e2a703354ebf724fd1dac9ba27b9b00d93e9a5b8d7064e589577054ca3bc809e",
+  "rules-reuse-underline-operator.json": "e6772e45d7ac9c1d5304d664bb4d5cb71a1dbc9133e0635a294ecf0d36820762",
+  "rules-reuse-with-model-disabled.json": "5ffb02af6291fa66ac91f0d8e69de649e71fa25439bb2ff4da870100bbc78918",
+  "rules-same-account-document-scope.json": "c3f44821bd9b3fa5ee553ffba8820facb4ede834a3bb54fa4a5c3f8eb490cb5e"
+}

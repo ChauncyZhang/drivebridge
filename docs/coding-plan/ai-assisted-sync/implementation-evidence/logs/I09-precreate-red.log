@@ -1,0 +1,6 @@
+# github.com/rclone/rclone/internal/bridge/sync [github.com/rclone/rclone/internal/bridge/sync.test]
+internal/bridge/sync/ai_create_test.go:75:28: capture.PreCreate undefined (type model.AICapture has no field or method PreCreate)
+internal/bridge/sync/ai_create_test.go:89:16: validation.Phase undefined (type model.AIValidation has no field or method Phase)
+internal/bridge/sync/ai_create_test.go:89:56: validation.Losses undefined (type model.AIValidation has no field or method Losses)
+FAIL	github.com/rclone/rclone/internal/bridge/sync [build failed]
+FAIL

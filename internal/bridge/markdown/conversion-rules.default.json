@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "rules": [
+    {"id":"simple-break-paragraph","source":"<br>","target":"\n","context":"paragraph","match":"simple_html_break"},
+    {"id":"simple-break-table","source":"<br>","target":"; ","context":"table","match":"simple_html_break"},
+    {"id":"yaml-front-matter","source":"---","target":"yaml_code_block","context":"document","match":"front_matter"},
+    {"id":"plain-table-resize","source":"table","target":"preserve_cells","context":"document","match":"table_resize"},
+    {"id":"basic-inline-html","source":"strong|b|em|i","target":"native_emphasis","context":"document","match":"basic_inline_html"},
+    {"id":"simple-html-paragraph","source":"p|div","target":"native_paragraph","context":"document","match":"simple_html_paragraph"},
+    {"id":"indented-code","source":"indented_code","target":"native_code_block","context":"document","match":"indented_code"},
+    {"id":"ordinary-dollar-text","source":"$","target":"preserve_text","context":"document","match":"ordinary_dollar_text"}
+  ]
+}

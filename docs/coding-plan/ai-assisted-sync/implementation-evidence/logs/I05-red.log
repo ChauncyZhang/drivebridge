@@ -1,0 +1,10 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/repository_test.go:19:12: undefined: OpenRepository
+internal/bridge/ai/repository_test.go:23:19: undefined: OpenRepository
+internal/bridge/ai/repository_test.go:39:11: undefined: OpenRepository
+internal/bridge/ai/repository_test.go:55:12: undefined: OpenRepository
+internal/bridge/ai/repository_test.go:69:11: undefined: OpenRepository
+internal/bridge/ai/repository_test.go:74:107: undefined: ErrBudget
+internal/bridge/ai/repository_test.go:80:107: undefined: ErrBudget
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

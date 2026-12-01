@@ -1,0 +1,15 @@
+{
+  "main_pass": 11,
+  "nested_pass": 13,
+  "main_skip": 1,
+  "skips": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestHistoricalTaskScanCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/ai": 4.3
+  },
+  "exit_code": 0
+}

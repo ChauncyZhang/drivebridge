@@ -1,0 +1,47 @@
+=== RUN   TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners
+--- PASS: TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners (0.13s)
+=== RUN   TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership
+--- PASS: TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership (0.22s)
+=== RUN   TestProtectedCredentialGuardRefusesMissingKnownStore
+--- PASS: TestProtectedCredentialGuardRefusesMissingKnownStore (0.08s)
+=== RUN   TestDeleteMountDeletesCleanStateAndConfiguration
+--- PASS: TestDeleteMountDeletesCleanStateAndConfiguration (0.21s)
+=== RUN   TestDeletedAccountMountIsNotRecreatedByDiscovery
+--- PASS: TestDeletedAccountMountIsNotRecreatedByDiscovery (0.07s)
+=== RUN   TestDeleteMountRefusesOpenFiles
+--- PASS: TestDeleteMountRefusesOpenFiles (0.23s)
+=== RUN   TestDeletedMountCleanupResumesAfterConfigWasRemoved
+--- PASS: TestDeletedMountCleanupResumesAfterConfigWasRemoved (0.16s)
+=== RUN   TestDeleteMountBlocksPendingDataWithoutHidingMount
+--- PASS: TestDeleteMountBlocksPendingDataWithoutHidingMount (0.15s)
+=== RUN   TestDeleteUnusedMountPreservesUserMountpointContents
+--- PASS: TestDeleteUnusedMountPreservesUserMountpointContents (0.05s)
+=== RUN   TestDeleteLastMountAllowsInstallationLease
+--- PASS: TestDeleteLastMountAllowsInstallationLease (0.15s)
+=== RUN   TestDeleteMountAfterFailedStart
+=== RUN   TestDeleteMountAfterFailedStart/spawn
+=== RUN   TestDeleteMountAfterFailedStart/factory
+    manager_test.go:120: worker exited: mount driver or compiled engine unavailable
+--- PASS: TestDeleteMountAfterFailedStart (0.23s)
+    --- PASS: TestDeleteMountAfterFailedStart/spawn (0.06s)
+    --- PASS: TestDeleteMountAfterFailedStart/factory (0.17s)
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/unknown.txt
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/blobs/accepted
+=== RUN   TestDeleteMountKeepsUnknownUninitializedData/transport/unknown.txt
+--- PASS: TestDeleteMountKeepsUnknownUninitializedData (0.13s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/unknown.txt (0.05s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/blobs/accepted (0.04s)
+    --- PASS: TestDeleteMountKeepsUnknownUninitializedData/transport/unknown.txt (0.04s)
+=== RUN   TestDeleteMountIgnoresStaleOfflineHistorySnapshot
+--- PASS: TestDeleteMountIgnoresStaleOfflineHistorySnapshot (0.28s)
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata/running
+=== RUN   TestDeleteMountReconcilesLegacySystemMetadata/archived
+--- PASS: TestDeleteMountReconcilesLegacySystemMetadata (0.46s)
+    --- PASS: TestDeleteMountReconcilesLegacySystemMetadata/running (0.23s)
+    --- PASS: TestDeleteMountReconcilesLegacySystemMetadata/archived (0.23s)
+=== RUN   TestInstallationRejectsForeignConfigReference
+--- PASS: TestInstallationRejectsForeignConfigReference (0.03s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/manager	3.277s

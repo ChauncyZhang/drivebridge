@@ -1,0 +1,2 @@
+Migrating only this test configuration key into a local plaintext file. A final legacy Keychain prompt may appear.
+{"version": "0.2.39", "storage": "local_plaintext_file", "key_file": "/Users/rrong/Library/Application Support/DriveBridge AI Test/ai-settings-keys/3b617205-953c-4dfa-abf9-3bd6fd3a29c4.key", "public_settings_redacted": true, "legacy_keychain_entry_removed": true, "migration": "completed"}

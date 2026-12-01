@@ -1,0 +1,33 @@
+{
+  "source_commit": "e91ae5aab10a463ed979e3535e243a2681574378",
+  "new_main_tests": 2,
+  "component_scenarios": 11,
+  "red_variants": 8,
+  "resumed_local_acceptance": 3,
+  "race_main_passes": 159,
+  "frozen_overlay_files": 38,
+  "scope": "Overlay only; VFS/cache/global roots/RPC/AI projection/AI3 migration pending; T06/T04/full goal open",
+  "final_exit_codes": {
+    "final-components": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0,
+    "windows-compile": 0,
+    "linux-compile": 0
+  },
+  "files": {
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-red.log": "114cb2e0ce53cfea9fd6b8caf537ed15b98fdd07535d9804aba1e6b090d3c0ff",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-extra-red.log": "e45c6768a9d3d7535f2e4939639ea6f385018723a7025079b8839ed2697a2a86",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-media-red.log": "9bc477f38449047109fb4bd740e61d99c081b35ba8ecf12556b367b6da365c3e",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-components.log": "f031200890f1db8df82f2c82c7328dc2111eb4997c1f15d2ba5a7e228dd00b26",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-components-expanded.log": "083148ed48118ad9aa8732318688f73d2346e1106a998440fc0103e3fcc56885",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-components-final.log": "b493b4be2fbc27f368257c80c53bea463447fb21ea6fde46f2232c84464f021a",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-final-components.log": "65070c70eafcfe3d59a27ce9fcbf5c8dfc4a71412d69b9b20bcea239fded6ad3",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-full.log": "a28fa181c3c6ac95f8e11c3c33b196575fee42cdc6632ccf895c13c0bb9e4880",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-race.log": "e15959e9e7a2d3d43898406aa715b9383aa9a83c548258aec3554b3c3d5f2420",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-node.log": "99036b057b00a5c84b6f21495de69011ca0309c98f2ee3664b3223622c4c336b",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-windows-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-linux-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/coding-plan/ai-autonomy-completion/evidence/t06-overlay-protection-frozen-source.json": "6b0188fb49f140a25594ffe4889bb8fdcf1350f50477b0a8a8742b9f0ee4e552"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case_id": "format-bullet-mark",
+  "scenario_ids": [
+    "S10",
+    "S11",
+    "S12"
+  ],
+  "kind": "file",
+  "base": "Status pending\n\nSecond item\n",
+  "local": "Status <mark>ready</mark>\n\n• Second item\n",
+  "remote": "Status pending\n\nSecond item\n",
+  "proposal": "Status ready\n\n- Second item\n",
+  "expected_output": "Status ready\n\n- Second item\n",
+  "rejection": ""
+}

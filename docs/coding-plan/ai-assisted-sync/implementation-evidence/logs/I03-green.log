@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/platform
+internal/bridge/platform/ai_secret_darwin.go:19:52: warning: 'kSecUseAuthenticationUIFail' is deprecated: first deprecated in macOS 11.0 - Instead of kSecUseAuthenticationUI, use kSecUseAuthenticationContext and set LAContext.interactionNotAllowed property [-Wdeprecated-declarations]
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/SecItem.h:1078:26: note: 'kSecUseAuthenticationUIFail' has been explicitly marked deprecated here
+# github.com/rclone/rclone/internal/bridge/platform [github.com/rclone/rclone/internal/bridge/platform.test]
+internal/bridge/platform/ai_secret_darwin.go:19:52: warning: 'kSecUseAuthenticationUIFail' is deprecated: first deprecated in macOS 11.0 - Instead of kSecUseAuthenticationUI, use kSecUseAuthenticationContext and set LAContext.interactionNotAllowed property [-Wdeprecated-declarations]
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/SecItem.h:1078:26: note: 'kSecUseAuthenticationUIFail' has been explicitly marked deprecated here
+ok  	github.com/rclone/rclone/internal/bridge/config	0.915s
+ok  	github.com/rclone/rclone/internal/bridge/platform	0.450s

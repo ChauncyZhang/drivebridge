@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/waiting_observation_test.go:95:55: unknown field CredentialEpoch in struct literal of type Pipeline
+internal/bridge/ai/waiting_observation_test.go:104:127: got.Wait.Condition.CredentialEpoch undefined (type ResumeCondition has no field or method CredentialEpoch)
+internal/bridge/ai/waiting_observation_test.go:117:128: unknown field CredentialEpoch in struct literal of type ResumeCondition
+internal/bridge/ai/waiting_observation_test.go:118:137: unknown field CredentialEpoch in struct literal of type WakeEvent
+internal/bridge/ai/waiting_observation_test.go:122:10: event.CredentialEpoch undefined (type WakeEvent has no field or method CredentialEpoch)
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

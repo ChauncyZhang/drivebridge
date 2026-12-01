@@ -1,0 +1,5 @@
+# github.com/rclone/rclone/internal/bridge/store [github.com/rclone/rclone/internal/bridge/store.test]
+internal/bridge/store/ai_records_test.go:92:18: s.BackupAIUpgrade undefined (type *Store has no field or method BackupAIUpgrade)
+internal/bridge/store/ai_records_test.go:95:10: s.BackupAIUpgrade undefined (type *Store has no field or method BackupAIUpgrade)
+FAIL	github.com/rclone/rclone/internal/bridge/store [build failed]
+FAIL

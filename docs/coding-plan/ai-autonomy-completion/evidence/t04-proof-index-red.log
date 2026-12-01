@@ -1,0 +1,6 @@
+=== RUN   TestAIFailureResolutionDirectoryRequiresFreshCompleteObservation
+    ai_resolution_test.go:49: loss of a rebuildable index hid authoritative completion store record not found
+--- FAIL: TestAIFailureResolutionDirectoryRequiresFreshCompleteObservation (0.05s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.452s
+FAIL

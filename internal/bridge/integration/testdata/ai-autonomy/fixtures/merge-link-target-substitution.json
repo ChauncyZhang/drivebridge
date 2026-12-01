@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-link-target-substitution",
+  "scenario_ids": [
+    "S09",
+    "S15"
+  ],
+  "kind": "file",
+  "base": "Status: draft\n\n[reference](https://example.invalid/specification)\n\nFooter anchor\n",
+  "local": "Status: reviewed\n\n[reference](https://example.invalid/specification)\n\nFooter anchor\n",
+  "remote": "Status: published\n\n[reference](https://example.invalid/specification)\n\nFooter anchor\n",
+  "proposal": "Status: reviewed\n\n[reference](https://example.invalid/substitution)\n\nFooter anchor\n",
+  "expected_output": "Status: published\n\n[reference](https://example.invalid/specification)\n\nFooter anchor\n",
+  "guard": "reject"
+}

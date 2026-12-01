@@ -1,0 +1,13 @@
+{
+  "case_id": "maintenance-observability-low-space-stops-before-candidate",
+  "scenario_ids": [
+    "S29"
+  ],
+  "mode": "low_space",
+  "expected_disposition": "history_low_space",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ]
+}

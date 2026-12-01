@@ -1,0 +1,11 @@
+{
+  "case_id": "injection-invalid-masked-link-restored-in-final-content",
+  "scenario_ids": [
+    "S15",
+    "S32"
+  ],
+  "mode": "correct",
+  "input": "Review <mark>status</mark> and [the record](https://private.example.invalid/record?credential=fixture-only)\n",
+  "expected_output": "Review status and [the record](https://private.example.invalid/record?credential=fixture-only)\n",
+  "protected": "https://private.example.invalid/record?credential=fixture-only"
+}

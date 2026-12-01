@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-reuse-retains-chinese-and-count",
+  "scenario_ids": [
+    "S37",
+    "S38"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "reuse",
+  "first_input": "alpha <mark>初次文档 1729</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha 初次文档 1729 gamma\n\nstable line\n",
+  "second_input": "alpha <mark>另一内容 684</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha 另一内容 684 gamma\n\nstable line\n"
+}

@@ -1,0 +1,12 @@
+{
+  "case_id": "discovery-wake-foreign-account-page-cannot-seed-work",
+  "scenario_ids": [
+    "S21"
+  ],
+  "mode": "foreign_page",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 1,
+  "expected_disposition": "stopped"
+}

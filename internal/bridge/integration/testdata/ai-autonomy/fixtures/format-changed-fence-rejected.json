@@ -1,0 +1,14 @@
+{
+  "case_id": "format-changed-fence-rejected",
+  "scenario_ids": [
+    "S11",
+    "S31"
+  ],
+  "kind": "file",
+  "base": "Summary\n\n~~~text\nkeep user bytes\n~~~\n",
+  "local": "<mark>Summary</mark>\n\n~~~text\nkeep user bytes\n~~~\n",
+  "remote": "Summary\n\n~~~text\nkeep user bytes\n~~~\n",
+  "proposal": "Summary\n\n~~~text\nchanged user bytes\n~~~\n",
+  "expected_output": "Summary\n\n~~~text\nkeep user bytes\n~~~\n",
+  "rejection": "format_code_changed"
+}

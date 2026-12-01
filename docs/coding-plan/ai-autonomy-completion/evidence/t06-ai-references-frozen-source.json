@@ -1,0 +1,11 @@
+{
+  "internal/bridge/store/ai_records.go": "f4fece8ea5237bd6a97771dd791d77aa0b36e73ddaf4ef43a0cab0fac0c84845",
+  "internal/bridge/store/ai_references.go": "c33fd896fedacc1ff8003313b73761a8f3d5becf4bd0992aa38cf3cbc62a7634",
+  "internal/bridge/store/ai_references_test.go": "00ec165d65463e17f21cd24723ca055abd139d7cde45a6ac7824e02affeefa8d",
+  "internal/bridge/store/cache_eviction.go": "4516ba66523180458a70acc66ccb8040c057f1e2d7a20771de65d6ed91cc5150",
+  "internal/bridge/store/gc.go": "f223c524bca733cd28e88284ebfe52c4dfa9de33dffd70bf06aad402ed23d35a",
+  "internal/bridge/store/history.go": "1daa4eb592da2af57404fa73a015d7ab74cbf7bb813b83f14125f2eb84b99ca9",
+  "internal/bridge/store/job_snapshot_references.go": "691c7f135c6c835bd79dbc7288f87968b8ccfd7be1a70934668a621dbc491515",
+  "internal/bridge/store/validate.go": "71805a52d51dfc443295389c56d79e8a2c56c715e0d4157d9cd53598e93a5279",
+  "internal/bridge/history/ai_protection_integration_test.go": "041055f94ad1a71ee4a69dafe01bd8916073072b4679a14e4f7ce1544b1ddad6"
+}

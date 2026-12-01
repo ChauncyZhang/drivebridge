@@ -1,0 +1,17 @@
+{
+  "main_pass": 17,
+  "nested_pass": 15,
+  "main_skip": 1,
+  "skips": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/auth",
+      "test": "TestReferenceInventoryNonregularHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/config": 1.2770000000000001,
+    "github.com/rclone/rclone/internal/bridge/auth": 1.581,
+    "github.com/rclone/rclone/internal/bridge/manager": 1.288
+  },
+  "exit_code": 0
+}

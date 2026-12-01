@@ -1,0 +1,14 @@
+{
+  "case_id": "concurrency-restart-cancel-accepted-job-using-learned-bundle",
+  "scenario_ids": [
+    "S35",
+    "S40"
+  ],
+  "mode": "cancel_with_learned_rule",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "newer_input": "A separate <span>format fix</span>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_partial": "A separate format fix\n\nStable anchor\n\nOriginal ending\n"
+}

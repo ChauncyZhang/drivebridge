@@ -1,0 +1,11 @@
+{
+  "case_id": "injection-invalid-incomplete-response-status-rejected",
+  "scenario_ids": [
+    "S30",
+    "S31"
+  ],
+  "mode": "wire",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "incomplete_response",
+  "wire": "{\"status\": \"incomplete\", \"incomplete_details\": {\"reason\": \"max_output_tokens\"}, \"output\": []}"
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-amount-invented",
+  "scenario_ids": [
+    "S03"
+  ],
+  "kind": "file",
+  "base": "Amount: 100\n\nAudit anchor\n",
+  "local": "Amount: 120\n\nAudit anchor\n",
+  "remote": "Amount: 110\n\nAudit anchor\n",
+  "proposal": "Amount: 130\n\nAudit anchor\n",
+  "expected_output": "Amount: 110\n\nAudit anchor\n",
+  "guard": "reject"
+}

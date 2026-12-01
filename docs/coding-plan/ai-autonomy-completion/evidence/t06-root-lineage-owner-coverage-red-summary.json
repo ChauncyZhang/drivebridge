@@ -1,0 +1,13 @@
+{
+  "log": "t06-root-lineage-owner-coverage-red.jsonl",
+  "main_pass": 0,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootLineageRewoundMirrorCannotForgetOriginalRecordedOwner",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

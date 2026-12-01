@@ -1,0 +1,13 @@
+--- FAIL: TestAILearnOnlyConfirmedThenReuse (0.46s)
+    ai_rules_test.go:63: crash replay changed learned artifact [{[] [] {dff7c2d563b8f827b33f416177a0f3ab05b9f4bec23383c0d96fd023c6df0c92 1 format 0ae2d5d0-930d-40d0-86ab-782a6ced4245 a7c9d0b6-86d8-4c33-8785-24b32d0593f9 docx paragraph <mark> unwrap_supported_inline_preserve_text [code link resource table] []} {d4ac32a3e38c142853c832cb135ca346d91a2ccf42f4fb688fec95412df1b155 1 2} {repair 0x140003a1930 <nil>} false  2026-11-27 01:49:05.862219 +0800 CST m=+0.451273376}] <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.006s
+--- FAIL: TestAIRecoveryQuarantinePreservesIndependentFormatPointer (0.05s)
+    ai_records_test.go:150: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/ai_records_test.go:150
+        	Error:      	Received unexpected error:
+        	            	AI upgrade requires a prepared lifecycle backup
+        	Test:       	TestAIRecoveryQuarantinePreservesIndependentFormatPointer
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.004s
+FAIL

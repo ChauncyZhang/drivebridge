@@ -1,3 +1,5 @@
+//go:build !drivebridge_feishu
+
 // Package all imports all the commands
 package all
 
@@ -28,6 +30,8 @@ import (
 	_ "github.com/rclone/rclone/cmd/dedupe"
 	_ "github.com/rclone/rclone/cmd/delete"
 	_ "github.com/rclone/rclone/cmd/deletefile"
+	_ "github.com/rclone/rclone/cmd/desktop"
+	_ "github.com/rclone/rclone/cmd/feishu"
 	_ "github.com/rclone/rclone/cmd/genautocomplete"
 	_ "github.com/rclone/rclone/cmd/gendocs"
 	_ "github.com/rclone/rclone/cmd/gitannex"

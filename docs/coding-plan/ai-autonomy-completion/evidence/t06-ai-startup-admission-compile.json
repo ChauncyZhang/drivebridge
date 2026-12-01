@@ -1,0 +1,12 @@
+[
+  {
+    "os": "windows",
+    "package": "manager",
+    "exit": 0
+  },
+  {
+    "os": "linux",
+    "package": "manager",
+    "exit": 0
+  }
+]

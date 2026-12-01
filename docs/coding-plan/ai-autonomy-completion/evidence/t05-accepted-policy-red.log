@@ -1,0 +1,10 @@
+--- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (1.90s)
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (0.62s)
+        ai_apply_policy_pipeline_test.go:119: accepted original repair not handed to current policy stopped <nil>
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt (0.65s)
+        ai_apply_policy_pipeline_test.go:119: accepted original repair not handed to current policy stopped <nil>
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing (0.62s)
+        ai_apply_policy_pipeline_test.go:119: accepted original repair not handed to current policy stopped <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	2.512s
+FAIL

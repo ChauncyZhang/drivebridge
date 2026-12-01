@@ -1,0 +1,14 @@
+--- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy (3.42s)
+    --- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/missing_admission (0.71s)
+        ai_apply_policy_pipeline_test.go:229: pending accepted-job recovery did not continue waiting_condition recovery_unconfirmed <nil>
+    --- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/cancel (0.66s)
+        ai_apply_policy_pipeline_test.go:203: cancel discarded pending recovery observation verifying <nil>
+    --- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/transport_wait (0.60s)
+        ai_apply_policy_pipeline_test.go:210: transport wait lost pending recovery observation waiting_condition <nil>
+    --- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_before_admission (0.66s)
+        ai_apply_policy_pipeline_test.go:229: pending accepted-job recovery did not continue waiting_condition recovery_unconfirmed <nil>
+    --- FAIL: TestAcceptedApplyContinuationPreservesPendingRecoveryAndCurrentPolicy/policy_after_admission (0.78s)
+        ai_apply_policy_pipeline_test.go:229: pending accepted-job recovery did not continue verifying_recovery awaiting_recovery_readback <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	4.079s
+FAIL

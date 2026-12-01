@@ -1,0 +1,21 @@
+2026/11/28 05:23:28 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+    history_protection_test.go:125: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+    history_protection_test.go:125: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+    history_protection_test.go:125: profile waiter retained managed path ownership 0 1
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+    history_protection_test.go:125: profile waiter retained managed path ownership 1 0
+--- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations (0.06s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.03s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.01s)
+FAIL
+2026/11/28 05:23:28 ERROR : error listing: directory not found
+2026/11/28 05:23:28 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1362490924: no such file or directory
+2026/11/28 05:23:28 NOTICE: purge failed: directory not found
+FAIL	github.com/rclone/rclone/vfs	1.011s
+FAIL

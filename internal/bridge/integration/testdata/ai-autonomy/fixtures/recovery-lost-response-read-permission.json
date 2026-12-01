@@ -1,0 +1,12 @@
+{
+  "case_id": "recovery-lost-response-read-permission",
+  "scenario_ids": [
+    "S20",
+    "S22"
+  ],
+  "setup": "response_lost",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "verified binary payload 星\n",
+  "change": "provider_permission"
+}

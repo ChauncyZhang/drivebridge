@@ -1,0 +1,161 @@
+{
+  "final-components": {
+    "main_tests": {
+      "pass": 10
+    },
+    "failures": []
+  },
+  "regression": {
+    "main_tests": {
+      "pass": 78,
+      "skip": 2
+    },
+    "failures": []
+  },
+  "race": {
+    "main_tests": {
+      "pass": 78,
+      "skip": 2
+    },
+    "failures": []
+  },
+  "auth-config": {
+    "main_tests": {
+      "pass": 77,
+      "skip": 1
+    },
+    "failures": []
+  },
+  "product_commit": "61394d597d388935053a2725adf7fa51475e2d4b",
+  "scope": "read-only private candidate discovery only; no native runner/protection/quota integration",
+  "regression_pattern_zero_matches": [
+    "auth",
+    "config"
+  ],
+  "auth_config_independent_full": true,
+  "compile_targets": {
+    "windows": 0,
+    "linux": 0
+  },
+  "artifacts": [
+    {
+      "file": "t06-ai-catalogue-discovery-auth-config.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-auth-config.jsonl.gz",
+      "original_sha256": "f77c754e76717779e5fa22e2dcd19956936fd6c7ffc6e6f40885bf827f356bb0",
+      "stored_sha256": "0ba6654db5ce14a34acf9c4380fa5e943193ef80d60a695a3a31adf49c6d8fe2",
+      "original_bytes": 129930,
+      "stored_bytes": 9337
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-compile.json",
+      "original_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "stored_sha256": "25af5fc52e2e901f772eb516d1f35ace2c64d02083fe94f332bf13793cc9792c",
+      "original_bytes": 97,
+      "stored_bytes": 97
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-compile.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-components.jsonl.gz",
+      "original_sha256": "d2650987315b80bea37faabe8dc181466e8baec5977dd1027f126c8df2e85242",
+      "stored_sha256": "fc73a525b374ed7a92b37af17c08ed4580982bff5e948b14b7e37e9b9545d346",
+      "original_bytes": 21428,
+      "stored_bytes": 1611
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-final-components.jsonl.gz",
+      "original_sha256": "6cb8dd225295c654adaa1e6f48c1d9ae001151d28cf9b5ceaf0ae3335d5d1a1f",
+      "stored_sha256": "8b2944f611e2fbdf327061734f2e306521501c8134b56f37c0ddcadf3356fc6f",
+      "original_bytes": 26477,
+      "stored_bytes": 1894
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-first-green.jsonl.gz",
+      "original_sha256": "282070298ba04c040735b39e07c47ab9b4bf8a3363f1c278b60d95568d40256d",
+      "stored_sha256": "5998d20882aee9106e04ce7707f27337b266444c7345ffea69e433e036a7dcb0",
+      "original_bytes": 12078,
+      "stored_bytes": 1032
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-frozen-source.json",
+      "original_sha256": "02c4a1e8582edf6d221093b23fb729b27cef0c374645bc7a613ac9b51c16f5cb",
+      "stored_sha256": "02c4a1e8582edf6d221093b23fb729b27cef0c374645bc7a613ac9b51c16f5cb",
+      "original_bytes": 545,
+      "stored_bytes": 545
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-initial-green.jsonl.gz",
+      "original_sha256": "09ed8295c5f48d9951509b9983668088c7f974424b3c2cf8715f6a1293be8605",
+      "stored_sha256": "de60b5b0690551c392181f2808c990ebcb9bec1e5247128c79c80042a8caa784",
+      "original_bytes": 14354,
+      "stored_bytes": 1348
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-mutant-catalogue_join.jsonl.gz",
+      "original_sha256": "362cdee336f8b7652f497130a409f5f77a373d1cf07683ad257e3c2f05027c51",
+      "stored_sha256": "82f2ce1a2e301f218ebac63f42237dcdf53cb1d4dacf97cf1c621d2c2a52230b",
+      "original_bytes": 4060,
+      "stored_bytes": 571
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-mutant-generation.jsonl.gz",
+      "original_sha256": "2b54595b48c79925e61123e183d4396a60bc7f519747409ed9bff0f63a8b1911",
+      "stored_sha256": "36adbb85dbf471e261ac43e8d08e61992a16ea991512484a20cd21d0f87afdc7",
+      "original_bytes": 9339,
+      "stored_bytes": 817
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-mutations.json",
+      "original_sha256": "fc25fc1e77e041cf014c16f604ce2b6b97993d1ab6f0ce79f6d1116c6f862aa6",
+      "stored_sha256": "fc25fc1e77e041cf014c16f604ce2b6b97993d1ab6f0ce79f6d1116c6f862aa6",
+      "original_bytes": 834,
+      "stored_bytes": 834
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-race.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-race.jsonl.gz",
+      "original_sha256": "0e9d9d2d2b8365c50d57af9f365c739a481954c3ffce35d0f3d4dc678894a7a1",
+      "stored_sha256": "146724d989346b7b1c76a346fb011e4df0c43eae6e8df8284cc60bf5a9a02542",
+      "original_bytes": 177492,
+      "stored_bytes": 11878
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-red.jsonl.gz",
+      "original_sha256": "eb6f72b7e63b5d394dd997d4012b9ff9246fa5aedf8629dfaf68004f4a6556f3",
+      "stored_sha256": "e8e67fcb8f15212302b50c1e6d3b540d5d12ff842853224b441210ab6cf2e228",
+      "original_bytes": 9340,
+      "stored_bytes": 810
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-regression.exit",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "original_bytes": 2,
+      "stored_bytes": 2
+    },
+    {
+      "file": "t06-ai-catalogue-discovery-regression.jsonl.gz",
+      "original_sha256": "2c7ac651cd802381b5eb8b6b7d39b7cacb61a1755bd83654c00fd14016c8073e",
+      "stored_sha256": "b23fc936f847d3079ac28965c9ff4a70637aa6f9a12e0f48ba3e6b962f00b8ff",
+      "original_bytes": 178648,
+      "stored_bytes": 11716
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "main_pass": 31,
+  "nested_pass": 46,
+  "main_skips": [
+    {
+      "Time": "2026-11-28T09:15:39.432801+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Test": "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:15:40.263043+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Test": "TestHistoryProtectionProcessHelper",
+      "Elapsed": 0
+    }
+  ],
+  "fail": [],
+  "packages": [
+    {
+      "Time": "2026-11-28T09:15:40.264164+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Elapsed": 1.967
+    },
+    {
+      "Time": "2026-11-28T09:15:43.230781+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Elapsed": 4.28
+    }
+  ],
+  "non_json_lines": [],
+  "race_warning": false,
+  "log_sha256": "c054663adc1e76c219c61044b3f7d04235a9546747c96e90c83d547adc9771dd"
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "format-table-and-inline-wrapper",
+  "scenario_ids": [
+    "S10",
+    "S13"
+  ],
+  "kind": "file",
+  "base": "Previous report\n\n| Key | Value |\n|---|---|\n| Total | 1729 |\n",
+  "local": "New <mark>report</mark>\n\n| Key | Value |\n|---|---|\n| Total | 1729 |\n",
+  "remote": "Previous report\n\n| Key | Value |\n|---|---|\n| Total | 1729 |\n",
+  "proposal": "New report\n\n| Key | Value |\n|---|---|\n| Total | 1729 |\n",
+  "expected_output": "New report\n\n| Key | Value |\n|---|---|\n| Total | 1729 |\n",
+  "rejection": ""
+}

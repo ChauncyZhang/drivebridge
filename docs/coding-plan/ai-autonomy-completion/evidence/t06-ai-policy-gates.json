@@ -1,0 +1,29 @@
+{
+  "regression": {
+    "command": [
+      "go",
+      "test",
+      "-count=1",
+      "-json",
+      "./internal/bridge/manager",
+      "-run",
+      "^Test(AI|HistorySnapshot|ProtectedWorker)"
+    ],
+    "cwd": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "exit_code": 0
+  },
+  "race": {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "-json",
+      "./internal/bridge/manager",
+      "-run",
+      "^Test(AIQuarantine|HistorySnapshot|ProtectedWorker)"
+    ],
+    "cwd": "/Users/rrong/.codex/worktrees/8609/drivebridge",
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "log": "t06-root-resume-isolated-race.jsonl",
+  "main_pass": 320,
+  "main_skip": 2,
+  "failures": [],
+  "skipped": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootCheckpointCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/manager",
+      "test": "TestHistoryRootResumeCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 285.194
+  },
+  "race_warnings": 0,
+  "nonjson_lines": [],
+  "exit": 0
+}

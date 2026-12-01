@@ -1,0 +1,8 @@
+=== RUN   TestHistoryProtectionDetachedServiceCannotBorrowLiveOwner
+--- PASS: TestHistoryProtectionDetachedServiceCannotBorrowLiveOwner (0.12s)
+=== RUN   TestHistoryProtectionDetachedServicePreservesContextContract
+--- PASS: TestHistoryProtectionDetachedServicePreservesContextContract (0.01s)
+=== RUN   TestHistoryProtectionDetachedServiceDropsEntireOwnerChain
+--- PASS: TestHistoryProtectionDetachedServiceDropsEntireOwnerChain (0.02s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/platform	0.579s

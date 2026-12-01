@@ -1,0 +1,16 @@
+{
+  "case_id": "maintenance-observability-cannot-reclaim-without-fresh-authority",
+  "scenario_ids": [
+    "S21",
+    "S29",
+    "S43"
+  ],
+  "mode": "retirement_unavailable",
+  "expected_disposition": "published",
+  "bodies": [
+    "Original archive retained during planning\n",
+    "Intermediate reviewed version\n",
+    "Most recent independent version\n"
+  ],
+  "expected_retained": 1
+}

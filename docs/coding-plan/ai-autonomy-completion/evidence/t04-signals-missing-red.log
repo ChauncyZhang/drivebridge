@@ -1,0 +1,16 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/ai_observation_test.go:54:44: undefined: spec
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/credentials
+    waiting_observation_test.go:151: missing credential marker was treated as a successful login [5b03a98c-9f7d-4bd3-a5ee-2e9ae6d9b2c2] <nil>
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/permission
+    waiting_observation_test.go:151: missing credential marker was treated as a successful login [73652437-c3c9-4e9a-9be2-d1bba31b1f20] <nil>
+=== RUN   TestVerifiedCredentialWakeRequiresNewBoundSignal/observation
+--- FAIL: TestVerifiedCredentialWakeRequiresNewBoundSignal (0.14s)
+    --- FAIL: TestVerifiedCredentialWakeRequiresNewBoundSignal/credentials (0.04s)
+    --- FAIL: TestVerifiedCredentialWakeRequiresNewBoundSignal/permission (0.04s)
+    --- PASS: TestVerifiedCredentialWakeRequiresNewBoundSignal/observation (0.05s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.833s
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

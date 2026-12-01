@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-model-adds-cloud-route",
+  "scenario_ids": [
+    "S32"
+  ],
+  "setup": "dispatch_not_sent",
+  "action": "refresh_metadata",
+  "expected_disposition": "guard",
+  "desired": "verified binary payload 星\n",
+  "change": "untrusted_resource"
+}

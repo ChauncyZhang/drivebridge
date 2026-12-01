@@ -1,0 +1,13 @@
+{
+  "case_id": "discovery-wake-removed-directory-keeps-durable-audit",
+  "scenario_ids": [
+    "S27",
+    "S40"
+  ],
+  "mode": "removed",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 1,
+  "expected_disposition": "waiting_recheck"
+}

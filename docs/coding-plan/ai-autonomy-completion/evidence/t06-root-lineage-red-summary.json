@@ -1,0 +1,14 @@
+{
+  "log": "t06-root-lineage-red.jsonl",
+  "main_pass": 0,
+  "main_skip": 0,
+  "failures": [
+    "TestHistoryRootsRecoverCompleteOriginalProducers/entire_catalogue_missing",
+    "TestHistoryRootsRecoverCompleteOriginalProducers",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

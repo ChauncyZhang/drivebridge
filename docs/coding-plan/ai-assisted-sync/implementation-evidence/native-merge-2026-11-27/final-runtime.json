@@ -1,0 +1,68 @@
+{
+  "version": "0.2.42",
+  "secret_state": "local_file",
+  "settings": {
+    "schema_version": 1,
+    "revision": 34,
+    "policy_revision": 34,
+    "endpoint": "https://api.openai.com/v1/responses",
+    "model": "gpt-6.1-sol",
+    "secret_ref": "",
+    "mode": "auto",
+    "allowed_mounts": [
+      "98287aa7-2aa0-4d6f-8ac0-1634ad02253c"
+    ],
+    "merge_policy": "preserve_local_intent",
+    "format_policy": "preserve_content",
+    "learn_rules": true,
+    "use_learned_rules": true,
+    "budgets": {
+      "daily_calls": 100,
+      "cycle_calls": 8,
+      "learning_calls": 2,
+      "context_bytes": 65536,
+      "queue_size": 20
+    }
+  },
+  "native_mount": {
+    "cloud_sync_interval": "5m0s",
+    "history": {
+      "bytes": 1280180,
+      "budget_bytes": 5368709120,
+      "over_budget": false,
+      "usage_at": "2026-11-27T08:34:36.434114Z",
+      "state": "synced",
+      "pending": 0,
+      "archived": 75,
+      "oldest_at": "0001-01-01T00:00:00Z"
+    },
+    "directory_index": {
+      "pending": 0,
+      "stale": 1,
+      "last_refreshed": "2026-11-27T08:34:08.116372Z",
+      "recent": [
+        {
+          "remote": "",
+          "cached_at": "2026-11-27T08:34:08.116372Z",
+          "state": "cached",
+          "next_attempt_at": "0001-01-01T00:00:00Z"
+        }
+      ],
+      "known": 1,
+      "cached": 1,
+      "refreshing": 1,
+      "failed": 0
+    },
+    "cache_bytes": 41537,
+    "schema_version": 1,
+    "mount_id": "98287aa7-2aa0-4d6f-8ac0-1634ad02253c",
+    "running": true,
+    "local_saved": true,
+    "vfs_pending": 0,
+    "queued": 0,
+    "inflight": 0,
+    "conflicts": 0,
+    "cloud_state": "synced",
+    "last_error": ""
+  }
+}

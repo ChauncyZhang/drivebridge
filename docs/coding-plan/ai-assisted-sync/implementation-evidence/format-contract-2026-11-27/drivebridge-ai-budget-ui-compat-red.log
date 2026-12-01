@@ -1,0 +1,14 @@
+AssertionError [ERR_ASSERTION]: valid preexisting integer byte limits must satisfy native KiB step constraints
++ actual - expected
+
++ 63.0009765625
+- 63
+
+    at /Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/ui/testdata/ai-budget.test.cjs:26:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 63.0009765625,
+  expected: 63,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

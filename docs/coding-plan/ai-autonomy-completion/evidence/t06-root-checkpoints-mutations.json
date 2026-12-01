@@ -1,0 +1,31 @@
+[
+  {
+    "mutation": "predecessor_copy",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootCheckpointsRejectInPlaceProducerRewrite/source",
+      "TestHistoryRootCheckpointsRejectInPlaceProducerRewrite/initial_absence",
+      "TestHistoryRootCheckpointsRejectInPlaceProducerRewrite"
+    ],
+    "restored_sha256": "c3b5f7ff3e78bebacea442e52b4ed9d763bfbc375698fcdce403a58d0f823d0b"
+  },
+  {
+    "mutation": "chain_retention",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses/member_removed",
+      "TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses/source_rebound",
+      "TestHistoryRootCheckpointsRejectIncompleteOrConflictingWitnesses"
+    ],
+    "restored_sha256": "9962d4c8af74fa17e1c2832e82cc1883b4591fb5fdec2b9f1098901285ef71b5"
+  },
+  {
+    "mutation": "both_loss_recovery",
+    "exit": 1,
+    "behavior_failures": [
+      "TestHistoryRootsRecoverCompleteOriginalProducers/both_missing",
+      "TestHistoryRootsRecoverCompleteOriginalProducers"
+    ],
+    "restored_sha256": "c3b5f7ff3e78bebacea442e52b4ed9d763bfbc375698fcdce403a58d0f823d0b"
+  }
+]

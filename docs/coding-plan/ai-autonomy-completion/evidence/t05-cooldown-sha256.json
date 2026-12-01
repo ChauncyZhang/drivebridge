@@ -1,0 +1,17 @@
+{
+  "source_commit": "7a8f674e2ce4d16b123422d7dae688d572f7e768",
+  "task_base": "15db7b6fb35fb1d6b597855bccb749cae636c215",
+  "scope": "T05 cooldown component only, not full executor/native/model acceptance",
+  "exit_codes": {
+    "AIRecovery_named": 0,
+    "AIRecovery_race": 0
+  },
+  "sha256": {
+    "t05-cooldown-red.log": "48043348b0c28218291e6758f738fc91450aa3cbcb6316f7ef9162b9de03f0c6",
+    "t05-cooldown-green.log": "bbd046249891fdd0ef6d18bbd4756c34934e3399684a903f3a88ce17e8bd0507",
+    "t05-cooldown-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-cooldown-race.log": "d59d8481ae52c857e962d853f200cc505a9ced53f05afb44a109c35f69894325",
+    "t05-cooldown-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-executor-cooldown.md": "f0bf9465cfdb7d161e952d9f8821a6791474e28eeb8e6be2b874b03daa082dcd"
+  }
+}

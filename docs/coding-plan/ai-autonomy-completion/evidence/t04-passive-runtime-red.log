@@ -1,0 +1,10 @@
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off
+    ai_observation_test.go:132: wrong observation disposition: {OriginalFailure:0x14000682e00 Resolution:<nil> ResolvedFrom: Wait:0x14000493188 WaitHistory:[] OutputCorrections:0 OwnerKey:39ae2bac1059d242f52a20aa717d8bdc7187e777fbe53e2cf0271fded8d12f24 EpisodeID:19d8f648-fb8b-42d5-bf0d-1d10c2181a91 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:705acc02-0645-452d-b0e1-5b756f56109b Revision:2 Target:{Type:directory_entry ProfileID:d8074e5e-2716-444d-a15a-61d5be366946 RepositoryID: NamespaceID: MountID:5a7685f1-5ae3-4140-a8c2-ef8be6dcbead EntryID:f2f29c4f-4a4b-4287-9bc8-292b8dc4ce9f JobID: ConflictID: DiagnosticCycle:19d8f648-fb8b-42d5-bf0d-1d10c2181a91} Failure:api_error_unknown InputHash:20e6fb83197c7c83b1b0105f8226572d611d51258279d4e270eeb365b1796e94 CycleID:a541a021cc984c038f922c65ae62430f7475c37611074ba38e8e13101dc6971d State:waiting_condition LastError: Failures:0 Completed:<nil> Summary: Capture:0x14000493688 Response:<nil> Apply:<nil> Receipt:<nil> Recovery:0x14000682fc0 CreatedAt:2026-11-27 12:25:45.583165 +0000 UTC UpdatedAt:2026-11-27 12:25:45.610872 +0000 UTC NextAt:2026-11-27 11:26:15.792631 +0000 UTC} <nil>
+=== RUN   TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped
+--- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence (0.54s)
+    --- FAIL: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_off (0.34s)
+    --- PASS: TestAIObservationWakeUsesAuthenticatedReadOnlyChangedEvidence/passive_stopped (0.20s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	2.108s
+FAIL

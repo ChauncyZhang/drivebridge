@@ -1,0 +1,35 @@
+{
+  "source_commit": "c8d3b47b888f8ed1443886a38e56a2f0fbd70adf",
+  "scope": "T05 explicitly absent apply revalidation; accepted mutable policy handoff and whole goal pending",
+  "scenarios": {
+    "actual_pipeline_engine_budget_exhausted_f3": 2,
+    "canonical_owner_condition_cases": 25
+  },
+  "exit_codes": {
+    "red": 1,
+    "green": 0,
+    "green-final": 0,
+    "full": 0,
+    "race": 0,
+    "node": 0
+  },
+  "related_ai_sync_race_top_level_passes": 31,
+  "race_manager": "no matching tests; full regular manager suite passed",
+  "intermediate_logs": [
+    "t05-apply-missing-green.log"
+  ],
+  "sha256": {
+    "t05-apply-missing-red.log": "aa3b1ca240a2d4545bb4d191e533035044e0aa05c39570d5c69c04f089007f15",
+    "t05-apply-missing-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t05-apply-missing-green.log": "d002b9d60715d4f7c83e237233286d2091a3432620e3616285cf33b3945dc983",
+    "t05-apply-missing-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-apply-missing-green-final.log": "1424016c8df00dce5f41460dc9c546d455210f6cae16d311874fee508db65774",
+    "t05-apply-missing-green-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-apply-missing-full.log": "db38cf0ec1f6278fddb48f087ad2505feb38227a22483a255400e5b6cafd7cef",
+    "t05-apply-missing-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-apply-missing-race.log": "1439b703818314c93fdc0d296292007382da8163709f0accbd71e6453bd9b9f0",
+    "t05-apply-missing-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t05-apply-missing-node.log": "e08a062cb66856a80cdc51998d3f080ba9afaa32a91d9bc204e0e760a0c10878",
+    "t05-apply-missing-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

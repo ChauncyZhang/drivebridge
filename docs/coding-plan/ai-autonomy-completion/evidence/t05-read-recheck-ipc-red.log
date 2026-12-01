@@ -1,0 +1,6 @@
+--- FAIL: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest (0.54s)
+    --- FAIL: TestAIReadRecheckIPCRejectsForeignIdentityAndKeepsOriginalRequest/valid (0.11s)
+        ai_read_recheck_test.go:62: authenticated original read recheck unavailable or rebound config 0
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.113s
+FAIL

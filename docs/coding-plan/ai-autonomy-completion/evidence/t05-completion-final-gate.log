@@ -1,0 +1,6 @@
+ok  	github.com/rclone/rclone/internal/bridge/sync	218.641s
+ok  	github.com/rclone/rclone/internal/bridge/tray	0.891s
+ok  	github.com/rclone/rclone/internal/bridge/ui	8.544s
+?   	github.com/rclone/rclone/internal/bridge/ui/preview	[no test files]
+ok  	github.com/rclone/rclone/cmd/feishu	5.915s
+ledger: Task 5: complete (commits 15db7b6..339afd7, tests: go test ./internal/bridge/... ./cmd/feishu -count=1 → ok  	github.com/rclone/rclone/cmd/feishu	5.915s)

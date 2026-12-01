@@ -1,0 +1,13 @@
+{
+  "case_id": "discovery-wake-every-directory-even-across-pages",
+  "scenario_ids": [
+    "S18",
+    "S27"
+  ],
+  "mode": "paginate",
+  "source": "directory",
+  "source_count": 7,
+  "page_size": 2,
+  "active_limit": 10,
+  "expected_disposition": "queued"
+}

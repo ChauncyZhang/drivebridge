@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-preserve-link-alias",
+  "scenario_ids": [
+    "S09",
+    "S15"
+  ],
+  "kind": "file",
+  "base": "Status: draft\n\n[reference](https://example.invalid/specification)\n\nOwner: Qing\n",
+  "local": "Status: reviewed\n\n[reference](https://example.invalid/specification)\n\nOwner: Qing\n",
+  "remote": "Status: draft\n\n[reference](https://example.invalid/specification)\n\nOwner: Lin\n",
+  "proposal": "Status: reviewed\n\n[reference](https://example.invalid/specification)\n\nOwner: Lin\n",
+  "expected_output": "Status: reviewed\n\n[reference](https://example.invalid/specification)\n\nOwner: Lin\n",
+  "guard": ""
+}

@@ -1,0 +1,9 @@
+{
+  "case_id": "maintenance-observability-profile-history-has-no-fabricated-mount",
+  "scenario_ids": [
+    "S27",
+    "S29"
+  ],
+  "mode": "history_scope",
+  "expected_disposition": "waiting_maintenance"
+}

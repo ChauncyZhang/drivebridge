@@ -1,0 +1,8 @@
+--- FAIL: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget (0.60s)
+    --- FAIL: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/same_policy (0.30s)
+        ai_apply_missing_test.go:78: undelivered apply stranded instead of revalidated verifying <nil>
+    --- FAIL: TestUndeliveredApplyRevalidatesCurrentPolicyWithoutNewModelOrBudget/changed_policy (0.30s)
+        ai_apply_missing_test.go:78: undelivered apply stranded instead of revalidated verifying <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.208s
+FAIL

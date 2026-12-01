@@ -1,0 +1,13 @@
+{
+  "case_id": "discovery-wake-replayed-page-preserves-spent-allowance",
+  "scenario_ids": [
+    "S40",
+    "S43"
+  ],
+  "mode": "replay",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 1,
+  "expected_disposition": "queued"
+}

@@ -1,0 +1,12 @@
+{
+  "log": "t06-root-resume-ready-reproduce.jsonl",
+  "main_pass": 10,
+  "main_skip": 0,
+  "failures": [],
+  "skipped": [],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 6.062
+  },
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

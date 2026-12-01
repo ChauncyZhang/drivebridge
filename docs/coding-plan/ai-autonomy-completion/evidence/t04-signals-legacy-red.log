@@ -1,0 +1,6 @@
+=== RUN   TestLegacyNeedsObservationDoesNotAdmitMutation
+    waiting_observation_test.go:121: legacy task bypassed observation-only assessment executing_recovery <nil>
+--- FAIL: TestLegacyNeedsObservationDoesNotAdmitMutation (0.13s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.135s
+FAIL

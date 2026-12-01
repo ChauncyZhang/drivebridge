@@ -1,0 +1,22 @@
+{
+  "log": "t06-root-checkpoints-search-reproduce.jsonl",
+  "main_pass": 10,
+  "main_skip": 0,
+  "failures": [
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "TestSaveDraftFindsLiveTargetAfterLockedOfflineMount",
+    "github.com/rclone/rclone/internal/bridge/manager"
+  ],
+  "skipped": [],
+  "packages": {},
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

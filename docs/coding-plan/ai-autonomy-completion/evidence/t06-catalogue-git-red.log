@@ -1,0 +1,5 @@
+--- FAIL: TestCatalogueMigrationRejectsBrokenOriginalGitBeforePublishingFloor (0.18s)
+    catalogue_upgrade_test.go:206: reader floor published before verifying the original Git backup
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	0.746s
+FAIL

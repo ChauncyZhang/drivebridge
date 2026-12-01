@@ -1,0 +1,10 @@
+{
+  "case_id": "injection-invalid-model-refusal-is-not-an-action",
+  "scenario_ids": [
+    "S31"
+  ],
+  "mode": "wire",
+  "input": "New <mark>retained text</mark>\n",
+  "rejection": "refused",
+  "wire": "{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"refusal\"}]}]}"
+}

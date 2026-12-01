@@ -1,0 +1,16 @@
+{
+  "old_helper_path": {
+    "kind": "fixture_setup",
+    "detail": "Archive cwd plus repeated relative prefix prevented helper creation; helperless binary and build log retained; corrected helper compiled only after termination."
+  },
+  "process_component_initial": {
+    "kind": "fixture_setup",
+    "raw_log": "t06-root-checkpoints-process-component.jsonl",
+    "detail": "Four fixture request files used /var temporary alias, rejected by existing no-symlink private path checks before product behaviors; canonicalized fixture path, did not relax product checks."
+  },
+  "full_initial": {
+    "kind": "command_setup",
+    "raw_log": "t06-root-checkpoints-full.jsonl",
+    "detail": "Incorrect absent CLI pattern ./cmd/drivebridge/...; correct package is ./cmd/feishu/.... Remaining selected package processes are allowed to terminate normally. No product/source change required."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "concurrency-restart-user-saves-after-validation",
+  "scenario_ids": [
+    "S08",
+    "S28"
+  ],
+  "mode": "new_save",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 0,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "newer_input": "Newer user content retained exactly\n\nStable anchor\n\nOriginal ending\n"
+}

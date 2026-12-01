@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-protect-inline-code",
+  "scenario_ids": [
+    "S39"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "protect_structure",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "inline code `<mark>literal</mark>`\n\n• item\n",
+  "second_expected": "inline code `<mark>literal</mark>`\n\n• item\n"
+}

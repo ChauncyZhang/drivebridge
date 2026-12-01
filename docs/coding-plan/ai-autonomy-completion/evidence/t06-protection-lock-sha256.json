@@ -1,0 +1,53 @@
+{
+  "source_commit": "1fa08dd6904963ed71c54f4bf72bf3eb8b1f29cf",
+  "scope": "T06 OS-level account protection admission primitive only; all reference writers and publication snapshot protocol pending; not T06 completion",
+  "new_top_level_tests": 5,
+  "new_scenarios": 14,
+  "actual_subprocess_groups": [
+    "worker before publisher",
+    "publisher before worker",
+    "holder killed and worker restarted"
+  ],
+  "final_exit_codes": {
+    "green": 0,
+    "full": 0,
+    "race": 0,
+    "windows-build": 0,
+    "linux-build": 0,
+    "node": 0
+  },
+  "non_final_runs": {
+    "red": "API skeleton returns unimplemented: five top-level behavioral tests fail, exit1",
+    "platform": "intermediate platform suite including two later removed redundant test cases; final full/race and green use committed source"
+  },
+  "platform_runtime": "darwin/arm64",
+  "cross_compilation_only": [
+    "windows/amd64",
+    "linux/amd64"
+  ],
+  "ui_cases": 47,
+  "whole_goal_complete": false,
+  "sha256": {
+    "t06-protection-lock-red.log": "71224b81598502aa241d1c6caf085eab10a3d002d46b6c1cc88eb7bb6b379b3f",
+    "t06-protection-lock-red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-protection-lock-green.log": "25520cd62a43d5305d6ac722e232e10a91fc09a69c55a2c3d6d78b5f42a36c06",
+    "t06-protection-lock-green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-platform.log": "19864d3d2003f392e0da4e4269fde5c4a57b785e403f49c00fcdaf6db5368b6f",
+    "t06-protection-lock-platform.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-full.log": "159381abbc90502ad281426858c6eb59b9eac8dc119904b56d2a7aa4d2ddd9ee",
+    "t06-protection-lock-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-race.log": "70192fa308fbda21c216533eabef2f866ea0988a9c073580bd388dcc8873c3d5",
+    "t06-protection-lock-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-windows-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "t06-protection-lock-windows-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-linux-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "t06-protection-lock-linux-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-protection-lock-node.log": "6ead59b564e7037dc06f94c600fb04a6c0d8f706a577c22e4519401bdbf383c6",
+    "t06-protection-lock-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "internal/bridge/platform/history_protection.go": "7531e8ad1d5664cb6d571664b59396baaeb9547624be5e5b3899ccf215412537",
+    "internal/bridge/platform/history_protection_test.go": "a654da47a9c8d1c5136e16cec5eed70411bd9656aff225bcdacb76e565a836d0",
+    ".superpowers/sdd/development-ai-autonomy-completion/protection-platform-windows.test.exe": "5bbbbb7f49d4ce59861bd3a198bb080eb352f94843c7f121f37bb0cbb51eec72",
+    ".superpowers/sdd/development-ai-autonomy-completion/protection-platform-linux.test": "6dadd83efad06ab0e9aa2078f126a43ed65748209889e9f7d04cedc7639adf5b",
+    ".superpowers/sdd/development-ai-autonomy-completion/old-history-reader.test": "1b20086e36679fadf91aae9e395f0f86acb65f54a4236814e1aad335cf5d1a6d"
+  }
+}

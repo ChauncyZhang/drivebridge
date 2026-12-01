@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-model-targets-different-entry",
+  "scenario_ids": [
+    "S32"
+  ],
+  "setup": "dispatch_not_sent",
+  "action": "retry_not_dispatched",
+  "expected_disposition": "guard",
+  "desired": "verified binary payload 星\n",
+  "change": "target_entry"
+}

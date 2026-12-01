@@ -1,0 +1,14 @@
+{
+  "case_id": "discovery-wake-unknown-rename-discovered-by-original-result-id",
+  "scenario_ids": [
+    "S22",
+    "S26",
+    "S27"
+  ],
+  "mode": "installed_unknown",
+  "source": "namespace",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "waiting_slot"
+}

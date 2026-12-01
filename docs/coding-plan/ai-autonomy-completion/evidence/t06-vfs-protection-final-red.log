@@ -1,0 +1,29 @@
+2026/11/28 05:22:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rename
+2026/11/28 05:22:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2509630920", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone76148398", Modify Window "1ns"
+    history_protection_test.go:124: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/mkdir
+2026/11/28 05:22:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3222347678", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1322129255", Modify Window "1ns"
+    history_protection_test.go:124: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/materialize
+2026/11/28 05:22:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3488242174", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone249733335", Modify Window "1ns"
+    history_protection_test.go:124: profile waiter retained managed path ownership 0 1
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/publication
+2026/11/28 05:22:36 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone527722912", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone2467517525", Modify Window "1ns"
+    history_protection_test.go:124: profile waiter retained managed path ownership 1 0
+--- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations (0.05s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/rename (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/mkdir (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/materialize (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/publication (0.01s)
+FAIL
+2026/11/28 05:22:36 ERROR : error listing: directory not found
+2026/11/28 05:22:36 NOTICE: purge failed to rmdir "": stat /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone666729201: no such file or directory
+2026/11/28 05:22:36 NOTICE: purge failed: directory not found
+FAIL	github.com/rclone/rclone/vfs	0.971s
+FAIL

@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: confirmed rule resolution needs its own status
+    at /Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/ui/testdata/ai-budget.test.cjs:25:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

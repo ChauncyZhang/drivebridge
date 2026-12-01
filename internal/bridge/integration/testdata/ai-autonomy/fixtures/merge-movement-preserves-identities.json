@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-movement-preserves-identities",
+  "scenario_ids": [
+    "S06"
+  ],
+  "kind": "file",
+  "base": "Runbook A\n\nGuard section\n\nRunbook B\n\nFooter anchor\n",
+  "local": "Runbook B\n\nGuard section\n\nRunbook A\n\nFooter anchor\n",
+  "remote": "Runbook A\n\nGuard section revised\n\nRunbook B\n\nFooter anchor\n",
+  "proposal": "Runbook B\n\nGuard section revised\n\nRunbook A\n\nFooter anchor\n",
+  "expected_output": "Runbook B\n\nGuard section revised\n\nRunbook A\n\nFooter anchor\n",
+  "guard": ""
+}

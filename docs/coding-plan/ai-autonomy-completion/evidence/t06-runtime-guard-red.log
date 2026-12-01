@@ -1,0 +1,12 @@
+=== RUN   TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners
+    history_guard_runtime_test.go:34: guard rejected valid protected Store affected credential references are active or unverified
+--- FAIL: TestProtectedCredentialGuardReadsCurrentProtocolAndReleasesOwners (0.06s)
+=== RUN   TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership
+    history_guard_runtime_test.go:70: guard bypassed account exclusion: affected credential references are active or unverified
+--- FAIL: TestProtectedCredentialGuardWaitsBeforeRuntimeOwnership (0.07s)
+=== RUN   TestProtectedCredentialGuardRefusesMissingKnownStore
+    history_guard_runtime_test.go:97: lost historical Store skipped: <nil>
+--- FAIL: TestProtectedCredentialGuardRefusesMissingKnownStore (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.880s
+FAIL

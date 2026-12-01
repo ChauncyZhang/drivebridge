@@ -1,0 +1,21 @@
+=== RUN   TestProtectedStoreBackupFailureDoesNotCommitFloor
+--- PASS: TestProtectedStoreBackupFailureDoesNotCommitFloor (0.06s)
+=== RUN   TestProtectedStoreUnknownSchemaNeverCreatesBackupOrMutatesDB
+--- PASS: TestProtectedStoreUnknownSchemaNeverCreatesBackupOrMutatesDB (0.02s)
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-manifest
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-manifest
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-body
+=== RUN   TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-body
+--- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup (0.30s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-manifest (0.07s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-manifest (0.08s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/missing-body (0.07s)
+    --- PASS: TestProtectedStoreRestartRejectsDamagedOrMissingBackup/damaged-body (0.08s)
+=== RUN   TestProtectedStoreAIBaselineBackupRemainsSelfContained
+    history_protection_protocol_test.go:446: AI backup depends on external protected-baseline files store integrity check failed
+        stat /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestProtectedStoreAIBaselineBackupRemainsSelfContained2510670503/badff34c-cde7-4dd9-92bc-8e4e9087be6d/upgrades/protection-85d7332c-0b9c-46fe-9d48-33edf311efc0/manifest.json: no such file or directory
+--- FAIL: TestProtectedStoreAIBaselineBackupRemainsSelfContained (0.12s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.090s
+FAIL

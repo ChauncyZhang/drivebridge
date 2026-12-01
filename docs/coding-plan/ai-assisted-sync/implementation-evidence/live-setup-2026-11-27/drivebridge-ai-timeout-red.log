@@ -1,0 +1,7 @@
+--- FAIL: TestModelDeadlineDiffersFromExplicitCancellation (0.01s)
+    client_test.go:324: model timeout mislabeled as user cancellation: AI request: canceled
+--- FAIL: TestModelTimeoutRetriesOnceWithoutRetryingUserCancel (0.00s)
+    pipeline_test.go:258: timeout did not retain one bounded retry {false  [] 0 0 [] [] 0001-01-01 00:00:00 +0000 UTC [] <nil>  0 {     }    stopped request_timeout 1 <nil>  <nil> <nil> <nil> <nil> <nil> 0001-01-01 00:00:00 +0000 UTC 0001-01-01 00:00:00 +0000 UTC 2026-11-27 11:14:42.906494 +0800 CST m=+30.014391584} <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.891s
+FAIL

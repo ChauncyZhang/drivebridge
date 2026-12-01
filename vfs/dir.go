@@ -987,6 +987,19 @@ func (d *Dir) cachedNode(relativePath string) Node {
 //
 // Stat need not to handle the names "." and "..".
 func (d *Dir) Stat(name string) (node Node, err error) {
+	node, err = d.StatMetadata(name)
+	if err != nil {
+		return nil, err
+	}
+	if err = MaterializeNode(d.vfs.ctx, node); err != nil {
+		return nil, err
+	}
+	return node, nil
+}
+
+// StatMetadata looks up an entry without materializing managed file contents.
+// It preserves unknown body sizes until an actual Open or explicit Stat.
+func (d *Dir) StatMetadata(name string) (node Node, err error) {
 	// fs.Debugf(path, "Dir.Stat")
 	node, err = d.stat(name)
 	if err != nil {
@@ -1028,11 +1041,31 @@ func (d *Dir) Open(flags int) (fd Handle, err error) {
 		fs.Errorf(d, "Can only open directories read only")
 		return nil, EPERM
 	}
+	if m := d.vfs.managed.Load(); m != nil {
+		a, e := m.admit(d.Path(), false, true)
+		if e != nil {
+			return nil, e
+		}
+		handle := newDirHandle(d)
+		a.finishOpen()
+		return &managedHandle{Handle: handle, token: a}, nil
+	}
+	d.vfs.nativeAccess.Store(true)
 	return newDirHandle(d), nil
 }
 
 // Create makes a new file node
 func (d *Dir) Create(name string, flags int) (*File, error) {
+	if err := d.vfs.validateManagedOpen(d.vfs.ctx, path.Join(d.Path(), name), true); err != nil {
+		return nil, err
+	}
+	if m := d.vfs.managed.Load(); m != nil {
+		r, e := m.reserve([]string{path.Join(d.Path(), name)}, true)
+		if e != nil {
+			return nil, e
+		}
+		defer r.release()
+	}
 	// fs.Debugf(path, "Dir.Create")
 	// Return existing node if one exists
 	node, err := d.stat(name)
@@ -1064,6 +1097,18 @@ func (d *Dir) Create(name string, flags int) (*File, error) {
 
 // Mkdir creates a new directory
 func (d *Dir) Mkdir(name string) (*Dir, error) {
+	ctx, admission, err := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
+	if m := d.vfs.managed.Load(); m != nil {
+		r, e := m.reserve([]string{path.Join(d.Path(), name)}, true)
+		if e != nil {
+			return nil, e
+		}
+		defer r.release()
+	}
 	if d.vfs.Opt.ReadOnly {
 		return nil, EROFS
 	}
@@ -1084,7 +1129,7 @@ func (d *Dir) Mkdir(name string) (*Dir, error) {
 		return nil, err
 	}
 	// fs.Debugf(path, "Dir.Mkdir")
-	err = d.f.Mkdir(d.vfs.ctx, path)
+	err = d.f.Mkdir(ctx, path)
 	if err != nil {
 		fs.Errorf(d, "Dir.Mkdir failed to create directory: %v", err)
 		return nil, err
@@ -1101,7 +1146,28 @@ func (d *Dir) Mkdir(name string) (*Dir, error) {
 }
 
 // Remove the directory
-func (d *Dir) Remove() error {
+func (d *Dir) Remove() (err error) {
+	ctx, admission, admissionErr := d.vfs.admitManagedReferences(d.vfs.ctx)
+	if admissionErr != nil {
+		return admissionErr
+	}
+	defer admission()
+	if m := d.vfs.managed.Load(); m != nil {
+		if d.parent == nil {
+			return EPERM
+		}
+		r, e := m.reserveRemove(d.Path(), d.vfs.canDetachManagedRemoval())
+		if e != nil {
+			return e
+		}
+		defer func() {
+			if !committed(err) {
+				r.release()
+			} else {
+				r.failNamespaceWaiters()
+			}
+		}()
+	}
 	if d.vfs.Opt.ReadOnly {
 		return EROFS
 	}
@@ -1116,10 +1182,13 @@ func (d *Dir) Remove() error {
 		return ENOTEMPTY
 	}
 	// remove directory
-	err = d.f.Rmdir(d.vfs.ctx, d.path)
+	err = d.f.Rmdir(ctx, d.path)
 	if err != nil {
 		fs.Errorf(d, "Dir.Remove failed to remove directory: %v", err)
 		return err
+	}
+	if m := d.vfs.managed.Load(); m != nil && d.vfs.canDetachManagedRemoval() {
+		m.retireRemovedReaders(d.Path())
 	}
 	// Remove the item from the parent directory listing
 	if d.parent != nil {
@@ -1130,6 +1199,25 @@ func (d *Dir) Remove() error {
 
 // RemoveAll removes the directory and any contents recursively
 func (d *Dir) RemoveAll() error {
+	if d.vfs.ManagedSyncEnabled() {
+		if d.vfs.Opt.ReadOnly {
+			return EROFS
+		}
+		if d.parent == nil {
+			return EPERM
+		}
+		ctx, admission, e := d.vfs.admitManagedReferences(d.vfs.ctx)
+		if e != nil {
+			return e
+		}
+		defer admission()
+		r, e := d.vfs.managed.Load().reserve([]string{d.Path()}, true)
+		if e != nil {
+			return e
+		}
+		defer r.release()
+		return d.removeAllManagedReserved(ctx)
+	}
 	if d.vfs.Opt.ReadOnly {
 		return EROFS
 	}
@@ -1167,6 +1255,9 @@ func (d *Dir) RemoveName(name string) error {
 		fs.Errorf(d, "Dir.Remove error: %v", err)
 		return err
 	}
+	if d.vfs.ManagedSyncEnabled() {
+		return node.Remove()
+	}
 	if err = d.SetModTime(time.Now()); err != nil {
 		fs.Errorf(d, "Dir.Remove failed to set modtime on parent dir: %v", err)
 		return err
@@ -1176,6 +1267,9 @@ func (d *Dir) RemoveName(name string) error {
 
 // Rename the file
 func (d *Dir) Rename(oldName, newName string, destDir *Dir) error {
+	if d.vfs.ManagedSyncEnabled() {
+		return d.managedRename(oldName, newName, destDir)
+	}
 	// fs.Debugf(d, "BEFORE\n%s", d.dump())
 	if d.vfs.Opt.ReadOnly {
 		return EROFS

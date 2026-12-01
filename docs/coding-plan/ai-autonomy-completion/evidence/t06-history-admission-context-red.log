@@ -1,0 +1,13 @@
+--- FAIL: TestHistoryProtectionNestedExclusiveOwnerDoesNotReenterOSLock (0.00s)
+    history_protection_admission_test.go:25: history protection admission context not implemented
+--- FAIL: TestHistoryProtectionSharedAdmissionRejectsUpgrade (0.00s)
+    history_protection_admission_test.go:38: history protection admission context not implemented
+--- FAIL: TestHistoryProtectionNestedOperationsRetainParentLockUntilFinished (0.00s)
+    history_protection_admission_test.go:53: history protection admission context not implemented
+--- FAIL: TestHistoryProtectionContextDoesNotAuthorizeAnotherScope (0.00s)
+    history_protection_admission_test.go:85: history protection admission context not implemented
+--- FAIL: TestHistoryProtectionCanceledContextCannotReuseAdmission (0.00s)
+    history_protection_admission_test.go:104: history protection admission context not implemented
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/platform	0.562s
+FAIL

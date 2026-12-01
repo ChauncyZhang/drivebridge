@@ -1,0 +1,15 @@
+{
+  "case_id": "discovery-wake-changed-source-evidence-wakes-original",
+  "scenario_ids": [
+    "S19",
+    "S27"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "queued",
+  "condition": "capture_changed",
+  "reason": "observation"
+}

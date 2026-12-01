@@ -1,0 +1,8 @@
+--- FAIL: TestAIApplyReceiptPortRequiresCurrentAccountOwnership (0.84s)
+    --- FAIL: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_profile (0.18s)
+        ai_apply_receipt_test.go:105: foreign or malformed original receipt accepted wrong_profile
+    --- FAIL: TestAIApplyReceiptPortRequiresCurrentAccountOwnership/wrong_identity (0.21s)
+        ai_apply_receipt_test.go:105: foreign or malformed original receipt accepted wrong_identity
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	1.524s
+FAIL

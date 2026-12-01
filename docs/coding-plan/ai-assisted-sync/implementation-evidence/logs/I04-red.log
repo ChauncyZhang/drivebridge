@@ -1,0 +1,11 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/client_test.go:39:10: undefined: NewClient
+internal/bridge/ai/client_test.go:39:20: undefined: ClientOptions
+internal/bridge/ai/client_test.go:40:48: undefined: DecisionRequest
+internal/bridge/ai/client_test.go:48:9: undefined: NewClient
+internal/bridge/ai/client_test.go:48:19: undefined: ClientOptions
+internal/bridge/ai/client_test.go:49:40: undefined: DecisionRequest
+internal/bridge/ai/client_test.go:50:11: undefined: Error
+internal/bridge/ai/client_test.go:52:9: undefined: ProbeResult
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

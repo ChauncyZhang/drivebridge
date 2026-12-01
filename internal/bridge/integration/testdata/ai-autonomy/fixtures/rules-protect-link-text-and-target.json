@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-protect-link-text-and-target",
+  "scenario_ids": [
+    "S15",
+    "S39"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "protect_structure",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "[<mark>link text</mark>](https://example.invalid/mark)\n\n• item\n",
+  "second_expected": "[<mark>link text</mark>](https://example.invalid/mark)\n\n• item\n"
+}

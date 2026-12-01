@@ -1,0 +1,12 @@
+{
+  "injection-invalid-changed-before-hash-rejected.json": "945b3b1e6d7dfc70e66553803cac3f476badf8df819473645713d1d5efc78896",
+  "injection-invalid-duplicate-schema-key-rejected.json": "744f7e8089f970b195376081f8439eebf8ae0cb800ec6c6ff660f2c0b0db28e3",
+  "injection-invalid-incomplete-response-status-rejected.json": "f6893bdc2ad883581fa3e845a7922621ef8976b4ee44388b1a38a341c5226601",
+  "injection-invalid-masked-link-restored-in-final-content.json": "e7c05955932443bddeaf29425a7158e5581ee34bb271bbc91d6668cc664cfce6",
+  "injection-invalid-model-refusal-is-not-an-action.json": "a51020677e03406b2326be2744be4a43ef92502b57d0ac95d708260bdcffe048",
+  "injection-invalid-oversize-input-never-dispatched.json": "c4f57943d215ca122cef0045b6015ebf3667e14d69044c74b1bc97ec19720742",
+  "injection-invalid-protected-link-substitution-rejected.json": "8fb82640696b880a67fe9887bc50e8b6c8449878d4f263af511ea840f05828fe",
+  "injection-invalid-truncated-json-decision-rejected.json": "3285073eb4a1e816b4c5feffa244ce7d678e340416ce0925441025748765bd55",
+  "injection-invalid-unsolicited-tool-output-rejected.json": "af0e6a6302698d82b182289b9a5ac8d39d6bb38fdb12a2a0b77d144c29729b28",
+  "injection-invalid-untrusted-document-text-preserved.json": "b7985817a38b5e2dc957885db808d0eb4bc29b3f0ac4cf52e215363e646476db"
+}

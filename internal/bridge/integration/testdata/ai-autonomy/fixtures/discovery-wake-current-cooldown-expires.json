@@ -1,0 +1,14 @@
+{
+  "case_id": "discovery-wake-current-cooldown-expires",
+  "scenario_ids": [
+    "S18"
+  ],
+  "mode": "wake",
+  "source": "directory",
+  "source_count": 1,
+  "page_size": 2,
+  "active_limit": 0,
+  "expected_disposition": "queued",
+  "condition": "cooldown_elapsed",
+  "reason": "observation"
+}

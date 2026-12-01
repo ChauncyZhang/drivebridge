@@ -1,0 +1,5 @@
+{
+  "discarded_as_acceptance": "first build used cwd-relative gofmt/output paths incorrectly; compiled helper before formatting into nested owned output; preserved before-format binary, rebuilt exact final helper at intended path",
+  "first_build_exit": 0,
+  "archive_setup": "Python tarfile.extractall(filter=...) unsupported; initial empty archive destination retained, then bounded safe extraction with every tracked blob verified. Setup only."
+}

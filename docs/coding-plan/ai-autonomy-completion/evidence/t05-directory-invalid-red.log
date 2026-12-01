@@ -1,0 +1,16 @@
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/legacy_missing_time
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_hash
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_version
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_cycle
+=== RUN   TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/missing_input_hash
+    ai_recovery_observation_test.go:67: invalid or legacy admission was promoted to success
+--- FAIL: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence (0.30s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/legacy_missing_time (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_hash (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_version (0.06s)
+    --- PASS: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/wrong_cycle (0.06s)
+    --- FAIL: TestDirectoryRecoveryRejectsMissingOrInvalidAdmissionEvidence/missing_input_hash (0.06s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.998s
+FAIL

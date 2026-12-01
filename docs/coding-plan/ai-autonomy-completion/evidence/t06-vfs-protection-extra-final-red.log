@@ -1,0 +1,20 @@
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/open
+    history_protection_test.go:205: profile waiter retained managed path ownership 0 1
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/unlink
+    history_protection_test.go:205: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/rmdir
+    history_protection_test.go:205: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/remove-all
+    history_protection_test.go:205: profile waiter retained managed path ownership 1 0
+=== RUN   TestProtectedManagedAdmissionPrecedesPathReservations/delete-check
+    history_protection_test.go:205: profile waiter retained managed path ownership 1 0
+--- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations (0.05s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/open (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/unlink (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/rmdir (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/remove-all (0.01s)
+    --- FAIL: TestProtectedManagedAdmissionPrecedesPathReservations/delete-check (0.01s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs	0.969s
+FAIL

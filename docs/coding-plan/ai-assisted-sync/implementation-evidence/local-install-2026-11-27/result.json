@@ -1,0 +1,16 @@
+{
+  "version": "0.2.33",
+  "code_commit": "6d4c0159d",
+  "archive_sha256": "fbaeee82fba8594db32fcbb0f65f7ae715d8a9381a6abaad8ce35dd76abdcf12",
+  "payload_verified": true,
+  "gui_http_smoke": "passed",
+  "isolated_config": "/Users/rrong/Library/Application Support/DriveBridge AI Test/config.json",
+  "profiles": 0,
+  "mounts": 0,
+  "ai_mode": "off",
+  "secret_state": "missing",
+  "production_app_version": "0.2.32",
+  "live_ai_test": "not_run",
+  "native_mount_smoke": "passed",
+  "native_ai_keychain_test": "not_run"
+}

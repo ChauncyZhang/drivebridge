@@ -1,0 +1,11 @@
+=== RUN   TestCanonicalRuleResolutionCannotBypassOwnerIdentityBinding
+    resolution_test.go:131: legacy shortcut bypassed canonical identity binding [3d1475d4-c127-4746-9bc8-bdc3a439a984] <nil>
+--- FAIL: TestCanonicalRuleResolutionCannotBypassOwnerIdentityBinding (0.04s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.929s
+=== RUN   TestAIFailureResolutionNamespaceRejectsLocalOrUnconfirmedCompletion
+    ai_resolution_test.go:153: proof accepted an operation whose original route changed
+--- FAIL: TestAIFailureResolutionNamespaceRejectsLocalOrUnconfirmedCompletion (0.11s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.300s
+FAIL

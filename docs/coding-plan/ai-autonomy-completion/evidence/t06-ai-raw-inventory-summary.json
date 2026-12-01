@@ -1,0 +1,361 @@
+{
+  "product_commit": "975404d5874f8085b676aac1f5571d979c8ef3ab",
+  "source_files": 6,
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "scope": "original pre-upgrade readonly bbolt logical keyspace observation; not protected malformed migration/global roster/highwater/quota/owner/reference/native integration",
+  "gates": [
+    {
+      "gate": "full",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/...",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "race",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/platform",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager",
+        "./internal/bridge/sync",
+        "-count=1",
+        "-timeout=15m"
+      ]
+    },
+    {
+      "gate": "windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-raw-inventory-windows-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-raw-inventory-windows-manager.test",
+        "./internal/bridge/manager"
+      ]
+    },
+    {
+      "gate": "linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-raw-inventory-linux-ai.test",
+        "./internal/bridge/ai"
+      ]
+    },
+    {
+      "gate": "linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-raw-inventory-linux-manager.test",
+        "./internal/bridge/manager"
+      ]
+    }
+  ],
+  "results": {
+    "full": {
+      "pass": 1985,
+      "skip": 28,
+      "exit": 0,
+      "data_races": 0
+    },
+    "race": {
+      "pass": 812,
+      "skip": 16,
+      "exit": 0,
+      "data_races": 0
+    }
+  },
+  "artifacts": [
+    {
+      "file": "t06-ai-raw-inventory-bound-ai.jsonl.gz",
+      "original_sha256": "c2980d0ba1e8fe872511dbd8354eaf31d11c1769beacb4d43040e95d0ec039be",
+      "stored_sha256": "e9740aba0d9a5f7981b9e2779d41b183e87dd747437cd81378915b23b3dce58a",
+      "original_bytes": 39972,
+      "stored_bytes": 2613
+    },
+    {
+      "file": "t06-ai-raw-inventory-bound-manager.jsonl.gz",
+      "original_sha256": "34e901f5d3abe20b6b5c74df809ad272a33a67d08e8ff9bcfe5948c4ccc06189",
+      "stored_sha256": "db65cc76e38afa9323aa9603e7b2a500c3c1cd8d39e475848f284af55d61403b",
+      "original_bytes": 41811,
+      "stored_bytes": 2474
+    },
+    {
+      "file": "t06-ai-raw-inventory-cursor-red.jsonl.gz",
+      "original_sha256": "cb6a703ac34299bc5a7b6ad38bb5a6e1b3f3a8ccf8b0cfc77c5ee3bbd7369a32",
+      "stored_sha256": "3d44a12887dc5f5cb44afef3c839e3997237713ca72936beb8d95ad89f20a175",
+      "original_bytes": 2934,
+      "stored_bytes": 529
+    },
+    {
+      "file": "t06-ai-raw-inventory-during-traversal.jsonl.gz",
+      "original_sha256": "ef072fe7935130a00b54b76e3b23b0296c3763a45153324d38153e720a5a1ece",
+      "stored_sha256": "7151efe965a966964327ee3cfe9852e16d3b2944ac7b8733491c4251c048240d",
+      "original_bytes": 1546,
+      "stored_bytes": 335
+    },
+    {
+      "file": "t06-ai-raw-inventory-expanded.jsonl.gz",
+      "original_sha256": "3f2f76ecf25aa9224e20e482e8a460cf330ab1d5aec0c166379861858cda5ac5",
+      "stored_sha256": "f77bec2bb85ba82d84d0618506690ce9b758390cba4d3a0706bc2518a12dc5f2",
+      "original_bytes": 39005,
+      "stored_bytes": 2529
+    },
+    {
+      "file": "t06-ai-raw-inventory-final-results.json.gz",
+      "original_sha256": "856cc53fee372e03372f0c3f61e5bde3260f8e1d25257f10df3c80b71e3b0fc2",
+      "stored_sha256": "ff37cdd7eecf5e93c6a703f5539e5f12695a8afa885b68fc37369f60d843c00a",
+      "original_bytes": 279,
+      "stored_bytes": 163
+    },
+    {
+      "file": "t06-ai-raw-inventory-first-green.jsonl.gz",
+      "original_sha256": "82a2a4afa9d5843658412918ea605401742a9855be9fdba36102901cbcadd73c",
+      "stored_sha256": "397a7504bad3bfc9ab91dba545cf49ba0f8ce9ae32894062a8df2c8dc34d13be",
+      "original_bytes": 26207,
+      "stored_bytes": 1866
+    },
+    {
+      "file": "t06-ai-raw-inventory-forged-continuation-red.jsonl.gz",
+      "original_sha256": "365fe84836c3f92cd452aba4a426198d99a5f9807210d041f66d72ed831fea8b",
+      "stored_sha256": "a9e3ce0a114af5d4d87ce599a89d520759327a10baefeb133eb4bb3b55dc4cd4",
+      "original_bytes": 4055,
+      "stored_bytes": 557
+    },
+    {
+      "file": "t06-ai-raw-inventory-frozen-source.json.gz",
+      "original_sha256": "8f59a524f1d1b8609eef77fb229a53f77110e0c512aebcb54eeafa5ccc61a2c2",
+      "stored_sha256": "4668ddf66f42a1de51bcc155c0fe8f174251ed7647ba367e260e7b53e097ed51",
+      "original_bytes": 893,
+      "stored_bytes": 462
+    },
+    {
+      "file": "t06-ai-raw-inventory-full.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-full.jsonl.gz",
+      "original_sha256": "6142fce5525f91bcaef6d19361a5f3d26a1bff6d1c4b11f46c75d17c725ee128",
+      "stored_sha256": "476981430d854225120e7e5427e105ecd58ff0c1eacf5852280249839d67b788",
+      "original_bytes": 4036130,
+      "stored_bytes": 281812
+    },
+    {
+      "file": "t06-ai-raw-inventory-gates.json.gz",
+      "original_sha256": "076f5889c92eb55edefc28a40ada0169398e79d995154a923cd4f64a1889481e",
+      "stored_sha256": "a147b2076a23e714cb83cbc265ec59ee2adb72506000b1230ce27bd927436dea",
+      "original_bytes": 1727,
+      "stored_bytes": 331
+    },
+    {
+      "file": "t06-ai-raw-inventory-helper-build-setup-2.jsonl.gz",
+      "original_sha256": "40636b5d090dfedd36a79e2b324a37e7dcb044b3f95b74b91485976496c58dbd",
+      "stored_sha256": "9ba6717d2aa80d809824c13b8a340e835f52f113d0df62519d76f6e87fda0a9e",
+      "original_bytes": 1165,
+      "stored_bytes": 297
+    },
+    {
+      "file": "t06-ai-raw-inventory-helper-build-setup.jsonl.gz",
+      "original_sha256": "f51710b5c0b4c49dd883dcce3293ee195d3e53dea24af47e549113d54975e96c",
+      "stored_sha256": "4256f8d0b6eafc8c39b364759e8e65ddf0cc4e609148132917083d0576e2e2ca",
+      "original_bytes": 1165,
+      "stored_bytes": 296
+    },
+    {
+      "file": "t06-ai-raw-inventory-legacy-bucket-setup.jsonl.gz",
+      "original_sha256": "1e1ab91b0f44dc5137d0215e0738711f2de2dfc5f1d0a48e7b35e231d4d14eca",
+      "stored_sha256": "6c2189f8eb3fdf72935c276a91f1513d362ec50445344700e17c509efe0f827d",
+      "original_bytes": 7535,
+      "stored_bytes": 963
+    },
+    {
+      "file": "t06-ai-raw-inventory-linux-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-linux-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-raw-inventory-linux-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-linux-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-raw-inventory-manager-expanded.jsonl.gz",
+      "original_sha256": "3d0f1dbb4e5771148a0bb2b05a1453ad534760d3628f7f172846a351fdcc6280",
+      "stored_sha256": "de94041efd00696f9d911e17c9cc3fe1c2b70e8f7a53a4640261c7a1ef5771ea",
+      "original_bytes": 40688,
+      "stored_bytes": 2437
+    },
+    {
+      "file": "t06-ai-raw-inventory-manager-first-green.jsonl.gz",
+      "original_sha256": "ae1212772396070ea6269a0979fe28a579f572807fecf4361513c9f1c5904c46",
+      "stored_sha256": "95ce5faf2989653194af72814ec2c947842b37c6646dfa0a0ed690c04e6a16fc",
+      "original_bytes": 23051,
+      "stored_bytes": 1543
+    },
+    {
+      "file": "t06-ai-raw-inventory-manager-red.jsonl.gz",
+      "original_sha256": "ff786f4d07352a9b29e54a3a8e4b85dfa6647b0bf9495ebe68f794b7fa64879e",
+      "stored_sha256": "b9e8e004774fab65aeb629830b8b4c63740d0a1effd80dbfdcdd7522dac7df54",
+      "original_bytes": 7406,
+      "stored_bytes": 740
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-actual_opened_inode.jsonl.gz",
+      "original_sha256": "f19d913422f87844371120af014f5f07180d4b462bc1b56493f97274cbe73e7f",
+      "stored_sha256": "e6aaabf8e396b9721c17ac10e3f4e8d910c26588cd336d13510e60cc664b81b9",
+      "original_bytes": 2856,
+      "stored_bytes": 529
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-cursor_binding.jsonl.gz",
+      "original_sha256": "86d59a69b02c6b1d3ecf778b34b269033ac861c6d63c80972fefb40ac67c3047",
+      "stored_sha256": "8b3a6194f7aba30f4bbc494d0b830d318c1e22ab9694c9ae679c25cd965b3723",
+      "original_bytes": 2933,
+      "stored_bytes": 528
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-fresh_after_traversal.jsonl.gz",
+      "original_sha256": "68311c6c4bb2cea696f192f3f3da2608ed22cb2a7484dbe78cfde3f47a15c833",
+      "stored_sha256": "8ca7d239e29dd793851a8fab3cc0d82bc3d7ec3bd6b10d12d06398d3fcd1d9cc",
+      "original_bytes": 2713,
+      "stored_bytes": 483
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-nested_originals.jsonl.gz",
+      "original_sha256": "5b95a3db5d756ef90d1a2ee039340f1cd111d80746c1cfe67012f183cd41e2cf",
+      "stored_sha256": "8552b9f1f7b31acc6771adbb2a049277b1e7e9b1e591945ee2edf3b10d21bb66",
+      "original_bytes": 4969,
+      "stored_bytes": 605
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-original_endpoint.jsonl.gz",
+      "original_sha256": "266cbfb141b0d4d38b73db2e778428b010df5e690e10525bcfb36a67a3609498",
+      "stored_sha256": "08e672988eca4f87c5c627490c9def4f4580eae7938b7f814bad88b14123812f",
+      "original_bytes": 4034,
+      "stored_bytes": 549
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-original_snapshot.jsonl.gz",
+      "original_sha256": "0a0756951fff6c5ec9bdf8e37948895522d19c1b2d51ec3dd22b968db630e6b6",
+      "stored_sha256": "f0609d22ab1ab5ae19245fa180256615ddd4f7de5ac6d0d91fa2e9bff5934dd5",
+      "original_bytes": 2735,
+      "stored_bytes": 478
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutant-serialized_page_cap.jsonl.gz",
+      "original_sha256": "7eb213bcbfde04fe75604889b1abaa8b4c602d57bba6e40a76ee1855c7179908",
+      "stored_sha256": "1e96e0e5997588264e1b79d28e960358ea4aa1f91051e8163042fcec865e9bf6",
+      "original_bytes": 2598,
+      "stored_bytes": 442
+    },
+    {
+      "file": "t06-ai-raw-inventory-mutations.json.gz",
+      "original_sha256": "447dc0accd24944f12d5a13dc95025d9d50233b89bed0f65d28823155ed65854",
+      "stored_sha256": "9b051be229925a57a1c0bbb3b894e56f97f2ba23adc0a94a66f7b7512254bbc6",
+      "original_bytes": 1901,
+      "stored_bytes": 556
+    },
+    {
+      "file": "t06-ai-raw-inventory-race.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-race.jsonl.gz",
+      "original_sha256": "11217b3ee0a15d128c3c0be56e8dc0ac5fcbf2307f204668891daec045f604a1",
+      "stored_sha256": "69d9e3733810bf4ef00deaee59b5272e52b79cf0a9a9ae8966a6e4a9df82c2c9",
+      "original_bytes": 1736658,
+      "stored_bytes": 113982
+    },
+    {
+      "file": "t06-ai-raw-inventory-red.jsonl.gz",
+      "original_sha256": "88e2a6e12c6b55de59b8971b3236b3dc7d85734b229bfff48eff8782f90ee45c",
+      "stored_sha256": "38fcf47a535ebf414834aff31edf3e2039c2fdacb585065d43e505039eaf670a",
+      "original_bytes": 8304,
+      "stored_bytes": 856
+    },
+    {
+      "file": "t06-ai-raw-inventory-windows-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-windows-ai.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-raw-inventory-windows-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-raw-inventory-windows-manager.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    }
+  ]
+}

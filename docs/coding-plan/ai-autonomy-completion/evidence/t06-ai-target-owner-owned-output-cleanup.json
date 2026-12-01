@@ -1,0 +1,30 @@
+{
+  "reason": "remove only reproducible crosscompile outputs of already-terminal prior gates, never old-source proof binaries, backups or current gate outputs",
+  "files": [
+    {
+      "name": "ai3-windows-ai.test",
+      "bytes": 15052800
+    },
+    {
+      "name": "ai3-windows-platform.test",
+      "bytes": 5380608
+    },
+    {
+      "name": "ai3-linux-ai.test",
+      "bytes": 15370191
+    },
+    {
+      "name": "ai3-linux-platform.test",
+      "bytes": 4969996
+    },
+    {
+      "name": "ai-policy-windows-manager.test",
+      "bytes": 31312896
+    },
+    {
+      "name": "ai-policy-linux-manager.test",
+      "bytes": 30782057
+    }
+  ],
+  "bytes": 102868548
+}

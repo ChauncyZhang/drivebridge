@@ -1,0 +1,71 @@
+{
+  "kind": "gate",
+  "work_id": "feishu-transparent-sync",
+  "stage": "development",
+  "checks": [
+    {
+      "id": "1",
+      "score": 10,
+      "evidence": "v1.2 保留 R-01–R-13；按审核修订F01/F02/F03/F05并加入F04回归。独立文档复核已通过，见review-v1.2.md（真实能力仍待验证）。"
+    },
+    {
+      "id": "2",
+      "score": 10,
+      "evidence": "已读取 cmd/all、backend/feishu、mountlib、vfs/cache、read/write handles、平台包和原生 GUI 实际入口。"
+    },
+    {
+      "id": "3",
+      "score": 10,
+      "evidence": "开发文档按配置/CLI契约、存储、codec、overlay、VFS、同步、认证、manager、UI、迁移、打包、验收拆任务，每项明确需求 ID。"
+    },
+    {
+      "id": "4",
+      "score": 10,
+      "evidence": "低层lib/larkcli、原生backend与内部托管overlay分开；VFS只承担可显式启用的本机发布屏障。"
+    },
+    {
+      "id": "5",
+      "score": 10,
+      "evidence": "T01所有model可选扩展；T02所有协议DTO/coordinator接口；T08实现协调；T09组装。preflight逐任务/逐对核对，公共方法签名保留。"
+    },
+    {
+      "id": "6",
+      "score": 10,
+      "evidence": "T02去除shortcut limit1保证和聚合分页二选一，保留原始presence/已验证版本关联、显式逐页及嵌套DTO回归。"
+    },
+    {
+      "id": "7",
+      "score": 10,
+      "evidence": "T02注入coordinator契约而不依赖T08实现，T09组装后才允许生产凭据调用；共享文件按所有者交接。"
+    },
+    {
+      "id": "8",
+      "score": 5,
+      "evidence": "身份/root/共享凭据锁与恢复协议已定义，真实系统凭据生命周期仍需LV-01，不借隔离目录承诺强隔离。"
+    },
+    {
+      "id": "9",
+      "score": 0,
+      "evidence": "全部新增产品用例、真实逐操作/元数据/凭据/分页契约、三平台挂载和签名尚未执行；Task0仅验证文档，不计测试通过。"
+    },
+    {
+      "id": "10",
+      "score": 5,
+      "evidence": "任务及失败门槛明确，用户已授权普通实施；v1.2独立复核pending，未创建Goal或完成产品交付。"
+    }
+  ],
+  "critical_unknowns": [
+    "LV-01：真实共享凭据刷新、AppSecret/TAT/退出及外部CLI恢复验证未执行。",
+    "LV-02：逐操作服务端能力和响应丢失核验未执行；未验证路线保持关闭。",
+    "LV-03：当前head关联及已知版本下载遵循未证明；失败返回metadata_unknown。",
+    "全部新增产品测试、真实分页和发布平台验收未执行。"
+  ],
+  "version": "1.2",
+  "review_status": "passed",
+  "historical_v1_1": {
+    "score": 95,
+    "disposition": "历史已通过的信息闭合度；v1.2 新证据下失效，不沿用 ready。"
+  },
+  "implementation_policy": "用户已授权实施；保守失败门槛允许独立离线任务继续开发。此记录不满足require-ready，不构成云端能力或平台发布许可。",
+  "review_evidence": "review-v1.2.md: independent same-model context review of02437a6ce; spec compliant and quality approved; live gates remain."
+}

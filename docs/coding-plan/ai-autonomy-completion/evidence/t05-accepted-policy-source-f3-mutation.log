@@ -1,0 +1,10 @@
+--- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof (2.98s)
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/lost_response (1.02s)
+        ai_apply_policy_pipeline_test.go:177: final repair cannot close original failure  version changed
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/known_receipt (0.93s)
+        ai_apply_policy_pipeline_test.go:177: final repair cannot close original failure  version changed
+    --- FAIL: TestAcceptedApplyPolicyHandoffKeepsCanonicalOwnerAndOriginalRepairProof/raw_executing (1.03s)
+        ai_apply_policy_pipeline_test.go:177: final repair cannot close original failure  version changed
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	3.566s
+FAIL

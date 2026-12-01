@@ -1,0 +1,13 @@
+{
+  "case_id": "rules-reuse-span-operator",
+  "scenario_ids": [
+    "S37",
+    "S38"
+  ],
+  "recipe": "span",
+  "expected_disposition": "reuse",
+  "first_input": "alpha <span>first reviewed</span> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <span>new span</span> gamma\n\nstable line\n",
+  "second_expected": "alpha new span gamma\n\nstable line\n"
+}

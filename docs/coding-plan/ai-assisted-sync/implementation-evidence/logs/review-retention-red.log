@@ -1,0 +1,5 @@
+--- FAIL: TestAIRetentionCompactsSuccessfulModelBodiesAndPassiveQueue (0.03s)
+    retention_test.go:63: successful history retained full model bodies or lost undo <nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.510s
+FAIL

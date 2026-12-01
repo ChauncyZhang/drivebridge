@@ -1,0 +1,6 @@
+=== RUN   TestDiagnosticEvidenceDistinguishesUnknownPermissionAndVisibility
+--- PASS: TestDiagnosticEvidenceDistinguishesUnknownPermissionAndVisibility (0.00s)
+=== RUN   TestDiagnosticCapabilitiesDoNotGrantReplayOrUnknownOperations
+--- PASS: TestDiagnosticCapabilitiesDoNotGrantReplayOrUnknownOperations (0.00s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/ai	0.813s

@@ -1,0 +1,31 @@
+{
+  "main_pass": 168,
+  "nested_pass": 327,
+  "main_skip": 5,
+  "skips": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestAIEvidencePruneCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestHistoricalTaskScanCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestFailureIntakeCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestProtectedAIRepositoryUpgradeCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestTargetBindingCrashHelper"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/ai": 39.69
+  },
+  "exit_code": 0
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "concurrency-restart-reopen-after-partial-native-write",
+  "scenario_ids": [
+    "S22",
+    "S24",
+    "S43"
+  ],
+  "mode": "partial_reopen",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nUpdated <mark>closing line</mark>\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nUpdated closing line\n",
+  "expected_cloud_mutations": 2,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_partial": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n"
+}

@@ -1,0 +1,33 @@
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/credential_unavailable_0
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/invalid_configuration_0
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/upstream_error_400
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/unauthorized_401
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/permission_denied_403
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/unsupported_endpoint_404
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/unsupported_stream_0
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/probe_echo_mismatch_0
+    model_configuration_wait_test.go:59: configuration error still needs individual retry: {OriginalFailure:0x14000583dc0 Resolution:<nil> ResolvedFrom: Wait:<nil> WaitHistory:[] OutputCorrections:0 OwnerKey:464541f6ea0e08ded93b0731e04cfd7fd57ef5b0f1c0c8f66490198926a79ef0 EpisodeID:episode-1 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:4a27be6f-2328-4965-93ec-acab58f792a3 Revision:1 Target:{Type:file_entry ProfileID:profile RepositoryID: NamespaceID: MountID:mount EntryID:entry-1 JobID:job-1 ConflictID: DiagnosticCycle:} Failure:unsupported_content InputHash:evidence-1 CycleID:937fcbc26d6229ddef226ba46b57210da5a604072f1fe502dc453d335e3be930 State:stopped LastError:probe_echo_mismatch Failures:1 Completed:<nil> Summary: Capture:0x140002f5188 Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 14:41:17.96131 +0000 UTC UpdatedAt:2026-11-27 14:41:17.96131 +0000 UTC NextAt:2026-11-27 22:41:48.000216 +0800 CST m=+30.430138459} <nil>
+=== RUN   TestPipelineModelConfigurationErrorsWaitForActualCorrection/probe_patch_mismatch_0
+    model_configuration_wait_test.go:59: configuration error still needs individual retry: {OriginalFailure:0x14000003a40 Resolution:<nil> ResolvedFrom: Wait:<nil> WaitHistory:[] OutputCorrections:0 OwnerKey:464541f6ea0e08ded93b0731e04cfd7fd57ef5b0f1c0c8f66490198926a79ef0 EpisodeID:episode-1 RuleResolvedFrom: RuleResolution:<nil> ValidationFeedback:<nil> BudgetStop:<nil> CancellationRequested:false ResumeState: Losses:[] Replans:0 ProposalRetries:0 RecoveryHistory:[] Previous:[] VerifyUntil:0001-01-01 00:00:00 +0000 UTC Rules:[] CompletedRecovery:<nil> ID:46f7cd01-2406-4ddb-ab9d-4dc085e388cd Revision:1 Target:{Type:file_entry ProfileID:profile RepositoryID: NamespaceID: MountID:mount EntryID:entry-1 JobID:job-1 ConflictID: DiagnosticCycle:} Failure:unsupported_content InputHash:evidence-1 CycleID:937fcbc26d6229ddef226ba46b57210da5a604072f1fe502dc453d335e3be930 State:stopped LastError:probe_patch_mismatch Failures:1 Completed:<nil> Summary: Capture:0x140002f5688 Response:<nil> Apply:<nil> Receipt:<nil> Recovery:<nil> CreatedAt:2026-11-27 14:41:18.030315 +0000 UTC UpdatedAt:2026-11-27 14:41:18.030315 +0000 UTC NextAt:2026-11-27 22:41:48.066284 +0800 CST m=+30.496206501} <nil>
+--- FAIL: TestPipelineModelConfigurationErrorsWaitForActualCorrection (0.50s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/credential_unavailable_0 (0.06s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/invalid_configuration_0 (0.05s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/upstream_error_400 (0.05s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/unauthorized_401 (0.05s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/permission_denied_403 (0.04s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/unsupported_endpoint_404 (0.07s)
+    --- PASS: TestPipelineModelConfigurationErrorsWaitForActualCorrection/unsupported_stream_0 (0.06s)
+    --- FAIL: TestPipelineModelConfigurationErrorsWaitForActualCorrection/probe_echo_mismatch_0 (0.06s)
+    --- FAIL: TestPipelineModelConfigurationErrorsWaitForActualCorrection/probe_patch_mismatch_0 (0.07s)
+=== RUN   TestExhaustedOutputCorrectionsWaitForModelChangeWithoutReset
+    model_configuration_wait_test.go:96: incompatible output became a permanent manual stop stopped <nil>
+--- FAIL: TestExhaustedOutputCorrectionsWaitForModelChangeWithoutReset (0.07s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.108s
+=== RUN   TestAINotificationsGroupActionableWaitsAcrossSettingsChanges
+    ai_notifications_test.go:83: AI setup repair need was not notified <nil>
+--- FAIL: TestAINotificationsGroupActionableWaitsAcrossSettingsChanges (0.18s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.859s
+FAIL

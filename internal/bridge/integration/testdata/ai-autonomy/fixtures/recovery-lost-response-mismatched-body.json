@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-lost-response-mismatched-body",
+  "scenario_ids": [
+    "S23"
+  ],
+  "setup": "response_lost",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "verified binary payload 星\n",
+  "change": "provider_bytes"
+}

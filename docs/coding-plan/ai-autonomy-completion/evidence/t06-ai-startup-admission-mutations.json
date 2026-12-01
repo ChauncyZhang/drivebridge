@@ -1,0 +1,37 @@
+[
+  {
+    "mutation": "run",
+    "path": "internal/bridge/manager/ai_runner.go",
+    "original_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3",
+    "exit_code": 1,
+    "restored_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3"
+  },
+  {
+    "mutation": "ensure",
+    "path": "internal/bridge/manager/ai_runner.go",
+    "original_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3",
+    "exit_code": 1,
+    "restored_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3"
+  },
+  {
+    "mutation": "settings",
+    "path": "internal/bridge/manager/ai_settings.go",
+    "original_sha256": "7ba6ca45c589e202f88668274e0c12e9a14a2f307ee672d32cdc70cb2b605f58",
+    "exit_code": 1,
+    "restored_sha256": "7ba6ca45c589e202f88668274e0c12e9a14a2f307ee672d32cdc70cb2b605f58"
+  },
+  {
+    "mutation": "release",
+    "path": "internal/bridge/manager/ai_runner.go",
+    "original_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3",
+    "exit_code": 1,
+    "restored_sha256": "0980e89a7a6e02feeeac52fc14173ce15e1c552ffe9dd4f680ccb48d0f0589c3"
+  },
+  {
+    "mutation": "alias",
+    "path": "internal/bridge/manager/install_lease.go",
+    "original_sha256": "b43f9c4a6d57beaa89dc45aacf00e9d41d6bddd5fd7758fa4354a63ead7e1dd9",
+    "exit_code": 1,
+    "restored_sha256": "b43f9c4a6d57beaa89dc45aacf00e9d41d6bddd5fd7758fa4354a63ead7e1dd9"
+  }
+]

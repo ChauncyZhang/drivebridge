@@ -1,0 +1,43 @@
+=== RUN   TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata
+2026/11/28 06:00:37 NOTICE: Config file "/Users/rrong/.config/rclone/rclone.conf" not found - using defaults
+    run.go:198: Remote "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone1852467145", Local "Local file system at /var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/rclone3076717431", Modify Window "1ns"
+    grace_generation_test.go:48: 
+        	Error Trace:	/Users/rrong/.codex/worktrees/8609/drivebridge/vfs/vfscache/grace_generation_test.go:48
+        	Error:      	Not equal: 
+        	            	expected: vfscache.Info{Detached:false, Journal:"", JournalEnd:0, MutationSeq:0x0, DurableSeq:0x0, StagedSeq:0x0, ModTime:time.Date(2026, time.November, 28, 6, 0, 37, 795869000, time.Local), ATime:time.Date(2026, time.November, 28, 6, 0, 37, 795940000, time.Local), Size:17, Rs:ranges.Ranges{ranges.Range{Pos:0, Size:17}}, Fingerprint:"", Dirty:true}
+        	            	actual  : vfscache.Info{Detached:false, Journal:"", JournalEnd:0, MutationSeq:0x0, DurableSeq:0x0, StagedSeq:0x0, ModTime:time.Date(2026, time.November, 28, 6, 0, 37, 795439000, time.Local), ATime:time.Date(2026, time.November, 28, 6, 0, 37, 795439000, time.Local), Size:100, Rs:ranges.Ranges(nil), Fingerprint:"", Dirty:false}
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -8,3 +8,3 @@
+        	            	  ModTime: (time.Time) {
+        	            	-  wall: (uint64) 795869000,
+        	            	+  wall: (uint64) 795439000,
+        	            	   ext: (int64) 63931413637,
+        	            	@@ -216,3 +216,3 @@
+        	            	  ATime: (time.Time) {
+        	            	-  wall: (uint64) 795940000,
+        	            	+  wall: (uint64) 795439000,
+        	            	   ext: (int64) 63931413637,
+        	            	@@ -423,11 +423,6 @@
+        	            	  },
+        	            	- Size: (int64) 17,
+        	            	- Rs: (ranges.Ranges) (len=1) {
+        	            	-  (ranges.Range) {
+        	            	-   Pos: (int64) 0,
+        	            	-   Size: (int64) 17
+        	            	-  }
+        	            	- },
+        	            	+ Size: (int64) 100,
+        	            	+ Rs: (ranges.Ranges) <nil>,
+        	            	  Fingerprint: (string) "",
+        	            	- Dirty: (bool) true
+        	            	+ Dirty: (bool) false
+        	            	 }
+        	Test:       	TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata
+        	Messages:   	removed reader rewrote a new generation's durable authority
+--- FAIL: TestRemovedGraceReaderDoesNotOverwriteReplacementMetadata (0.01s)
+FAIL
+FAIL	github.com/rclone/rclone/vfs/vfscache	0.681s
+FAIL

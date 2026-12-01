@@ -1,0 +1,28 @@
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/sync
+    history_protection_test.go:126: sync held entry before account admission
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/background-sync
+    history_protection_test.go:126: background-sync held entry before account admission
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/refresh
+    history_protection_test.go:118: operation crossed held profile barrier: <nil>
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/cycle
+    history_protection_test.go:126: cycle held entry before account admission
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/namespace
+    history_protection_test.go:126: namespace held namespace before account admission
+--- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks (0.79s)
+    --- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/sync (0.13s)
+    --- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/background-sync (0.14s)
+    --- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/refresh (0.14s)
+    --- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/cycle (0.16s)
+    --- FAIL: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/namespace (0.21s)
+=== RUN   TestProtectedEngineKeepsAdmissionForAcceptedFileOperation
+    history_protection_test.go:189: file lock owner had no account protection <nil>
+--- FAIL: TestProtectedEngineKeepsAdmissionForAcceptedFileOperation (0.11s)
+=== RUN   TestProtectedEngineAccountAdmissionPrecedesAIPolicyLock
+    history_protection_test.go:222: AI policy lock entered before account admission
+--- FAIL: TestProtectedEngineAccountAdmissionPrecedesAIPolicyLock (0.10s)
+=== RUN   TestProtectedEngineAICaptureReleasesAdmissionForModelWait
+--- PASS: TestProtectedEngineAICaptureReleasesAdmissionForModelWait (0.28s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	1.894s
+FAIL

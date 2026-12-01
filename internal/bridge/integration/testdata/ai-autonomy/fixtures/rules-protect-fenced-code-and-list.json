@@ -1,0 +1,12 @@
+{
+  "case_id": "rules-protect-fenced-code-and-list",
+  "scenario_ids": [
+    "S39"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "protect_structure",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "~~~text\n<mark>fenced</mark>\n• protected sample\n~~~\n",
+  "second_expected": "~~~text\n<mark>fenced</mark>\n• protected sample\n~~~\n"
+}

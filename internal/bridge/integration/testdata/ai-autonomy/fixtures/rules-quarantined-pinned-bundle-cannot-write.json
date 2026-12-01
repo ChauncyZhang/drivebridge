@@ -1,0 +1,14 @@
+{
+  "case_id": "rules-quarantined-pinned-bundle-cannot-write",
+  "scenario_ids": [
+    "S39",
+    "S40",
+    "S42"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "quarantine",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n",
+  "second_input": "alpha <mark>independent source</mark> gamma\n\nstable line\n",
+  "second_expected": "alpha independent source gamma\n\nstable line\n"
+}

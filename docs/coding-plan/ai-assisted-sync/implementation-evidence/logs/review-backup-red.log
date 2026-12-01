@@ -1,0 +1,5 @@
+--- FAIL: TestAIUpgradeDatabaseSyncDoesNotBlockForegroundSave (0.56s)
+    ai_backup_concurrency_test.go:73: database backup sync held foreground lock
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	1.018s
+FAIL

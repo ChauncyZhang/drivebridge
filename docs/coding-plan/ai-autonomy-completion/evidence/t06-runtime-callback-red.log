@@ -1,0 +1,4 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_offline_runtime_test.go:112:67: cannot use func(ctx context.Context, s *store.Store) error {…} (value of type func(ctx "context".Context, s *store.Store) error) as func(*store.Store) error value in argument to m.withStore
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

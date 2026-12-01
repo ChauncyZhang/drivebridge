@@ -1,0 +1,133 @@
+package ai
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
+)
+
+func TestCodexOldProtectedAIFixture(t *testing.T) {
+	mode := os.Getenv("DRIVEBRIDGE_TEST_AI3_MODE")
+	if mode == "" {
+		t.Skip("original protected3 child fixture")
+	}
+	raw, err := os.ReadFile(os.Getenv("DRIVEBRIDGE_TEST_AI3_CASE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Dir, Domain string
+		Scope       RepositoryScope
+	}
+	if err = json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	r, err := OpenProtectedRepository(ctx, f.Dir, f.Scope, f.Domain, RepositoryOptions{})
+	if err != nil {
+		if mode == "inspect" {
+			fmt.Println("OLD_PROTECTED_AI_REFUSED", err)
+			os.Exit(82)
+		}
+		t.Fatal(err)
+	}
+	defer r.Close()
+	if mode == "inspect" {
+		t.Fatal("old protected3 writer incorrectly accepted evolved repository")
+	}
+	if mode == "append" {
+		target := model.AITarget{Type: "file_entry", ProfileID: f.Scope.Accounts[0].ProfileID, MountID: model.MountID(uuid.NewString()), EntryID: model.EntryID(uuid.NewString())}
+		task, err := r.Enqueue(ctx, target, "after-uncommitted-backup", "original-new-write")
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := json.Marshal(task)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(f.Dir, "old-appended-task.json"), raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	target := model.AITarget{Type: "file_entry", ProfileID: f.Scope.Accounts[0].ProfileID, MountID: model.MountID(uuid.NewString()), EntryID: model.EntryID(uuid.NewString())}
+	first, err := r.Enqueue(ctx, target, "original-canceled", "original-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err = r.Cancel(ctx, first.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := r.Enqueue(ctx, target, "original-unknown", "original-two")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.State = "verifying"
+	second.Apply = &model.AIApplyRequest{RequestID: uuid.NewString()}
+	second, err = r.SaveTask(ctx, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifact, err := r.PutArtifact(ctx, []byte("exact original protected3 artifact"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	limits := config.DefaultAISettings().Budgets
+	limits.DailyCalls, limits.CycleCalls = 1, 1
+	if _, err = r.ReserveCall(ctx, first.CycleID, "diagnose", limits, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"one", "two", "three"} {
+		if err = r.ReservePlan(ctx, first.CycleID, name); err != nil {
+			t.Fatal(err)
+		}
+		if err = r.ReserveEntryCycle(ctx, string(target.EntryID), name, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	header, err := r.ProtectionIdentity(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := struct {
+		Tasks    []Task
+		Header   RepositoryIdentity
+		Artifact string
+		Now      time.Time
+	}{[]Task{first, second}, header, artifact, now}
+	raw, err = json.Marshal(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(f.Dir, "old-protected-fixture.json"), raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if mode == "hold" {
+		fmt.Println("OLD_PROTECTED_AI_READY")
+		reader := bufio.NewReader(os.Stdin)
+		line, err := reader.ReadString('\n')
+		if err != nil || strings.TrimSpace(line) != "write" {
+			t.Fatal("missing original write command", err)
+		}
+		if _, err = r.Enqueue(ctx, target, "original-later", "original-three"); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Println("OLD_PROTECTED_AI_WROTE")
+		line, err = reader.ReadString('\n')
+		if err != nil || strings.TrimSpace(line) != "close" {
+			t.Fatal("missing close command", err)
+		}
+	}
+}

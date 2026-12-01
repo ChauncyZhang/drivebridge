@@ -1,0 +1,11 @@
+{
+  "case_id": "recovery-mkdir-success-response-without-effect",
+  "scenario_ids": [
+    "S23",
+    "S26"
+  ],
+  "setup": "namespace_false_success",
+  "action": "observe_pending_operation",
+  "expected_disposition": "guard",
+  "desired": "parallel_recovery_folder"
+}

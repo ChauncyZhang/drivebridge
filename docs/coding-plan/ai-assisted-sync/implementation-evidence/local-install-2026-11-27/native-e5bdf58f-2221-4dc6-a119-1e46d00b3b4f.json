@@ -1,0 +1,19 @@
+{
+  "checks": [
+    "cold-placeholder-metadata",
+    "cold-read-hydrates-exact-size",
+    "immutable-read",
+    "os-write-fsync-close",
+    "os-atomic-rename-keeps-token",
+    "native-local-fsync-close-success-background-archive-EIO-and-retry-without-rewrite",
+    "native-local-fsync-close-success-background-archive-ENOSPC-and-retry-without-rewrite"
+  ],
+  "completed_at": "2026-11-27T01:46:21.401192Z",
+  "engine": "cmount",
+  "faults": "injected background Store.SyncFile archive EIO/ENOSPC; native local journal fsync/close succeed; not a physically full disk",
+  "final_sha256": "646fbd54364d5bc8a53b743a9d8f19337f55373a5bd7dc61ece99d6171cc9690",
+  "goarch": "arm64",
+  "goos": "darwin",
+  "mode": "managed-overlay-synthetic-provider-native-driver",
+  "schema_version": 1
+}

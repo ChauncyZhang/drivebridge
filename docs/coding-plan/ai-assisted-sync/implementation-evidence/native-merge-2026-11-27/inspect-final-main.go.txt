@@ -1,0 +1,15 @@
+package main
+import("encoding/json";"os";"path/filepath";"time";"github.com/rclone/rclone/internal/bridge/ai";bolt "go.etcd.io/bbolt")
+func main(){
+ ids:=map[string]bool{};for _,id:=range os.Args[1:]{ids[id]=true}
+ paths,_:=filepath.Glob("/Users/rrong/Library/Application Support/DriveBridge AI Test/state/ai/*/ai.db")
+ for _,path:=range paths{
+  db,err:=bolt.Open(path,0600,&bolt.Options{ReadOnly:true,Timeout:time.Second});if err!=nil{panic("requires stopped scoped AI runner")}
+  err=db.View(func(tx *bolt.Tx)error{return tx.Bucket([]byte("tasks")).ForEach(func(_,raw []byte)error{
+   var t ai.Task;if err:=json.Unmarshal(raw,&t);err!=nil{return err};if !ids[t.ID]{return nil}
+   var b struct{Calls int;Learning int;Active time.Duration;Plans []string};if v:=tx.Bucket([]byte("budgets")).Get([]byte("cycle:"+t.CycleID));len(v)>0{if err:=json.Unmarshal(v,&b);err!=nil{return err}}
+   var capture any;if t.Capture!=nil{capture=map[string]any{"expected":t.Capture.Expected}}
+   return json.NewEncoder(os.Stdout).Encode(map[string]any{"task_id":t.ID,"state":t.State,"cycle":t.CycleID,"calls":b.Calls,"learning_calls":b.Learning,"active_seconds":b.Active.Seconds(),"plans":len(b.Plans),"capture":capture,"completed":t.Completed})
+  })});db.Close();if err!=nil{panic(err)}
+ }
+}

@@ -1,0 +1,7 @@
+Independent review by native_merge_review (base10d08070e, head763687186): no Critical; three Important.
+1 Unequal compound replacement can hide independent remote edits. Reproduced and fixed with fail-closed ambiguous_overlap.
+2 Invalid UTF-8/out-of-bounds decision range returns generic feedback. Reproduced and fixed with exact field feedback.
+3 Missing independent-change ledger provenance. Reproduced and fixed with all-change source accounting.
+Minor: erroneous spec section17 reference, corrected to actual4/11/14/16.
+Declined: absent section17; full/build/live gates pending at review; release-wide other formats/recovery outside batch.
+Parent rulings: exact reference corrected; execute full/race/live gates now; broader release gates remain open. No second review; all Important fixes verified RED→GREEN.

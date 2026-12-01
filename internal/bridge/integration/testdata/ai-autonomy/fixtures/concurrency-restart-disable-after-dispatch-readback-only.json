@@ -1,0 +1,14 @@
+{
+  "case_id": "concurrency-restart-disable-after-dispatch-readback-only",
+  "scenario_ids": [
+    "S22",
+    "S35",
+    "S43"
+  ],
+  "mode": "disable_after_dispatch",
+  "input": "Updated <mark>first paragraph</mark>\n\nStable anchor\n\nOriginal ending\n",
+  "expected_output": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_cloud_mutations": 1,
+  "base": "Original paragraph\n\nStable anchor\n\nOriginal ending\n",
+  "expected_partial": "Updated first paragraph\n\nStable anchor\n\nOriginal ending\n"
+}

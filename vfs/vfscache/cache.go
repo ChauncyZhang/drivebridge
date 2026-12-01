@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rclone/rclone/fs"
@@ -21,6 +22,8 @@ import (
 	"github.com/rclone/rclone/fs/hash"
 	"github.com/rclone/rclone/fs/operations"
 	"github.com/rclone/rclone/fs/rc"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/rclone/rclone/lib/diskusage"
 	"github.com/rclone/rclone/lib/encoder"
 	"github.com/rclone/rclone/lib/file"
@@ -40,6 +43,15 @@ import (
 
 // Cache opened files
 type Cache struct {
+	managedDirsMu     sync.Mutex
+	managedDirs       map[string]os.FileInfo
+	managedDirHandles map[string]*os.File
+	managed           atomic.Bool
+	managedIO         managedIOOps
+	managedWake       chan struct{}
+	managedDone       chan struct{}
+	managedCancel     context.CancelFunc
+	archiveMu         sync.RWMutex
 	// read only - no locking needed to read these
 	ctx        context.Context      // context for cache lifetime
 	fremote    fs.Fs                // fs for the remote we are caching
@@ -78,13 +90,26 @@ type AddVirtualFn func(remote string, size int64, isDir bool) error
 // This starts background goroutines which can be cancelled with the
 // context passed in.
 func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn) (*Cache, error) {
+	return newCache(ctx, fremote, opt, avFn, false, nil)
+}
+
+func NewManaged(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn, replay func(context.Context, func(string, string) error) error) (*Cache, error) {
+	return newCache(ctx, fremote, opt, avFn, true, replay)
+}
+
+func newCache(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn, managed bool, replay func(context.Context, func(string, string) error) error) (*Cache, error) {
+	serviceCtx := platform.WithoutHistoryProtection(ctx)
+	ctx, admission, err := admitManagedReferenceContext(ctx, fremote)
+	if err != nil {
+		return nil, err
+	}
+	defer admission()
 	// Get cache root path.
 	// We need it in two variants: OS path as an absolute path with UNC prefix,
 	// OS-specific path separators, and encoded with OS-specific encoder. Standard path
 	// without UNC prefix, with slash path separators, and standard (internal) encoding.
 	// Care must be taken when creating OS paths so that the ':' separator following a
 	// drive letter is not encoded (e.g. into unicode fullwidth colon).
-	var err error
 	parentOSPath := config.GetCacheDir() // Assuming string contains a local absolute path in OS encoding
 	fs.Debugf(fremote, "vfs cache: root is %q", parentOSPath)
 	parentPath := fromOSPath(parentOSPath)
@@ -117,7 +142,7 @@ func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVir
 
 	// Create the cache object
 	c := &Cache{
-		ctx:        ctx,
+		ctx:        serviceCtx,
 		fremote:    fremote,
 		fcache:     fdata,
 		fcacheMeta: fmeta,
@@ -128,8 +153,33 @@ func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVir
 		errItems:   make(map[string]error),
 		hashType:   hashType,
 		hashOption: hashOption,
-		writeback:  writeback.New(ctx, opt),
+		writeback:  writeback.New(serviceCtx, opt),
 		avFn:       avFn,
+	}
+
+	c.managedIO = managedIOOps{syncFile: platform.SyncFile, rename: platform.ReplaceFile}
+	if managed {
+		c.opt.HandleCaching = 0
+	}
+	c.managed.Store(managed)
+	if r, ok := fremote.(interface {
+		ReplayManagedNamespaceCheckpoints(context.Context, func(string, string, []model.ManagedCheckpoint) error) error
+	}); managed && ok {
+		if err := r.ReplayManagedNamespaceCheckpoints(ctx, c.recoverManagedNamespace); err != nil {
+			return nil, err
+		}
+	} else if replay != nil {
+		if err := replay(ctx, c.discardCommittedNamespace); err != nil {
+			return nil, err
+		}
+	}
+	if managed {
+		if _, err := ManagedMetadataPending(c.root, c.metaRoot); err != nil {
+			return nil, fmt.Errorf("unsafe local-save recovery: %w", err)
+		}
+		if err := c.reconcileManagedBasePins(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	// load in the cache and metadata off disk
@@ -145,7 +195,17 @@ func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVir
 	c.kick = make(chan struct{}, 1)
 	c.cond = sync.Cond{L: &c.mu}
 
-	go c.cleaner(ctx)
+	go c.cleaner(serviceCtx)
+	if managed {
+		if _, ok := fremote.(managedSnapshotBackend); ok {
+			workerCtx, cancel := context.WithCancel(serviceCtx)
+			c.managedCancel = cancel
+			c.managedWake = make(chan struct{}, 1)
+			c.managedDone = make(chan struct{})
+			go c.managedJournalWorker(workerCtx)
+			c.wakeManagedWorker()
+		}
+	}
 
 	return c, nil
 }
@@ -167,6 +227,26 @@ func (c *Cache) Stats() (out rc.Params) {
 
 	out["files"] = len(c.item)
 	out["erroredFiles"] = len(c.errItems)
+	if c.managed.Load() {
+		var pending, staging, failed int
+		for _, i := range c.item {
+			i.mu.Lock()
+			if i.journal != nil && i.info.MutationSeq > i.info.StagedSeq {
+				pending++
+			}
+			if i.managedStaging {
+				staging++
+			}
+			if i.managedStageError != nil {
+				failed++
+			}
+			i.mu.Unlock()
+		}
+		out["localArchivesPending"], out["localArchivesInProgress"] = pending, staging
+		out["erroredFiles"] = len(c.errItems) + failed
+		out["uploadsQueued"] = uploadsQueued + pending
+		out["uploadsInProgress"] = uploadsInProgress + staging
+	}
 	out["bytesUsed"] = c.used
 	out["outOfSpace"] = c.outOfSpace
 
@@ -506,12 +586,17 @@ func (c *Cache) SetModTime(name string, modTime time.Time) {
 
 // CleanUp empties the cache of everything
 func (c *Cache) CleanUp() error {
+	c.StopManagedArchives()
 	err1 := os.RemoveAll(c.root)
 	err2 := os.RemoveAll(c.metaRoot)
+	err3 := os.RemoveAll(journalRoot(c.metaRoot))
 	if err1 != nil {
 		return err1
 	}
-	return err2
+	if err2 != nil {
+		return err2
+	}
+	return err3
 }
 
 // walk walks the cache calling the function
@@ -543,6 +628,9 @@ func (c *Cache) walk(dir string, fn func(osPath string, fi os.FileInfo, name str
 func (c *Cache) reload(ctx context.Context) error {
 	for _, dir := range []string{c.root, c.metaRoot} {
 		err := c.walk(dir, func(osPath string, fi os.FileInfo, name string) error {
+			if c.managed.Load() && dir == c.metaRoot && strings.HasPrefix(fi.Name(), managedTempPrefix) {
+				return nil
+			}
 			if fi.IsDir() {
 				return nil
 			}

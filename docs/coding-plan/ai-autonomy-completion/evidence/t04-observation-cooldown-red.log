@@ -1,0 +1,6 @@
+=== RUN   TestPipelineCooldownArrivingDuringDiagnosisConsumesNoCall
+    waiting_observation_test.go:183: fresh cooldown was ignored during diagnosis waiting_condition 1 <nil>
+--- FAIL: TestPipelineCooldownArrivingDuringDiagnosisConsumesNoCall (0.05s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.826s
+FAIL

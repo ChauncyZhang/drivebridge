@@ -1,0 +1,15 @@
+package main
+import("context";"errors";"fmt";"os";"path/filepath";"strings";"github.com/google/uuid";"github.com/rclone/rclone/internal/bridge/model";"github.com/rclone/rclone/internal/bridge/store")
+func main(){os.Exit(run())}
+func run()int{
+ root,err:=os.MkdirTemp("","drivebridge-owned-missing-db-");if err!=nil {panic(err)};defer os.RemoveAll(root)
+ root,err=filepath.EvalSymlinks(root);if err!=nil {panic(err)};dir:=filepath.Join(root,"mount");ctx:=context.Background()
+ scope:=store.Scope{MountID:model.MountID(uuid.NewString()),ProfileID:model.ProfileID(uuid.NewString()),RemoteID:model.RemoteID(uuid.NewString()),IdentityHash:"owned-missing-db-probe",FolderToken:"owned-root"}
+ s,err:=store.Open(dir);if err!=nil {panic(err)};if err=s.BindScope(ctx,scope);err!=nil {panic(err)}
+ e,err:=s.EnsureEntry(ctx,"owned.bin",model.KindFile);if err!=nil {panic(err)}
+ e,_,err=s.Stage(ctx,e.ID,nil,strings.NewReader("accepted original probe body"));if err!=nil {panic(err)};s.Close()
+ if err=os.Remove(filepath.Join(dir,"store.db"));err!=nil {panic(err)}
+ next,err:=store.OpenProtected(ctx,dir,scope,filepath.Join(root,"global"),store.Options{});if next!=nil {next.Close()}
+ fmt.Printf("accepted_missing_database_as_new=%t integrity_error=%t\n",err==nil,errors.Is(err,store.ErrIntegrity))
+ if err==nil {return 1};if !errors.Is(err,store.ErrIntegrity){return 2};return 0
+}

@@ -1,0 +1,103 @@
+RUN ai-budget.test.cjs
+AI budget settings roundtrip passed
+RUN ai-failure-health.test.cjs
+AI failure coverage, domain counts, bounded queue and incomplete/proof states verified
+RUN auth-native-timers.test.cjs
+auth-view default clock uses timers safely
+RUN auth-recovery-status.test.cjs
+authorization-owned mount wait, safe continuation, expiry, account isolation and historical-error handling verified
+RUN auth-view.test.cjs
+automatic auth monitoring, stage handoff, restoration, deduplication and terminal errors verified
+RUN batch-isolation.test.cjs
+batch files run independently with bounded work, same-file ordering and reviewed versions
+RUN batch-stall.test.cjs
+slow and stalled batch items stay visible, release the controls, accept late answers and can be retried
+RUN batch-view.test.cjs
+batch queue preserves per-file intent, partial outcomes, bounded requests, and newer edits
+RUN conversion-rules.test.cjs
+conversion rules preserve newline targets, custom IDs, drafts and focus across load/save errors
+RUN diff-view.test.cjs
+✔ source rows preserve exact UTF-8, CRLF, LF and missing final newline (1.62025ms)
+✔ only changed local line is highlighted, adjacent unchanged context stays plain (0.138625ms)
+✔ insertions and deletions have visible zero-width anchors on the missing side (0.206667ms)
+✔ choosing remote hunk preserves untouched Unicode and original newlines (0.125083ms)
+✔ snippets stay plain text and truncate at Unicode codepoints (0.170208ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6.911916
+RUN directory-refresh.test.cjs
+scoped directory requests, duplicate suppression, stopped/stale controls and cache-age status verified
+RUN discovery-view.test.cjs
+discovery states, cached polling and per-account login controls verified
+RUN global-failure-health.test.cjs
+overall status preserves file semantics while exposing directory and history failures
+RUN hidden-shared.test.cjs
+hidden shared defaults, false saves, account isolation, stale GET protection and failure rollback verified
+RUN history-view.test.cjs
+✔ restore uses the observed current identity and generation, never the historical generation (0.610417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5.019791
+RUN mount-management.test.cjs
+friendly mount status, file manager entry, guarded cache deletion, restore/start and history navigation verified
+RUN namespace-recovery.test.cjs
+parent waiting is normal progress; uncertain deletion remains visible without replay
+RUN onboarding-flow.test.cjs
+one authorization action automatically reaches mounted UI without confirmation or directory selection
+RUN online-diagnostics.test.cjs
+✔ presenter keeps cause, phase, cloud outcome and old counts independent (3.895125ms)
+✔ missing legacy cause and unknown errors do not invent history or network evidence (0.753291ms)
+✔ diagnostic export only includes whitelisted machine facts (0.330458ms)
+✔ real issue render shows new facts and preserves creation action permission gates (5.882958ms)
+✔ diagnostic copy succeeds with safe JSON and gives diagnostic-specific feedback (1.82475ms)
+✔ diagnostic copy unavailable reports failure without leaking clipboard error (1.115584ms)
+✔ diagnostic copy rejected reports failure without leaking clipboard error (1.2115ms)
+✔ legacy harness without online module still renders and does not infer missing history (1.151041ms)
+✔ business observations and service failures retain precise safe causes (0.308ms)
+✔ generation and version changes survive safe export and suggest replanning or observation (0.2545ms)
+✔ new creation recovery counters keep pre-policy history separate without online metadata (0.114208ms)
+✔ cloud completion is independent of local persistence and resolved records leave active issues (1.339792ms)
+✔ stale and stopped creation actions remain disabled and recreate needs explicit permission (1.345291ms)
+✔ legacy latest check reason stays visible separately from missing initial failure (0.099458ms)
+✔ a capability downgrade retires creation controls even when the old row has focus (1.027209ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25.839208
+RUN prepared-open.test.cjs
+background prefetch, instant open, explicit refresh and untouched editor verified
+RUN prepared-stable.test.cjs
+deterministic sticky order and source change draft safety verified
+RUN recovery-view.test.cjs
+recovery controls preserve offline editing and gate unavailable actions
+retry gating, status chips, cache size and retention wording verified
+RUN remote-deleted-ui.test.cjs
+deletion banner, native confirmation, binary restore request and inactive resolved controls verified
+RUN remote-deleted.test.cjs
+local-only pending deletions require explicit decisions and retain captured binary data
+deletion decisions, binary restore, protected drafts, and resolved queue rows verified
+RUN stable-rows.test.cjs
+stable keyed mount rows and untouched editor verified
+RUN status-refresh.test.cjs
+quiet polling, partial status, single-flight and user-action feedback verified
+RUN sync-issues.test.cjs
+blocked upload visibility, advice, safe copy, retry and stale fallback verified
+captured diagnostic type, source lines and text are visible safely
+create recovery confirmation, current snapshot and per-file isolation verified
+RUN ui-states.test.cjs
+merged re-authorization, reconciled flow, auth error codes, merge summary and session-lost state verified
+ALL NODE TEST FILES PASSED

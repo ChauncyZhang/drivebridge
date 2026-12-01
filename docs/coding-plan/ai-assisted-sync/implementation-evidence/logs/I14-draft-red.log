@@ -1,0 +1,5 @@
+--- FAIL: TestAIMergeEditedDraftSupersedesEarlierLocalIntent (0.00s)
+    merge_test.go:57: earlier local value overrode the user's newer draft AI proposal failed deterministic validation
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.554s
+FAIL

@@ -136,7 +136,17 @@ func mount(VFS *vfs.VFS, mountPath string, opt *mountlib.Options) (<-chan error,
 	// Create underlying FS
 	fsys := NewFS(VFS, opt)
 	host := fuse.NewFileSystemHost(fsys)
-	host.SetCapReaddirPlus(true) // only works on Windows
+	if VFS.ManagedSyncEnabled() {
+		VFS.SetManagedNativeNotifier(func(path string) {
+			fsys.nativeNotifyMu.RLock()
+			defer fsys.nativeNotifyMu.RUnlock()
+			if fsys.destroyed.Load() == 0 {
+				host.Notify(path, fuse.NOTIFY_UTIME)
+			}
+		})
+	}
+	host.SetCapReaddirPlus(true)                      // only works on Windows
+	host.SetCapDeleteAccess(VFS.ManagedSyncEnabled()) // Windows must reject before void Cleanup
 	if opt.CaseInsensitive.Valid {
 		host.SetCapCaseInsensitive(opt.CaseInsensitive.Value)
 	} else {
@@ -170,6 +180,7 @@ func mount(VFS *vfs.VFS, mountPath string, opt *mountlib.Options) (<-chan error,
 
 	// unmount
 	unmount := func() error {
+		VFS.SetManagedNativeNotifier(nil)
 		// Shutdown the VFS
 		fsys.VFS.Shutdown()
 		var umountOK bool

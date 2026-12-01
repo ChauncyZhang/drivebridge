@@ -1,0 +1,9 @@
+=== RUN   TestProtectedStoreCrashAfterBackupBeforeFloor
+--- PASS: TestProtectedStoreCrashAfterBackupBeforeFloor (0.14s)
+=== RUN   TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor
+    history_protection_protocol_test.go:118: protected original Store validator rejected current data store integrity check failed
+        unknown store schema
+--- FAIL: TestProtectedStoreBacksUpOriginalDataAndMaintainsReaderFloor (0.10s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/store	0.867s
+FAIL

@@ -1,0 +1,14 @@
+{
+  "case_id": "rules-reuse-compound-after-restart",
+  "scenario_ids": [
+    "S38",
+    "S40",
+    "S43"
+  ],
+  "recipe": "compound",
+  "expected_disposition": "reuse_restart",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\n• stable line\n",
+  "first_expected": "alpha first reviewed gamma\n\n- stable line\n",
+  "second_input": "alpha <mark>second described</mark> gamma\n\n• another list item\n",
+  "second_expected": "alpha second described gamma\n\n- another list item\n"
+}

@@ -1,0 +1,53 @@
+{
+  "version": "0.2.40",
+  "code_commit": "a3e598b37",
+  "secret_storage": "local_file",
+  "mode": "auto",
+  "budgets": {
+    "daily_calls": 100,
+    "cycle_calls": 8,
+    "learning_calls": 2,
+    "context_bytes": 65536,
+    "queue_size": 20
+  },
+  "probe": {
+    "version": "0.2.40",
+    "model": "gpt-6.1-sol",
+    "endpoint": "https://api.openai.com/v1/responses",
+    "probe_task_id": "4408b30b-73c1-4644-af04-f6f7866fb2f6",
+    "state": "completed",
+    "last_error": "",
+    "summary": "Responses 协议和自动处理能力检查通过"
+  },
+  "mount": {
+    "running": true,
+    "cloud_state": "synced",
+    "queued": 0,
+    "inflight": 0,
+    "conflicts": 0,
+    "last_error": ""
+  },
+  "rules": [
+    {
+      "id": "0fcd028cb44ce243d8854a98e003dce2a69f7c17a761ddf59880c28c9414171c",
+      "scope": "entry",
+      "source": "<mark>",
+      "opcode": "unwrap_supported_inline_preserve_text",
+      "quarantined": false
+    },
+    {
+      "id": "776eba9e47e7a3482dd3c0b369cfac439b1d69f6e155f2fd7811c62de5a6d696",
+      "scope": "entry",
+      "source": "<mark>",
+      "opcode": "unwrap_supported_inline_preserve_text",
+      "quarantined": false
+    },
+    {
+      "id": "cc456e90e3dd9b63fb09d32cffeca87cc64c2204c8348e345f5042d1c4cb661b",
+      "scope": "mount_docx",
+      "source": "<mark>",
+      "opcode": "unwrap_supported_inline_preserve_text",
+      "quarantined": false
+    }
+  ]
+}

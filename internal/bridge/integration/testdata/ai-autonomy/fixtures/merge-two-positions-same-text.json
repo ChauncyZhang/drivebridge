@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-two-positions-same-text",
+  "scenario_ids": [
+    "S04",
+    "S06"
+  ],
+  "kind": "file",
+  "base": "First anchor\n\nMiddle anchor\n\nLast anchor\n",
+  "local": "First anchor\n\nReminder\n\nMiddle anchor\n\nLast anchor\n",
+  "remote": "First anchor\n\nMiddle anchor\n\nReminder\n\nLast anchor\n",
+  "proposal": "First anchor\n\nReminder\n\nMiddle anchor\n\nReminder\n\nLast anchor\n",
+  "expected_output": "First anchor\n\nReminder\n\nMiddle anchor\n\nReminder\n\nLast anchor\n",
+  "guard": ""
+}

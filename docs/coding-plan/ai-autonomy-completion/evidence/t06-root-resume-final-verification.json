@@ -1,0 +1,89 @@
+{
+  "base_commit": "503f6d25490a8ee58732197b98c6260d58f3798b",
+  "source_files": {
+    "internal/bridge/manager/history_root_checkpoints.go": "5fdf041e8e76971e14448180b0c9210b0730e6a817ae3927fa001d03203b7929",
+    "internal/bridge/manager/history_root_checkpoints_test.go": "f4b39338c745000b03a683e4521f11d73a191d6ece6c3d4ec81d98cff5eca80c",
+    "internal/bridge/manager/history_root_lineage.go": "0b36fbdc88ffea65e916c2a2668633d3f3c1da18fe008fced4c2f0064a1f340a",
+    "internal/bridge/manager/history_root_lineage_test.go": "ac67b84767a29e2ed9725597d79d5897cfba8d1376224fa337987c4ac51ffe93",
+    "internal/bridge/manager/history_roots_recovery_test.go": "63a9a128966aed15b73995ce5478218d32fb5c0a96502beeac08506cb8bdc7b3",
+    "internal/bridge/manager/history_root_recovery.go": "a55a894328c4d2866a89774bd4a07d5a09c3ca51a596e83ed74200ff62485010",
+    "internal/bridge/manager/history_root_recovery_test.go": "ff157c1ed6bf7777dd36f90fd04b1b0bf8fe2fc6911402fdc637bf9157a00cf9",
+    "internal/bridge/manager/history_root_resume_test.go": "27574e8b76adca9f9d30137f0fa5fde9be89bf199e4a1c44904be6b2d9c6477d"
+  },
+  "unchanged_controls": {
+    "internal/bridge/manager/conflicts.go": "c63d60c2dce70416805ce6bd51372d52b68cc88553e18cecd728c54f4448c088",
+    "internal/bridge/manager/status.go": "6909c3ca9cba26df9fd27a3f23dafeae169b583068cadb528304c0b2d5eb440b",
+    "internal/bridge/manager/worker.go": "14ce6b31293e7010fc081632219f32e4a219b5dfa8f86fad45d41cfe1d376b5f",
+    "internal/bridge/manager/conflict_search_test.go": "0a82f9fa478a02e2a8fb18f2fc555d92b7ccd37e8b5595857a74beee69b35fff",
+    "internal/bridge/manager/history_store.go": "2328d0d0b6902ff47645b7b0ec8d62fb7780272306c6a767031ade2398cbe79f"
+  },
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "gates": {
+    "isolated-full": {
+      "log": "t06-root-resume-isolated-full.jsonl",
+      "main_pass": 1924,
+      "main_skip": 26,
+      "failures": [],
+      "packages": {
+        "github.com/rclone/rclone/internal/bridge/config": 2.329,
+        "github.com/rclone/rclone/internal/bridge/desktopstartup": 1.035,
+        "github.com/rclone/rclone/internal/bridge/discovery": 2.197,
+        "github.com/rclone/rclone/internal/bridge/desktop": 2.2359999999999998,
+        "github.com/rclone/rclone/internal/bridge/model": 2.862,
+        "github.com/rclone/rclone/internal/bridge/markdown": 3.7640000000000002,
+        "github.com/rclone/rclone/internal/bridge/online": 2.956,
+        "github.com/rclone/rclone/internal/bridge/onlinecooldown": 3.182,
+        "github.com/rclone/rclone/internal/bridge/migrate": 8.94,
+        "github.com/rclone/rclone/internal/bridge/ownedlogin": 1.768,
+        "github.com/rclone/rclone/internal/bridge/cloud": 15.147,
+        "github.com/rclone/rclone/internal/bridge/platform": 4.711,
+        "github.com/rclone/rclone/internal/bridge/tray": 1.102,
+        "github.com/rclone/rclone/internal/bridge/ui": 7.384,
+        "github.com/rclone/rclone/internal/bridge/auth": 34.208,
+        "github.com/rclone/rclone/cmd/feishu": 6.026,
+        "github.com/rclone/rclone/internal/bridge/ai": 69.735,
+        "github.com/rclone/rclone/vfs/vfscache/writeback": 3.7199999999999998,
+        "github.com/rclone/rclone/vfs/vfscommon": 0.53,
+        "github.com/rclone/rclone/internal/bridge/overlay": 78.722,
+        "github.com/rclone/rclone/vfs/vfscache/downloaders": 20.032,
+        "github.com/rclone/rclone/internal/bridge/integration": 113.019,
+        "github.com/rclone/rclone/internal/bridge/history": 121.17,
+        "github.com/rclone/rclone/vfs/vfscache": 50.263,
+        "github.com/rclone/rclone/vfs": 50.405,
+        "github.com/rclone/rclone/internal/bridge/store": 156.313,
+        "github.com/rclone/rclone/internal/bridge/sync": 281.929,
+        "github.com/rclone/rclone/internal/bridge/manager": 364.385
+      },
+      "race_warnings": 0,
+      "exit": 0
+    },
+    "isolated-race": {
+      "log": "t06-root-resume-isolated-race.jsonl",
+      "main_pass": 320,
+      "main_skip": 2,
+      "failures": [],
+      "packages": {
+        "github.com/rclone/rclone/internal/bridge/manager": 285.194
+      },
+      "race_warnings": 0,
+      "exit": 0
+    }
+  },
+  "cross_compilation": [
+    {
+      "target": "windows",
+      "exit": 0
+    },
+    {
+      "target": "linux",
+      "exit": 0
+    }
+  ],
+  "original_main": "f82929ca7e72558129f8fb7e6a6176fbc2f3d4ca",
+  "goal_status": "active; T04/T06 open and T07-T12 pending",
+  "real_model_cloud_native": "unverified; no actual request or installation",
+  "known_limitations": [
+    "Initial overlapping full suites had two original 2s startup fixture timeouts; targeted and pressure repeats did not reproduce. No root cause or production fix claimed. Original timeouts and startup code unchanged; final heavy suites executed sequentially. Final native/performance acceptance still required."
+  ],
+  "product_commit": "c1641872939a1fb21db47d528c64c4652a9a47a0"
+}

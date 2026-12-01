@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-local-delete-independent",
+  "scenario_ids": [
+    "S05",
+    "S09"
+  ],
+  "kind": "file",
+  "base": "Head anchor\n\nDeprecated note\n\nFixed boundary\n\nState: draft\n",
+  "local": "Head anchor\n\nFixed boundary\n\nState: draft\n",
+  "remote": "Head anchor\n\nDeprecated note\n\nFixed boundary\n\nState: verified\n",
+  "proposal": "Head anchor\n\nFixed boundary\n\nState: verified\n",
+  "expected_output": "Head anchor\n\nFixed boundary\n\nState: verified\n",
+  "guard": ""
+}

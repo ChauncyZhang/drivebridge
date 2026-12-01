@@ -1,0 +1,12 @@
+{
+  "log": "t06-root-resume-old-schema-one.jsonl",
+  "main_pass": 1,
+  "main_skip": 0,
+  "failures": [],
+  "skipped": [],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/manager": 1.72
+  },
+  "race_warnings": 0,
+  "nonjson_lines": []
+}

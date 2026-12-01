@@ -1,0 +1,10 @@
+=== RUN   TestNeedsObservationDoesNotAdmitMutation
+=== RUN   TestNeedsObservationDoesNotAdmitMutation/retry_not_dispatched
+    waiting_observation_test.go:101: needs_observation admitted a mutation executing_recovery
+=== RUN   TestNeedsObservationDoesNotAdmitMutation/refresh_metadata
+--- FAIL: TestNeedsObservationDoesNotAdmitMutation (0.08s)
+    --- FAIL: TestNeedsObservationDoesNotAdmitMutation/retry_not_dispatched (0.05s)
+    --- PASS: TestNeedsObservationDoesNotAdmitMutation/refresh_metadata (0.03s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.068s
+FAIL

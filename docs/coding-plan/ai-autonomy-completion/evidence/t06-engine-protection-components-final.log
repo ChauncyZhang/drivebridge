@@ -1,0 +1,26 @@
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/sync
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/background-sync
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/refresh
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/cycle
+=== RUN   TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/namespace
+--- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks (3.17s)
+    --- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/sync (0.61s)
+    --- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/background-sync (0.63s)
+    --- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/refresh (0.62s)
+    --- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/cycle (0.64s)
+    --- PASS: TestProtectedEngineAdmissionPrecedesLocalSchedulingLocks/namespace (0.67s)
+=== RUN   TestProtectedEngineKeepsAdmissionForAcceptedFileOperation
+--- PASS: TestProtectedEngineKeepsAdmissionForAcceptedFileOperation (0.27s)
+=== RUN   TestProtectedEngineAccountAdmissionPrecedesAIPolicyLock
+--- PASS: TestProtectedEngineAccountAdmissionPrecedesAIPolicyLock (0.26s)
+=== RUN   TestProtectedEngineAICaptureReleasesAdmissionForModelWait
+--- PASS: TestProtectedEngineAICaptureReleasesAdmissionForModelWait (0.29s)
+=== RUN   TestProtectedEngineEntryWaitCancellationReleasesAdmission
+--- PASS: TestProtectedEngineEntryWaitCancellationReleasesAdmission (0.20s)
+=== RUN   TestProtectedEngineInheritedExclusiveAdmissionReachesPolicyTransaction
+--- PASS: TestProtectedEngineInheritedExclusiveAdmissionReachesPolicyTransaction (0.10s)
+=== RUN   TestProtectedEngineAIApplySynchronizesAndProvesOriginalReceipt
+--- PASS: TestProtectedEngineAIApplySynchronizesAndProvesOriginalReceipt (0.63s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/sync	5.525s

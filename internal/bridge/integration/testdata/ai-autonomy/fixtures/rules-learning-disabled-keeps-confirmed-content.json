@@ -1,0 +1,10 @@
+{
+  "case_id": "rules-learning-disabled-keeps-confirmed-content",
+  "scenario_ids": [
+    "S37"
+  ],
+  "recipe": "mark",
+  "expected_disposition": "disabled",
+  "first_input": "alpha <mark>first reviewed</mark> gamma\n\nstable line\n",
+  "first_expected": "alpha first reviewed gamma\n\nstable line\n"
+}

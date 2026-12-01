@@ -1,0 +1,914 @@
+{
+  "product_commit": "c8b399a2197b69f5ea5a58b9039e84f2b3006dae",
+  "source_files": 12,
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "scope": "Persistent observed original AI source inventory and scheduler-aware durable JSON publication; entire R/V/S/T goal still active, T04/T06 open and T07-T12 required. No Complete/dispatch/global-quota/native authority from this inventory.",
+  "gates": [
+    {
+      "gate": "components",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/manager",
+        "-run",
+        "^(TestAIRootRoster|TestDurableJSONFullSync)",
+        "-count=1",
+        "-timeout=3m"
+      ],
+      "seconds": 29.403
+    },
+    {
+      "gate": "full",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "./internal/bridge/...",
+        "./cmd/feishu",
+        "./vfs/...",
+        "-count=1",
+        "-timeout=15m"
+      ],
+      "seconds": 653.952
+    },
+    {
+      "gate": "race",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "./internal/bridge/platform",
+        "./internal/bridge/ai",
+        "./internal/bridge/manager",
+        "./internal/bridge/sync",
+        "-count=1",
+        "-timeout=15m"
+      ],
+      "seconds": 496.788
+    },
+    {
+      "gate": "windows-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "./internal/bridge/ai",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-root-roster-final-windows-ai.test"
+      ],
+      "seconds": 6.171
+    },
+    {
+      "gate": "windows-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "./internal/bridge/manager",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-root-roster-final-windows-manager.test"
+      ],
+      "seconds": 5.69
+    },
+    {
+      "gate": "linux-ai",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "./internal/bridge/ai",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-root-roster-final-linux-ai.test"
+      ],
+      "seconds": 6.612
+    },
+    {
+      "gate": "linux-manager",
+      "exit": 0,
+      "command": [
+        "go",
+        "test",
+        "-c",
+        "./internal/bridge/manager",
+        "-o",
+        "/Users/rrong/.codex/worktrees/8609/drivebridge/.superpowers/sdd/development-ai-autonomy-completion/t06-ai-root-roster-final-linux-manager.test"
+      ],
+      "seconds": 5.684
+    }
+  ],
+  "results": {
+    "components": {
+      "all_test_events": {
+        "skip": 2,
+        "pass": 29
+      },
+      "main_tests": {
+        "skip": 2,
+        "pass": 18
+      },
+      "failures": []
+    },
+    "full": {
+      "all_test_events": {
+        "pass": 4167,
+        "skip": 96
+      },
+      "main_tests": {
+        "pass": 2015,
+        "skip": 31
+      },
+      "failures": []
+    },
+    "race": {
+      "all_test_events": {
+        "pass": 1829,
+        "skip": 18
+      },
+      "main_tests": {
+        "pass": 843,
+        "skip": 18
+      },
+      "failures": []
+    }
+  },
+  "artifacts": [
+    {
+      "file": "t06-ai-root-roster-alias-seal-red.jsonl.gz",
+      "original_sha256": "04b3b880688d7f02b700fbbb3419d7114be3ddfbd442f2d8d6f53fb27be31df5",
+      "stored_sha256": "c08cc359cbca488666b4bdf42dd41e7754ecc9fd04d4ca9e7b7411469b0c6fbd",
+      "original_bytes": 5755,
+      "stored_bytes": 763
+    },
+    {
+      "file": "t06-ai-root-roster-before-readiness-diagnosis-frozen-source.json.gz",
+      "original_sha256": "71c989c466ad010e2e737146d9fe9f55345a12853a74d8ea659972471efb5498",
+      "stored_sha256": "198e14fc8dbafa72540eb9bf014c894f75330f26e471317e6da660e5cac449a2",
+      "original_bytes": 1152,
+      "stored_bytes": 588
+    },
+    {
+      "file": "t06-ai-root-roster-before-readiness-diagnosis-full.exit.gz",
+      "original_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "c28cc69d141393e44a931229323624ef7b8c5bde3ee047ca9b87332daef23c82",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-before-readiness-diagnosis-full.jsonl.gz",
+      "original_sha256": "540f268414f6269f3179b15d07342dae28eeb5f7e1d212fd61179095b840e39b",
+      "stored_sha256": "8a2545710797d2e77d53b74aef26ab7a588993902ab67d111f773e63e533e53e",
+      "original_bytes": 4092725,
+      "stored_bytes": 290585
+    },
+    {
+      "file": "t06-ai-root-roster-before-readiness-diagnosis-gates.json.gz",
+      "original_sha256": "b368d37bc72891c077f3d3d96a35f0548b5503ed955a6d09abf0a9bfcde32b3f",
+      "stored_sha256": "907317c30a42cfe22565adf3edac3895c60b5d116272521d5f360e98e1c01ba9",
+      "original_bytes": 222,
+      "stored_bytes": 150
+    },
+    {
+      "file": "t06-ai-root-roster-concurrency.jsonl.gz",
+      "original_sha256": "1a63f979ee42d7f9fdc3355feb57e37007edf3059573f501c5918a34b8d34825",
+      "stored_sha256": "9b2f122d0981b85cf6bfe02fe12c1825edd39cf288b0e678b234c851d787c79a",
+      "original_bytes": 25916,
+      "stored_bytes": 2149
+    },
+    {
+      "file": "t06-ai-root-roster-crash-green.jsonl.gz",
+      "original_sha256": "0f5b94356bb2faa07dd39a425581edb524ef7c1068da170d47384903b09d2c11",
+      "stored_sha256": "36cff181e8bf410c32069b8a1f0385232bf63030b77045a277c60ddac60ec996",
+      "original_bytes": 4759,
+      "stored_bytes": 509
+    },
+    {
+      "file": "t06-ai-root-roster-crash-red.jsonl.gz",
+      "original_sha256": "60d7a5eb19e8726a2ef6d5d9a32f7f0b10d64cd071664241d8acbe660d4ec916",
+      "stored_sha256": "995def523b7970cdde3428f9ac6c7dda79a661f55d9da17d2d6d7151da85ca55",
+      "original_bytes": 8660,
+      "stored_bytes": 881
+    },
+    {
+      "file": "t06-ai-root-roster-evidence-draft.md.gz",
+      "original_sha256": "1edf333fd5a33ebdfd360bbe360a43cee63e54ba6e676286fee3321c05f046fb",
+      "stored_sha256": "30cb2b4a908de23b69a545c3f042ee43a8b367a9c5ac6f2dd2f5db2d128e7550",
+      "original_bytes": 4718,
+      "stored_bytes": 2770
+    },
+    {
+      "file": "t06-ai-root-roster-final-components.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-components.jsonl.gz",
+      "original_sha256": "f281e9681d67e43eeda834a4f13280fec17195121bc5bc169525ba23a26666df",
+      "stored_sha256": "37ac116456a1e97ae657d85d01d4aafb41135aa826c92871134e4e461644a06e",
+      "original_bytes": 30760,
+      "stored_bytes": 2565
+    },
+    {
+      "file": "t06-ai-root-roster-final-frozen-source.json.gz",
+      "original_sha256": "091cadbf31e72ad77670aad59e2593733297d82e9167badcea083ca3a1d19dd7",
+      "stored_sha256": "807f81f80cf58e9784f84b0089e4b68c7c0876e2784ee1e718f9702d69382dd5",
+      "original_bytes": 1852,
+      "stored_bytes": 959
+    },
+    {
+      "file": "t06-ai-root-roster-final-full.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-full.jsonl.gz",
+      "original_sha256": "cfb1551bc19ce902b6300b0ba40193eb0e690fe25fb85cc83da969fbaddcdc95",
+      "stored_sha256": "d79e879f4bae6dcad12cf16bb37d311b3c6a7f0fce5f1c81494b0806bffdab6b",
+      "original_bytes": 4099408,
+      "stored_bytes": 290850
+    },
+    {
+      "file": "t06-ai-root-roster-final-gates.json.gz",
+      "original_sha256": "73ab0237052b732ef7c013e192cd6afbf6132d71d93edc44242413bfa9431763",
+      "stored_sha256": "8de37265003591c26d16ca33de8a5f5c1ae7433112ac1abc1cf340ba1dd4d636",
+      "original_bytes": 2155,
+      "stored_bytes": 454
+    },
+    {
+      "file": "t06-ai-root-roster-final-gates.py.gz",
+      "original_sha256": "4301f2319ad14545587b6e1f0600900ce228ab06f3f2dfa2777f8f6f20958040",
+      "stored_sha256": "d8a5609f349b248fa2bfc2440327e729c8f15092bca39cb674f658ede5cd8fc3",
+      "original_bytes": 2644,
+      "stored_bytes": 1205
+    },
+    {
+      "file": "t06-ai-root-roster-final-linux-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-linux-ai.jsonl.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-final-linux-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-linux-manager.jsonl.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-final-race.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-race.jsonl.gz",
+      "original_sha256": "fc6504ef41f5e313a1bc339bc6e23dc1b306815391ab7369626a74c57ca2ae42",
+      "stored_sha256": "71818dc24c86e63573163d9d8ee8452e03c20ae372404a954f5f78edd7daee05",
+      "original_bytes": 1795664,
+      "stored_bytes": 119139
+    },
+    {
+      "file": "t06-ai-root-roster-final-windows-ai.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-windows-ai.jsonl.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-final-windows-manager.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-final-windows-manager.jsonl.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-first-green.jsonl.gz",
+      "original_sha256": "5e2a57b19de9825aed0f521636c1e85441e2efb815e81fd1fff43fa9b85caa34",
+      "stored_sha256": "76f959cb40b17d4765ffecec3fe48f290780accc9ee8e98a577f242e56422946",
+      "original_bytes": 4390,
+      "stored_bytes": 586
+    },
+    {
+      "file": "t06-ai-root-roster-frozen-source.json.gz",
+      "original_sha256": "71c989c466ad010e2e737146d9fe9f55345a12853a74d8ea659972471efb5498",
+      "stored_sha256": "198e14fc8dbafa72540eb9bf014c894f75330f26e471317e6da660e5cac449a2",
+      "original_bytes": 1152,
+      "stored_bytes": 588
+    },
+    {
+      "file": "t06-ai-root-roster-full.exit.gz",
+      "original_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "c28cc69d141393e44a931229323624ef7b8c5bde3ee047ca9b87332daef23c82",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-full.jsonl.gz",
+      "original_sha256": "540f268414f6269f3179b15d07342dae28eeb5f7e1d212fd61179095b840e39b",
+      "stored_sha256": "8a2545710797d2e77d53b74aef26ab7a588993902ab67d111f773e63e533e53e",
+      "original_bytes": 4092725,
+      "stored_bytes": 290585
+    },
+    {
+      "file": "t06-ai-root-roster-gates.json.gz",
+      "original_sha256": "b368d37bc72891c077f3d3d96a35f0548b5503ed955a6d09abf0a9bfcde32b3f",
+      "stored_sha256": "907317c30a42cfe22565adf3edac3895c60b5d116272521d5f360e98e1c01ba9",
+      "original_bytes": 222,
+      "stored_bytes": 150
+    },
+    {
+      "file": "t06-ai-root-roster-generation-green.jsonl.gz",
+      "original_sha256": "7d393ca07838e00970b85a86ad39d280d7209b8614d91d7d29aa603f08ee2b28",
+      "stored_sha256": "8c179844fe4b6dd518d851cc7a18d3f7d194a2bb01d758d58bf9a18f2ee36f35",
+      "original_bytes": 16943,
+      "stored_bytes": 1491
+    },
+    {
+      "file": "t06-ai-root-roster-generation-red.jsonl.gz",
+      "original_sha256": "bee4be75ee344c92fdad5cad36f734dc23c2cc9c65e7bf4004b34f5617d12b98",
+      "stored_sha256": "b94be3cf62a4da311837ee4799215dba3670a15f4deb40c4cd5f5d18d94b5b93",
+      "original_bytes": 2925,
+      "stored_bytes": 549
+    },
+    {
+      "file": "t06-ai-root-roster-integrity.jsonl.gz",
+      "original_sha256": "cb033779662da924294e7921818cb5240fbf78acbe7f018350674c4a66144f04",
+      "stored_sha256": "4226f14b0e069c1206d360a43c825bb051370ebd5f1a2d5cae8114b00bb5f102",
+      "original_bytes": 16035,
+      "stored_bytes": 1418
+    },
+    {
+      "file": "t06-ai-root-roster-marker-isolated-green.jsonl.gz",
+      "original_sha256": "1e517bd1d1e11e866a78b0b31bea4dba6d22da2e2d10b471ece901ee30f85aa3",
+      "stored_sha256": "2f49778df9fe24358734618d8fbc3a25ecfbdaa259eb2863af117a4e3fa296b8",
+      "original_bytes": 1580,
+      "stored_bytes": 335
+    },
+    {
+      "file": "t06-ai-root-roster-marker-mutant-original-fixture-passed.jsonl.gz",
+      "original_sha256": "921a8c58026d318cf5f5b44a6add05d8fe03a378bf9a7e3c69cdff752e7d853d",
+      "stored_sha256": "fc2d63dc8eb12a95b996b8b425b443a6730f2e3c23057d1440622a15666848a8",
+      "original_bytes": 1579,
+      "stored_bytes": 335
+    },
+    {
+      "file": "t06-ai-root-roster-marker-renamed-path-still-refuses.jsonl.gz",
+      "original_sha256": "4517808baa5e1ebd8426ecc1d43c74994c3f9a50ae4a62d480fb4aadaa7a35fa",
+      "stored_sha256": "6c3a18a62d912cb403ced556ab99b774575f1c020f181c160009bb64bedd272c",
+      "original_bytes": 1581,
+      "stored_bytes": 339
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-canonical_alias.jsonl.gz",
+      "original_sha256": "e31a023d5fb4a5a27b4f53b816860671e5df8902de7d0039b299c47036e6d319",
+      "stored_sha256": "9d5b166e64efc524440908e1c425c84b300c2c884e975da31415ebb202d17192",
+      "original_bytes": 3313,
+      "stored_bytes": 568
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-historical_root_join.jsonl.gz",
+      "original_sha256": "b4fa7bf8bf59956f3d65907b284d709a9cba81fa337307214e2b4871004f040e",
+      "stored_sha256": "ed102807b3549274367ff1b8912c6f6851ff402d18fe584df2d59738f5bd4fb0",
+      "original_bytes": 2999,
+      "stored_bytes": 530
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-independent_marker.jsonl.gz",
+      "original_sha256": "ee8f66baf1ecbe3eff06c3ca13b10147115ae3beb437abae2b7ef63049034eea",
+      "stored_sha256": "b623955f512bee2f80f00432cdfb48be877a49abf1b1958f2f9682e4910ea3c5",
+      "original_bytes": 2742,
+      "stored_bytes": 472
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-original_highwater.jsonl.gz",
+      "original_sha256": "c12ed1a1c28924b7525a1722ba8f3c9ddc9c6629258c0f3c3d8327e22bec6aa1",
+      "stored_sha256": "ab9d363c61e69a3a58cac509b1b1b05eec88c4a83e3a44b3471213efd4d7ce7d",
+      "original_bytes": 2681,
+      "stored_bytes": 470
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-prepared_generation.jsonl.gz",
+      "original_sha256": "580161fb60b869aa92b3340b401d44f3de5048e649bfdd472e93676bc6a9e59f",
+      "stored_sha256": "3d0b4db4f72a610beada6ec181e7ae67173b36639c90f82e47b7f8a755019aa9",
+      "original_bytes": 2926,
+      "stored_bytes": 549
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-same_revision_content.jsonl.gz",
+      "original_sha256": "c073a9eafbacc186bef47b1d9d88181f5c32fe79f82b50aec5c02750cb09f569",
+      "stored_sha256": "7f83c4f38bc24656c66b65d7ff875e1efd303c941dbcc4e95c5a099fd1777c3b",
+      "original_bytes": 2928,
+      "stored_bytes": 515
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-sealed_successor.jsonl.gz",
+      "original_sha256": "727dc5c8fd639cedd60fb5aeb5e089ddaf45883dea526dcb85ceecbc9b278383",
+      "stored_sha256": "0a67876cc539166bbfd08187502d6949d27b7ebd30b0e88cb028d3b2effd518c",
+      "original_bytes": 3054,
+      "stored_bytes": 553
+    },
+    {
+      "file": "t06-ai-root-roster-mutant-source_upgrade_binding.jsonl.gz",
+      "original_sha256": "d5c8b1f9cd0c37c10e31af535367da85003f806f85f087c5c5ee11a9f3239dfc",
+      "stored_sha256": "f536d20de960eda46b2978c2a12deb38f5719015e696a37cfbc9320d5f360cef",
+      "original_bytes": 2698,
+      "stored_bytes": 472
+    },
+    {
+      "file": "t06-ai-root-roster-mutations.json.gz",
+      "original_sha256": "df0fa47eda2be46a8296b95338b0bb78a79d3f9b8f43d76d7739a63199e6d8ae",
+      "stored_sha256": "bb260105e999d64d83ab8b81636031bcdf13293e1a20161a702a9476513e0c83",
+      "original_bytes": 2039,
+      "stored_bytes": 586
+    },
+    {
+      "file": "t06-ai-root-roster-next-preflight.md.gz",
+      "original_sha256": "0f68eae800bcd40c06f38c3b5cb624bc8730a605e794b53de4205f434589eda7",
+      "stored_sha256": "b1c1ca3381c6fe7fff9436580370506a31f07026aa7d0488b89770d587363a62",
+      "original_bytes": 18155,
+      "stored_bytes": 8446
+    },
+    {
+      "file": "t06-ai-root-roster-pack-evidence.py.gz",
+      "original_sha256": "fb858ce415295998fed79ffec5b6fb460d13866207ecb8758403be9bd333941d",
+      "stored_sha256": "b8ca4750b68fe50cd01a49e086ec9870574c017aff82b4eb5f4cbeaf10fc40d8",
+      "original_bytes": 3011,
+      "stored_bytes": 1364
+    },
+    {
+      "file": "t06-ai-root-roster-post-diagnosis-full.exit.gz",
+      "original_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "c28cc69d141393e44a931229323624ef7b8c5bde3ee047ca9b87332daef23c82",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-ai-root-roster-post-diagnosis-full.jsonl.gz",
+      "original_sha256": "1322e7cb0d1c723fee029d107ddab5f873b13f00323c4a759c802e385a26ece9",
+      "stored_sha256": "9f1659a2a4e56d554aa440ea8c8a9e336c492eef8b0614e3774c927c2126acd4",
+      "original_bytes": 4097680,
+      "stored_bytes": 291142
+    },
+    {
+      "file": "t06-ai-root-roster-post-diagnosis-gates.json.gz",
+      "original_sha256": "f537b98743297d53516b86b60a14f880345bc107b4bcf4da22bc4cd74e1cbbdd",
+      "stored_sha256": "5541197cd31136e6a3edc5ce764c5b8638cb47738d22e29641a03f176cdb4418",
+      "original_bytes": 246,
+      "stored_bytes": 164
+    },
+    {
+      "file": "t06-ai-root-roster-post-diagnosis-gates.py.gz",
+      "original_sha256": "0267b004a2e85b80e9ae2f73b1cd71cbfc7bf54a5cce4c59f5013c6339669500",
+      "stored_sha256": "32c4f2472d054bb600f86d070f0a03413b8a14d3cc299bc7db1c3921385080c5",
+      "original_bytes": 2501,
+      "stored_bytes": 1153
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-compile-pressure.jsonl.gz",
+      "original_sha256": "100f9580f9e44c7edc12987a637f492f23c5160a755866930c278546ece3c1f8",
+      "stored_sha256": "ccce6a79e29e1199161a1e42e1e4e03eaab04b6e751e77d278cd0a04b9527e05",
+      "original_bytes": 24937,
+      "stored_bytes": 1853
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-deliberate-interruption.json.gz",
+      "original_sha256": "d95b337886a3bb9a6de56b8593aba3e57059995f05f7f29b71266f409054d348",
+      "stored_sha256": "139b912dd37d81bed3b6618d61acf1998a691dae4628acb57e9ab9376ff0f7f0",
+      "original_bytes": 420,
+      "stored_bytes": 312
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-diagnosis.json.gz",
+      "original_sha256": "9574887cebf9df3519d844e64c449d49c7507de40de570df938ced224e624afd",
+      "stored_sha256": "9e571e38ede75b8747e9fe4424742c8bdc3643a9f6e31cf43714a30ee44e4767",
+      "original_bytes": 22620,
+      "stored_bytes": 3917
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-fixture-build-1.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-fixture-builds.json.gz",
+      "original_sha256": "ca0c11be591256fd28fa73bd47e4e8a31dfbc318d22296fa214e34684b3aa25f",
+      "stored_sha256": "aae56ce243077432433f242500529f09b20238bf7f8ee924098051a794cdfaf1",
+      "original_bytes": 132,
+      "stored_bytes": 106
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-fixture-continuous-compile.jsonl.gz",
+      "original_sha256": "14b4250646f6c798803cfde164479ad4ddfe4ffcf1c1c5d37b35f275237c8e2c",
+      "stored_sha256": "ae991be55d6f9cd99635151dbd2402ad3273aede51e1075d236d795ded458672",
+      "original_bytes": 113041,
+      "stored_bytes": 6295
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-fixture-gates.json.gz",
+      "original_sha256": "8db3963411f86edb4bddf0504c6e918e3482f42a1ef0ff1bbe5f72c48d1d7018",
+      "stored_sha256": "2f92d6f5668fc1c84f23444733faacf3b8faf2bbc4d8956c671aa6aa23833594",
+      "original_bytes": 860,
+      "stored_bytes": 296
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-fixture-isolated.jsonl.gz",
+      "original_sha256": "48799e238873eb0c5b23ac1c7f10d0744702f087d3b32b468c3e33745bc7c599",
+      "stored_sha256": "58de1f203859b790cb9fbe4556ca7ff87be47b42f86624d0923c86c2eee05d75",
+      "original_bytes": 28711,
+      "stored_bytes": 1939
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-gates.json.gz",
+      "original_sha256": "e0a8083ea1c38ce9461b4399604dd8fa4a011723e47bef61565cff76ef32c2e8",
+      "stored_sha256": "04de44177168a06c1d49b7387b96d198a4c3aa8f3e78f8d66f1ebbc6d3015a1c",
+      "original_bytes": 1149,
+      "stored_bytes": 406
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-isolated.jsonl.gz",
+      "original_sha256": "1144b5d9c336317c94f564f0ac2430daf15e694ef406949b359bb706104951c5",
+      "stored_sha256": "f24ff94de55bb484a2d207c41724ce9efda14317aed524b0ca9544583705cd49",
+      "original_bytes": 58431,
+      "stored_bytes": 3463
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-fixture.jsonl.gz",
+      "original_sha256": "b649958a189fe950e9f1939f1bd429b5268f9f076cd93b7f6dfafba76bcc3036",
+      "stored_sha256": "24a442af14d17fd019342c382fc401b3c3e93dfaa50760e67cf45d074290b1f8",
+      "original_bytes": 52380,
+      "stored_bytes": 3447
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-gate.json.gz",
+      "original_sha256": "88d9283283c5013f846e9f9552ac56e93b10c3dcf1d0c495ff17ae16cbbda168",
+      "stored_sha256": "460e12ecac2f18c142aac2fec387cd3bb1bd4974a9b60510318c0538b727f7db",
+      "original_bytes": 580,
+      "stored_bytes": 373
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample-fixture.jsonl.gz",
+      "original_sha256": "451759a9a82c7b9478da6bcd6afc48d4ff275f985ed8f55935f0716a38c5bcaf",
+      "stored_sha256": "fde30723f3360ab92305e79352428b1541be0cf43e67f619e278eb864bb70886",
+      "original_bytes": 27661,
+      "stored_bytes": 2018
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample-gate.json.gz",
+      "original_sha256": "debac7d1f25f875fe04dfe2db4053baec227ac53e03b81ff0b6f8cffa8bc0443",
+      "stored_sha256": "d7fd98a0096452ff61278d20729315c2f354e244205fdd4ed015ddff9bb010d9",
+      "original_bytes": 444,
+      "stored_bytes": 288
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample-sample-command.log.gz",
+      "original_sha256": "c47522c35832b10b52a5ac1e9e9755166f5814f3f1ba4e69a6782eb2bf66fdab",
+      "stored_sha256": "ef343f8329eb28e09a6c4417a8b7dfd030a332dabb3fbdbb920ba9776ca64119",
+      "original_bytes": 285,
+      "stored_bytes": 203
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample-stacks.txt.gz",
+      "original_sha256": "55464042d42c9e65af4552527f34506e83d06b99b05d5d02297bd3704aee3b39",
+      "stored_sha256": "ca2e354c092cb26cc9fd4f4a32d5a9d20c6ab2f7d7561d39bde231923bf2fc44",
+      "original_bytes": 32635,
+      "stored_bytes": 5428
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample2-fixture.jsonl.gz",
+      "original_sha256": "29e6852d8549049eabbd52bc4ccdca33f5377c660df85dddc32349c042e6ffff",
+      "stored_sha256": "3125c62292838c953fb69c3130e29b20b423d1c533a251a5237891e9ed10262d",
+      "original_bytes": 28711,
+      "stored_bytes": 2000
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample2-gate.json.gz",
+      "original_sha256": "6e835be9bdae9413237e123f57ffba6e9e13a89dea52d9a8cc225473139b0c46",
+      "stored_sha256": "2b8e858646ce487250a40b665c64c1f1ff507f5b9d6a68b70ea7f9b01148353f",
+      "original_bytes": 812,
+      "stored_bytes": 472
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample2-sample-command.log.gz",
+      "original_sha256": "7d8c2332ad4390f7b2875849790b8e95fea3f34d7672283819ed2c34b349e633",
+      "stored_sha256": "195dc622d40e1d8c40fc1fe89b6b3dca874ea451060af0c441a5a133a30e1002",
+      "original_bytes": 373,
+      "stored_bytes": 253
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-live-full-sample2-stacks.txt.gz",
+      "original_sha256": "430e6c051320a2289a1f9fef9e5b885ffeaebedc70f2ee6f3f5438dd409e102c",
+      "stored_sha256": "a5ad6e8b25a0eb837458291ed84c7636778185cf10731c412dc06952d94d8b81",
+      "original_bytes": 71422,
+      "stored_bytes": 4772
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--desktop.go.gz",
+      "original_sha256": "cf7faee232345bfe5d68fa8443f145e9d8fe5b25497f44d9af566a740d243db7",
+      "stored_sha256": "641fab4fe165d041477b1ab02715df550a7a9a7506c5664fc036c38523a269fa",
+      "original_bytes": 6427,
+      "stored_bytes": 2030
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--fixture-manifest.json.gz",
+      "original_sha256": "347b5537966a5365ed73ea54b72d4dca8d70ad8cbb79e87df4351ec1c1f48353",
+      "stored_sha256": "f49fad346c17596ababa367d307a3ea9c86994f2dea4f1c0d72aba5dbe2f3a82",
+      "original_bytes": 595,
+      "stored_bytes": 388
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--fixture-overlay.json.gz",
+      "original_sha256": "f20c5de5fbc284a2915d3056b6ae281914281c9c517cab2ce336cbf1a68e0669",
+      "stored_sha256": "577cf7fc7d1c14d0e7aacc7535579374d8eb355f7f71397d78ad6d6a09aa2c79",
+      "original_bytes": 726,
+      "stored_bytes": 197
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--manager_test.go.gz",
+      "original_sha256": "cd91faee9a9b70c68424a7137dadb295fbe9d34a86c1119accaa97f38c34134f",
+      "stored_sha256": "731cb1d3f535b583106a5e2783aecd25b035870a517da8bd1f02e438ad54b0ee",
+      "original_bytes": 20539,
+      "stored_bytes": 4798
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--manifest.json.gz",
+      "original_sha256": "027810d30a7b17c53c4133e1e8ecbdd2dbf6723d564c72d6f076b62392bc2dd2",
+      "stored_sha256": "7fb45eec5fcd0674b7a5c5e8cb4dced22560ebaf90246a1647a7706d9f47bda4",
+      "original_bytes": 314,
+      "stored_bytes": 247
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--overlay.json.gz",
+      "original_sha256": "be6cb9e9a78c1331fa00539f619cc95d73c4faee2ad351f5b11c50c96796705d",
+      "stored_sha256": "c5bda0557c3ea8753224eafc9143cbeb95c464a4daa4266ee5f360c5f4542ffd",
+      "original_bytes": 246,
+      "stored_bytes": 169
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-overlay--worker.go.gz",
+      "original_sha256": "ffda0a6df701a5c5ad143ee80e6b7157fdca44ee8df444a926f747f77d697213",
+      "stored_sha256": "26becce943e31873b553a20071ae350d3fc42f5867a7bb0b705deb9c0447acdf",
+      "original_bytes": 21517,
+      "stored_bytes": 5922
+    },
+    {
+      "file": "t06-ai-root-roster-readiness-pressure-build.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-ai-root-roster-receipt-red.jsonl.gz",
+      "original_sha256": "232a507d70a9d45b14de4dc47da2417ae771b34a43e95b16294a07c6b1e60489",
+      "stored_sha256": "81dbaf578ec61ee10c6790de1fd3696bcef9a0620685f0d8e9a1ad6f31daee33",
+      "original_bytes": 3059,
+      "stored_bytes": 613
+    },
+    {
+      "file": "t06-ai-root-roster-recovered-green.jsonl.gz",
+      "original_sha256": "81998c9f44bb0cd8e8bfb38c76e475eb8ef478940942da7f11da18e7a0b017af",
+      "stored_sha256": "db412663e171942bc73d9ef1cea6b28b4d5001bae1f2bf4193955e85b4755bc4",
+      "original_bytes": 22999,
+      "stored_bytes": 1915
+    },
+    {
+      "file": "t06-ai-root-roster-red.jsonl.gz",
+      "original_sha256": "5e2f47f9aff32e96cf22aeaa3f6c32cd14189d346710b94ae5e493eb1bd55fed",
+      "stored_sha256": "d020694f424ba90fd5d129f37d50817cb23ac3fef6d459e4121674851d26e5fc",
+      "original_bytes": 10898,
+      "stored_bytes": 935
+    },
+    {
+      "file": "t06-ai-root-roster-resume-before-gc-diagnosis.md.gz",
+      "original_sha256": "d35a3fc91a78034adba41e874cbc7c0f044b8f3721c82e21abef23b3375c8101",
+      "stored_sha256": "22bf7c6323cd3821c8af1e76a3c601e013495910543797908f8b0d3e96beab0c",
+      "original_bytes": 4069,
+      "stored_bytes": 2170
+    },
+    {
+      "file": "t06-ai-root-roster-resume.md.gz",
+      "original_sha256": "8d9adf1d2c9e53799b5d37bcf2167ed67fd2fadf8316a95b11935c59eaf97c64",
+      "stored_sha256": "b3d534a20f2c5aa725d81ff57e84308b73b04c4683ff7f85d5fa3617e89a43f8",
+      "original_bytes": 5898,
+      "stored_bytes": 3115
+    },
+    {
+      "file": "t06-ai-root-roster-source-bound-green.jsonl.gz",
+      "original_sha256": "a6eb0644b62e1694832394a5c82b0d90bcea505b84939f36a471a5ae0cffc046",
+      "stored_sha256": "3dd477f2881a18687371e872cc1ca1bc209d8ca12eae12b7dbc7efd3aeece7f7",
+      "original_bytes": 5403,
+      "stored_bytes": 675
+    },
+    {
+      "file": "t06-ai-root-roster-source-transition-red.jsonl.gz",
+      "original_sha256": "b2405cc780fc4c5dc1e6073fd61cf552432d90e437496c8d9337dd404cd3c697",
+      "stored_sha256": "a0d02bcfff5f147282823c8542d550d3e9544bf438dc503ffcbf8252d3aca40f",
+      "original_bytes": 3412,
+      "stored_bytes": 528
+    },
+    {
+      "file": "t06-durable-json-sync-green.exit.gz",
+      "original_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stored_sha256": "89ed3b723e0e40d8957a2df55fcb04d57b6d95fa665c5fe67b098df7f29694ae",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-durable-json-sync-green.jsonl.gz",
+      "original_sha256": "1b1df9f8b5f3ec7f7b147a1d19fac0badabc185b25893e11b34c6d038759b2c3",
+      "stored_sha256": "f8cb3bd0ccd78f21fb99c75e8626d56c4ddffc6dd11ccc7bd07b68e7503a3078",
+      "original_bytes": 3465,
+      "stored_bytes": 449
+    },
+    {
+      "file": "t06-durable-json-sync-mutant-root_evidence.jsonl.gz",
+      "original_sha256": "696f45b8ba05e08d383bb5fed94820ffa5eadaf6833e803402a95c2d149ca3b7",
+      "stored_sha256": "8ba2a164b3527051ac9c400d6df7832777c220592caddc08b6fe4b9455fa814b",
+      "original_bytes": 2866,
+      "stored_bytes": 500
+    },
+    {
+      "file": "t06-durable-json-sync-mutant-settings.jsonl.gz",
+      "original_sha256": "d09c41a02dc8da12610b9d90348941d69017fbe2d977516f3a46db7ee1d91e26",
+      "stored_sha256": "4a9e785e7654d3db3789c83a2e0d3d5e04bccc54c3dd5c209133025e0e9239dd",
+      "original_bytes": 2841,
+      "stored_bytes": 497
+    },
+    {
+      "file": "t06-durable-json-sync-mutations.json.gz",
+      "original_sha256": "165363b0cda34cd006c59bb2d59e83ddd377c00cffae2b1b59789f017eccaa41",
+      "stored_sha256": "a5e1966b2dd022ace8577497866fec68b604c364a75f3e33af3abb22990fbd7e",
+      "original_bytes": 663,
+      "stored_bytes": 289
+    },
+    {
+      "file": "t06-durable-json-sync-red.exit.gz",
+      "original_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stored_sha256": "c28cc69d141393e44a931229323624ef7b8c5bde3ee047ca9b87332daef23c82",
+      "original_bytes": 2,
+      "stored_bytes": 22
+    },
+    {
+      "file": "t06-durable-json-sync-red.jsonl.gz",
+      "original_sha256": "67fc349a88aeaf896a9df48dddbcc5a9426f50a42b87d9522050cf813ac7f799",
+      "stored_sha256": "a631894216af4e4006f247e53f9f274e9c073af57ed9ce6fe10c0a3c1f64aabb",
+      "original_bytes": 4189,
+      "stored_bytes": 567
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--block_fullsync.c.gz",
+      "original_sha256": "0c15172acf8cae73dc1b9a36c70e4883e3fa49fd130ee143c30460c5134366cf",
+      "stored_sha256": "2b487637c7ce2d0a38c28969f52b00a754c859caea3b9d601e34ce1e87977476",
+      "original_bytes": 1127,
+      "stored_bytes": 590
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--probe.go.gz",
+      "original_sha256": "e2b6af49f149a6889542b4b0eb0b268bf08a618a7b9150dc0cfe211a5e9528cd",
+      "stored_sha256": "4e5296e6615e553f4c8005681ff7878d08d17108d0032d3f0c307c6bb19899fd",
+      "original_bytes": 1175,
+      "stored_bytes": 596
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--raw.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--result.json.gz",
+      "original_sha256": "121514fa2372c403f93d94d14e91cc87d93292e5d08c5a1fefa33b84b6817fc7",
+      "stored_sha256": "2c6f8c4554b976c80781847a876f876bc9e5f10b3991d984f345e01fbba987f4",
+      "original_bytes": 215,
+      "stored_bytes": 115
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--safe.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--setup-v1-block_fullsync.c.gz",
+      "original_sha256": "b7c492936fd8e13834fef2e8d61b53ffb88d4e23e99f2acacef343f0512fcdd2",
+      "stored_sha256": "18446136aa2ed93a81aee12d99066a56557b52f1a1b8d601093eb6e09e13facb",
+      "original_bytes": 1167,
+      "stored_bytes": 615
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--setup-v1-raw.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--setup-v1-result.json.gz",
+      "original_sha256": "121514fa2372c403f93d94d14e91cc87d93292e5d08c5a1fefa33b84b6817fc7",
+      "stored_sha256": "2c6f8c4554b976c80781847a876f876bc9e5f10b3991d984f345e01fbba987f4",
+      "original_bytes": 215,
+      "stored_bytes": 115
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--setup-v1-safe.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--setup-v2-block_fullsync.c.gz",
+      "original_sha256": "a0654d8a1371e4f2c6c5bc68b9eab98d84ccbb57f8bd7438b3133ffae0194eca",
+      "stored_sha256": "43fa0369b965aeed3408dd6d74083b7e2ca563351722e1c6d703b7b61b766905",
+      "original_bytes": 1148,
+      "stored_bytes": 601
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v2-raw.log.gz",
+      "original_sha256": "2fc89dd3bf53c4dc237827c913971db21cd6e79f5b3c665bf15229f9683edec3",
+      "stored_sha256": "fdfc330c080990459a15ec212781e5354776c9286d470ed17b5ffd6e4079dc11",
+      "original_bytes": 39,
+      "stored_bytes": 59
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v2-result.json.gz",
+      "original_sha256": "e519937737b925e30df639139efd2662d424b55a8118516fba6297f354847ff8",
+      "stored_sha256": "1203cd82c4efc3d0b4e81b3886c051d61102439de8fbf1602f3d303e176450b4",
+      "original_bytes": 408,
+      "stored_bytes": 163
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v2-safe.log.gz",
+      "original_sha256": "2fc89dd3bf53c4dc237827c913971db21cd6e79f5b3c665bf15229f9683edec3",
+      "stored_sha256": "fdfc330c080990459a15ec212781e5354776c9286d470ed17b5ffd6e4079dc11",
+      "original_bytes": 39,
+      "stored_bytes": 59
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v3-raw.log.gz",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "original_bytes": 0,
+      "stored_bytes": 20
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v3-result.json.gz",
+      "original_sha256": "71562613bf3e7d4f22cb1c6d82c55697f1c14453fcbf062002d09a5d30a386de",
+      "stored_sha256": "4a85cf8e8947c8a61641313a7f8098c2f28daa1e49d0b2db65ee5b0a764a70a9",
+      "original_bytes": 376,
+      "stored_bytes": 172
+    },
+    {
+      "file": "t06-sync-scheduler-diagnostic--v3-safe.log.gz",
+      "original_sha256": "2fc89dd3bf53c4dc237827c913971db21cd6e79f5b3c665bf15229f9683edec3",
+      "stored_sha256": "fdfc330c080990459a15ec212781e5354776c9286d470ed17b5ffd6e4079dc11",
+      "original_bytes": 39,
+      "stored_bytes": 59
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "internal/bridge/ai/repository.go": "15399512d1492bf6d566a154e5d01a26a1533bb1e8b7081712c893295acc914a",
+  "internal/bridge/ai/retention.go": "2bf80eaa3c9eb62caba72afbb8a455cc707aa88209b2685aad89b67a86b21951",
+  "internal/bridge/ai/evidence.go": "9a14817d1b9ac4994c6fbf7fbe7463c8d933c7693220f2d537303fed38b32982",
+  "internal/bridge/ai/evidence_retention_test.go": "38001be9f8f9a716ff1bf66fc5403c5634cd82604549b7e60dce046f2eb9e92f",
+  "internal/bridge/ai/evidence_crash_test.go": "8243f9f3900cb3c75cab5eee6c8851a484e6b14d4472b8718cfef86bb408a755",
+  "internal/bridge/model/ai.go": "67a58c5bfcacdc133fcbcb1e1c54981e2754e86a62ea4d6d4576acf68cfc4543",
+  "internal/bridge/manager/history_worker_runtime_test.go": "9dd2baa755020d204f099d2608df81ce515f53558b53af1390be476c6cd80536"
+}

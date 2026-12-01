@@ -1,0 +1,9 @@
+{
+  "case_id": "maintenance-observability-stopped-worker-status-keeps-original-coverage",
+  "scenario_ids": [
+    "S27",
+    "S35"
+  ],
+  "mode": "stale_coverage",
+  "expected_disposition": "waiting_worker"
+}

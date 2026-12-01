@@ -1,0 +1,8 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/ai_settings_test.go:28:53: mount.ID undefined (type "github.com/rclone/rclone/internal/bridge/model".MountID has no field or method ID)
+--- FAIL: TestAISettingsErrorsKeepTheirOwnMeaning (0.01s)
+    ai_test.go:58: AI error became conflict/cloud error: status=503 response={Online:<nil> Code:offline Retryable:true Message:暂时无法复核云端内容，草稿已保留。} err=<nil>
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ui	1.151s
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

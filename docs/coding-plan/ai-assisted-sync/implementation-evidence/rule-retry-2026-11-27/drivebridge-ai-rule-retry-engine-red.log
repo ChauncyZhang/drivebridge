@@ -1,0 +1,5 @@
+--- FAIL: TestConfirmedRulesAutomaticallyRetryOldBlockedInput (13.14s)
+    ai_rule_retry_test.go:115: confirmed rule did not automatically recover old blocked job
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	13.931s
+FAIL

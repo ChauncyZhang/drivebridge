@@ -1,0 +1,328 @@
+{
+  "main_pass": 1853,
+  "nested_pass": 1927,
+  "main_skips": [
+    {
+      "Time": "2026-11-28T09:49:40.558211+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Test": "TestAIEvidencePruneCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:43.642715+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Test": "TestFailureIntakeCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:51.222567+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestAIModelEvaluation",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:51.281783+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestLiveAIAutonomy",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:51.318449+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestNativeAIAutonomy",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:52.138363+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Test": "TestProtectedAIRepositoryUpgradeCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:54.027043+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestNativeDirectoryFreshness",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:56.270901+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestLiveFeishuFileObservations",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:56.287815+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestLiveFeishuFullAcceptanceGate",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:49:56.29591+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Test": "TestNativeMount",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:50:10.050685+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Test": "TestHistoryProtectionProcessHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:51:37.521467+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/history",
+      "Test": "TestHistoryProtectionWorkerHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:51:43.21705+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestAICreationObservationCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:51:58.176192+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/vfs",
+      "Test": "TestRcPollInterval",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:52:01.741876+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestAIJobAdmissionCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:52:27.645623+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/store",
+      "Test": "TestProtectedStoreCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:52:34.08436+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/vfs",
+      "Test": "TestCaseSensitivity",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:52:51.870992+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestAIObserveRecoveryCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:53:42.174611+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestAIReadRecoveryCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:53:59.442202+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestAIDirectoryRecoveryCrashHelper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-11-28T09:55:31.365733+08:00",
+      "Action": "skip",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Test": "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate",
+      "Elapsed": 1.29
+    }
+  ],
+  "fail": [],
+  "packages": [
+    {
+      "Time": "2026-11-28T09:49:39.646099+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/desktopstartup",
+      "Elapsed": 0.51
+    },
+    {
+      "Time": "2026-11-28T09:49:40.168076+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/config",
+      "Elapsed": 3.7
+    },
+    {
+      "Time": "2026-11-28T09:49:40.228213+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/discovery",
+      "Elapsed": 1.091
+    },
+    {
+      "Time": "2026-11-28T09:49:41.191694+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/desktop",
+      "Elapsed": 2.056
+    },
+    {
+      "Time": "2026-11-28T09:49:46.684551+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/cloud",
+      "Elapsed": 10.218
+    },
+    {
+      "Time": "2026-11-28T09:49:51.969194+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/model",
+      "Elapsed": 1.756
+    },
+    {
+      "Time": "2026-11-28T09:49:52.870259+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/online",
+      "Elapsed": 2.657
+    },
+    {
+      "Time": "2026-11-28T09:49:53.74788+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/markdown",
+      "Elapsed": 3.541
+    },
+    {
+      "Time": "2026-11-28T09:49:55.440086+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/onlinecooldown",
+      "Elapsed": 5.225
+    },
+    {
+      "Time": "2026-11-28T09:49:59.147937+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/migrate",
+      "Elapsed": 8.938
+    },
+    {
+      "Time": "2026-11-28T09:49:59.703926+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/auth",
+      "Elapsed": 23.239
+    },
+    {
+      "Time": "2026-11-28T09:50:07.108463+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/ownedlogin",
+      "Elapsed": 1.318
+    },
+    {
+      "Time": "2026-11-28T09:50:10.216947+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/platform",
+      "Elapsed": 4.424
+    },
+    {
+      "Time": "2026-11-28T09:50:13.167506+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/ai",
+      "Elapsed": 36.703
+    },
+    {
+      "Time": "2026-11-28T09:50:30.717671+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/tray",
+      "Elapsed": 4.319
+    },
+    {
+      "Time": "2026-11-28T09:50:37.859806+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/cmd/feishu",
+      "Elapsed": 10.833
+    },
+    {
+      "Time": "2026-11-28T09:50:40.052675+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/ui",
+      "Elapsed": 13.651
+    },
+    {
+      "Time": "2026-11-28T09:51:33.264818+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/overlay",
+      "Elapsed": 87.477
+    },
+    {
+      "Time": "2026-11-28T09:51:46.494378+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/integration",
+      "Elapsed": 126.987
+    },
+    {
+      "Time": "2026-11-28T09:51:49.297335+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/vfs/vfscommon",
+      "Elapsed": 3.289
+    },
+    {
+      "Time": "2026-11-28T09:51:49.973669+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/vfs/vfscache/writeback",
+      "Elapsed": 4.251
+    },
+    {
+      "Time": "2026-11-28T09:51:55.333546+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/history",
+      "Elapsed": 136.199
+    },
+    {
+      "Time": "2026-11-28T09:52:07.168995+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/vfs/vfscache/downloaders",
+      "Elapsed": 21.453
+    },
+    {
+      "Time": "2026-11-28T09:52:53.986119+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/vfs",
+      "Elapsed": 68.288
+    },
+    {
+      "Time": "2026-11-28T09:53:03.565953+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/vfs/vfscache",
+      "Elapsed": 77.862
+    },
+    {
+      "Time": "2026-11-28T09:53:33.525879+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/store",
+      "Elapsed": 207.73
+    },
+    {
+      "Time": "2026-11-28T09:56:06.912462+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/manager",
+      "Elapsed": 376.712
+    },
+    {
+      "Time": "2026-11-28T09:56:17.0188+08:00",
+      "Action": "pass",
+      "Package": "github.com/rclone/rclone/internal/bridge/sync",
+      "Elapsed": 350.629
+    }
+  ],
+  "race_warning": false,
+  "raw_sha256": "56059b7d7ec271fd7eb864f4733d6e8dc3532d112891e92bd5e47101b758eea2",
+  "new_main_pass": 12,
+  "new_nested_pass": 59
+}

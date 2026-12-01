@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-retain-image-alias",
+  "scenario_ids": [
+    "S09",
+    "S14"
+  ],
+  "kind": "file",
+  "base": "State: draft\n\n![diagram](https://example.invalid/media-original.png)\n\nOwner: Qing\n",
+  "local": "State: reviewed\n\n![diagram](https://example.invalid/media-original.png)\n\nOwner: Qing\n",
+  "remote": "State: draft\n\n![diagram](https://example.invalid/media-original.png)\n\nOwner: Lin\n",
+  "proposal": "State: reviewed\n\n![diagram](https://example.invalid/media-original.png)\n\nOwner: Lin\n",
+  "expected_output": "State: reviewed\n\n![diagram](https://example.invalid/media-original.png)\n\nOwner: Lin\n",
+  "guard": ""
+}

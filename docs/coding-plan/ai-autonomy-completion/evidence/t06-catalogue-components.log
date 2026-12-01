@@ -1,0 +1,40 @@
+=== RUN   TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease
+--- PASS: TestCatalogueRejectsActualOldProcessesAndPreservesExistingLease (2.29s)
+=== RUN   TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting
+    catalogue_compatibility_test.go:226: open /private/var/folders/v8/0vds2_0x7c92h13m3flld5mr0000gn/T/TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting3750926869/001/history/history.git/objects/74/edbf207ce80be28eb172f9b8c6f46afa004809: permission denied
+--- FAIL: TestCatalogueMigrationRejectsCorruptOldGitBodyBeforeCommitting (0.65s)
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/absent
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/explicit_v1
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/wrong_identity
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/unknown_schema
+=== RUN   TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/malformed
+--- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage (0.43s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/absent (0.14s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/explicit_v1 (0.13s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/wrong_identity (0.05s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/unknown_schema (0.05s)
+    --- PASS: TestCatalogueMigrationRequiresIdentityAndKeepsExactBeforeImage/malformed (0.05s)
+=== RUN   TestCatalogueMigrationAndPublicationUseOriginalLockAndPreserveFloor
+--- PASS: TestCatalogueMigrationAndPublicationUseOriginalLockAndPreserveFloor (1.70s)
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/missing
+=== RUN   TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/damaged
+--- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch (0.31s)
+    --- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/missing (0.13s)
+    --- PASS: TestCatalogueCommittedBackupRepairsItsMirrorWithoutChangingEpoch/damaged (0.17s)
+=== RUN   TestCatalogueMigrationRejectsBrokenOriginalGitBeforePublishingFloor
+--- PASS: TestCatalogueMigrationRejectsBrokenOriginalGitBeforePublishingFloor (0.07s)
+=== RUN   TestCompactionPreservesPinsWatermarksAndOpenVersions
+--- PASS: TestCompactionPreservesPinsWatermarksAndOpenVersions (2.80s)
+=== RUN   TestArchiveRejectsDifferentAccountAndDistinguishesEmpty
+--- PASS: TestArchiveRejectsDifferentAccountAndDistinguishesEmpty (0.79s)
+=== RUN   TestArchiveRejectsLostOrRewoundHead
+=== RUN   TestArchiveRejectsLostOrRewoundHead/missing
+=== RUN   TestArchiveRejectsLostOrRewoundHead/rewound
+--- PASS: TestArchiveRejectsLostOrRewoundHead (1.88s)
+    --- PASS: TestArchiveRejectsLostOrRewoundHead/missing (0.92s)
+    --- PASS: TestArchiveRejectsLostOrRewoundHead/rewound (0.96s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/history	11.380s
+FAIL

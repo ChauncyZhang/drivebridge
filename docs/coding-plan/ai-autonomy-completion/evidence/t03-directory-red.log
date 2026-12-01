@@ -1,0 +1,6 @@
+=== RUN   TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable
+    ai_capture_test.go:81: API code changed without invalidating old diagnostic plan <nil>
+--- FAIL: TestAIDirectoryCaptureBindsOriginalFailureAndKeepsCooldownStable (0.12s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/sync	0.814s
+FAIL

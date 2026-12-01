@@ -1,0 +1,9 @@
+# github.com/rclone/rclone/internal/bridge/ai [github.com/rclone/rclone/internal/bridge/ai.test]
+internal/bridge/ai/repository_test.go:108:23: r.CallContext undefined (type *Repository has no field or method CallContext)
+internal/bridge/ai/repository_test.go:118:14: r.ReservePlan undefined (type *Repository has no field or method ReservePlan)
+internal/bridge/ai/repository_test.go:122:13: r.ReservePlan undefined (type *Repository has no field or method ReservePlan)
+internal/bridge/ai/repository_test.go:126:14: r.ReserveEntryCycle undefined (type *Repository has no field or method ReserveEntryCycle)
+internal/bridge/ai/repository_test.go:130:13: r.ReserveEntryCycle undefined (type *Repository has no field or method ReserveEntryCycle)
+internal/bridge/ai/repository_test.go:133:13: r.ReserveEntryCycle undefined (type *Repository has no field or method ReserveEntryCycle)
+FAIL	github.com/rclone/rclone/internal/bridge/ai [build failed]
+FAIL

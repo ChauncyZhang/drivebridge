@@ -1,0 +1,4 @@
+=== RUN   TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication
+--- PASS: TestHistoryProtectionExistingReadLeaseSurvivesExclusivePublication (3.26s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/history	3.606s

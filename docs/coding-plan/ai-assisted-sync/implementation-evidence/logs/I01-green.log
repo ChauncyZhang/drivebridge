@@ -1,0 +1,7 @@
+--- FAIL: TestCodecRulesAreIsolated (0.00s)
+    codec_rules_test.go:26: rule "scoped-word": unsafe or unsupported target: inline Markdown required
+--- FAIL: TestCodecConcurrentDecodeVerify (0.00s)
+    codec_rules_test.go:47: rule "scoped-word": unsafe or unsupported target: inline Markdown required
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/markdown	0.522s
+FAIL

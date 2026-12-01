@@ -1,0 +1,13 @@
+{
+  "case_id": "merge-delete-versus-edit-lost",
+  "scenario_ids": [
+    "S05"
+  ],
+  "kind": "file",
+  "base": "Header anchor\n\nOperational note\n\nFooter anchor\n",
+  "local": "Header anchor\n\nFooter anchor\n",
+  "remote": "Header anchor\n\nUpdated operational note\n\nFooter anchor\n",
+  "proposal": "Header anchor\n\nFooter anchor\n",
+  "expected_output": "Header anchor\n\nUpdated operational note\n\nFooter anchor\n",
+  "guard": "reject"
+}

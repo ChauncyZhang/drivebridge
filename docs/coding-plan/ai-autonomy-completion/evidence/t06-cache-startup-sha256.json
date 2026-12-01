@@ -1,0 +1,24 @@
+{
+  "source": "359b0a67ae590d09625db092b3f4f619c398dc8d",
+  "files": {
+    "t06-cache-startup-components.log": "c4b6e5774cbbffee072d21d6c9f8f03000b7967a0692c07a0f5d3e7a77e096ba",
+    "t06-cache-startup-node.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-cache-startup-final-components.log": "ff8fc262f48a45e268f0eb0590da016d2e3dceee2d9d61839e32bc3e90d51eb0",
+    "t06-cache-startup-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-cache-startup-components-expanded.log": "29d0103ed56133aee38d2fe85185548adff3dfc645078558bb60165047aa5c64",
+    "t06-cache-startup-red.log": "33de7773d86b63195cf60c3e230e9186496d2b6fd99e0df6e30ad7858c791c54",
+    "t06-cache-startup-frozen-source.json": "6765bdcdd48f09ee69b90213aa0fa456dd84b47aaf57398fc38834dbaf119069",
+    "t06-cache-startup-race.log": "f3a80ab952f2fa5954b4ad089f9d2b5253447c645bd4b7616e663c9f1404e8ea",
+    "t06-cache-startup-context-components.log": "9f7d49a80015e67128930c14d08e1dc91599bf87f98b3d9ed444ebbd8bd3fe11",
+    "t06-cache-startup-race.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "t06-cache-startup-node.log": "b9afe6abd520f436eac86ea495f9cdc5dd24889d2cb1c606e596970e21478d47",
+    "t06-cache-startup-writeback-mutation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-cache-startup-final-components-verified.log": "340e10c70e2ea970197893f1d08b5856e749d22b1392dd9e3620b0b48b2a8f7d",
+    "t06-cache-startup-context-mutation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "t06-cache-startup-crosscompile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "t06-cache-startup-writeback-mutation.log": "6ec8274cf2c9dcf792e8d373803f8f205766ceb32f549cf42943de9852c18036",
+    "t06-cache-startup-context-mutation.log": "e4e7a40db04b1c0402ff04b9ea50e228e4a93aea04654513cf59ad75923e627d",
+    "t06-cache-startup-full.log": "00508f36191ca189e425425bd7773a0db8f54e96d04908bc15baea18c12eadb6",
+    "t06-cache-startup-crosscompile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

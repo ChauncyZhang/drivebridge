@@ -1,0 +1,14 @@
+{
+  "case_id": "merge-docx-combined-sentence",
+  "scenario_ids": [
+    "S01",
+    "S02"
+  ],
+  "kind": "docx",
+  "base": "alpha shared gamma\n\nStable project anchor\n\nFooter note\n",
+  "local": "alpha local gamma\n\nStable project anchor\n\nFooter note\n",
+  "remote": "alpha cloud gamma\n\nStable project anchor\n\nFooter note\n",
+  "proposal": "alpha local cloud gamma\n\nStable project anchor\n\nFooter note\n",
+  "expected_output": "alpha local cloud gamma\n\nStable project anchor\n\nFooter note\n",
+  "guard": ""
+}

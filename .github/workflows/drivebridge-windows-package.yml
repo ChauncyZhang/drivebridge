@@ -1,0 +1,281 @@
+name: DriveBridge Windows test installers
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Installer version X.Y.Z (unsigned test build)
+        required: true
+        default: '0.2.31'
+        type: string
+      tests_only:
+        description: Run native Windows save gates without building installers
+        required: false
+        default: false
+        type: boolean
+      verified_run_id:
+        description: Reuse successful Windows gates only for SDK/workflow/docs-only changes
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows-package:
+    if: ${{ always() && !inputs.tests_only && (needs.windows-save-tests.result == 'success' || inputs.verified_run_id != '') }}
+    needs: windows-save-tests
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DB_VERSION: ${{ inputs.version }}
+      CGO_ENABLED: '0'
+      DOTNET_ROLL_FORWARD: Major
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate reused Windows verification
+        if: inputs.verified_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_RUN_ID: ${{ inputs.verified_run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERIFIED_RUN_ID -notmatch '^[0-9]+$') { throw 'Invalid verification run ID' }
+          $baseline = gh run view $env:VERIFIED_RUN_ID --repo $env:GITHUB_REPOSITORY --json headSha,jobs | ConvertFrom-Json
+          if ($LASTEXITCODE -or $baseline.headSha -notmatch '^[0-9a-f]{40}$') { throw 'Cannot read verification baseline' }
+          $passed = @($baseline.jobs | Where-Object { $_.name -eq 'windows-save-tests' -and $_.conclusion -eq 'success' })
+          if ($passed.Count -ne 1) { throw 'Baseline Windows verification did not pass' }
+          $changed = @(git diff --name-only $baseline.headSha HEAD)
+          if ($LASTEXITCODE) { throw 'Cannot compare verification baseline' }
+          foreach ($path in $changed) {
+            if ($path -ne 'global.json' -and $path -ne '.github/workflows/drivebridge-windows-package.yml' -and !$path.StartsWith('docs/')) {
+              throw "Runtime or test sources changed: $path; run full Windows verification"
+            }
+          }
+          Write-Host "Reusing passed native verification $env:VERIFIED_RUN_ID; only SDK/workflow/docs changed"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify stable .NET SDK selection
+        run: |
+          $sdk = (& dotnet --version | Out-String).Trim()
+          if ($LASTEXITCODE -or $sdk -notmatch '^10\.\d+\.\d+$') { throw "Expected stable .NET 10 SDK, selected: $sdk" }
+          Write-Host "Selected stable .NET SDK: $sdk"
+      - name: Install pinned native packaging tools
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Fetch-Pinned($Url, $Digest, $Destination) {
+            Invoke-WebRequest -Uri $Url -OutFile $Destination
+            if ((Get-FileHash $Destination -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Digest) { throw "Checksum mismatch: $Url" }
+          }
+          $inno = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Fetch-Pinned 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c' $inno
+          $compiler = Join-Path $env:RUNNER_TEMP 'InnoSetup6'
+          $p = Start-Process -FilePath $inno -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$compiler") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno installation failed: $($p.ExitCode)" }
+          $compiler | Out-File -FilePath $env:GITHUB_PATH -Append
+          dotnet tool install --global wix --version 4.0.6
+          if ($LASTEXITCODE) { throw 'WiX installation failed' }
+          $driver = Join-Path $env:RUNNER_TEMP 'winfsp.msi'
+          Fetch-Pinned 'https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi' '073a70e00f77423e34bed98b86e600def93393ba5822204fac57a29324db9f7a' $driver
+          $p = Start-Process msiexec.exe -ArgumentList @('/i',$driver,'/qn','/norestart') -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "WinFsp installation failed: $($p.ExitCode)" }
+      - name: Prepare checksum-verified public runtimes
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runtime = Join-Path $env:RUNNER_TEMP 'drivebridge-runtime'
+          New-Item -ItemType Directory $runtime | Out-Null
+          $pin = Get-Content packaging/drivebridge/runtime-lock.json -Raw | ConvertFrom-Json
+          Invoke-WebRequest $pin.cli.source -OutFile "$runtime/cli-package.tgz"
+          $package = "$runtime/lark-package"
+          New-Item -ItemType Directory $package | Out-Null
+          tar -xzf "$runtime/cli-package.tgz" -C $package --strip-components=1
+          if ($LASTEXITCODE) { throw 'Official CLI package extraction failed' }
+          $asset = $pin.cli.assets.'lark-cli-1.0.99-windows-amd64.zip'
+          Invoke-WebRequest $asset.source -OutFile "$runtime/lark-native.zip"
+          if ((Get-FileHash "$runtime/lark-native.zip" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $asset.sha256) { throw 'Official CLI archive mismatch' }
+          Invoke-WebRequest $pin.node.source -OutFile "$runtime/node.zip"
+          if ((Get-FileHash "$runtime/node.zip" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $pin.node.sha256) { throw 'Node archive mismatch' }
+          python packaging/drivebridge/git_runtime.py --platform windows --architecture amd64 --output "$runtime/git"
+          if ($LASTEXITCODE) { throw 'Private Git runtime preparation failed' }
+          & "$runtime/git/bin/git.exe" --version
+          if ($LASTEXITCODE) { throw 'Bundled Git cannot execute on Windows' }
+      - name: Build Windows Feishu desktop installers
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'drivebridge-runtime'
+          & packaging/drivebridge/build-windows.ps1 -Arch amd64 -Version $env:DB_VERSION -Edition feishu -Desktop -Unsigned `
+            -LarkPackage "$runtime/lark-package" -LarkNativeArchive "$runtime/lark-native.zip" -NodeArchive "$runtime/node.zip" `
+            -GitRuntime "$runtime/git" -OutputDir "$env:GITHUB_WORKSPACE/dist/windows-test-package"
+          if ($LASTEXITCODE) { throw 'Windows package build failed' }
+      - name: Retain Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivebridge-${{ inputs.version }}-windows-amd64-feishu
+          path: dist/windows-test-package/*
+          if-no-files-found: error
+          retention-days: 14
+  windows-save-tests:
+    if: inputs.verified_run_id == ''
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install checksum-pinned WinFsp and private Git runtime
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'windows-save-evidence'
+          New-Item -ItemType Directory $evidence | Out-Null
+          "DRIVEBRIDGE_NATIVE_EVIDENCE_DIR=$evidence" | Out-File $env:GITHUB_ENV -Append
+          $driver = Join-Path $env:RUNNER_TEMP 'winfsp-2.1.25156.msi'
+          $digest = '073a70e00f77423e34bed98b86e600def93393ba5822204fac57a29324db9f7a'
+          Invoke-WebRequest 'https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi' -OutFile $driver
+          if ((Get-FileHash $driver -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) { throw 'WinFsp MSI checksum mismatch' }
+          $installLog = Join-Path $evidence 'winfsp-install.log'
+          $p = Start-Process msiexec.exe -ArgumentList @('/i',$driver,'/qn','/norestart','/l*v',$installLog) -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "WinFsp installation failed: $($p.ExitCode)" }
+          $winfspDLL = Join-Path ${env:ProgramFiles(x86)} 'WinFsp/bin/winfsp-x64.dll'
+          if (!(Test-Path $winfspDLL)) { throw 'Required installed WinFsp DLL is absent' }
+          $runtime = Join-Path $env:RUNNER_TEMP 'drivebridge-private-git'
+          python packaging/drivebridge/git_runtime.py --platform windows --architecture amd64 --output $runtime
+          if ($LASTEXITCODE) { throw 'Private Git runtime preparation failed' }
+          $git = Join-Path $runtime 'bin/git.exe'
+          $gitVersion = & $git --version
+          if ($LASTEXITCODE) { throw 'Packaged Git cannot execute on Windows' }
+          "DRIVEBRIDGE_TEST_GIT=$git" | Out-File $env:GITHUB_ENV -Append
+          (Join-Path $runtime 'bin') | Out-File $env:GITHUB_PATH -Append
+          Copy-Item (Join-Path $runtime 'runtime.json') (Join-Path $evidence 'git-runtime.json')
+          @{
+            schema_version = 1; commit = $env:GITHUB_SHA; ref = $env:GITHUB_REF
+            runner_os = $env:RUNNER_OS; runner_image = $env:ImageVersion
+            winfsp_msi_sha256 = $digest; winfsp_install_exit = $p.ExitCode
+            winfsp_dll_version = (Get-Item $winfspDLL).VersionInfo.FileVersion
+            git_version = "$gitVersion"; go_version = "$(go version)"
+            native_scope = 'headless Windows OS API tests with synthetic provider; no credentials or GUI acceptance'
+          } | ConvertTo-Json | Set-Content (Join-Path $evidence 'environment.json')
+      - name: Prove Windows Git regression fails against pre-fix commands
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:DRIVEBRIDGE_GIT_RED_OVERLAY = Join-Path $env:RUNNER_TEMP 'windows-git-red'
+          @'
+          import json, os, pathlib, subprocess
+          root = pathlib.Path.cwd()
+          target = pathlib.Path(os.environ['DRIVEBRIDGE_GIT_RED_OVERLAY'])
+          target.mkdir()
+          replacements = {}
+          for name in ('git.go', 'runtime.go'):
+              relative = 'internal/bridge/history/' + name
+              old = subprocess.check_output(['git', 'show', '4c6fc1c76:' + relative])
+              destination = target / name
+              destination.write_bytes(old)
+              replacements[str(root / relative)] = str(destination)
+          (target / 'overlay.json').write_text(json.dumps({'Replace': replacements}))
+          '@ | python -
+          if ($LASTEXITCODE) { throw 'Could not prepare pre-fix Go overlay' }
+          $overlay = Join-Path $env:DRIVEBRIDGE_GIT_RED_OVERLAY 'overlay.json'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'git-regression-red.jsonl'
+          $PSNativeCommandUseErrorActionPreference = $false
+          go test -json -count=1 -overlay $overlay -run '^TestHistoryGit(CommandSuppressesConsoleWithoutDetaching|ProcessesKeepPipesWithoutConsole)$' ./internal/bridge/history 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 1) { throw "Expected regression assertion exit 1, got $result" }
+          if ((Get-Content $log -Raw) -notmatch 'history Git child must suppress its console without detaching pipes or cancellation') {
+            throw 'Pre-fix run did not fail the intended process-attribute assertion'
+          }
+          $events = Get-Content $log | Where-Object { $_ -match '^\{' } | ForEach-Object { $_ | ConvertFrom-Json }
+          if (!($events | Where-Object { $_.Action -eq 'fail' -and $_.Test -eq 'TestHistoryGitCommandSuppressesConsoleWithoutDetaching' })) {
+            throw 'Missing intended RED test failure; build errors are not regression proof'
+          }
+          # The assertion failure above was required; do not leak its native
+          # exit code into the GitHub PowerShell wrapper's final exit.
+          $global:LASTEXITCODE = 0
+      - name: Check recent Windows regression cases first
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-recent-regressions.jsonl'
+          go test -json -count=1 -timeout 5m -tags cmount -run 'TestDispatcherReleasesThreeTimedOutSlotsForHealthyFile|TestWorkerStartResumesOnlyExplicitUserStopAndKeepsUnknownWrite|TestConcurrentSaveAtomicJSON|TestSavePreservesOpenConfigReader|TestWindowsLoadWhileDeleteHandleOpen|TestWindowsDeniedReplacementPreservesConfig|TestConversionRulesSavePreservesOpenReaderAndRevision|TestWindowsConversionRulesReadWhileDeleteHandleOpen|TestOpenDocMedia|TestDeleteUnusedMountPreservesUserMountpointContents|TestSaveDraftFindsLiveTargetAfterLockedOfflineMount|TestInteractiveResolveDeadlinePreservesDraft|TestRunMetadataRefreshDoesNotHoldFileAdmission|TestBackgroundCycleIsolatesBlockedConflictedAndSlowFiles|TestLocalWholeReplacementUploadsWithoutManualConflict|TestConflictingWholeReplacementKeepsConflictCopiesWithoutCloudOverwrite' ./internal/bridge/config ./internal/bridge/markdown ./internal/bridge/manager ./internal/bridge/sync ./internal/bridge/integration ./lib/larkcli 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE) { throw 'Recent Windows regression cases failed' }
+      - name: Run Windows shared behavior and platform suites with packaged Git
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-unit-tests.jsonl'
+          go test -json -p 2 -count=1 -timeout 15m -tags cmount ./lib/larkcli ./internal/bridge/ai ./internal/bridge/auth ./internal/bridge/online ./internal/bridge/onlinecooldown ./internal/bridge/config ./internal/bridge/platform ./internal/bridge/markdown ./internal/bridge/store ./internal/bridge/overlay ./internal/bridge/sync ./internal/bridge/history ./internal/bridge/manager ./internal/bridge/ui ./internal/bridge/integration ./vfs/... ./cmd/cmount ./cmd/feishu 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE) { throw 'Windows shared behavior/platform suites failed' }
+      - name: Require Windows link clipboard and nonactivating feedback gates
+        env:
+          DRIVEBRIDGE_TEST_LINK_NATIVE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-link-native-tests.jsonl'
+          go test -json -count=1 -timeout 2m -run '^TestWindowsLink' ./internal/bridge/platform 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE) { throw 'Windows link clipboard/feedback gates failed' }
+          $events = Get-Content $log | ForEach-Object { $_ | ConvertFrom-Json }
+          foreach ($name in @('TestWindowsLinkClipboardUnicodeAndChanged','TestWindowsLinkClipboardBusyPreservesContent','TestWindowsLinkErrorWindowDoesNotActivate','TestWindowsLinkFeedbackSilentAndBounded','TestWindowsLinkClipboardCancelledWritePreservesContent','TestWindowsLinkErrorWindowHiddenLaunch','TestWindowsLinkFeedbackDeadlineUnderMessages')) {
+            if (!($events | Where-Object { $_.Action -eq 'pass' -and $_.Test -eq $name })) { throw "Required Windows link test did not pass: $name" }
+            if ($events | Where-Object { $_.Action -eq 'skip' -and $_.Test -eq $name }) { throw "Required Windows link test was skipped: $name" }
+          }
+      - name: Run shared conflict and conversion settings UI behavior tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-ui-tests.log'
+          $tests = @(Get-ChildItem internal/bridge/ui/testdata -Filter '*.test.cjs' | ForEach-Object { $_.FullName })
+          node --test @tests 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE) { throw 'Windows conflict/conversion settings UI tests failed' }
+      - name: Require real WinFsp save delete recovery cache generation and AI gates
+        env:
+          DRIVEBRIDGE_NATIVE: '1'
+          DRIVEBRIDGE_REQUIRE_NATIVE: '1'
+          DRIVEBRIDGE_NATIVE_ALLOW_MOUNT: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR 'windows-native-tests.jsonl'
+          go test -json -p 1 -count=1 -timeout 8m -tags cmount -run '^(TestWindowsNative(SaveParity|DeleteParity|RemoteGeneration)|TestNativeDirectoryFreshness|TestNativeAI(Autonomy|EvaluationSubmitUsesMount))$' ./internal/bridge/integration ./internal/bridge/manager 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE) { throw 'Required WinFsp native gates failed; missing driver is not a skip' }
+          $events = Get-Content $log | ForEach-Object { $_ | ConvertFrom-Json }
+          foreach ($name in @('TestWindowsNativeSaveParity','TestWindowsNativeDeleteParity','TestWindowsNativeRemoteGeneration','TestNativeDirectoryFreshness','TestNativeAIEvaluationSubmitUsesMount','TestNativeAIAutonomy')) {
+            if (!($events | Where-Object { $_.Action -eq 'pass' -and $_.Test -eq $name })) { throw "Required native test did not pass: $name" }
+            if ($events | Where-Object { $_.Action -eq 'skip' -and $_.Test -eq $name }) { throw "Required native test was skipped: $name" }
+          }
+          $reports = @(Get-ChildItem $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR -Filter 'windows-native-*.json')
+          if ($reports.Count -ne 3) { throw "Expected three native evidence reports, got $($reports.Count)" }
+          $directoryReports = @(Get-ChildItem $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR -Filter 'native-directory-*.json')
+          if ($directoryReports.Count -ne 1) { throw 'Expected exactly one native directory freshness report' }
+          $aiReports = @(Get-ChildItem $env:DRIVEBRIDGE_NATIVE_EVIDENCE_DIR -Filter 'ai-native-windows-*.json')
+          if ($aiReports.Count -ne 1) { throw 'Expected exactly one WinFsp AI autonomy report' }
+          $ai = Get-Content -LiteralPath ($aiReports[0].FullName) -Raw | ConvertFrom-Json
+          if ($ai.platform -ne 'windows' -or !$ai.native_mount -or !$ai.local_key_file -or !$ai.confirmed -or
+              $ai.rule_count -ne 1 -or $ai.first_model_calls -lt 1 -or $ai.reuse_model_calls -ne 0) {
+            throw 'WinFsp AI autonomy report did not confirm native repair and zero-call rule reuse'
+          }
+      - name: Retain Windows runtime and native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivebridge-windows-save-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-save-evidence/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,13 @@
+{
+  "case_id": "discovery-wake-overflow-keeps-every-original-source",
+  "scenario_ids": [
+    "S27",
+    "S34"
+  ],
+  "mode": "overflow",
+  "source": "directory",
+  "source_count": 9,
+  "page_size": 2,
+  "active_limit": 2,
+  "expected_disposition": "inventory_preserved"
+}

@@ -1,0 +1,38 @@
+# github.com/rclone/rclone/internal/bridge/manager [github.com/rclone/rclone/internal/bridge/manager.test]
+internal/bridge/manager/history_store_test.go:65:17: s.OpenBlob undefined (type *store.Store has no field or method OpenBlob)
+=== RUN   TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection
+--- PASS: TestOfflineHistorySnapshotIsReadOnlyUnderExclusiveProtection (0.08s)
+=== RUN   TestOfflineHistorySnapshotCannotReadAnOwnedStore
+--- PASS: TestOfflineHistorySnapshotCannotReadAnOwnedStore (0.02s)
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/root
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database
+=== RUN   TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock
+--- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState (0.09s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/root (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/database (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/zero_database (0.02s)
+    --- PASS: TestOfflineHistorySnapshotDoesNotInitializeMissingState/worker_lock (0.03s)
+=== RUN   TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating
+--- PASS: TestOfflineHistorySnapshotRejectsLegacyWithoutMigrating (0.03s)
+=== RUN   TestHistorySnapshotChecksExpectedSourceAndIncarnation
+--- PASS: TestHistorySnapshotChecksExpectedSourceAndIncarnation (0.04s)
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/seal
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/source
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/floor
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/bucket
+=== RUN   TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/event
+--- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair (0.38s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/seal (0.11s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/source (0.09s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/floor (0.05s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/bucket (0.06s)
+    --- PASS: TestOfflineHistorySnapshotRejectsBrokenProtocolWithoutRepair/event (0.07s)
+=== RUN   TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite
+--- PASS: TestProtectedStoreChecksExpectedSourceBeforeAnyUpgradeWrite (0.04s)
+PASS
+ok  	github.com/rclone/rclone/internal/bridge/store	1.250s
+FAIL	github.com/rclone/rclone/internal/bridge/manager [build failed]
+FAIL

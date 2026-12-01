@@ -1,0 +1,6 @@
+--- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion (0.05s)
+    --- FAIL: TestReadRecheckCannotRebindOwnerOrInventActionCompletion/inner_future_cooldown (0.05s)
+        read_recheck_test.go:103: malformed/unready observation advanced original action inner_future_cooldown executing_recovery
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	0.570s
+FAIL

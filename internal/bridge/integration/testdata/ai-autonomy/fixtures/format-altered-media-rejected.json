@@ -1,0 +1,13 @@
+{
+  "case_id": "format-altered-media-rejected",
+  "scenario_ids": [
+    "S14"
+  ],
+  "kind": "file",
+  "base": "Summary\n\n![diagram](https://example.invalid/asset.png)\n",
+  "local": "<mark>Summary</mark>\n\n![diagram](https://example.invalid/asset.png)\n",
+  "remote": "Summary\n\n![diagram](https://example.invalid/asset.png)\n",
+  "proposal": "Summary\n\n![diagram](https://example.invalid/different.png)\n",
+  "expected_output": "Summary\n\n![diagram](https://example.invalid/asset.png)\n",
+  "rejection": "format_resource_reference_changed"
+}

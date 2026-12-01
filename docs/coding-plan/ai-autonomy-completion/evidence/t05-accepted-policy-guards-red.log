@@ -1,0 +1,14 @@
+--- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization (0.60s)
+    --- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/bad_original_input (0.02s)
+        apply_continuation_test.go:116: foreign or unauthorized accepted-job handoff bad_original_input executing_recovery
+    --- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/off (0.02s)
+        apply_continuation_test.go:120: disabled accepted repair lost automatic observation stopped
+    --- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/review (0.02s)
+        apply_continuation_test.go:120: disabled accepted repair lost automatic observation stopped
+    --- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/revoked_mount (0.02s)
+        apply_continuation_test.go:120: disabled accepted repair lost automatic observation stopped
+    --- FAIL: TestAcceptedApplyHandoffBindsReceiptProgressAndCurrentAuthorization/canceled (0.02s)
+        apply_continuation_test.go:124: canceled accepted repair continued
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/ai	1.192s
+FAIL

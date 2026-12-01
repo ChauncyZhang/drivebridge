@@ -1,0 +1,16 @@
+{
+  "base": "cc3c70bebed20b071864bed3843b6784f745e6e0",
+  "design_sha256": "36f4b8ce5813eaf4c67c223e91a60905a97ded6654497ccca98c2aeff81ed33b",
+  "files": {
+    "internal/bridge/auth/identity.go": "d3a03fd0d7f0805596d7cd3c9fc95c8b0101d636b1eeb6ec23b25dabc02260af",
+    "internal/bridge/auth/reference_inventory.go": "b0735bb9d9fedc7a892da0a77897d9aa3942b81625a02c3dcd6fb564fae1c5a5",
+    "internal/bridge/auth/reference_inventory_test.go": "60ad8dcff0aeb162e87a2c4849ad57fb6045f792579e3870e3b61a3019878f63",
+    "internal/bridge/auth/reference_inventory_unix_test.go": "dbb86b2ce58b81172792d2927e946cffe5f31701678091ae7cd8e8156cbfe9b4",
+    "internal/bridge/config/config.go": "0f9bbe18316dce36a4dab008a91c5490a2788876104ada6a3e882af976f31d25",
+    "internal/bridge/config/decode_snapshot_test.go": "ea2592bb1d62a39bce4d36f8838bee1257a8cd05e0e13b9ff82b1f6fdf7131e4",
+    "internal/bridge/manager/ai_root_discovery.go": "dd7d7878bac994d6826cac35f11f27e70844026c67521e63a75b84d9bb44a7d9",
+    "internal/bridge/manager/ai_root_discovery_test.go": "433d27a0e69975564d3b0821fa473572b85d55a6a2a9c13f2e4d466e94bdb0cf",
+    "internal/bridge/manager/historical_config_inventory_test.go": "db63a6ebadeab2c7c14a79a1e4308eb33e589c142d47d132f6fcfca0d7e23f5c",
+    "internal/bridge/manager/install_lease.go": "12067f9bd2a3f83b2e3ff5ce96496d0154f0ce76d2ba5c305bbed509154fec39"
+  }
+}

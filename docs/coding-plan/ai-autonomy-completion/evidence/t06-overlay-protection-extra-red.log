@@ -1,0 +1,14 @@
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog
+    history_protection_test.go:137: blocked producer retained listMu
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize
+    history_protection_test.go:148: materialization registered before account admission 1
+=== RUN   TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch
+    history_protection_test.go:141: blocked producer retained warmMu
+--- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks (0.37s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/catalog (0.11s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/materialize (0.14s)
+    --- FAIL: TestProtectedOverlayAdmissionPrecedesLocalLocks/directory-batch (0.12s)
+FAIL
+FAIL	github.com/rclone/rclone/internal/bridge/overlay	0.928s
+FAIL

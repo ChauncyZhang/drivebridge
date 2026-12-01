@@ -1,0 +1,26 @@
+=== RUN   TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected
+--- FAIL: TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected (0.10s)
+panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+[signal SIGSEGV: segmentation violation code=0x2 addr=0x0 pc=0x1010f9de8]
+
+goroutine 10 [running]:
+testing.tRunner.func1.2({0x10179c000, 0x101f05670})
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1872 +0x190
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1875 +0x31c
+panic({0x10179c000?, 0x101f05670?})
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/runtime/panic.go:783 +0x120
+github.com/rclone/rclone/internal/bridge/store.(*Store).Close(0x140000ab180?)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/store/store.go:297 +0x28
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).openHistoryStore.func1()
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/history_store.go:96 +0x2c
+github.com/rclone/rclone/internal/bridge/manager.(*Manager).openHistoryStore(0x14000000b40, {0x1018d5468, 0x101f7fee0}, {0x1, {0x140001ea460, 0x9a}, {{0x1400003b4a0, 0x24}, {0x1400003b410, 0x24}, ...}, ...}, ...)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/history_store.go:108 +0x9cc
+github.com/rclone/rclone/internal/bridge/manager.TestHistoryStoreOpenClosesProducerWhenSourceHandshakeIsRejected(0x140000aafc0)
+	/Users/rrong/.codex/worktrees/8609/drivebridge/internal/bridge/manager/history_store_test.go:239 +0x314
+testing.tRunner(0x140000aafc0, 0x1018c55f8)
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1934 +0xc8
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.25.6/libexec/src/testing/testing.go:1997 +0x364
+FAIL	github.com/rclone/rclone/internal/bridge/manager	0.712s
+FAIL

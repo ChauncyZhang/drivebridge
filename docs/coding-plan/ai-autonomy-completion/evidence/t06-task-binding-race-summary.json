@@ -1,0 +1,53 @@
+{
+  "main_pass": 672,
+  "nested_pass": 781,
+  "main_skip": 10,
+  "skips": [
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestAIEvidencePruneCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestFailureIntakeCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestProtectedAIRepositoryUpgradeCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/ai",
+      "test": "TestTargetBindingCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestAICreationObservationCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestAIJobAdmissionCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestAIObserveRecoveryCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestAIReadRecoveryCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestAIDirectoryRecoveryCrashHelper"
+    },
+    {
+      "package": "github.com/rclone/rclone/internal/bridge/sync",
+      "test": "TestBatchSecondAcceptCompetesWithFirstFilesWriteBackWithoutForegroundGate"
+    }
+  ],
+  "packages": {
+    "github.com/rclone/rclone/internal/bridge/ai": 125.961,
+    "github.com/rclone/rclone/internal/bridge/sync": 575.642,
+    "github.com/rclone/rclone/internal/bridge/manager": 599.3
+  },
+  "exit_code": 0
+}
