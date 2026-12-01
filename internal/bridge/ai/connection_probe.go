@@ -137,6 +137,58 @@ func (r *Repository) IsConnectionProbe(ctx context.Context, t Task) (bool, error
 }
 func (r *Repository) SupportsConnectionProbes() bool { return r.protection != nil }
 
+func (r *Repository) SupportsRetainedConnectionProbes() bool {
+	return r.protection != nil && r.protection.chargeFence != nil && r.budgetAdmission != nil
+}
+
+func (r *Repository) indexedConnectionProbe(ctx context.Context, configID string) (t Task, err error) {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
+		id := tx.Bucket([]byte("task_keys")).Get([]byte(connectionProbeKey(configID)))
+		if id == nil {
+			return nil
+		}
+		if err := aiGet(tx, "tasks", string(id), &t); err != nil {
+			return errors.Join(ErrEvidenceIntegrity, err)
+		}
+		return nil
+	})
+	return
+}
+
+// ConnectionProbeOwner reads the task and its immutable ownership evidence.
+func (r *Repository) ConnectionProbeOwner(ctx context.Context, configID string) (*Task, error) {
+	if r.protection == nil {
+		return nil, ErrRepositoryProtectionRequired
+	}
+	if configID != r.protection.scope.ConfigID {
+		return nil, model.ErrIdentityChanged
+	}
+	t, err := r.indexedConnectionProbe(ctx, configID)
+	if err != nil || t.ID == "" {
+		return nil, err
+	}
+	if _, _, err := r.connectionProbeInfo(ctx, t); err != nil {
+		if errors.Is(err, ErrTaskChanged) {
+			return nil, model.ErrVersionChanged
+		}
+		return nil, errors.Join(ErrEvidenceIntegrity, err)
+	}
+	return &t, nil
+}
+
+// RetainedConnectionProbe returns the original configuration-owned probe for a
+// coordinated historical repository. It never enqueues a replacement task.
+func (r *Repository) RetainedConnectionProbe(ctx context.Context, configID string, now time.Time) (*Task, error) {
+	if !r.SupportsRetainedConnectionProbes() {
+		return nil, ErrRepositoryProtectionRequired
+	}
+	t, err := r.ConnectionProbeOwner(ctx, configID)
+	if err != nil || t == nil || t.State != "queued" || t.CancellationRequested || t.NextAt.After(now) {
+		return nil, err
+	}
+	return t, nil
+}
+
 func (r *Repository) WakeConnectionProbe(ctx context.Context, configID string, s config.AISettings, now time.Time) ([]string, error) {
 	if r.protection == nil {
 		return nil, ErrRepositoryProtectionRequired
@@ -147,17 +199,7 @@ func (r *Repository) WakeConnectionProbe(ctx context.Context, configID string, s
 	if s.Mode == "off" {
 		return nil, nil
 	}
-	var t Task
-	err := r.view(ctx, func(tx *bolt.Tx) error {
-		id := tx.Bucket([]byte("task_keys")).Get([]byte(connectionProbeKey(configID)))
-		if id == nil {
-			return ErrNotFound
-		}
-		return aiGet(tx, "tasks", string(id), &t)
-	})
-	if errors.Is(err, ErrNotFound) {
-		return nil, nil
-	}
+	t, err := r.indexedConnectionProbe(ctx, configID)
 	if err != nil {
 		return nil, err
 	}

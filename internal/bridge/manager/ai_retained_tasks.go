@@ -3,9 +3,11 @@ package manager
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/model"
+	bolt "go.etcd.io/bbolt"
 )
 
 func (m *Manager) retainedHistoricalAIRepositories(ctx context.Context, currentRoot string) (AIRootRoster, []AIRootInventoryState, error) {
@@ -49,7 +51,7 @@ func (m *Manager) findRetainedHistoricalAITask(ctx context.Context, repo *ai.Rep
 	for _, original := range retained {
 		var candidate retainedAITask
 		for range 2 {
-			candidate, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, id)
+			candidate, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, id, false)
 			if !errors.Is(err, model.ErrVersionChanged) || ctx.Err() != nil {
 				break
 			}
@@ -70,7 +72,7 @@ func (m *Manager) findRetainedHistoricalAITask(ctx context.Context, repo *ai.Rep
 	return found, nil
 }
 
-func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation, id string) (out retainedAITask, err error) {
+func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation, id string, configProbe bool) (out retainedAITask, err error) {
 	observed, err := m.observeRetainedAIRoot(ctx, original)
 	if err != nil {
 		return out, err
@@ -82,7 +84,7 @@ func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIR
 		return out, nil
 	}
 	req := ai.RepositoryTaskRequest{Bootstrap: ai.RepositoryBootstrapRequest{Root: original.Root, ConfigID: hashConfig(original.ConfigFile),
-		Fence: observed.Header.Fence, ExpectedSource: original.Source}, Snapshot: observed.Header, ID: id}
+		Fence: observed.Header.Fence, ExpectedSource: original.Source}, Snapshot: observed.Header, ID: id, ConfigProbe: configProbe}
 	var task *ai.Task
 	if observed.Offline {
 		task, err = ai.ReadRepositorySnapshotTask(ctx, req)
@@ -93,6 +95,49 @@ func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIR
 		return out, err
 	}
 	return retainedAITask{task: *task, root: original, observed: observed, request: req}, nil
+}
+
+func (m *Manager) pendingRetainedConnectionProbe(ctx context.Context, repo *ai.Repository, excludeRoot string) (*ai.Task, error) {
+	identity, err := repo.ProtectionIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	roster, roots, err := m.retainedHistoricalAIRepositories(ctx, identity.Root)
+	if err != nil {
+		return nil, err
+	}
+	var found *ai.Task
+	for _, root := range roots {
+		if excludeRoot != "" && sameAIPath(excludeRoot, root.Root) {
+			continue
+		}
+		var candidate retainedAITask
+		for attempt := 0; ; attempt++ {
+			candidate, err = m.readRetainedHistoricalAITask(ctx, root, roster.Instance, "", true)
+			var response *Error
+			retry := errors.Is(err, bolt.ErrTimeout) || errors.Is(err, model.ErrVersionChanged) ||
+				errors.As(err, &response) && response.Code == "version_changed"
+			if !retry || attempt == 4 || ctx.Err() != nil {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(25 * time.Millisecond):
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+		if candidate.task.CancellationRequested || candidate.task.State != "queued" && candidate.task.State != "waiting_condition" {
+			continue
+		}
+		if found != nil {
+			return nil, ErrAIRootRosterIntegrity
+		}
+		found = &candidate.task
+	}
+	return found, nil
 }
 
 func callRetainedAI(ctx context.Context, original AIRootInventoryState, observed aiRepositoryBootstrapSnapshot, route string, input, output any) error {

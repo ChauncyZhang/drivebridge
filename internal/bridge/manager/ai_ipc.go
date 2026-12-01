@@ -84,7 +84,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		return publicAITask(*task), nil
 	case "/bootstrap/cancel-before-dispatch", "/bootstrap/cancel-retained":
 		var in ai.RepositoryTaskRequest
-		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.ConfigProbe || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
 			return nil, ErrConfig
 		}
 		task, err := repo.RepositorySnapshotTask(ctx, in)
@@ -121,6 +121,20 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if decodeInput(r, &struct{}{}) != nil {
 			return nil, ErrConfig
 		}
+		configID := hashConfig(m.ConfigFile())
+		var original *ai.Task
+		if repo.SupportsRetainedConnectionProbes() {
+			current, err := repo.ConnectionProbeOwner(ctx, configID)
+			if err != nil {
+				return nil, err
+			}
+			if current == nil {
+				original, err = m.pendingRetainedConnectionProbe(ctx, repo, "")
+				if err != nil {
+					return nil, err
+				}
+			}
+		}
 		var task ai.Task
 		err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
 			if s.Mode == "off" {
@@ -128,7 +142,17 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			}
 			var err error
 			if repo.SupportsConnectionProbes() {
-				task, err = repo.EnqueueConnectionProbe(ctx, hashConfig(m.ConfigFile()), s)
+				if original != nil {
+					current, err := repo.ConnectionProbeOwner(ctx, configID)
+					if err != nil {
+						return err
+					}
+					if current == nil {
+						task = publicAITask(*original)
+						return nil
+					}
+				}
+				task, err = repo.EnqueueConnectionProbe(ctx, configID, s)
 			} else {
 				if len(s.AllowedMounts) == 0 {
 					return ErrUnavailable
