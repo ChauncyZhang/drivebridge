@@ -152,6 +152,23 @@ func listedNamespaceResource(items []larkcli.DriveItem, token string, kind model
 	}
 	return
 }
+
+func listedMkdirDestination(items []larkcli.DriveItem, token, parent, name string) (larkcli.DriveItem, error) {
+	item, found, err := listedNamespaceResource(items, token, model.KindFolder)
+	if err != nil {
+		return item, err
+	}
+	if !found || item.ParentToken != "" && item.ParentToken != parent {
+		return item, model.ErrUnknownResult
+	}
+	for _, other := range items {
+		if other.Token != token && other.Name == name && (other.ParentToken == "" || other.ParentToken == parent) {
+			return item, model.ErrVersionChanged
+		}
+	}
+	return item, nil
+}
+
 func (e *Engine) namespaceAction(ctx context.Context, op model.NamespaceOp, renameBefore time.Time) (retErr error) {
 	defer func() {
 		if retErr == nil || errors.Is(retErr, errNamespaceRenameYield) || errors.Is(retErr, store.ErrBusy) && !errors.Is(retErr, errParentPending) || errors.Is(retErr, store.ErrSafeSavePending) || errors.Is(retErr, store.ErrFrozen) || errors.Is(retErr, store.ErrNamespaceWritePaused) {
@@ -556,12 +573,9 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 	if err = e.namespaceObservationAllowed(ctx, work, proof.Entry); err != nil {
 		return err
 	}
-	item, found, err := listedNamespaceResource(items, proof.Entry.Token, model.KindFolder)
+	item, err := listedMkdirDestination(items, proof.Entry.Token, proof.ParentToken, proof.Name)
 	if err != nil {
-		return err
-	}
-	if !found || item.ParentToken != "" && item.ParentToken != proof.ParentToken {
-		return model.ErrUnknownResult
+		return online.AtPhase(err, "mkdir", "namespace_verify")
 	}
 	if item.Name != proof.Name {
 		if work.Dispatched {
@@ -569,6 +583,9 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 				return online.AtPhase(errors.Join(model.ErrUnknownResult, online.ErrMkdirStillTemporary), "mkdir", "namespace_verify")
 			}
 			return model.ErrUnknownResult
+		}
+		if work.TemporaryName == "" || item.Name != work.TemporaryName {
+			return online.AtPhase(model.ErrVersionChanged, "mkdir", "namespace_verify")
 		}
 		if !renameBefore.IsZero() && !time.Now().Before(renameBefore) {
 			return errNamespaceRenameYield
@@ -587,11 +604,11 @@ func (e *Engine) createFolder(ctx context.Context, work store.NamespaceWork, en 
 		if err = e.namespaceObservationAllowed(ctx, work, proof.Entry); err != nil {
 			return err
 		}
-		item, found, err = listedNamespaceResource(items, proof.Entry.Token, model.KindFolder)
+		item, err = listedMkdirDestination(items, proof.Entry.Token, proof.ParentToken, proof.Name)
 		if err != nil {
-			return err
+			return online.AtPhase(errors.Join(renameErr, err), "mkdir", "namespace_verify")
 		}
-		if !found || item.Name != proof.Name || item.ParentToken != "" && item.ParentToken != proof.ParentToken {
+		if item.Name != proof.Name {
 			return errors.Join(model.ErrUnknownResult, renameErr)
 		}
 	}

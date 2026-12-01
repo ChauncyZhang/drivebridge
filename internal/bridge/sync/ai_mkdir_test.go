@@ -122,7 +122,7 @@ func TestAINamespaceCaptureUsesNamespacePathPolicy(t *testing.T) {
 }
 
 func TestAIMkdirUnknownRenameObservationConfirmsOnlyExactOriginalResult(t *testing.T) {
-	for _, scenario := range []string{"renamed", "parent_omitted", "temporary_name", "wrong_kind", "duplicate_token", "wrong_parent", "replacement", "permission", "timeout", "canceled", "identity_changed_during_read", "policy_changed_during_read"} {
+	for _, scenario := range []string{"renamed", "parent_omitted", "temporary_name", "wrong_kind", "duplicate_token", "duplicate_name", "wrong_parent", "replacement", "permission", "timeout", "canceled", "identity_changed_during_read", "policy_changed_during_read"} {
 		t.Run(scenario, func(t *testing.T) {
 			s, e, base, en := setup(t, model.KindFile)
 			cloud := &aiMkdirLostRenameCloud{namespaceRecoveryCloud: &namespaceRecoveryCloud{fixtureCloud: base}}
@@ -156,6 +156,10 @@ func TestAIMkdirUnknownRenameObservationConfirmsOnlyExactOriginalResult(t *testi
 					base.items[i].Type = "file"
 				case "duplicate_token":
 					base.items = append(base.items, base.items[i])
+				case "duplicate_name":
+					other := base.items[i]
+					other.Token = "other-folder-at-destination"
+					base.items = append(base.items, other)
 				case "wrong_parent":
 					base.items[i].ParentToken = "unrelated-parent"
 				case "parent_omitted":
@@ -234,12 +238,17 @@ func (c *aiMkdirBadReadbackCloud) Rename(ctx context.Context, token string, kind
 		if c.fault == "duplicate_token" {
 			c.items = append(c.items, c.items[i])
 		}
+		if c.fault == "duplicate_name" {
+			other := c.items[i]
+			other.Token = "other-folder-at-destination"
+			c.items = append(c.items, other)
+		}
 	}
 	return err
 }
 
 func TestAIMkdirOriginalExecutorRejectsAmbiguousReadback(t *testing.T) {
-	for _, fault := range []string{"wrong_kind", "duplicate_token", "identity_changed", "policy_changed"} {
+	for _, fault := range []string{"wrong_kind", "duplicate_token", "duplicate_name", "identity_changed", "policy_changed"} {
 		t.Run(fault, func(t *testing.T) {
 			s, e, base, _ := setup(t, model.KindFile)
 			cloud := &aiMkdirBadReadbackCloud{aiMkdirLostRenameCloud: &aiMkdirLostRenameCloud{namespaceRecoveryCloud: &namespaceRecoveryCloud{fixtureCloud: base}}, fault: fault}
@@ -349,6 +358,30 @@ func TestAIMkdirObservationResumesOriginalIntentAfterReadCooldown(t *testing.T) 
 	intent, err := s.AIRecoveryIntent(bg, req.ActionID)
 	if err != nil || intent != req || cloud.folders != 1 || cloud.renames != 1 {
 		t.Fatal("original intent changed or mutation repeated", intent, err)
+	}
+}
+
+func TestAIMkdirOriginalReceiptWaitsForUniqueDestination(t *testing.T) {
+	s, e, cloud, _, req, _ := mkdirReviewFixture(t, false)
+	if _, _, err := s.BeginAIRecovery(bg, req); err != nil {
+		t.Fatal(err)
+	}
+	cloud.listErr = nil
+	currentTime := time.Now().Add(time.Hour)
+	e.opt.Now = func() time.Time { return currentTime }
+	cloud.items = append(cloud.items, larkcli.DriveItem{Token: "other-resource", Name: "new-folder", Type: "file", ParentToken: "root"})
+	if proof, err := e.ResumeOriginalNamespaceReceipt(bg, req); !errors.Is(err, model.ErrVersionChanged) || proof.ActionID != "" {
+		t.Fatal("conflicting destination produced an original receipt", proof, err)
+	}
+	work, err := s.NamespaceJournal(bg, req.Expected.Target.NamespaceID)
+	if err != nil || !work.ActionPending || !work.Dispatched || work.Completed["rename"] {
+		t.Fatal("conflicting destination retired the original journal", work, err)
+	}
+	cloud.items = cloud.items[:len(cloud.items)-1]
+	currentTime = currentTime.Add(time.Minute)
+	proof, err := e.ResumeOriginalNamespaceReceipt(bg, req)
+	if err != nil || !ai.RecoveryReceiptMatches(req, proof) || cloud.folders != 1 || cloud.renames != 1 {
+		t.Fatal("unique destination did not finish observation with the original receipt", proof, err, cloud.folders, cloud.renames)
 	}
 }
 

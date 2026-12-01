@@ -36,9 +36,9 @@ func (e *Engine) ResumeOriginalNamespaceReceipt(ctx context.Context, req model.A
 	}
 	items, readErr := e.namespaceList(ctx, observed.ParentToken)
 	if readErr == nil {
-		item, found, err := listedNamespaceResource(items, observed.Entry.Token, observed.Entry.Kind)
+		item, err := listedMkdirDestination(items, observed.Entry.Token, observed.ParentToken, observed.Name)
 		readErr = err
-		if readErr == nil && (!found || item.ParentToken != "" && item.ParentToken != observed.ParentToken || item.Name != observed.Name) {
+		if readErr == nil && item.Name != observed.Name {
 			readErr = model.ErrUnknownResult
 		}
 	}

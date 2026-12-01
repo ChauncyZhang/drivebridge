@@ -115,9 +115,9 @@ func (e *Engine) executeAINamespaceRecovery(ctx context.Context, req model.AIRec
 	}
 	items, err := e.namespaceList(ctx, observation.ParentToken)
 	if err == nil {
-		item, found, er := listedNamespaceResource(items, observation.Entry.Token, observation.Entry.Kind)
+		item, er := listedMkdirDestination(items, observation.Entry.Token, observation.ParentToken, observation.Name)
 		err = er
-		if err == nil && (!found || item.ParentToken != "" && item.ParentToken != observation.ParentToken || item.Name != observation.Name) {
+		if err == nil && item.Name != observation.Name {
 			err = model.ErrUnknownResult
 		}
 	}

@@ -87,6 +87,46 @@ func TestMkdirWithLittleTimeLeftResumesBeforeRenameDispatch(t *testing.T) {
 	})
 }
 
+func TestMkdirRenameWaitsForOriginalNameAndUnoccupiedDestination(t *testing.T) {
+	for _, scenario := range []string{"occupied_destination", "original_renamed_elsewhere"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s, engine, source, _ := setup(t, model.KindFile)
+				cloud := &mkdirDeadlineCloud{namespaceRecoveryCloud: &namespaceRecoveryCloud{fixtureCloud: source}}
+				engine.source = cloud
+				op, _ := finishRecoveryNamespace(t, s, model.NamespaceOp{Kind: "mkdir", Dst: "requested-folder"})
+				cloud.listHook = func() {
+					cloud.listHook = nil
+					if scenario == "occupied_destination" {
+						source.items = append(source.items, larkcli.DriveItem{Token: "external", Name: "requested-folder", Type: "folder", ParentToken: "root"})
+						return
+					}
+					source.items[len(source.items)-1].Name = "external-change"
+				}
+				if err := engine.syncNamespace(bg); !errors.Is(err, model.ErrVersionChanged) {
+					t.Fatalf("conflicting cloud name was not detected: %v", err)
+				}
+				work, err := s.NamespaceJournal(bg, op.ID)
+				if err != nil || !work.ActionPending || work.Dispatched || !work.Completed["create_folder"] || cloud.renameCalls != 0 || cloud.folders != 1 {
+					t.Fatalf("namespace conflict changed the original action: work=%+v creates=%d renames=%d err=%v", work, cloud.folders, cloud.renameCalls, err)
+				}
+				if scenario == "occupied_destination" {
+					source.items = source.items[:len(source.items)-1]
+				} else {
+					source.items[len(source.items)-1].Name = work.TemporaryName
+				}
+				if err := engine.syncNamespace(bg); err != nil {
+					t.Fatal(err)
+				}
+				work, err = s.NamespaceJournal(bg, op.ID)
+				if err != nil || work.ActionPending || !work.Completed["rename"] || cloud.renameCalls != 1 || cloud.folders != 1 {
+					t.Fatalf("original action failed to resume: work=%+v creates=%d renames=%d err=%v", work, cloud.folders, cloud.renameCalls, err)
+				}
+			})
+		})
+	}
+}
+
 func TestMkdirTemporaryNameIsRecordedWithoutReplayingUnknownRename(t *testing.T) {
 	for _, wrongName := range []bool{false, true} {
 		t.Run(map[bool]string{false: "recorded_temporary_name", true: "different_name"}[wrongName], func(t *testing.T) {
