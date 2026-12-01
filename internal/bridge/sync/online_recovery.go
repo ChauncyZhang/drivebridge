@@ -135,7 +135,10 @@ func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool,
 				return true, e.advanceCreateListRepair(ctx, op, journal)
 			}
 			if op.State == "bound" && !e.createListRepairPolicy(ctx, journal.CreateListRepair.Policy) {
-				return true, nil
+				proceed, err := e.reauthorizeCreateListRepairRename(ctx, *journal.CreateListRepair)
+				if !proceed || err != nil {
+					return true, err
+				}
 			}
 			if op.State == "renaming" && j.State == model.StatusBlocked {
 				return true, e.reconcileCreateListRepairRename(ctx, j)

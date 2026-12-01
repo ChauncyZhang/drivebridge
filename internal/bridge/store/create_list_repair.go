@@ -18,6 +18,7 @@ type CreateListRepairPlan struct {
 	Desired       model.BlobID     `json:"desired"`
 	Steps         int              `json:"steps"`
 	Policy        uint64           `json:"policy"`
+	InitialPolicy uint64           `json:"initial_policy,omitempty"`
 	FinalSnapshot model.SnapshotID `json:"final_snapshot,omitempty"`
 }
 
@@ -85,6 +86,61 @@ func (s *Store) BeginCreateListRepair(ctx context.Context, original model.Create
 
 func (s *Store) AppendCreateListRepairStep(ctx context.Context, job model.JobID, plan CreateListRepairPlan, op model.Operation) error {
 	return s.appendOperation(ctx, job, op, plan.Desired, &plan)
+}
+
+// ReauthorizeCreateListRepair keeps the original steps and promotes only a
+// newer enabled policy for the same independently reread document checkpoint.
+func (s *Store) ReauthorizeCreateListRepair(ctx context.Context, job model.JobID, plan CreateListRepairPlan, observed model.SnapshotID, policy uint64) error {
+	if policy <= plan.Policy || observed == "" {
+		return model.ErrVersionChanged
+	}
+	return s.update(ctx, func(tx *bolt.Tx) error {
+		r, err := jobTx(tx, job)
+		if err != nil {
+			return err
+		}
+		if r.CreateListRepair == nil || *r.CreateListRepair != plan || r.Desired != plan.Desired {
+			return model.ErrVersionChanged
+		}
+		entry, err := s.createListRepairEntryTx(tx, r, plan)
+		if err != nil {
+			return err
+		}
+		if err = requireCreateListPolicyTx(tx, policy); err != nil {
+			return err
+		}
+		steps, last, err := createListRepairProgressTx(tx, r, plan)
+		if err != nil {
+			return err
+		}
+		if observed == last || plan.FinalSnapshot != "" && (last != plan.FinalSnapshot || steps != plan.Steps) {
+			return model.ErrVersionChanged
+		}
+		before, err := readCreateListSnapshotTx(tx, plan, last)
+		if err != nil {
+			return err
+		}
+		after, err := readCreateListSnapshotTx(tx, plan, observed)
+		if err != nil {
+			return err
+		}
+		if before.Revision != after.Revision || before.XML != after.XML || before.BlockMap != after.BlockMap || before.Markdown != after.Markdown {
+			return model.ErrVersionChanged
+		}
+		if plan.InitialPolicy == 0 {
+			plan.InitialPolicy = plan.Policy
+		}
+		plan.Policy = policy
+		r.CreateListRepair = &plan
+		if r.Job.State == model.StatusBlocked && r.ErrorCode == "ai_policy_changed" {
+			r.Job.State, r.ErrorCode = model.StatusAwaitingVerification, "creation_needs_attention"
+			entry.Status = r.Job.State
+			if err := saveEntry(tx, entry); err != nil {
+				return err
+			}
+		}
+		return saveJob(tx, r)
+	})
 }
 
 // CheckCreateListRepairDispatch rechecks local ownership at CLI launch. Only

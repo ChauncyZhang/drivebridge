@@ -301,9 +301,25 @@ func TestCreateListRepairAutomaticallyCompletesOriginalDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	settings.Mode, settings.PolicyRevision = "off", 8
+	if err = s.SetAIPolicy(bg, 8, false); err != nil {
+		t.Fatal(err)
+	}
+	if err = resumed.SyncEntry(bg, entry.ID); err != nil {
+		t.Fatal(err)
+	}
+	observed, err := s.Journal(bg, job.ID)
+	if err != nil || len(observed.Results) != 1 || len(provider.inserts) != 1 || provider.renames != 0 {
+		t.Fatal("disabled policy did not limit recovery to pending readback", len(observed.Results), len(provider.inserts), err)
+	}
+	settings.Mode, settings.PolicyRevision = "auto", 9
 	remote.items[0].ParentToken = "moved-elsewhere"
 	if err = resumed.SyncEntry(bg, entry.ID); !errors.Is(err, model.ErrIdentityChanged) || len(provider.inserts) != 1 || provider.renames != 0 {
 		t.Fatal("repair wrote after the original document moved", len(provider.inserts), provider.renames, err)
+	}
+	observed, err = s.Journal(bg, job.ID)
+	if err != nil || observed.CreateListRepair == nil || observed.CreateListRepair.Policy != 7 {
+		t.Fatal("changed namespace ratified a new policy", observed.CreateListRepair, err)
 	}
 	remote.items[0].ParentToken = bound.ParentToken
 	dispatcher := newBackgroundDispatcher(bg, resumed)
@@ -324,7 +340,10 @@ func TestCreateListRepairAutomaticallyCompletesOriginalDocument(t *testing.T) {
 					if errors.Is(result.err, model.ErrUnknownResult) && !renameUnconfirmed && provider.renames == 1 {
 						renameUnconfirmed = true
 						// A policy revocation still permits readback of the old rename.
-						settings.Mode = "off"
+						settings.Mode, settings.PolicyRevision = "off", 11
+						if err = s.SetAIPolicy(bg, 11, false); err != nil {
+							t.Fatal(err)
+						}
 					} else if result.err != nil {
 						t.Fatal(result.err)
 					}
@@ -348,9 +367,17 @@ func TestCreateListRepairAutomaticallyCompletesOriginalDocument(t *testing.T) {
 		}
 		if !checkedDrift && inProgress.CreateListRepair != nil && inProgress.CreateListRepair.FinalSnapshot != "" {
 			correct := remote.xml
+			if inProgress.CreateListRepair.Policy != 9 {
+				t.Fatal("continued insertion did not bind the new policy")
+			}
+			settings.PolicyRevision = 10
 			remote.xml = strings.Replace(remote.xml, `seq="3">Third`, `seq="4">Third`, 1)
 			if err = resumed.SyncEntry(bg, entry.ID); err == nil || provider.renames != 0 {
 				t.Fatal("final rename ignored a changed list ordinal", provider.renames, err)
+			}
+			afterDrift, err := s.Journal(bg, job.ID)
+			if err != nil || afterDrift.CreateListRepair == nil || afterDrift.CreateListRepair.Policy != 9 {
+				t.Fatal("changed content ratified a new policy", afterDrift.CreateListRepair, err)
 			}
 			remote.xml = correct
 			checkedDrift = true
@@ -358,7 +385,7 @@ func TestCreateListRepairAutomaticallyCompletesOriginalDocument(t *testing.T) {
 	}
 	journal, err := s.Journal(bg, job.ID)
 	if err != nil || journal.Job.State != model.StatusSynced || journal.ConfirmedSnapshot == "" ||
-		journal.CreateListRepair == nil || journal.CreateListRepair.FinalSnapshot == "" ||
+		journal.CreateListRepair == nil || journal.CreateListRepair.FinalSnapshot == "" || journal.CreateListRepair.Policy != 10 ||
 		len(journal.Results) != 2 || len(provider.inserts) != 2 || provider.renames != 1 || remote.creates != 0 {
 		t.Fatal("original task did not seal, rename and publish independently verified content", journal.Job.State, len(journal.Results), len(provider.inserts), provider.renames, remote.creates, err)
 	}

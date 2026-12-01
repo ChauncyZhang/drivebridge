@@ -57,6 +57,67 @@ func (e *Engine) createListRepairPolicy(ctx context.Context, revision uint64) bo
 	return err == nil && settings.Mode == "auto" && settings.PolicyRevision == revision
 }
 
+func (e *Engine) authorizeCurrentCreateListRepair(ctx context.Context, plan store.CreateListRepairPlan, observed model.SnapshotID, policy uint64) (store.CreateListRepairPlan, error) {
+	err := e.withAIAdmission(ctx, func(ctx context.Context) error {
+		if !e.createListRepairPolicy(ctx, policy) {
+			return model.ErrVersionChanged
+		}
+		if err := e.check(ctx); err != nil {
+			return err
+		}
+		if err := e.store.SetAIPolicy(ctx, policy, true); err != nil {
+			return err
+		}
+		return e.store.ReauthorizeCreateListRepair(ctx, plan.Original.JobID, plan, observed, policy)
+	})
+	if err != nil {
+		return plan, err
+	}
+	current, err := e.store.Journal(ctx, plan.Original.JobID)
+	if err != nil {
+		return plan, err
+	}
+	if current.CreateListRepair == nil || current.CreateListRepair.Policy != policy {
+		return plan, model.ErrVersionChanged
+	}
+	return *current.CreateListRepair, nil
+}
+
+func (e *Engine) recheckCreateListRepairSnapshot(ctx context.Context, plan store.CreateListRepairPlan, id model.SnapshotID) (model.Snapshot, model.DocView, error) {
+	_, prior, err := e.loadDoc(ctx, id)
+	if err != nil {
+		return model.Snapshot{}, prior, err
+	}
+	seen, observed, err := e.fetchDocProjection(ctx, plan.Original.Token, prior.ProjectionVersion)
+	if err != nil {
+		return seen, prior, err
+	}
+	if seen.Token != plan.Original.Token || observed.Revision != prior.Revision ||
+		!bytes.Equal(observed.XML, prior.XML) || !bytes.Equal(observed.ReferenceMap, prior.ReferenceMap) {
+		return seen, prior, model.ErrVersionChanged
+	}
+	return seen, prior, nil
+}
+
+func (e *Engine) reauthorizeCreateListRepairRename(ctx context.Context, plan store.CreateListRepairPlan) (bool, error) {
+	settings, err := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
+	if err != nil || settings.Mode != "auto" || settings.PolicyRevision <= plan.Policy {
+		return false, nil
+	}
+	if due, err := e.store.JobOnlineDue(ctx, plan.Original.JobID, e.now()); err != nil || !due {
+		return false, err
+	}
+	if err := e.confirmCreateListRepairParent(ctx, plan.Original, false); err != nil {
+		return false, err
+	}
+	seen, _, err := e.recheckCreateListRepairSnapshot(ctx, plan, plan.FinalSnapshot)
+	if err != nil {
+		return false, err
+	}
+	_, err = e.authorizeCurrentCreateListRepair(ctx, plan, seen.ID, settings.PolicyRevision)
+	return err == nil, err
+}
+
 func (e *Engine) startCreateListRepair(ctx context.Context, original model.CreateOp) (bool, error) {
 	settings, err := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
 	if err != nil || settings.Mode != "auto" || settings.PolicyRevision == 0 || original.Bundle.ID == "" || e.now().Before(original.NextCheckAt) {
@@ -148,7 +209,11 @@ func (e *Engine) advanceCreateListRepair(ctx context.Context, original model.Cre
 		return err
 	}
 	plan := current.CreateListRepair
-	if plan == nil || plan.FinalSnapshot != "" || !e.createListRepairPolicy(ctx, plan.Policy) {
+	if plan == nil || plan.FinalSnapshot != "" {
+		return nil
+	}
+	settings, err := e.aiSettings(ctx, jobTargetMount(e.store, ctx))
+	if err != nil || settings.Mode != "auto" || settings.PolicyRevision < plan.Policy {
 		return nil
 	}
 	if ready, err := e.store.JobOnlineDue(ctx, original.JobID, e.now()); err != nil || !ready || !e.retryReady(original.JobID) {
@@ -190,17 +255,16 @@ func (e *Engine) advanceCreateListRepair(ctx context.Context, original model.Cre
 	if err != nil || !bytes.Equal(desired, proof.Desired) {
 		return errors.Join(store.ErrIntegrity, err)
 	}
-	_, before, err := e.loadDoc(ctx, last)
+	sn, before, err := e.recheckCreateListRepairSnapshot(ctx, *plan, last)
 	if err != nil {
 		return err
 	}
-	sn, observed, err := e.fetchDocProjection(ctx, original.Token, before.ProjectionVersion)
-	if err != nil {
-		return err
-	}
-	if sn.Token != original.Token || observed.Revision != before.Revision ||
-		!bytes.Equal(observed.XML, before.XML) || !bytes.Equal(observed.ReferenceMap, before.ReferenceMap) {
-		return model.ErrVersionChanged
+	if settings.PolicyRevision > plan.Policy {
+		newPlan, err := e.authorizeCurrentCreateListRepair(ctx, *plan, sn.ID, settings.PolicyRevision)
+		if err != nil {
+			return err
+		}
+		plan = &newPlan
 	}
 	step, err := codec.PlanCreateLossInsertion(before, proof.Insertions[complete])
 	if err != nil {
