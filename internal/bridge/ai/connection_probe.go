@@ -397,26 +397,24 @@ func (r *Repository) enqueueConnectionProbe(ctx context.Context, configID string
 	if expected != nil && !SameConnectionProbeOwner(owner, *expected) {
 		return Task{}, model.ErrVersionChanged
 	}
+	refresh := r.connectionProbeNeedsRefresh(ctx, owner, s)
 	if candidate.indexed {
 		info, _, err := r.connectionProbeInfo(ctx, owner)
 		if err != nil {
 			return Task{}, err
 		}
-		if owner.State != "completed" {
-			return owner, nil
-		}
-		var cached ProbeResult
-		err = r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "meta", "probe", &cached) })
-		endpoint, endpointErr := config.NormalizeAIEndpoint(s.Endpoint)
-		if err == nil && endpointErr == nil && cached.MatchesLevel(endpoint, s.Model, s.Revision, s.Revision, s.Mode != "diagnose") {
+		if !refresh {
 			return owner, nil
 		}
 		return r.publishConnectionProbe(ctx, owner, rawOwner, info, nil, true, false, s.Budgets.QueueSize)
 	}
 	newTask := owner.ID == ""
 	if !newTask && owner.EvidenceArchive != "" {
-		_, _, proofErr := r.readConnectionProbeArchive(ctx, owner)
+		info, _, proofErr := r.readConnectionProbeArchive(ctx, owner)
 		if proofErr == nil {
+			if refresh {
+				return r.publishConnectionProbe(ctx, owner, rawOwner, info, nil, true, false, s.Budgets.QueueSize)
+			}
 			err = r.update(ctx, func(tx *bolt.Tx) error {
 				b, index := tx.Bucket([]byte("tasks")), tx.Bucket([]byte("task_keys"))
 				if !bytes.Equal(b.Get([]byte(owner.ID)), rawOwner) {
@@ -454,8 +452,19 @@ func (r *Repository) enqueueConnectionProbe(ctx context.Context, configID string
 			return Task{}, err
 		}
 	}
-	return r.publishConnectionProbe(ctx, owner, rawOwner, info, originals, false, newTask, s.Budgets.QueueSize)
+	return r.publishConnectionProbe(ctx, owner, rawOwner, info, originals, refresh, newTask, s.Budgets.QueueSize)
 }
+
+func (r *Repository) connectionProbeNeedsRefresh(ctx context.Context, owner Task, s config.AISettings) bool {
+	if owner.State != "completed" || owner.CancellationRequested {
+		return false
+	}
+	var cached ProbeResult
+	err := r.view(ctx, func(tx *bolt.Tx) error { return aiGet(tx, "meta", "probe", &cached) })
+	endpoint, endpointErr := config.NormalizeAIEndpoint(s.Endpoint)
+	return err != nil || endpointErr != nil || !cached.MatchesLevel(endpoint, s.Model, s.Revision, s.Revision, s.Mode != "diagnose")
+}
+
 func (r *Repository) publishConnectionProbe(ctx context.Context, t Task, raw []byte, info *connectionProbeRecord, originals []json.RawMessage, refresh, fresh bool, limit int) (Task, error) {
 	archive, err := json.Marshal(taskEvidenceArchive{SchemaVersion: 1, TaskID: t.ID, TaskRevision: t.Revision, Task: append(json.RawMessage(nil), raw...), ConnectionProbe: info})
 	if err != nil {

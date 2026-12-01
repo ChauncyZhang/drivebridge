@@ -9,6 +9,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/stretchr/testify/require"
+	bolt "go.etcd.io/bbolt"
 )
 
 func TestConnectionProbeKeepsOriginalLegacyTasksAndAllCycleCeilings(t *testing.T) {
@@ -106,4 +107,63 @@ func TestConnectionProbeIsConfigOwnedAndCancelSurvivesPruneAndReopen(t *testing.
 	due, err := r.DueTasks(ctx, time.Now().Add(time.Hour), 100)
 	require.NoError(t, err)
 	require.Empty(t, due)
+}
+
+func TestConnectionProbeFirstLegacyCheckHonorsCacheExpiry(t *testing.T) {
+	for _, expired := range []bool{false, true} {
+		name := "current"
+		if expired {
+			name = "expired"
+		}
+		t.Run(name, func(t *testing.T) {
+			ctx := t.Context()
+			root := pipelineDir(t)
+			dir, domain := filepath.Join(root, "ai"), filepath.Join(root, "domain")
+			legacy, err := OpenRepository(dir)
+			require.NoError(t, err)
+			defer legacy.Close()
+			settings := config.DefaultAISettings()
+			settings.Mode, settings.Endpoint, settings.Model, settings.Revision = "diagnose", "https://example.test/v1/responses", "controlled-model", 1
+			settings.Budgets.CycleCalls = 1
+			original, err := legacy.Enqueue(ctx, model.AITarget{DiagnosticCycle: "probe:1"}, "probe", "1")
+			require.NoError(t, err)
+			now := time.Now().UTC()
+			attempt, err := legacy.ReserveCall(ctx, original.CycleID, "diagnose", settings.Budgets, now)
+			require.NoError(t, err)
+			require.NoError(t, legacy.FinishCall(ctx, attempt, Usage{}, now))
+			original.State = "completed"
+			original, err = legacy.SaveTask(ctx, original)
+			require.NoError(t, err)
+			checkedAt := now.Add(-time.Hour)
+			if expired {
+				checkedAt = checkedAt.Add(-24 * time.Hour)
+			}
+			cached := ProbeResult{Level: "diagnose_only", Endpoint: settings.Endpoint, Model: settings.Model, ConfigRevision: settings.Revision,
+				KeyRevision: settings.Revision, CheckedAt: checkedAt, ExpiresAt: checkedAt.Add(24 * time.Hour), ProtocolRevision: protocolRevision()}
+			require.NoError(t, legacy.update(ctx, func(tx *bolt.Tx) error { return aiPut(tx, "meta", "probe", cached) }))
+			require.NoError(t, legacy.Close())
+			scope := repositoryProtectionScope()
+			scope.Accounts = nil
+			repo, err := OpenProtectedRepository(ctx, dir, scope, domain, RepositoryOptions{})
+			require.NoError(t, err)
+			defer repo.Close()
+			before, err := repo.ConnectionProbeOwner(ctx, scope.ConfigID)
+			require.NoError(t, err)
+			require.Nil(t, before, "first call must adopt the actual old row")
+			first, err := repo.EnqueueConnectionProbe(ctx, scope.ConfigID, settings)
+			require.NoError(t, err)
+			require.True(t, SameConnectionProbeOwner(original, first))
+			require.Equal(t, original.Revision+1, first.Revision)
+			if !expired {
+				require.Equal(t, "completed", first.State)
+				return
+			}
+			require.Equal(t, "queued", first.State, "an expired legacy cache must refresh on the first check")
+			due, err := repo.DueTasks(ctx, now.Add(time.Second), 1)
+			require.NoError(t, err)
+			require.Equal(t, []Task{first}, due)
+			_, err = repo.reserveConnectionProbeCall(ctx, first, "diagnose", settings.Budgets, now)
+			require.ErrorIs(t, err, ErrBudget, "refresh cannot reset the old probe cycle")
+		})
+	}
 }

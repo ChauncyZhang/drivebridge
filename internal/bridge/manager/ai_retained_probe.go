@@ -144,16 +144,7 @@ func enqueueBoundConnectionProbe(ctx context.Context, repo *ai.Repository, confi
 	if settings.Mode == "off" {
 		return ai.Task{}, ErrUnavailable
 	}
-	owner, err := repo.AdoptConnectionProbe(ctx, configID, settings, expected)
-	if err != nil {
-		return ai.Task{}, err
-	}
-	// A legacy completion may have just acquired its index. Reuse the same
-	// guarded entrypoint to apply the ordinary cached-result check.
-	if expected.Target.Type == "" && owner.State == "completed" {
-		return repo.AdoptConnectionProbe(ctx, configID, settings, owner)
-	}
-	return owner, nil
+	return repo.AdoptConnectionProbe(ctx, configID, settings, expected)
 }
 
 // A retained probe remains visible while its original repository temporarily

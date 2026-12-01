@@ -60,6 +60,7 @@ jobs:
               'TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove',
               'TestAILegacyRetainedProbeKeepsOriginalCyclesAndCancellation',
               'TestAILegacyProbeResumesFromUnchangedStateDirectory',
+              'TestConnectionProbeFirstLegacyCheckHonorsCacheExpiry',
               'TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint',
               'TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
