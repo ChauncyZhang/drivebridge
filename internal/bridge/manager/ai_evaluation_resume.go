@@ -463,11 +463,15 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 	if p := stored.Preparation; p != nil && (p.LocalSHA256 == "") != (stored.Baseline == nil) {
 		return j, ErrInstanceChanged
 	}
-	if b := stored.Baseline; b != nil && (stored.Preparation == nil || !validAIEvaluationBaseline(*b) ||
-		stored.Preparation.Target.EntryID != b.EntryID || stored.Preparation.Generation != b.Generation+1 ||
-		stored.Preparation.BeforeSHA256 != b.File.SHA256 || !evaluationHash(stored.Preparation.LocalSHA256, 32) ||
-		stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback)) {
-		return j, ErrInstanceChanged
+	var baselineContent model.AIEvaluationContentObservation
+	if b := stored.Baseline; b != nil {
+		baselineContent, _ = b.ContentObservation()
+		if stored.Preparation == nil || !validAIEvaluationBaseline(*b) ||
+			stored.Preparation.Target.EntryID != b.EntryID || stored.Preparation.Generation != b.Generation+1 ||
+			stored.Preparation.BeforeSHA256 != baselineContent.SHA256 || !evaluationHash(stored.Preparation.LocalSHA256, 32) ||
+			stored.FileReadback != nil && !evaluationFileFollowsBaseline(*b, *stored.FileReadback) {
+			return j, ErrInstanceChanged
+		}
 	}
 	if p := stored.Provision; p != nil && (!validAIEvaluationFixtureProvision(*p) ||
 		stored.Preparation != nil && (stored.Baseline == nil || p.MountBaseline == nil || p.Run.Slot != stored.Preparation.Slot ||
@@ -475,7 +479,7 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 		return j, ErrInstanceChanged
 	}
 	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||
-		submitted.StartedAt.IsZero() || submitted.StartedAt.Before(stored.Baseline.File.CompletedAt) ||
+		submitted.StartedAt.IsZero() || submitted.StartedAt.Before(baselineContent.CompletedAt) ||
 		!submitted.SavedAt.IsZero() && submitted.SavedAt.Before(submitted.StartedAt)) {
 		return j, ErrInstanceChanged
 	}

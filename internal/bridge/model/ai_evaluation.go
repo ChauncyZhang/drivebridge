@@ -93,16 +93,24 @@ type AIEvaluationDocumentRead struct {
 }
 
 func (p AIEvaluationFileProof) ContentObservation() (AIEvaluationContentObservation, bool) {
-	if d := p.Document; d != nil {
-		o := d.AIEvaluationContentObservation
-		valid := p.File == (FileIdentity{}) && d.Revision != "" && fileSHA.MatchString(d.XMLSHA256) &&
-			fileSHA.MatchString(o.SHA256) && observationUUID.MatchString(o.ObservationID) &&
-			!o.StartedAt.IsZero() && !o.CompletedAt.Before(o.StartedAt)
-		return o, valid
+	if p.Document != nil {
+		return p.Document.AIEvaluationContentObservation, p.File == (FileIdentity{}) && p.Document.Valid()
 	}
-	f := p.File
-	return AIEvaluationContentObservation{ObservationID: f.ObservationID, SHA256: f.SHA256, StartedAt: f.StartedAt, CompletedAt: f.CompletedAt},
-		f.Kind == FileIdentityObservation && f.Validate() == nil
+	return AIEvaluationObservedContent(p.File, AIEvaluationDocumentRead{})
+}
+
+func (d AIEvaluationDocumentRead) Valid() bool {
+	o := d.AIEvaluationContentObservation
+	return d.Revision != "" && fileSHA.MatchString(d.XMLSHA256) && fileSHA.MatchString(o.SHA256) &&
+		observationUUID.MatchString(o.ObservationID) && !o.StartedAt.IsZero() && !o.CompletedAt.Before(o.StartedAt)
+}
+
+func AIEvaluationObservedContent(file FileIdentity, document AIEvaluationDocumentRead) (AIEvaluationContentObservation, bool) {
+	if document != (AIEvaluationDocumentRead{}) {
+		return document.AIEvaluationContentObservation, file == (FileIdentity{}) && document.Valid()
+	}
+	return AIEvaluationContentObservation{ObservationID: file.ObservationID, SHA256: file.SHA256, StartedAt: file.StartedAt, CompletedAt: file.CompletedAt},
+		file.Kind == FileIdentityObservation && file.Validate() == nil
 }
 
 // AIEvaluationNativeMount identifies an authenticated worker and the kernel
@@ -194,11 +202,16 @@ type AIEvaluationBaselineRequest struct {
 }
 
 type AIEvaluationFileBaseline struct {
-	EntryID      EntryID      `json:"entry_id"`
-	Generation   uint64       `json:"generation"`
-	SnapshotID   SnapshotID   `json:"snapshot_id"`
-	BaseSHA256   string       `json:"base_sha256"`
-	File         FileIdentity `json:"file"`
-	ObjectSHA256 string       `json:"object_sha256"`
-	ParentSHA256 string       `json:"parent_sha256"`
+	EntryID      EntryID                  `json:"entry_id"`
+	Generation   uint64                   `json:"generation"`
+	SnapshotID   SnapshotID               `json:"snapshot_id"`
+	BaseSHA256   string                   `json:"base_sha256"`
+	File         FileIdentity             `json:"file,omitzero"`
+	Document     AIEvaluationDocumentRead `json:"document,omitzero"`
+	ObjectSHA256 string                   `json:"object_sha256"`
+	ParentSHA256 string                   `json:"parent_sha256"`
+}
+
+func (b AIEvaluationFileBaseline) ContentObservation() (AIEvaluationContentObservation, bool) {
+	return AIEvaluationObservedContent(b.File, b.Document)
 }

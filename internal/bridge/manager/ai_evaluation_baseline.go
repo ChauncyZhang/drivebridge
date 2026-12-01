@@ -87,7 +87,9 @@ func (m *Manager) prepareAIEvaluationFile(ctx context.Context, options AIEvaluat
 			return "", err
 		}
 	}
-	if !validAIEvaluationBaseline(baseline) || baseline.BaseSHA256 != baseHash || baseline.File.SHA256 != remoteHash {
+	observed, _ := baseline.ContentObservation()
+	if !validAIEvaluationBaseline(baseline) || baseline.BaseSHA256 != baseHash || observed.SHA256 != remoteHash ||
+		(baseline.Document != (model.AIEvaluationDocumentRead{})) != (payload.Kind == string(model.KindDocx)) {
 		return "", ErrInstanceChanged
 	}
 	if p := journal.Provision; p != nil && !evaluationBaselineFollowsMount(baseline, *p.MountBaseline) {
@@ -115,8 +117,11 @@ func evaluationMountedInputs(manifest ai.AutonomyManifest, path, caseID string) 
 		if err != nil {
 			return values, err
 		}
-		if values.Kind == string(model.KindFile) && values.Base != nil && values.Local != nil && values.Remote != nil &&
-			*values.Base != *values.Local {
+		if values.Base == nil || values.Local == nil || values.Remote == nil || *values.Base == *values.Local {
+			break
+		}
+		if values.Kind == string(model.KindFile) ||
+			values.Kind == string(model.KindDocx) && c.Bucket == "format" && *values.Base == *values.Remote {
 			return values, nil
 		}
 		break
@@ -125,17 +130,30 @@ func evaluationMountedInputs(manifest ai.AutonomyManifest, path, caseID string) 
 }
 
 func validAIEvaluationBaseline(b model.AIEvaluationFileBaseline) bool {
+	_, valid := b.ContentObservation()
 	return validID(string(b.EntryID)) && b.Generation < math.MaxUint64 && validID(string(b.SnapshotID)) &&
-		evaluationHash(b.BaseSHA256, 32) && b.File.Kind == model.FileIdentityObservation && b.File.Validate() == nil &&
+		evaluationHash(b.BaseSHA256, 32) && valid &&
 		evaluationHash(b.ObjectSHA256, 32) && evaluationHash(b.ParentSHA256, 32)
 }
 
 func evaluationFileFollowsBaseline(b model.AIEvaluationFileBaseline, proof model.AIEvaluationFileProof) bool {
-	return proof.Document == nil && proof.ObjectSHA256 == b.ObjectSHA256 && proof.ParentSHA256 == b.ParentSHA256 &&
-		proof.File.ObservationID != b.File.ObservationID && !proof.File.StartedAt.Before(b.File.CompletedAt)
+	base, baseOK := b.ContentObservation()
+	observed, valid := proof.ContentObservation()
+	return baseOK && valid && (proof.Document != nil) == (b.Document != (model.AIEvaluationDocumentRead{})) &&
+		proof.ObjectSHA256 == b.ObjectSHA256 && proof.ParentSHA256 == b.ParentSHA256 && evaluationObservationFollows(observed, base)
 }
 
 func evaluationBaselineMatchesProvision(b model.AIEvaluationFileBaseline, base AIEvaluationProvisionedBase) bool {
-	return b.BaseSHA256 == base.File.SHA256 && b.ObjectSHA256 == base.ObjectSHA256 && b.ParentSHA256 == base.ParentSHA256 &&
-		b.File.ObservationID != base.File.ObservationID && !b.File.StartedAt.Before(base.File.CompletedAt)
+	current, currentOK := b.ContentObservation()
+	prior, priorOK := base.ContentObservation()
+	return currentOK && priorOK && b.BaseSHA256 == prior.SHA256 && b.ObjectSHA256 == base.ObjectSHA256 && b.ParentSHA256 == base.ParentSHA256 &&
+		evaluationSameDocumentRevision(b.Document, base.Document) && evaluationObservationFollows(current, prior)
+}
+
+func evaluationObservationFollows(current, prior model.AIEvaluationContentObservation) bool {
+	return current.ObservationID != prior.ObservationID && !current.StartedAt.Before(prior.CompletedAt)
+}
+
+func evaluationSameDocumentRevision(a, b model.AIEvaluationDocumentRead) bool {
+	return a.Revision == b.Revision && a.XMLSHA256 == b.XMLSHA256
 }

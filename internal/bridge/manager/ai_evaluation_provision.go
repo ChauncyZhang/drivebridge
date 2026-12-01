@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,12 +24,18 @@ type evaluationProvisionIPCRequest struct {
 	ManifestSHA256 string                      `json:"manifest_sha256"`
 	Run            AIEvaluationFilePreparation `json:"run"`
 	Base           string                      `json:"base"`
+	Kind           model.Kind                  `json:"kind,omitempty"`
 }
 
 type AIEvaluationProvisionedBase struct {
-	File         model.FileIdentity `json:"file"`
-	ObjectSHA256 string             `json:"object_sha256"`
-	ParentSHA256 string             `json:"parent_sha256"`
+	File         model.FileIdentity             `json:"file,omitzero"`
+	Document     model.AIEvaluationDocumentRead `json:"document,omitzero"`
+	ObjectSHA256 string                         `json:"object_sha256"`
+	ParentSHA256 string                         `json:"parent_sha256"`
+}
+
+func (b AIEvaluationProvisionedBase) ContentObservation() (model.AIEvaluationContentObservation, bool) {
+	return model.AIEvaluationObservedContent(b.File, b.Document)
 }
 
 type evaluationProvisionResult struct {
@@ -91,11 +98,15 @@ func (m *Manager) provisionAIEvaluationFile(ctx context.Context, options AIEvalu
 	}
 	in := evaluationProvisionIPCRequest{SourceCommit: build, AccountSHA256: j.Header.AccountSHA256,
 		ManifestSHA256: j.Header.ManifestSHA256, Run: run, Base: *values.Base}
+	if values.Kind == string(model.KindDocx) {
+		in.Kind = model.KindDocx
+	}
 	var out evaluationProvisionResult
 	if err := m.call(ctx, account.Mount.ID, "/ai/evaluation-provision", in, &out); err != nil {
 		return "", err
 	}
-	if !validEvaluationProvisionResult(out, digestEvaluationBytes([]byte(in.Base))) {
+	if !validEvaluationProvisionResult(out, digestEvaluationBytes([]byte(in.Base))) ||
+		out.Proof != nil && ((out.Proof.Document != (model.AIEvaluationDocumentRead{})) != (in.Kind == model.KindDocx)) {
 		return "", ErrInstanceChanged
 	}
 	j.Provision.State, j.Provision.Base = out.State, out.Proof
@@ -109,6 +120,17 @@ type evaluationProvisionSource interface {
 }
 
 type evaluationProvisionObserve func(context.Context, string, string, string, string) (model.FileIdentity, error)
+
+type evaluationDocumentSource interface {
+	evaluationProvisionSource
+	CreateDoc(context.Context, string, string, []byte) (cloud.Document, error)
+}
+
+type evaluationResourceProvision struct {
+	name, kind string
+	create     func(context.Context, string) (string, error)
+	read       func(context.Context, string, string, string, string) (AIEvaluationProvisionedBase, error)
+}
 
 var errEvaluationUploadBusy = errors.New("foreground upload queue is active")
 
@@ -139,6 +161,59 @@ type evaluationProviderJournal struct {
 
 func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationProvisionIPCRequest, source evaluationProvisionSource,
 	observe evaluationProvisionObserve, idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
+	if req.Kind != "" {
+		return evaluationProvisionResult{}, ErrConfig
+	}
+	return provisionEvaluationResource(ctx, path, req, source, evaluationResourceProvision{
+		name: model.AIEvaluationFileName, kind: "file",
+		create: func(ctx context.Context, parent string) (string, error) {
+			result, err := source.UploadFile(ctx, parent, "", model.AIEvaluationFileName, strings.NewReader(req.Base))
+			return result.FileToken, err
+		},
+		read: func(ctx context.Context, execution, parent, token, hash string) (AIEvaluationProvisionedBase, error) {
+			file, err := observe(ctx, execution, parent, token, hash)
+			return AIEvaluationProvisionedBase{File: file}, err
+		},
+	}, idle)
+}
+
+func provisionAIEvaluationDocument(ctx context.Context, path string, req evaluationProvisionIPCRequest, source evaluationDocumentSource,
+	observe func(context.Context, string, string, string, string) (model.AIEvaluationDocumentRead, error),
+	idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
+	if req.Kind != model.KindDocx || len(req.Base) > markdown.MaxMarkdownBytes {
+		return evaluationProvisionResult{}, ErrConfig
+	}
+	codec, err := markdown.NewCodec(markdown.StartupRuleBundle())
+	if err != nil {
+		return evaluationProvisionResult{}, err
+	}
+	base := []byte(req.Base)
+	xml, err := codec.Encode(base)
+	if err != nil {
+		return evaluationProvisionResult{}, err
+	}
+	if err := markdown.ValidateCreateXML(xml); err != nil {
+		return evaluationProvisionResult{}, err
+	}
+	view, err := codec.Decode(xml, "evaluation-fixture", markdown.Options{})
+	if err != nil || !bytes.Equal(view.Markdown, base) {
+		return evaluationProvisionResult{}, model.ErrUnsupportedContent
+	}
+	return provisionEvaluationResource(ctx, path, req, source, evaluationResourceProvision{
+		name: model.AIEvaluationDocumentName, kind: "docx",
+		create: func(ctx context.Context, parent string) (string, error) {
+			doc, err := source.CreateDoc(ctx, parent, model.AIEvaluationDocumentName, xml)
+			return doc.Token, err
+		},
+		read: func(ctx context.Context, execution, parent, token, hash string) (AIEvaluationProvisionedBase, error) {
+			doc, err := observe(ctx, execution, parent, token, hash)
+			return AIEvaluationProvisionedBase{Document: doc}, err
+		},
+	}, idle)
+}
+
+func provisionEvaluationResource(ctx context.Context, path string, req evaluationProvisionIPCRequest, source evaluationProvisionSource,
+	resource evaluationResourceProvision, idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
 	dir, err := model.AIEvaluationDirectory(req.Run.ExecutionID)
 	if err != nil || len(req.Base) > markdown.MaxMarkdownBytes {
 		return evaluationProvisionResult{}, ErrConfig
@@ -158,6 +233,9 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		return evaluationProvisionResult{}, err
 	}
 	if j.Proof != nil {
+		if (j.Proof.Document != (model.AIEvaluationDocumentRead{})) != (req.Kind == model.KindDocx) {
+			return evaluationProvisionResult{}, ErrInstanceChanged
+		}
 		return evaluationProvisionResult{State: "awaiting_fixture_base_mount", Proof: j.Proof}, nil
 	}
 	if !j.FolderSent {
@@ -202,7 +280,7 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		return evaluationProvisionResult{State: "awaiting_fixture_folder_readback"}, err
 	}
 	if !j.UploadSent {
-		present, err := evaluationProviderPlacement(ctx, source, j.FolderToken, model.AIEvaluationFileName, "file", "")
+		present, err := evaluationProviderPlacement(ctx, source, j.FolderToken, resource.name, resource.kind, "")
 		if err != nil {
 			return evaluationProvisionResult{}, err
 		}
@@ -220,8 +298,8 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		if err = atomicJSON(path, j); err != nil {
 			return evaluationProvisionResult{}, err
 		}
-		result, sendErr := source.UploadFile(evaluationProviderMutationContext(ctx, idle), j.FolderToken, "", model.AIEvaluationFileName, strings.NewReader(req.Base))
-		j.FileToken = result.FileToken
+		token, sendErr := resource.create(evaluationProviderMutationContext(ctx, idle), j.FolderToken)
+		j.FileToken = token
 		if j.FileToken == "" && errors.Is(sendErr, cloud.ErrNotDispatched) {
 			j.UploadSent = false
 		}
@@ -236,16 +314,20 @@ func provisionAIEvaluationBase(ctx context.Context, path string, req evaluationP
 		}
 	}
 	if j.FileToken == "" {
+		if req.Kind == model.KindDocx {
+			return evaluationProvisionResult{State: "fixture_document_create_unconfirmed"}, nil
+		}
 		return evaluationProvisionResult{State: "fixture_base_upload_unconfirmed"}, nil
 	}
-	file, err := observe(ctx, req.Run.ExecutionID, j.FolderToken, j.FileToken, baseSHA)
+	proof, err := resource.read(ctx, req.Run.ExecutionID, j.FolderToken, j.FileToken, baseSHA)
 	if errors.Is(err, model.ErrUnknownResult) {
 		return evaluationProvisionResult{State: "awaiting_fixture_base_readback"}, nil
 	}
 	if err != nil {
 		return evaluationProvisionResult{}, err
 	}
-	j.Proof = &AIEvaluationProvisionedBase{File: file, ObjectSHA256: evaluationDigest(j.FileToken), ParentSHA256: evaluationDigest(j.FolderToken)}
+	proof.ObjectSHA256, proof.ParentSHA256 = evaluationDigest(j.FileToken), evaluationDigest(j.FolderToken)
+	j.Proof = &proof
 	if !validEvaluationProvisionedBase(*j.Proof, baseSHA) {
 		return evaluationProvisionResult{}, ErrInstanceChanged
 	}
@@ -315,7 +397,8 @@ func evaluationProviderPlacement(ctx context.Context, source evaluationProvision
 }
 
 func validEvaluationProvisionedBase(b AIEvaluationProvisionedBase, baseSHA string) bool {
-	return (baseSHA == "" || b.File.SHA256 == baseSHA) && b.File.Kind == model.FileIdentityObservation && b.File.Validate() == nil &&
+	content, valid := b.ContentObservation()
+	return valid && (baseSHA == "" || content.SHA256 == baseSHA) &&
 		evaluationHash(b.ObjectSHA256, 32) && evaluationHash(b.ParentSHA256, 32)
 }
 
@@ -323,7 +406,8 @@ func validEvaluationProvisionResult(out evaluationProvisionResult, baseSHA strin
 	switch out.State {
 	case "awaiting_fixture_base_mount":
 		return out.Proof != nil && validEvaluationProvisionedBase(*out.Proof, baseSHA)
-	case "waiting_upload_queue", "fixture_folder_unconfirmed", "awaiting_fixture_folder_readback", "fixture_base_upload_unconfirmed", "awaiting_fixture_base_readback":
+	case "waiting_upload_queue", "fixture_folder_unconfirmed", "awaiting_fixture_folder_readback", "fixture_base_upload_unconfirmed",
+		"fixture_document_create_unconfirmed", "awaiting_fixture_base_readback":
 		return out.Proof == nil
 	default:
 		return false

@@ -408,6 +408,9 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 		return err
 	}, 5*time.Minute)
 	provisionBase := func(ctx context.Context, path string, req evaluationProvisionIPCRequest, idle func(context.Context) (bool, error)) (evaluationProvisionResult, error) {
+		if req.Kind == model.KindDocx {
+			return provisionAIEvaluationDocument(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedDocument, idle)
+		}
 		return provisionAIEvaluationBase(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
 	}
 	stageRemote := func(ctx context.Context, path string, req evaluationRemoteEditIPCRequest, idle func(context.Context) (bool, error)) (out evaluationRemoteEditResult, err error) {

@@ -80,9 +80,10 @@ func evaluationNativeSequence(j aiEvaluationJournal) (string, error) {
 		return "", nil
 	}
 	p, h := j.Preparation, j.Header
+	content, valid := j.FileReadback.ContentObservation()
 	if !validEvaluationNativeMount(*submitted, h.SourceCommit, h.AccountSHA256, p.Slot.Platform, p.Target.MountID) ||
 		!validEvaluationNativeMount(*readback, h.SourceCommit, h.AccountSHA256, p.Slot.Platform, p.Target.MountID) ||
-		submitted.MountedAt.After(j.Submission.StartedAt) || readback.MountedAt.After(j.FileReadback.File.StartedAt) {
+		!valid || submitted.MountedAt.After(j.Submission.StartedAt) || readback.MountedAt.After(content.StartedAt) {
 		return "", ErrInstanceChanged
 	}
 	if submitted.Arch != readback.Arch || j.Origin != nil && (j.Origin.Platform != p.Slot.Platform || j.Origin.Arch != submitted.Arch) {

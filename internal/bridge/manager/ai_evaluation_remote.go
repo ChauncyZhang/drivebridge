@@ -35,7 +35,8 @@ type evaluationProviderRemote struct {
 func stageAIEvaluationRemote(ctx context.Context, filename string, req evaluationRemoteEditIPCRequest, source evaluationProvisionSource,
 	observe evaluationProvisionObserve, idle func(context.Context) (bool, error)) (evaluationRemoteEditResult, error) {
 	baseSHA, remoteSHA := digestEvaluationBytes([]byte(req.Provision.Base)), digestEvaluationBytes([]byte(req.Remote))
-	if !validID(req.Provision.Run.ExecutionID) || baseSHA == remoteSHA || len(req.Remote) > markdown.MaxMarkdownBytes {
+	if req.Provision.Kind != "" || req.Mounted.Document != (model.AIEvaluationDocumentRead{}) ||
+		!validID(req.Provision.Run.ExecutionID) || baseSHA == remoteSHA || len(req.Remote) > markdown.MaxMarkdownBytes {
 		return evaluationRemoteEditResult{}, ErrConfig
 	}
 	lock, err := privateLock(filename + ".lock")
@@ -117,6 +118,7 @@ func stageAIEvaluationRemote(ctx context.Context, filename string, req evaluatio
 func validEvaluationProviderRemote(j evaluationProviderJournal) bool {
 	r := j.Remote
 	if r == nil || j.Proof == nil || j.FileToken == "" || j.FolderToken == "" ||
+		j.Proof.Document != (model.AIEvaluationDocumentRead{}) || r.Mounted.Document != (model.AIEvaluationDocumentRead{}) ||
 		j.Proof.ObjectSHA256 != evaluationDigest(j.FileToken) || j.Proof.ParentSHA256 != evaluationDigest(j.FolderToken) ||
 		!validAIEvaluationMountBaseline(*j.Proof, r.Mounted) || !evaluationHash(r.SHA256, 32) || r.SHA256 == r.Mounted.BaseSHA256 ||
 		r.StartedAt.IsZero() || r.StartedAt.Before(r.Mounted.File.CompletedAt) {

@@ -32,7 +32,11 @@ func (m *Manager) captureEvaluationMountedBase(ctx context.Context, options AIEv
 		return "", err
 	}
 	defer file.Close()
-	baseSHA := p.Base.File.SHA256
+	content, valid := p.Base.ContentObservation()
+	if !valid {
+		return "", ErrInstanceChanged
+	}
+	baseSHA := content.SHA256
 	if _, err := readEvaluationMountedBase(file, baseSHA); err != nil {
 		return "", err
 	}
@@ -50,13 +54,17 @@ func (m *Manager) captureEvaluationMountedBase(ctx context.Context, options AIEv
 }
 
 func validAIEvaluationMountBaseline(base AIEvaluationProvisionedBase, mounted model.AIEvaluationFileBaseline) bool {
-	return validAIEvaluationBaseline(mounted) && evaluationBaselineMatchesProvision(mounted, base) && mounted.File.SHA256 == base.File.SHA256
+	current, _ := mounted.ContentObservation()
+	prior, _ := base.ContentObservation()
+	return validAIEvaluationBaseline(mounted) && evaluationBaselineMatchesProvision(mounted, base) && current.SHA256 == prior.SHA256
 }
 
 func evaluationBaselineFollowsMount(b, mounted model.AIEvaluationFileBaseline) bool {
-	if b.File.ObservationID == mounted.File.ObservationID || b.File.StartedAt.Before(mounted.File.CompletedAt) {
+	current, currentOK := b.ContentObservation()
+	prior, priorOK := mounted.ContentObservation()
+	if !currentOK || !priorOK || !evaluationSameDocumentRevision(b.Document, mounted.Document) || !evaluationObservationFollows(current, prior) {
 		return false
 	}
-	b.File = mounted.File
+	b.File, b.Document = mounted.File, mounted.Document
 	return b == mounted
 }

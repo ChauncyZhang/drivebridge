@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -76,7 +77,7 @@ func (e *Engine) ObserveAIEvaluationFile(ctx context.Context, request model.AIEv
 // preserving the local checkpoint used as the three-way merge base.
 func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.AIEvaluationBaselineRequest) (model.AIEvaluationFileBaseline, error) {
 	var out model.AIEvaluationFileBaseline
-	in, parent, err := e.evaluationEntries(ctx, request.ExecutionID, false)
+	in, parent, err := e.evaluationEntries(ctx, request.ExecutionID, true)
 	if err != nil {
 		return out, err
 	}
@@ -86,12 +87,28 @@ func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.
 	if err := e.verifyEvaluationCheckpoint(ctx, in, request.BaseSHA256); err != nil {
 		return out, err
 	}
-	observed, err := e.readEvaluationFile(ctx, in, parent, request.RemoteSHA256)
-	if err != nil {
-		return out, err
+	out = model.AIEvaluationFileBaseline{EntryID: in.ID, Generation: in.Generation, SnapshotID: in.RemoteCheckpoint,
+		BaseSHA256: request.BaseSHA256, ObjectSHA256: hashAIValue(in.Token), ParentSHA256: hashAIValue(parent.Token)}
+	if in.Kind == model.KindDocx {
+		snapshot, err := e.store.Snapshot(ctx, in.RemoteCheckpoint)
+		if err != nil {
+			return model.AIEvaluationFileBaseline{}, err
+		}
+		if string(snapshot.Markdown) != request.RemoteSHA256 {
+			return model.AIEvaluationFileBaseline{}, model.ErrVersionChanged
+		}
+		observed, err := e.readEvaluationDocument(ctx, in, parent, snapshot)
+		if err != nil {
+			return model.AIEvaluationFileBaseline{}, err
+		}
+		out.Document = *observed
+		return out, nil
 	}
-	return model.AIEvaluationFileBaseline{EntryID: in.ID, Generation: in.Generation, SnapshotID: in.RemoteCheckpoint,
-		BaseSHA256: request.BaseSHA256, File: observed, ObjectSHA256: hashAIValue(in.Token), ParentSHA256: hashAIValue(parent.Token)}, nil
+	out.File, err = e.readEvaluationFile(ctx, in, parent, request.RemoteSHA256)
+	if err != nil {
+		return model.AIEvaluationFileBaseline{}, err
+	}
+	return out, nil
 }
 
 func (e *Engine) verifyEvaluationCheckpoint(ctx context.Context, in model.Entry, base string) error {
@@ -103,7 +120,11 @@ func (e *Engine) verifyEvaluationCheckpoint(ctx context.Context, in model.Entry,
 	if err != nil {
 		return err
 	}
-	if snapshot.ID != in.RemoteCheckpoint || snapshot.Token != in.Token || string(snapshot.FileData) != base {
+	digest := snapshot.FileData
+	if in.Kind == model.KindDocx && snapshot.XML != "" && snapshot.FileData == "" {
+		digest = snapshot.Markdown
+	}
+	if snapshot.ID != in.RemoteCheckpoint || snapshot.Token != in.Token || string(digest) != base {
 		return model.ErrVersionChanged
 	}
 	return nil
@@ -214,18 +235,6 @@ func (e *Engine) checkEvaluationEntriesUnchanged(ctx context.Context, in, parent
 }
 
 func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.Entry, snapshot model.Snapshot) (*model.AIEvaluationDocumentRead, error) {
-	if err := e.check(ctx); err != nil {
-		return nil, err
-	}
-	checkPlacement := func() error {
-		if err := e.checkEvaluationListing(ctx, "", parent.CloudName, parent.Token, "folder"); err != nil {
-			return err
-		}
-		return e.checkEvaluationListing(ctx, parent.Token, in.CloudName, in.Token, "docx")
-	}
-	if err := checkPlacement(); err != nil {
-		return nil, err
-	}
 	_, pinned, err := e.loadDoc(ctx, snapshot.ID)
 	if err != nil {
 		return nil, err
@@ -235,11 +244,11 @@ func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.En
 		return nil, err
 	}
 	start := time.Now().UTC()
-	doc, err := e.source.FetchDoc(ctx, in.Token, "")
+	doc, err := e.fetchEvaluationProviderDocument(ctx, parent.CloudName, parent.Token, in.Token)
 	if err != nil {
 		return nil, err
 	}
-	if doc.Token != in.Token || doc.Revision == "" || doc.Revision != snapshot.Revision || len(doc.Warnings) != 0 {
+	if doc.Revision != snapshot.Revision {
 		return nil, model.ErrVersionChanged
 	}
 	fresh, err := codec.Decode(doc.XML, doc.Revision, markdown.Options{
@@ -252,14 +261,66 @@ func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.En
 		!bytes.Equal(fresh.ReferenceMap, pinned.ReferenceMap) {
 		return nil, model.ErrUnknownResult
 	}
-	if err := checkPlacement(); err != nil {
-		return nil, err
-	}
 	if err := e.checkEvaluationEntriesUnchanged(ctx, in, parent); err != nil {
 		return nil, err
 	}
 	return &model.AIEvaluationDocumentRead{Revision: doc.Revision, XMLSHA256: string(snapshot.XML),
 		AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: string(snapshot.Markdown),
+			StartedAt: start, CompletedAt: time.Now().UTC()}}, nil
+}
+
+func (e *Engine) fetchEvaluationProviderDocument(ctx context.Context, dir, parent, token string) (cloud.Document, error) {
+	checkPlacement := func() error {
+		if err := e.checkEvaluationListing(ctx, "", dir, parent, "folder"); err != nil {
+			return err
+		}
+		return e.checkEvaluationListing(ctx, parent, model.AIEvaluationDocumentName, token, "docx")
+	}
+	if err := e.check(ctx); err != nil {
+		return cloud.Document{}, err
+	}
+	if err := checkPlacement(); err != nil {
+		return cloud.Document{}, err
+	}
+	doc, err := e.source.FetchDoc(ctx, token, "")
+	if err != nil {
+		return cloud.Document{}, err
+	}
+	if doc.Token != token || doc.Revision == "" || len(doc.Warnings) != 0 {
+		return cloud.Document{}, model.ErrVersionChanged
+	}
+	if err := checkPlacement(); err != nil {
+		return cloud.Document{}, err
+	}
+	return doc, e.check(ctx)
+}
+
+// ObserveAIEvaluationProvisionedDocument verifies the new provider document
+// before the worker can discover it through the mounted directory.
+func (e *Engine) ObserveAIEvaluationProvisionedDocument(ctx context.Context, execution, parent, token, wantHash string) (model.AIEvaluationDocumentRead, error) {
+	dir, err := model.AIEvaluationDirectory(execution)
+	if err != nil || parent == "" || token == "" || wantHash == "" {
+		return model.AIEvaluationDocumentRead{}, model.ErrUnsupportedContent
+	}
+	codec, err := e.codecForBundle(ctx, model.AIBundleRef{})
+	if err != nil {
+		return model.AIEvaluationDocumentRead{}, err
+	}
+	start := time.Now().UTC()
+	doc, err := e.fetchEvaluationProviderDocument(ctx, dir, parent, token)
+	if err != nil {
+		return model.AIEvaluationDocumentRead{}, err
+	}
+	view, err := codec.Decode(doc.XML, doc.Revision, markdown.Options{ReferenceMap: doc.ReferenceMap, SourceURL: doc.SourceURL})
+	if err != nil {
+		return model.AIEvaluationDocumentRead{}, err
+	}
+	projected, raw := sha256.Sum256(view.Markdown), sha256.Sum256(view.XML)
+	if hex.EncodeToString(projected[:]) != wantHash {
+		return model.AIEvaluationDocumentRead{}, model.ErrUnknownResult
+	}
+	return model.AIEvaluationDocumentRead{Revision: doc.Revision, XMLSHA256: hex.EncodeToString(raw[:]),
+		AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: wantHash,
 			StartedAt: start, CompletedAt: time.Now().UTC()}}, nil
 }
 

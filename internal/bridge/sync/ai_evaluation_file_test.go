@@ -176,7 +176,7 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.Equal(t, writes, cloud.writes)
 }
 
-func prepareEvaluationDocumentRepair(t *testing.T, tail string) (*store.Store, *Engine, *fixtureCloud, model.AIEvaluationFileRequest, model.AIApplyReceipt) {
+func evaluationDocumentFixture(t *testing.T) (*store.Store, *Engine, *fixtureCloud, model.Entry, string) {
 	t.Helper()
 	ctx := t.Context()
 	s, engine, provider, _ := setup(t, model.KindDocx)
@@ -200,7 +200,51 @@ func prepareEvaluationDocumentRepair(t *testing.T, tail string) (*store.Store, *
 	require.NoError(t, err)
 	_, err = s.CommitPublication(ctx, publish)
 	require.NoError(t, err)
+	entry, err = s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	return s, engine, provider, entry, run
+}
 
+func TestAIEvaluationDocumentBaselineUsesOriginalMountedRevision(t *testing.T) {
+	ctx := t.Context()
+	s, engine, provider, entry, run := evaluationDocumentFixture(t)
+	base := string(entry.LocalCheckpoint)
+	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: base, RemoteSHA256: base}
+	proof, err := engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.NoError(t, err, "the original mounted Docx must supply a baseline")
+	require.Equal(t, entry.ID, proof.EntryID)
+	require.Equal(t, entry.RemoteCheckpoint, proof.SnapshotID)
+	require.True(t, proof.Document.Valid())
+	require.Equal(t, "1", proof.Document.Revision)
+	provider.revision++
+	_, err = engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	provider.revision--
+	current, err := s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry, current)
+	require.Zero(t, provider.writes)
+
+	local := "alpha <mark>new wording</mark>\n\nbeta two\n"
+	_, job, err := s.Stage(ctx, entry.ID, nil, strings.NewReader(local))
+	require.NoError(t, err)
+	require.ErrorIs(t, engine.SyncEntry(ctx, entry.ID), model.ErrUnsupportedContent)
+	sum := sha256.Sum256([]byte(local))
+	source := model.AIEvaluationFailureRequest{ExecutionID: run, Generation: job.Generation,
+		Target:      model.AITarget{Type: "file_entry", MountID: entry.MountID, ProfileID: entry.ProfileID, EntryID: entry.ID},
+		LocalSHA256: hex.EncodeToString(sum[:])}
+	failure, err := s.EvaluationFailure(ctx, source)
+	require.NoError(t, err)
+	require.NotNil(t, failure, "the evaluation discovers the Docx validator's original failure")
+	require.Equal(t, job.ID, failure.Target.JobID)
+	require.Equal(t, job.Generation, failure.Generation)
+	require.Zero(t, provider.writes)
+}
+
+func prepareEvaluationDocumentRepair(t *testing.T, tail string) (*store.Store, *Engine, *fixtureCloud, model.AIEvaluationFileRequest, model.AIApplyReceipt) {
+	t.Helper()
+	ctx := t.Context()
+	s, engine, provider, entry, run := evaluationDocumentFixture(t)
 	settings := config.DefaultAISettings()
 	settings.Mode, settings.PolicyRevision = "auto", 1
 	settings.AllowedMounts = []model.MountID{entry.MountID}

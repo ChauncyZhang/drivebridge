@@ -11,9 +11,26 @@ import (
 
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
+	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/platform"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAIEvaluationBatchIncludesDocumentFormatFixtures(t *testing.T) {
+	path, err := filepath.Abs("../integration/testdata/ai-autonomy/manifest.json")
+	require.NoError(t, err)
+	manifest, _, err := loadEvaluationManifest(path)
+	require.NoError(t, err)
+	slots, err := evaluationBatchSlots(manifest, path)
+	require.NoError(t, err)
+	for _, name := range []string{"format-mark-chinese", "format-span", "format-underline"} {
+		require.Contains(t, slots, ai.AutonomyRunSlot{CaseID: name, Layer: "model", Platform: "portable", Repetition: 1})
+		fixture, err := evaluationMountedInputs(manifest, path, name)
+		require.NoError(t, err)
+		require.Equal(t, string(model.KindDocx), fixture.Kind)
+		require.Equal(t, fixture.Base, fixture.Remote)
+	}
+}
 
 func TestAIEvaluationBatchResumesBeforeChoosingAnotherFile(t *testing.T) {
 	ctx := t.Context()

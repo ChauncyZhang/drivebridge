@@ -10,10 +10,83 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/cloud"
+	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/lib/larkcli"
 	"github.com/stretchr/testify/require"
 )
+
+type evaluationProvisionDocumentFixture struct {
+	evaluationProvisionTestSource
+	documentXML []byte
+	documents   int
+}
+
+func (s *evaluationProvisionDocumentFixture) CreateDoc(_ context.Context, parent, title string, xml []byte) (cloud.Document, error) {
+	require.Equal(s.t, "new-folder", parent)
+	require.Equal(s.t, model.AIEvaluationDocumentName, title)
+	s.documents++
+	s.documentXML = append([]byte(nil), xml...)
+	return cloud.Document{Token: "new-document"}, model.ErrUnknownResult
+}
+
+func (s *evaluationProvisionDocumentFixture) List(ctx context.Context, parent string) ([]larkcli.DriveItem, error) {
+	if parent == "new-folder" && s.documents != 0 {
+		return []larkcli.DriveItem{{Token: "new-document", Name: model.AIEvaluationDocumentName, Type: "docx", ParentToken: parent}}, nil
+	}
+	return s.evaluationProvisionTestSource.List(ctx, parent)
+}
+
+func TestAIEvaluationDocumentProvisionUsesTheOriginalCloudObject(t *testing.T) {
+	ctx := t.Context()
+	req := evaluationProvisionIPCRequest{Run: AIEvaluationFilePreparation{ExecutionID: uuid.NewString()}, Kind: model.KindDocx,
+		Base: "Original name\n\nKeep footer\n"}
+	dir, err := model.AIEvaluationDirectory(req.Run.ExecutionID)
+	require.NoError(t, err)
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	path := filepath.Join(root, "document.json")
+	provider := &evaluationProvisionDocumentFixture{evaluationProvisionTestSource: evaluationProvisionTestSource{t: t, dir: dir}}
+	read := func(_ context.Context, execution, parent, token, want string) (model.AIEvaluationDocumentRead, error) {
+		require.Equal(t, req.Run.ExecutionID, execution)
+		require.Equal(t, "new-folder", parent)
+		require.Equal(t, "new-document", token)
+		view, err := markdown.Decode(provider.documentXML, "12")
+		require.NoError(t, err)
+		require.Equal(t, req.Base, string(view.Markdown))
+		require.Equal(t, digestEvaluationBytes(view.Markdown), want)
+		provider.reads++
+		if provider.reads == 1 {
+			return model.AIEvaluationDocumentRead{}, model.ErrUnknownResult
+		}
+		now := time.Now().UTC()
+		return model.AIEvaluationDocumentRead{Revision: "12", XMLSHA256: digestEvaluationBytes(view.XML),
+			AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: want,
+				StartedAt: now, CompletedAt: now}}, nil
+	}
+	idle := func(context.Context) (bool, error) { return true, nil }
+	first, err := provisionAIEvaluationDocument(ctx, path, req, provider, read, idle)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_base_readback", first.State)
+	require.Nil(t, first.Proof)
+	busy := func(context.Context) (bool, error) { return false, nil }
+	second, err := provisionAIEvaluationDocument(ctx, path, req, provider, read, busy)
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_base_mount", second.State)
+	require.NotNil(t, second.Proof)
+	require.Equal(t, model.FileIdentity{}, second.Proof.File)
+	require.Equal(t, "12", second.Proof.Document.Revision)
+	retained, err := provisionAIEvaluationDocument(ctx, path, req, provider, read, idle)
+	require.NoError(t, err)
+	require.Equal(t, second, retained)
+	require.Equal(t, 1, provider.mkdirs)
+	require.Equal(t, 1, provider.documents)
+	require.Zero(t, provider.uploads)
+	req.Kind = ""
+	_, err = provisionAIEvaluationBase(ctx, path, req, provider, nil, idle)
+	require.ErrorIs(t, err, ErrInstanceChanged, "ordinary files cannot claim this execution's document journal")
+}
 
 func TestAIEvaluationProvisionResumesTheOriginalProviderFile(t *testing.T) {
 	ctx := t.Context()

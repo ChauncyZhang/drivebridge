@@ -87,8 +87,10 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 		return "", err
 	}
 	body := []byte(*values.Local)
-	if len(body) > markdown.MaxMarkdownBytes || digestEvaluationBytes(body) != prepared.LocalSHA256 ||
-		digestEvaluationBytes([]byte(*values.Base)) != baseline.BaseSHA256 || digestEvaluationBytes([]byte(*values.Remote)) != baseline.File.SHA256 {
+	baseContent, valid := baseline.ContentObservation()
+	if !valid || len(body) > markdown.MaxMarkdownBytes || digestEvaluationBytes(body) != prepared.LocalSHA256 ||
+		digestEvaluationBytes([]byte(*values.Base)) != baseline.BaseSHA256 || digestEvaluationBytes([]byte(*values.Remote)) != baseContent.SHA256 ||
+		(baseline.Document != (model.AIEvaluationDocumentRead{})) != (values.Kind == string(model.KindDocx)) {
 		return "", ErrInstanceChanged
 	}
 	runner, runnerKey, err := m.readAIEndpoint(ctx)
@@ -126,15 +128,12 @@ func (m *Manager) submitAIEvaluationFile(ctx context.Context, options AIEvaluati
 	}
 	var fresh model.AIEvaluationFileBaseline
 	check := evaluationBaselineIPCRequest{SourceCommit: build, AccountSHA256: j.Header.AccountSHA256,
-		Baseline: model.AIEvaluationBaselineRequest{ExecutionID: prepared.ExecutionID, BaseSHA256: baseline.BaseSHA256, RemoteSHA256: baseline.File.SHA256}}
+		Baseline: model.AIEvaluationBaselineRequest{ExecutionID: prepared.ExecutionID, BaseSHA256: baseline.BaseSHA256, RemoteSHA256: baseContent.SHA256}}
 	if err = callEndpoint(ctx, worker, workerKey, "/ai/evaluation-baseline", check, &fresh); err != nil {
 		return "", err
 	}
-	freshDownload := fresh.File
-	fresh.File = baseline.File
-	if fresh != baseline || freshDownload.Kind != model.FileIdentityObservation || freshDownload.Validate() != nil ||
-		freshDownload.SHA256 != baseline.File.SHA256 || freshDownload.ObservationID == baseline.File.ObservationID ||
-		freshDownload.StartedAt.Before(baseline.File.CompletedAt) {
+	freshContent, _ := fresh.ContentObservation()
+	if !evaluationBaselineFollowsMount(fresh, baseline) || freshContent.SHA256 != baseContent.SHA256 {
 		return "", ErrInstanceChanged
 	}
 	file, err := openEvaluationMountedFile(account.Mount.Mountpoint, prepared.ExecutionID, os.O_RDWR)

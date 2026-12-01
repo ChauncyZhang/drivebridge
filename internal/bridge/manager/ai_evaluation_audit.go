@@ -131,9 +131,13 @@ func (m *Manager) AuditAIEvaluation(ctx context.Context, options AIEvaluationRes
 		if proof == nil || evaluationDigest(proof) != evaluationDigest(j.RunEvidence) {
 			return out, ErrInstanceChanged
 		}
+		readback, ok := j.FileReadback.ContentObservation()
+		if !ok {
+			return out, ErrInstanceChanged
+		}
 		keys := [][2]string{
 			{"task", j.Original.TaskID}, {"cycle", j.Original.CycleID}, {"receipt", j.FileReadback.Completed.Receipt.RequestID},
-			{"file", j.FileReadback.ObjectSHA256}, {"parent", j.FileReadback.ParentSHA256}, {"readback", j.FileReadback.File.ObservationID},
+			{"file", j.FileReadback.ObjectSHA256}, {"parent", j.FileReadback.ParentSHA256}, {"readback", readback.ObservationID},
 		}
 		for _, key := range keys {
 			if key[1] == "" || used[key] {

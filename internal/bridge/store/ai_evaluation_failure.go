@@ -32,8 +32,8 @@ func (s *Store) EvaluationFailure(ctx context.Context, req model.AIEvaluationFai
 		if err != nil {
 			return err
 		}
-		if !live || e.Remote != dir+"/"+model.AIEvaluationFileName || e.CloudName != model.AIEvaluationFileName ||
-			e.Kind != model.KindFile || e.Token == "" || e.FrozenBy != "" || e.MountID != scope.MountID || e.ProfileID != scope.ProfileID {
+		if !live || e.Remote != dir+"/"+model.AIEvaluationFileName || !model.IsAIEvaluationFile(e) && !model.IsAIEvaluationDocument(e) ||
+			e.FrozenBy != "" || e.MountID != scope.MountID || e.ProfileID != scope.ProfileID {
 			return model.ErrIdentityChanged
 		}
 		parent, err := byPath(tx, dir)
