@@ -29,3 +29,7 @@ python3 scripts/ai-autonomy/evaluate_native.py --config /absolute/config.json \
 在真实配置中使用 macOS arm64 候选程序运行预检。关联 Git 工作树构建物缺少 Go 的源码戳，从同一提交的独立干净检出构建后核对 `vcs.revision` 及 `vcs.modified=false`。候选返回 `runner_build_unavailable`、`ready=false`、352 个必需场次，包装器准确退出 2。正式安装版本仍是 0.2.43。正式挂载的独立只读查询记录 5 个待处理项，其中 1 项为命名空间结果未确认。真实模型、飞书写入和 Windows 原生评测仍待执行。
 
 受控测试覆盖匹配构建、旧接口、不同提交、预算耗尽、旧预算和不可信挂载卷。两轮 Manager 定向竞态共 20 个事件通过，Feishu CLI 45 项通过，Windows amd64 两包交叉编译通过。上一提交的独立 Integration 运行核验 176 场，通过审计还需五项独立跨包断言。当前提交的完整受控清单审计已启动。
+
+## 开始验收前核对 AI 设置
+
+候选 `9e36ff27a454ff7d0d739db1eb6ad57ef40cae4b` 的只读预检继续核对版本、原额度和原生挂载，还要求自动处理已经启用、唯一账号盘在有效范围内。本地密钥文件缺失时明确返回未就绪。核验后重新检查账号身份及设置变化。受控用例确认关闭或仅诊断、范围不符、密钥引用或本地文件缺失，以及挂载核验期间修改设置均无法获得就绪结果。检查没有生成 journal 或调用 Responses。
