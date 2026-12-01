@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/ai"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
@@ -24,6 +25,12 @@ func TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness(t *testing.T)
 		{"no_budget", "waiting_daily_budget"},
 		{"invalid_budget", "budget_unverified"},
 		{"wrong_volume", "native_mount_unverified"},
+		{"ai_off", "ai_auto_disabled"},
+		{"diagnose_only", "ai_auto_disabled"},
+		{"wrong_scope", "ai_scope_unavailable"},
+		{"missing_key_reference", "ai_key_unavailable"},
+		{"missing_local_key", "ai_key_unavailable"},
+		{"settings_changed", "ai_settings_changed"},
 	} {
 		t.Run(test.mode, func(t *testing.T) {
 			ctx := t.Context()
@@ -34,6 +41,25 @@ func TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness(t *testing.T)
 			core.Remotes[0].AccountRoot = true
 			core.Remotes[0].FolderToken = accountToken(core.Profiles[0].ID)
 			require.NoError(t, config.Save(m.ConfigFile(), core))
+			settings := config.DefaultAISettings()
+			settings.Mode, settings.Endpoint, settings.Model = "auto", "https://example.invalid/v1/responses", "evaluation-test-model"
+			settings.AllowedMounts, settings.SecretRef = []model.MountID{mount}, "local:"+uuid.NewString()
+			switch test.mode {
+			case "ai_off":
+				settings.Mode = "off"
+			case "diagnose_only":
+				settings.Mode = "diagnose"
+			case "wrong_scope":
+				settings.AllowedMounts = []model.MountID{model.MountID(uuid.NewString())}
+			case "missing_key_reference":
+				settings.SecretRef = ""
+			}
+			if settings.SecretRef != "" && test.mode != "missing_local_key" {
+				require.NoError(t, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), settings.SecretRef, []byte("synthetic-preflight-key")))
+			}
+			settingsPath := config.AISettingsPath(m.ConfigFile())
+			settings, err = config.SaveAISettings(ctx, settingsPath, 0, settings)
+			require.NoError(t, err)
 			spec, err := m.evaluationAccount(ctx)
 			require.NoError(t, err)
 			source := strings.Repeat("a", 40)
@@ -69,8 +95,8 @@ func TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness(t *testing.T)
 				}
 			})
 			writeEvaluationPreflightEndpoint(t, m, spec.Paths.Root, mount, func(r *http.Request) (any, bool) {
-				if test.mode != "matching" && test.mode != "wrong_volume" {
-					t.Error("preflight contacted the mount before verifying runner and budget")
+				if test.mode != "matching" && test.mode != "wrong_volume" && test.mode != "settings_changed" {
+					t.Error("preflight contacted the mount before verifying runner, budget and AI settings")
 				}
 				if r.URL.Path != "/ai/evaluation-mount" || r.Method != http.MethodPost {
 					t.Errorf("unexpected Worker request %s %s", r.Method, r.URL.Path)
@@ -79,6 +105,14 @@ func TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness(t *testing.T)
 				volume := strings.Repeat("f", 64)
 				if test.mode == "wrong_volume" {
 					volume = "unverified-volume"
+				}
+				if test.mode == "settings_changed" {
+					changed := settings
+					changed.Mode = "off"
+					if _, err := config.SaveAISettings(r.Context(), settingsPath, settings.Revision, changed); err != nil {
+						t.Error(err)
+						return nil, false
+					}
 				}
 				return model.AIEvaluationNativeMount{
 					SourceCommit: source, AccountSHA256: evaluationAccountSHA256(spec), MountID: mount, InstanceID: r.Header.Get("X-DriveBridge-Instance"),
@@ -90,7 +124,7 @@ func TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness(t *testing.T)
 			out, err := m.PreflightAIEvaluation(ctx, manifestPath, source)
 			require.NoError(t, err)
 			require.Equal(t, 352, out.RequiredRuns)
-			if runtime.GOOS != "darwin" && runtime.GOOS != "windows" && test.mode == "matching" {
+			if runtime.GOOS != "darwin" && runtime.GOOS != "windows" && (test.mode == "matching" || test.mode == "settings_changed") {
 				test.state = "native_mount_unverified"
 			}
 			require.Equal(t, test.state, out.State)

@@ -141,6 +141,9 @@ func TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "awaiting_fixture_remote_readback", first.State)
 	require.Equal(t, 1, provider.remoteUploads)
+	nextDay := time.Now().UTC().Add(24 * time.Hour)
+	require.True(t, evaluationRemoteRefreshHeld(root, entry, nextDay),
+		"an unknown upload must keep the exact baseline across a restart or a UTC budget reset")
 	provider.hideRemote = false
 	request.CanDispatch = false
 	foregroundBusy := func(context.Context) (bool, error) { return false, nil }
@@ -154,9 +157,17 @@ func TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, second, third)
 	require.Equal(t, 1, provider.remoteUploads, "lost reply must be recovered by exact readback")
-	require.False(t, evaluationRemoteRefreshHeld(root, entry, time.Now().Add(24*time.Hour)))
+	require.True(t, evaluationRemoteRefreshHeld(root, entry, nextDay),
+		"an observed remote edit must wait for the original native save")
+	saved, replacedSnapshot, replacedFile := entry, entry, entry
+	saved.Generation++
+	replacedSnapshot.RemoteCheckpoint = model.SnapshotID(uuid.NewString())
+	replacedFile.Token = "other-file"
+	for _, superseded := range []model.Entry{saved, replacedSnapshot, replacedFile} {
+		require.False(t, evaluationRemoteRefreshHeld(root, superseded, nextDay))
+	}
 	entry.Remote = "个人目录/business.md"
-	require.False(t, evaluationRemoteRefreshHeld(root, entry, time.Now()))
+	require.False(t, evaluationRemoteRefreshHeld(root, entry, nextDay))
 }
 
 type evaluationProvisionTestSource struct {

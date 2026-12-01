@@ -60,6 +60,8 @@ jobs:
               'TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove',
               'TestAILegacyRetainedProbeKeepsOriginalCyclesAndCancellation',
               'TestAILegacyProbeResumesFromUnchangedStateDirectory',
+              'TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint',
+              'TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
               'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',

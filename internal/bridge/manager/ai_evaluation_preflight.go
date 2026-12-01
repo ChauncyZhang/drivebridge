@@ -3,9 +3,12 @@ package manager
 import (
 	"context"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/rclone/rclone/internal/bridge/ai"
+	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
 type AIEvaluationPreflight struct {
@@ -62,6 +65,11 @@ func (m *Manager) PreflightAIEvaluation(ctx context.Context, manifestPath, sourc
 	if budget.Remaining == 0 {
 		return out, nil
 	}
+	configStamp, state := m.evaluationAIConfiguration(ctx, account.Mount.ID)
+	if state != "" {
+		out.State = state
+		return out, ctx.Err()
+	}
 	out.State = "worker_unavailable"
 	worker, workerKey, err := m.readEndpoint(account.Mount.ID)
 	if err != nil {
@@ -80,6 +88,42 @@ func (m *Manager) PreflightAIEvaluation(ctx context.Context, manifestPath, sourc
 	if err != nil || currentWorker != worker || currentWorkerKey != workerKey {
 		return out, ctx.Err()
 	}
+	currentAccount, err := m.evaluationAccount(ctx)
+	if err != nil || evaluationAccountSHA256(currentAccount) != evaluationAccountSHA256(account) {
+		return out, ctx.Err()
+	}
+	if currentStamp, _ := m.evaluationAIConfiguration(ctx, account.Mount.ID); currentStamp != configStamp {
+		out.State = "ai_settings_changed"
+		return out, ctx.Err()
+	}
 	out.State, out.Ready = "ready_for_fixture", true
 	return out, nil
+}
+
+func (m *Manager) evaluationAIConfiguration(ctx context.Context, mount model.MountID) (stamp, state string) {
+	settings, err := m.loadAISettings(ctx)
+	if err != nil {
+		return "", "ai_settings_unavailable"
+	}
+	if settings.Mode != "auto" {
+		return "", "ai_auto_disabled"
+	}
+	if !aiMountAllowed(settings, mount) {
+		return "", "ai_scope_unavailable"
+	}
+	if settings.SecretRef == "" {
+		return "", "ai_key_unavailable"
+	}
+	// A local file can be checked without contacting the model or prompting
+	// the OS credential store attached to older configurations.
+	if strings.HasPrefix(settings.SecretRef, "local:") {
+		secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
+		defer secrets.Close()
+		value, err := secrets.Load(ctx, settings.SecretRef)
+		clear(value)
+		if err != nil {
+			return "", "ai_key_unavailable"
+		}
+	}
+	return evaluationDigest(settings), ""
 }

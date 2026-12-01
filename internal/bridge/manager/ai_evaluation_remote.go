@@ -32,8 +32,6 @@ type evaluationProviderRemote struct {
 	Observed  *model.FileIdentity            `json:"observed,omitempty"`
 }
 
-const evaluationRemoteStageLifetime = 10 * time.Minute
-
 func stageAIEvaluationRemote(ctx context.Context, filename string, req evaluationRemoteEditIPCRequest, source evaluationProvisionSource,
 	observe evaluationProvisionObserve, idle func(context.Context) (bool, error)) (evaluationRemoteEditResult, error) {
 	baseSHA, remoteSHA := digestEvaluationBytes([]byte(req.Provision.Base)), digestEvaluationBytes([]byte(req.Remote))
@@ -143,6 +141,8 @@ func evaluationRemoteRefreshHeld(root string, entry model.Entry, now time.Time) 
 		return false
 	}
 	r := j.Remote
+	// A paused evaluation can cross the daily budget reset. Keep the exact
+	// fixture checkpoint until the original mounted save changes its generation.
 	return r.Mounted.EntryID == entry.ID && r.Mounted.Generation == entry.Generation && r.Mounted.SnapshotID == entry.RemoteCheckpoint &&
-		!now.Before(r.StartedAt) && now.Before(r.StartedAt.Add(evaluationRemoteStageLifetime))
+		!now.Before(r.StartedAt)
 }
