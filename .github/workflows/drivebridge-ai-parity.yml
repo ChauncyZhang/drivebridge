@@ -53,6 +53,9 @@ jobs:
               'TestRunnerPassivePromotionCompetesWithConcurrentEnqueue',
               'TestAIRunnerPassivePromotionUsesCurrentConfiguredCapacity',
               'TestAISettingsAutomaticallyBindUniqueAccountMount',
+              'TestAILocalKeyDirectoryFollowsSelectedSettings',
+              'TestAINotificationsRequireCommittedVersionAndOriginalAccount',
+              'TestRunnerNotificationHookReceivesOnlyCommittedProgress',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
               'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',
@@ -111,6 +114,9 @@ jobs:
               'TestAIMkdirFailureInventoryAndCaptureUseOriginalResult',
               'TestAIMkdirUnknownRenameObservationConfirmsOnlyExactOriginalResult',
               'TestAIMkdirOriginalExecutorRejectsAmbiguousReadback',
+              'TestAIMkdirOriginalReceiptWaitsForUniqueDestination',
+              'TestMkdirRenameWaitsForOriginalNameAndUnoccupiedDestination',
+              'TestCreateListRepairAutomaticallyCompletesOriginalDocument',
               'TestAIMkdirObservationRejectsChangedReadCapability',
               'TestAIMkdirObservationResumesOriginalIntentAfterReadCooldown',
               'TestAIMkdirPassiveReceiptUsesOriginalCompletionWithAIOff',
@@ -138,6 +144,8 @@ jobs:
               'TestLegacyPrunedAISnapshotAndDraftKeepOnlyStartupAvailable',
               'TestLegacyAIQuarantineDoesNotHidePresentBlobCorruption',
               'TestLegacyAIQuarantineOfflineReadAndBackupPreserveIncompleteProof',
+              'TestAIUpgradeBlobCopyDoesNotBlockForegroundSave',
+              'TestAIUpgradeDatabaseSyncDoesNotBlockForegroundSave',
           }
           if platform.system() == 'Windows':
               required.update({
