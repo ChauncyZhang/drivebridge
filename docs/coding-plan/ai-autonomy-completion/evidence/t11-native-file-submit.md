@@ -9,3 +9,9 @@
 管理、同步和 Store 包的专项竞态测试通过 8 项，命令包通过 45 项。macFUSE 原生测试通过。它使用临时挂载和本地后端，通过同一保存函数写入更短的内容，然后从挂载背后的文件读取并逐字节比较。专项日志 SHA-256 为 `072ae06b9e4c64e6baae4ce0b06897e58b2d51580a3d15b7b502c1f56eae5136`，macFUSE 日志为 `a9ac20617b8bd97755a346e6fdaf947d002fd2c795ddfaf3b98d2e9429892481`。
 
 同一个用例已接入 Windows 发布流程的必跑 WinFsp 验证。真实 WinFsp 执行、飞书资源准备、Responses 调用和终态评分仍待验证。
+
+## macFUSE 与 WinFsp 共用的 AI 行为用例
+
+候选测试实现 `ba6b9cb4e52b2c8a66d58ee47fee0bc06d94f1a8`。Windows 用例改用 WinFsp 分配的空闲盘符，使用盘符根目录打开原生文件。Windows 安装包工作流现要求该用例实际通过，并核对原生修复、使用本地密钥文件、学习一条规则和复用零模型调用的报告。
+
+macFUSE 实际挂载和受控服务回归通过。首次修复两次模型调用，内容回读成功，学习一条规则。另一份输入复用该规则，挂载和受控云端内容一致，新增模型调用为零。WinFsp 标签的 Windows amd64 测试程序已编译，实际 WinFsp 执行和真实飞书、Responses 验证仍待完成。macFUSE 证明报告 SHA-256 为 `f7637039f17cc27737d491d811bbbdd7dd77ab6c00137ca77e7ae7ed6b8bb0ab`。
