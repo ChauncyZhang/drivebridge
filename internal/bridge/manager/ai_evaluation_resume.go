@@ -475,7 +475,7 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 	}
 	if p := stored.Provision; p != nil && (!validAIEvaluationFixtureProvision(*p) ||
 		stored.Preparation != nil && (stored.Baseline == nil || p.MountBaseline == nil || p.Run.Slot != stored.Preparation.Slot ||
-			p.Run.ExecutionID != stored.Preparation.ExecutionID || !evaluationBaselineFollowsMount(*stored.Baseline, *p.MountBaseline))) {
+			p.Run.ExecutionID != stored.Preparation.ExecutionID || !evaluationRemoteBaselineFollowsMount(*stored.Baseline, *p.MountBaseline))) {
 		return j, ErrInstanceChanged
 	}
 	if submitted := stored.Submission; submitted != nil && (stored.Baseline == nil || stored.Budget == nil ||

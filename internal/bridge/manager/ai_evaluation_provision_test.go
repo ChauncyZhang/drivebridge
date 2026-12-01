@@ -243,6 +243,90 @@ func TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint(t *testing.T) {
 	require.False(t, evaluationRemoteRefreshHeld(root, entry, nextDay))
 }
 
+func TestAIEvaluationRemoteDocumentEditRetainsOriginalOperationAcrossRestart(t *testing.T) {
+	ctx := t.Context()
+	run := uuid.NewString()
+	dir, err := model.AIEvaluationDirectory(run)
+	require.NoError(t, err)
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	journal := filepath.Join(root, "evaluation-fixtures", run+".json")
+	req := evaluationProvisionIPCRequest{Run: AIEvaluationFilePreparation{ExecutionID: run}, Kind: model.KindDocx, Base: "Original base\n"}
+	provider := &evaluationProvisionDocumentFixture{evaluationProvisionTestSource: evaluationProvisionTestSource{t: t, dir: dir}}
+	doc := func(revision, hash string) model.AIEvaluationDocumentRead {
+		now := time.Now().UTC()
+		return model.AIEvaluationDocumentRead{Revision: revision, XMLSHA256: digestEvaluationBytes([]byte(revision)),
+			AIEvaluationContentObservation: model.AIEvaluationContentObservation{StartedAt: now, CompletedAt: now, SHA256: hash, ObservationID: uuid.NewString()}}
+	}
+	provisioned, err := provisionAIEvaluationDocument(ctx, journal, req, provider,
+		func(_ context.Context, _, _, _, hash string) (model.AIEvaluationDocumentRead, error) {
+			return doc("12", hash), nil
+		},
+		func(context.Context) (bool, error) { return true, nil })
+	require.NoError(t, err)
+	base := provisioned.Proof
+	mounted := model.AIEvaluationFileBaseline{EntryID: model.EntryID(uuid.NewString()), Generation: 7, SnapshotID: model.SnapshotID(uuid.NewString()),
+		BaseSHA256: base.Document.SHA256, ObjectSHA256: base.ObjectSHA256, ParentSHA256: base.ParentSHA256, Document: doc("12", base.Document.SHA256)}
+	request := evaluationRemoteEditIPCRequest{Provision: req, Mounted: mounted, Remote: "Independent remote edit\n", CanDispatch: true}
+	operation := model.Operation{ID: uuid.NewString(), Kind: model.OperationBlockReplace, BlockID: "paragraph",
+		Route: cloud.ShortcutXMLRoute, CapabilityID: "tested", Payload: []byte(`{"xml":"<p>Independent remote edit</p>","context_hash":"before-view","before_hash":"old","after_hash":"new"}`)}
+	projected, err := model.AIEvaluationMountedDirectory(run)
+	require.NoError(t, err)
+	entry := model.Entry{ID: mounted.EntryID, Kind: model.KindDocx, Remote: projected + "/" + model.AIEvaluationFileName, CloudName: model.AIEvaluationDocumentName,
+		Token: "new-document", Generation: mounted.Generation, RemoteCheckpoint: mounted.SnapshotID}
+	var plans, sends int
+	allowRead := false
+	fixture := evaluationRemoteFixture{
+		plan: func(context.Context) (model.Operation, error) {
+			plans++
+			return operation, nil
+		},
+		read: func(_ context.Context, j evaluationProviderJournal, hash string) (AIEvaluationProvisionedBase, error) {
+			if j.Remote == nil {
+				require.Equal(t, mounted.BaseSHA256, hash)
+				return AIEvaluationProvisionedBase{Document: doc("12", hash)}, nil
+			}
+			require.Equal(t, evaluationDigest(operation), evaluationDigest(*j.Remote.Operation))
+			if !allowRead {
+				return AIEvaluationProvisionedBase{}, model.ErrUnknownResult
+			}
+			return AIEvaluationProvisionedBase{Document: doc("13", hash)}, nil
+		},
+		send: func(_ context.Context, j evaluationProviderJournal) error {
+			sends++
+			require.Equal(t, evaluationDigest(operation), evaluationDigest(*j.Remote.Operation))
+			require.True(t, evaluationRemoteRefreshHeld(root, entry, time.Now().UTC()))
+			foreign := entry
+			foreign.Generation++
+			require.False(t, evaluationRemoteRefreshHeld(root, foreign, time.Now().UTC()))
+			return model.ErrUnknownResult
+		},
+	}
+	first, err := stageEvaluationRemoteFixture(ctx, journal, request, fixture, func(context.Context) (bool, error) { return true, nil })
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_fixture_remote_readback", first.State)
+	require.Nil(t, first.Baseline)
+	request.CanDispatch, allowRead = false, true
+	resume := func() (evaluationRemoteEditResult, error) {
+		return stageEvaluationRemoteFixture(ctx, journal, request, fixture, func(context.Context) (bool, error) { return false, nil })
+	}
+	second, err := resume()
+	require.NoError(t, err)
+	require.Equal(t, "fixture_remote_staged", second.State)
+	require.True(t, evaluationRemoteBaselineFollowsMount(*second.Baseline, mounted))
+	require.False(t, evaluationBaselineFollowsMount(*second.Baseline, mounted))
+	require.Equal(t, "13", second.Baseline.Document.Revision)
+	require.Equal(t, digestEvaluationBytes([]byte(request.Remote)), second.Baseline.Document.SHA256)
+	repeated, err := resume()
+	require.NoError(t, err)
+	require.Equal(t, second, repeated)
+	require.Equal(t, 1, plans)
+	require.Equal(t, 1, sends)
+	require.True(t, evaluationRemoteRefreshHeld(root, entry, time.Now().UTC().Add(24*time.Hour)))
+	entry.Generation++
+	require.False(t, evaluationRemoteRefreshHeld(root, entry, time.Now().UTC()))
+}
+
 type evaluationProvisionTestSource struct {
 	t                      *testing.T
 	dir, body              string

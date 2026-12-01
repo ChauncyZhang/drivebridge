@@ -68,3 +68,18 @@ func evaluationBaselineFollowsMount(b, mounted model.AIEvaluationFileBaseline) b
 	b.File, b.Document = mounted.File, mounted.Document
 	return b == mounted
 }
+
+// evaluationRemoteBaselineFollowsMount also accepts a proven staged document
+// edit while requiring the mounted merge checkpoint to remain unchanged.
+func evaluationRemoteBaselineFollowsMount(b, mounted model.AIEvaluationFileBaseline) bool {
+	if b.Document == (model.AIEvaluationDocumentRead{}) || b.Document.SHA256 == mounted.Document.SHA256 {
+		return evaluationBaselineFollowsMount(b, mounted)
+	}
+	if !b.Document.Valid() || !mounted.Document.Valid() || b.File != (model.FileIdentity{}) ||
+		b.Document.Revision == mounted.Document.Revision || b.Document.XMLSHA256 == mounted.Document.XMLSHA256 ||
+		!evaluationObservationFollows(b.Document.AIEvaluationContentObservation, mounted.Document.AIEvaluationContentObservation) {
+		return false
+	}
+	b.Document = mounted.Document
+	return b == mounted
+}

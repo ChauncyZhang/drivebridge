@@ -62,6 +62,9 @@ func (m *Manager) prepareAIEvaluationFile(ctx context.Context, options AIEvaluat
 		in := evaluationRemoteEditIPCRequest{Provision: evaluationProvisionIPCRequest{SourceCommit: runnerSource, AccountSHA256: journal.Header.AccountSHA256,
 			ManifestSHA256: journal.Header.ManifestSHA256, Run: request, Base: *payload.Base}, Mounted: *p.MountBaseline,
 			Remote: *payload.Remote, CanDispatch: budget.Remaining > 0}
+		if payload.Kind == string(model.KindDocx) {
+			in.Provision.Kind = model.KindDocx
+		}
 		var remote evaluationRemoteEditResult
 		if err := m.call(ctx, account.Mount.ID, "/ai/evaluation-remote", in, &remote); err != nil {
 			return "", err
@@ -92,7 +95,7 @@ func (m *Manager) prepareAIEvaluationFile(ctx context.Context, options AIEvaluat
 		(baseline.Document != (model.AIEvaluationDocumentRead{})) != (payload.Kind == string(model.KindDocx)) {
 		return "", ErrInstanceChanged
 	}
-	if p := journal.Provision; p != nil && !evaluationBaselineFollowsMount(baseline, *p.MountBaseline) {
+	if p := journal.Provision; p != nil && !evaluationRemoteBaselineFollowsMount(baseline, *p.MountBaseline) {
 		return "", ErrInstanceChanged
 	}
 	prepared := AIEvaluationPreparation{Slot: request.Slot, ExecutionID: request.ExecutionID, BeforeSHA256: remoteHash,
@@ -120,8 +123,11 @@ func evaluationMountedInputs(manifest ai.AutonomyManifest, path, caseID string) 
 		if values.Base == nil || values.Local == nil || values.Remote == nil || *values.Base == *values.Local {
 			break
 		}
+		// The ordinary merge is sufficient for the independent-paragraph
+		// cases. The overlapping case has a real AI-admissible conflict.
+		documentConflict := c.CaseID == "merge-docx-combined-sentence" && *values.Base != *values.Remote
 		if values.Kind == string(model.KindFile) ||
-			values.Kind == string(model.KindDocx) && c.Bucket == "format" && *values.Base == *values.Remote {
+			values.Kind == string(model.KindDocx) && (c.Bucket == "format" && *values.Base == *values.Remote || documentConflict) {
 			return values, nil
 		}
 		break

@@ -53,7 +53,7 @@ func (e *Engine) ObserveAIEvaluationFile(ctx context.Context, request model.AIEv
 		if string(snapshot.Markdown) != receipt.OutputHash {
 			return model.AIEvaluationFileProof{}, model.ErrVersionChanged
 		}
-		out.Document, err = e.readEvaluationDocument(ctx, in, parent, snapshot)
+		out.Document, err = e.readEvaluationDocument(ctx, in, parent, snapshot, string(snapshot.Markdown), nil)
 		if err != nil {
 			return model.AIEvaluationFileProof{}, err
 		}
@@ -76,12 +76,23 @@ func (e *Engine) ObserveAIEvaluationFile(ctx context.Context, request model.AIEv
 // ObserveAIEvaluationBaseline reads the provider's current remote side while
 // preserving the local checkpoint used as the three-way merge base.
 func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.AIEvaluationBaselineRequest) (model.AIEvaluationFileBaseline, error) {
+	return e.observeAIEvaluationBaseline(ctx, request, nil)
+}
+
+// ObserveAIEvaluationDocumentEdit proves the operation against the still-held
+// mounted snapshot and independently fetched current provider contents.
+func (e *Engine) ObserveAIEvaluationDocumentEdit(ctx context.Context, request model.AIEvaluationBaselineRequest, operation model.Operation) (model.AIEvaluationDocumentRead, error) {
+	baseline, err := e.observeAIEvaluationBaseline(ctx, request, &operation)
+	return baseline.Document, err
+}
+
+func (e *Engine) observeAIEvaluationBaseline(ctx context.Context, request model.AIEvaluationBaselineRequest, operation *model.Operation) (model.AIEvaluationFileBaseline, error) {
 	var out model.AIEvaluationFileBaseline
 	in, parent, err := e.evaluationEntries(ctx, request.ExecutionID, true)
 	if err != nil {
 		return out, err
 	}
-	if request.RemoteSHA256 == "" {
+	if request.RemoteSHA256 == "" || operation != nil && (in.Kind != model.KindDocx || request.RemoteSHA256 == request.BaseSHA256) {
 		return out, model.ErrVersionChanged
 	}
 	if err := e.verifyEvaluationCheckpoint(ctx, in, request.BaseSHA256); err != nil {
@@ -94,10 +105,7 @@ func (e *Engine) ObserveAIEvaluationBaseline(ctx context.Context, request model.
 		if err != nil {
 			return model.AIEvaluationFileBaseline{}, err
 		}
-		if string(snapshot.Markdown) != request.RemoteSHA256 {
-			return model.AIEvaluationFileBaseline{}, model.ErrVersionChanged
-		}
-		observed, err := e.readEvaluationDocument(ctx, in, parent, snapshot)
+		observed, err := e.readEvaluationDocument(ctx, in, parent, snapshot, request.RemoteSHA256, operation)
 		if err != nil {
 			return model.AIEvaluationFileBaseline{}, err
 		}
@@ -141,16 +149,32 @@ func (e *Engine) WithAIEvaluationMountBaseline(ctx context.Context, executionID 
 		return err
 	}
 	defer release()
+	document := baseline.Document != (model.AIEvaluationDocumentRead{})
 	check := func() error {
-		in, parent, err := e.evaluationEntries(ctx, executionID, false)
+		in, parent, err := e.evaluationEntries(ctx, executionID, document)
 		if err != nil {
 			return err
 		}
-		if in.ID != baseline.EntryID || in.Generation != baseline.Generation || in.RemoteCheckpoint != baseline.SnapshotID ||
+		if document != (in.Kind == model.KindDocx) || in.ID != baseline.EntryID ||
+			in.Generation != baseline.Generation || in.RemoteCheckpoint != baseline.SnapshotID ||
 			hashAIValue(in.Token) != baseline.ObjectSHA256 || hashAIValue(parent.Token) != baseline.ParentSHA256 {
 			return model.ErrVersionChanged
 		}
-		return e.verifyEvaluationCheckpoint(ctx, in, baseline.BaseSHA256)
+		if err := e.verifyEvaluationCheckpoint(ctx, in, baseline.BaseSHA256); err != nil {
+			return err
+		}
+		if document {
+			snapshot, err := e.store.Snapshot(ctx, baseline.SnapshotID)
+			if err != nil {
+				return err
+			}
+			if !baseline.Document.Valid() || baseline.File != (model.FileIdentity{}) ||
+				baseline.Document.SHA256 != baseline.BaseSHA256 || baseline.Document.Revision != snapshot.Revision ||
+				baseline.Document.XMLSHA256 != string(snapshot.XML) {
+				return model.ErrVersionChanged
+			}
+		}
+		return nil
 	}
 	if err := check(); err != nil {
 		return err
@@ -162,6 +186,43 @@ func (e *Engine) WithAIEvaluationMountBaseline(ctx context.Context, executionID 
 		return err
 	}
 	return check()
+}
+
+// PlanAIEvaluationDocumentEdit binds one safe replacement to the held native
+// checkpoint. The caller rechecks the provider and records dispatch intent.
+func (e *Engine) PlanAIEvaluationDocumentEdit(ctx context.Context, executionID string, baseline model.AIEvaluationFileBaseline, remote string) (model.Operation, error) {
+	in, _, err := e.evaluationEntries(ctx, executionID, true)
+	if err != nil {
+		return model.Operation{}, err
+	}
+	if in.Kind != model.KindDocx || in.ID != baseline.EntryID || in.RemoteCheckpoint != baseline.SnapshotID ||
+		in.Generation != baseline.Generation || !baseline.Document.Valid() || baseline.Document.SHA256 != baseline.BaseSHA256 {
+		return model.Operation{}, model.ErrVersionChanged
+	}
+	snapshot, before, err := e.loadDoc(ctx, baseline.SnapshotID)
+	if err != nil {
+		return model.Operation{}, err
+	}
+	if snapshot.Revision != baseline.Document.Revision || string(snapshot.XML) != baseline.Document.XMLSHA256 {
+		return model.Operation{}, model.ErrVersionChanged
+	}
+	codec, err := e.codecForBundle(ctx, snapshot.Bundle)
+	if err != nil {
+		return model.Operation{}, err
+	}
+	plan, err := codec.PlanMerged([]byte(remote), before, before)
+	if err != nil {
+		return model.Operation{}, err
+	}
+	if plan.ConflictReason != "" || string(plan.Markdown) != remote || len(plan.Operations) != 1 ||
+		plan.Operations[0].Kind != model.OperationBlockReplace {
+		return model.Operation{}, model.ErrUnsupportedContent
+	}
+	op, err := e.bind(plan.Operations[0])
+	if err != nil {
+		return model.Operation{}, err
+	}
+	return codec.ProjectHash(op, before)
 }
 
 func (e *Engine) evaluationEntries(ctx context.Context, executionID string, allowDocument bool) (model.Entry, model.Entry, error) {
@@ -234,7 +295,7 @@ func (e *Engine) checkEvaluationEntriesUnchanged(ctx context.Context, in, parent
 	return e.check(ctx)
 }
 
-func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.Entry, snapshot model.Snapshot) (*model.AIEvaluationDocumentRead, error) {
+func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.Entry, snapshot model.Snapshot, wantHash string, operation *model.Operation) (*model.AIEvaluationDocumentRead, error) {
 	_, pinned, err := e.loadDoc(ctx, snapshot.ID)
 	if err != nil {
 		return nil, err
@@ -248,7 +309,8 @@ func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.En
 	if err != nil {
 		return nil, err
 	}
-	if doc.Revision != snapshot.Revision {
+	sameContent := wantHash == string(snapshot.Markdown)
+	if sameContent && doc.Revision != snapshot.Revision {
 		return nil, model.ErrVersionChanged
 	}
 	fresh, err := codec.Decode(doc.XML, doc.Revision, markdown.Options{
@@ -257,15 +319,24 @@ func (e *Engine) readEvaluationDocument(ctx context.Context, in, parent model.En
 		return nil, err
 	}
 	markdownHash, xmlHash := sha256.Sum256(fresh.Markdown), sha256.Sum256(fresh.XML)
-	if hex.EncodeToString(markdownHash[:]) != string(snapshot.Markdown) || hex.EncodeToString(xmlHash[:]) != string(snapshot.XML) ||
-		!bytes.Equal(fresh.ReferenceMap, pinned.ReferenceMap) {
+	xmlDigest := hex.EncodeToString(xmlHash[:])
+	if hex.EncodeToString(markdownHash[:]) != wantHash || !bytes.Equal(fresh.ReferenceMap, pinned.ReferenceMap) ||
+		sameContent && xmlDigest != string(snapshot.XML) {
 		return nil, model.ErrUnknownResult
+	}
+	if !sameContent && (doc.Revision == snapshot.Revision || xmlDigest == string(snapshot.XML)) {
+		return nil, model.ErrVersionChanged
+	}
+	if operation != nil {
+		if err := codec.Verify(pinned, fresh, *operation); err != nil {
+			return nil, err
+		}
 	}
 	if err := e.checkEvaluationEntriesUnchanged(ctx, in, parent); err != nil {
 		return nil, err
 	}
-	return &model.AIEvaluationDocumentRead{Revision: doc.Revision, XMLSHA256: string(snapshot.XML),
-		AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: string(snapshot.Markdown),
+	return &model.AIEvaluationDocumentRead{Revision: doc.Revision, XMLSHA256: xmlDigest,
+		AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: wantHash,
 			StartedAt: start, CompletedAt: time.Now().UTC()}}, nil
 }
 

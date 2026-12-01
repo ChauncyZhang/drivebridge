@@ -32,6 +32,21 @@ func TestAIEvaluationBatchIncludesDocumentFormatFixtures(t *testing.T) {
 	}
 }
 
+func TestAIEvaluationBatchIncludesOverlappingDocumentMerge(t *testing.T) {
+	path, err := filepath.Abs("../integration/testdata/ai-autonomy/manifest.json")
+	require.NoError(t, err)
+	manifest, _, err := loadEvaluationManifest(path)
+	require.NoError(t, err)
+	slots, err := evaluationBatchSlots(manifest, path)
+	require.NoError(t, err)
+	const name = "merge-docx-combined-sentence"
+	require.Contains(t, slots, ai.AutonomyRunSlot{CaseID: name, Layer: "model", Platform: "portable", Repetition: 1})
+	fixture, err := evaluationMountedInputs(manifest, path, name)
+	require.NoError(t, err)
+	require.Equal(t, string(model.KindDocx), fixture.Kind)
+	require.NotEqual(t, *fixture.Base, *fixture.Remote)
+}
+
 func TestAIEvaluationBatchResumesBeforeChoosingAnotherFile(t *testing.T) {
 	ctx := t.Context()
 	m, _, _, stop := fixture(t, nil)

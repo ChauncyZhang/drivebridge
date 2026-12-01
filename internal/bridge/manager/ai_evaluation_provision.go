@@ -356,6 +356,19 @@ func readEvaluationProviderJournal(path, requestSHA, baseSHA string) (evaluation
 	return stored, nil
 }
 
+const evaluationProviderJournalLimit = 8 << 10
+
+func writeEvaluationProviderJournal(path string, j evaluationProviderJournal) error {
+	data, err := json.Marshal(j)
+	if err != nil {
+		return err
+	}
+	if len(data)+1 > evaluationProviderJournalLimit {
+		return model.ErrUnsupportedContent
+	}
+	return atomicJSON(path, json.RawMessage(data))
+}
+
 func loadEvaluationProviderJournal(path string) (j evaluationProviderJournal, err error) {
 	if err := platform.CheckNoSymlinks(path); err != nil {
 		return j, err
@@ -366,7 +379,7 @@ func loadEvaluationProviderJournal(path string) (j evaluationProviderJournal, er
 	}
 	defer f.Close()
 	var stored evaluationProviderJournal
-	d := json.NewDecoder(io.LimitReader(f, 8<<10))
+	d := json.NewDecoder(io.LimitReader(f, evaluationProviderJournalLimit))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&stored); err != nil {
 		return j, err

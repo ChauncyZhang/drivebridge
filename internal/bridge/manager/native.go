@@ -416,7 +416,29 @@ func (m *Manager) buildWorker(ctx context.Context, spec mountSpec) (*workerServi
 	stageRemote := func(ctx context.Context, path string, req evaluationRemoteEditIPCRequest, idle func(context.Context) (bool, error)) (out evaluationRemoteEditResult, err error) {
 		err = engine.WithAIEvaluationMountBaseline(ctx, req.Provision.Run.ExecutionID, req.Mounted, func(ctx context.Context) error {
 			var stageErr error
-			out, stageErr = stageAIEvaluationRemote(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
+			if req.Provision.Kind == model.KindDocx {
+				executionID := req.Provision.Run.ExecutionID
+				out, stageErr = stageEvaluationRemoteFixture(ctx, path, req, evaluationRemoteFixture{
+					plan: func(ctx context.Context) (model.Operation, error) {
+						return engine.PlanAIEvaluationDocumentEdit(ctx, executionID, req.Mounted, req.Remote)
+					},
+					read: func(ctx context.Context, j evaluationProviderJournal, hash string) (AIEvaluationProvisionedBase, error) {
+						input := model.AIEvaluationBaselineRequest{ExecutionID: executionID, BaseSHA256: req.Mounted.BaseSHA256, RemoteSHA256: hash}
+						if j.Remote == nil {
+							baseline, err := engine.ObserveAIEvaluationBaseline(ctx, input)
+							return AIEvaluationProvisionedBase{Document: baseline.Document}, err
+						}
+						doc, err := engine.ObserveAIEvaluationDocumentEdit(ctx, input, *j.Remote.Operation)
+						return AIEvaluationProvisionedBase{Document: doc}, err
+					},
+					send: func(ctx context.Context, j evaluationProviderJournal) error {
+						_, err := client.ApplyDoc(ctx, j.FileToken, j.Remote.Mounted.Document.Revision, []model.Operation{*j.Remote.Operation})
+						return err
+					},
+				}, idle)
+			} else {
+				out, stageErr = stageAIEvaluationRemote(ctx, path, req, client, engine.ObserveAIEvaluationProvisionedFile, idle)
+			}
 			return stageErr
 		})
 		return

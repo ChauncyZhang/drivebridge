@@ -241,6 +241,106 @@ func TestAIEvaluationDocumentBaselineUsesOriginalMountedRevision(t *testing.T) {
 	require.Zero(t, provider.writes)
 }
 
+func TestAIEvaluationDocumentBaselineSeparatesIndependentRemoteRevision(t *testing.T) {
+	ctx := t.Context()
+	s, engine, provider, entry, run := evaluationDocumentFixture(t)
+	baseHash := string(entry.LocalCheckpoint)
+	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: baseHash, RemoteSHA256: baseHash}
+	baseline, err := engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.NoError(t, err)
+	const remote = "alpha remote wording\n\nbeta two\n"
+	sum := sha256.Sum256([]byte(remote))
+	request.RemoteSHA256 = hex.EncodeToString(sum[:])
+	_, err = engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.ErrorIs(t, err, model.ErrUnknownResult, "unchanged cloud content cannot prove the remote edit")
+
+	err = engine.WithAIEvaluationMountBaseline(ctx, run, baseline, func(ctx context.Context) error {
+		refresh, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
+		defer cancel()
+		require.ErrorIs(t, engine.RefreshEntry(refresh, entry.ID), context.DeadlineExceeded)
+		provider.xml = strings.Replace(provider.xml, "alpha one", "alpha remote wording", 1)
+		provider.revision++
+		return nil
+	})
+	require.NoError(t, err)
+	fresh, err := engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.NoError(t, err)
+	require.Equal(t, baseline.EntryID, fresh.EntryID)
+	require.Equal(t, baseline.Generation, fresh.Generation)
+	require.Equal(t, baseline.SnapshotID, fresh.SnapshotID)
+	require.Equal(t, baseline.BaseSHA256, fresh.BaseSHA256)
+	require.Equal(t, request.RemoteSHA256, fresh.Document.SHA256)
+	require.NotEqual(t, baseline.Document.Revision, fresh.Document.Revision)
+	require.NotEqual(t, baseline.Document.XMLSHA256, fresh.Document.XMLSHA256)
+	current, err := s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry, current, "reading the new cloud revision keeps the original merge checkpoint")
+
+	provider.revision--
+	_, err = engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged, "changed bytes under the old revision cannot prove the remote edit")
+	_, _, err = s.Stage(ctx, entry.ID, nil, strings.NewReader("local edit\n"))
+	require.NoError(t, err)
+	update := func(context.Context) error { t.Fatal("a superseded local checkpoint cannot dispatch"); return nil }
+	require.ErrorIs(t, engine.WithAIEvaluationMountBaseline(ctx, run, baseline, update), model.ErrVersionChanged)
+	require.Zero(t, provider.writes)
+}
+
+func TestAIEvaluationDocumentRemoteOperationPreservesOriginalCheckpoint(t *testing.T) {
+	ctx := t.Context()
+	s, engine, provider, entry, run := evaluationDocumentFixture(t)
+	baseHash := string(entry.LocalCheckpoint)
+	request := model.AIEvaluationBaselineRequest{ExecutionID: run, BaseSHA256: baseHash, RemoteSHA256: baseHash}
+	baseline, err := engine.ObserveAIEvaluationBaseline(ctx, request)
+	require.NoError(t, err)
+	const remote = "alpha remote wording\n\nbeta two\n"
+	sum := sha256.Sum256([]byte(remote))
+	request.RemoteSHA256 = hex.EncodeToString(sum[:])
+	provider.loseResponse = true
+	var operation model.Operation
+	err = engine.WithAIEvaluationMountBaseline(ctx, run, baseline, func(ctx context.Context) error {
+		var err error
+		operation, err = engine.PlanAIEvaluationDocumentEdit(ctx, run, baseline, remote)
+		require.NoError(t, err)
+		require.Equal(t, model.OperationBlockReplace, operation.Kind)
+		_, err = engine.PlanAIEvaluationDocumentEdit(ctx, uuid.NewString(), baseline, remote)
+		require.Error(t, err)
+		_, err = provider.ApplyDoc(ctx, entry.Token, baseline.Document.Revision, []model.Operation{operation})
+		require.ErrorIs(t, err, model.ErrUnknownResult)
+		return nil
+	})
+	require.NoError(t, err)
+	actual, err := engine.ObserveAIEvaluationDocumentEdit(ctx, request, operation)
+	require.NoError(t, err)
+	require.Equal(t, "2", actual.Revision)
+	require.Equal(t, request.RemoteSHA256, actual.SHA256)
+	require.Equal(t, 1, provider.writes)
+	current, err := s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry, current)
+
+	original := provider.xml
+	provider.xml = strings.Replace(original, `id="b"`, `id="replaced-anchor"`, 1)
+	require.NotEqual(t, original, provider.xml)
+	_, err = engine.ObserveAIEvaluationDocumentEdit(ctx, request, operation)
+	require.Error(t, err, "the remote operation cannot claim an unrelated change to a still-visible block identity")
+	require.Equal(t, 1, provider.writes)
+
+	provider.xml = original
+	const local = "alpha local wording\n\nbeta two\n"
+	_, job, err := s.Stage(ctx, entry.ID, nil, strings.NewReader(local))
+	require.NoError(t, err)
+	require.ErrorIs(t, engine.SyncEntry(ctx, entry.ID), model.ErrVersionChanged)
+	localDigest := sha256.Sum256([]byte(local))
+	failure, err := s.EvaluationFailure(ctx, model.AIEvaluationFailureRequest{ExecutionID: run, Generation: job.Generation,
+		Target:      model.AITarget{Type: "file_entry", MountID: entry.MountID, ProfileID: entry.ProfileID, EntryID: entry.ID},
+		LocalSHA256: hex.EncodeToString(localDigest[:]), RequireConflict: true})
+	require.NoError(t, err)
+	require.NotNil(t, failure, "the real overlapping save must expose its original conflict")
+	require.NotEmpty(t, failure.Target.ConflictID)
+	require.Equal(t, 1, provider.writes)
+}
+
 func prepareEvaluationDocumentRepair(t *testing.T, tail string) (*store.Store, *Engine, *fixtureCloud, model.AIEvaluationFileRequest, model.AIApplyReceipt) {
 	t.Helper()
 	ctx := t.Context()
