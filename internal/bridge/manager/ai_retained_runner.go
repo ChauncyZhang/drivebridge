@@ -78,7 +78,7 @@ func (m *Manager) tickRetainedAI(ctx context.Context, currentRoot string, after 
 					r = r.WithContext(context.WithValue(r.Context(), retainedAIWorkerKey{}, worker))
 				}
 				return m.aiDispatch(r, repo, nil, runner)
-			case "/bootstrap", "/bootstrap/inventory", "/bootstrap/task", "/bootstrap/history-references", "/bootstrap/history-revision", "/bootstrap/cancel-before-dispatch", "/daily-charge", "/status":
+			case "/bootstrap", "/bootstrap/inventory", "/bootstrap/task", "/bootstrap/refresh-probe", "/bootstrap/history-references", "/bootstrap/history-revision", "/bootstrap/cancel-before-dispatch", "/daily-charge", "/status":
 				return m.aiDispatch(r, repo, nil, runner)
 			default:
 				return nil, ErrConfig
@@ -108,7 +108,7 @@ func (m *Manager) readyRetainedConnectionProbe(ctx context.Context, current, rep
 		if err != nil || original == nil || original.CancellationRequested || original.State != "queued" && original.State != "waiting_condition" {
 			return err
 		}
-		if other, err := m.pendingRetainedConnectionProbe(ctx, current, originalRoot); err != nil || other != nil {
+		if other, err := m.findRetainedConnectionProbe(ctx, current, originalRoot, true); err != nil || other != nil {
 			return errors.Join(err, ErrAIRootRosterIntegrity)
 		}
 		if _, err := repo.WakeConnectionProbe(ctx, configID, settings, now); err != nil {

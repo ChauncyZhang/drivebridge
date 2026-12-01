@@ -12,6 +12,7 @@ const settings={mode:'auto',endpoint:'https://example.invalid/responses',model:'
 const group={id:'verified-group',reason:'credentials',profile_id:'feishu-account',count:20};
 const tasks=[{id:'latest-login',state:'waiting_condition',wait:{reason:'credentials'},actionable_group:group.id,summary:'等待账号恢复'}, {id:'unknown-old',state:'waiting_condition',wait:{reason:'credentials'},summary:'历史任务详情'}, {id:'in-progress',state:'verifying',summary:'正常回读'}];
 let overview={ready:true,health:{schema_version:1,state:'issues',domains:{file:0,directory:7,history:1},pending:21},actionable_waits:[group],tasks};
+let probe={id:'original-probe',state:'completed'};
 const actions=[], navigation=[];
 const api=async(route,method,body)=>{
  if(route==='/api/ai/settings')return{settings,secret_state:'local_file'};
@@ -19,6 +20,7 @@ const api=async(route,method,body)=>{
  if(route==='/api/ai/overview')return overview;
  if(route==='/api/ai/status')return{ready:true,health:overview.health};
  if(route==='/api/ai/tasks')return overview.tasks;
+ if(route==='/api/ai/probe')return probe;
  if(route==='/api/ai/cancel')actions.push([method,body.id]);
  return [];
 };
@@ -51,5 +53,12 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../assets/ai-view.js'),'utf8
  overview={...overview,actionable_waits:[]};
  await view.refresh();
  assert.doesNotMatch(text(list),/前往账号授权/);
+ await get('ai-probe').listeners.click();
+ assert.equal(get('ai-feedback').textContent,'接口检查已通过。');
+ probe={...probe,state:'waiting_condition',wait:{reason:'cycle_budget'}};
+ overview={...overview,tasks:[probe]};
+ await get('ai-probe').listeners.click();
+ assert.match(get('ai-feedback').textContent,/原接口检查的状态/);
+ assert.match(text(list),/等待本问题预算条件/);
  console.log('Actionable waits coalesce without losing member controls, full counts or health');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -97,7 +97,7 @@ func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIR
 	return retainedAITask{task: *task, root: original, observed: observed, request: req}, nil
 }
 
-func (m *Manager) pendingRetainedConnectionProbe(ctx context.Context, repo *ai.Repository, excludeRoot string) (*ai.Task, error) {
+func (m *Manager) findRetainedConnectionProbe(ctx context.Context, repo *ai.Repository, excludeRoot string, onlyPending bool) (*retainedAITask, error) {
 	identity, err := repo.ProtectionIdentity(ctx)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,8 @@ func (m *Manager) pendingRetainedConnectionProbe(ctx context.Context, repo *ai.R
 	if err != nil {
 		return nil, err
 	}
-	var found *ai.Task
+	var pending, finished *retainedAITask
+	var multipleFinished bool
 	for _, root := range roots {
 		if excludeRoot != "" && sameAIPath(excludeRoot, root.Root) {
 			continue
@@ -114,10 +115,7 @@ func (m *Manager) pendingRetainedConnectionProbe(ctx context.Context, repo *ai.R
 		var candidate retainedAITask
 		for attempt := 0; ; attempt++ {
 			candidate, err = m.readRetainedHistoricalAITask(ctx, root, roster.Instance, "", true)
-			var response *Error
-			retry := errors.Is(err, bolt.ErrTimeout) || errors.Is(err, model.ErrVersionChanged) ||
-				errors.As(err, &response) && response.Code == "version_changed"
-			if !retry || attempt == 4 || ctx.Err() != nil {
+			if !retryRetainedProbeRead(err) || attempt == 4 || ctx.Err() != nil {
 				break
 			}
 			select {
@@ -129,15 +127,32 @@ func (m *Manager) pendingRetainedConnectionProbe(ctx context.Context, repo *ai.R
 		if err != nil {
 			return nil, err
 		}
-		if candidate.task.CancellationRequested || candidate.task.State != "queued" && candidate.task.State != "waiting_condition" {
+		if candidate.task.ID == "" {
 			continue
 		}
-		if found != nil {
-			return nil, ErrAIRootRosterIntegrity
+		if !candidate.task.CancellationRequested && (candidate.task.State == "queued" || candidate.task.State == "waiting_condition") {
+			if pending != nil {
+				return nil, ErrAIRootRosterIntegrity
+			}
+			pending = &candidate
+		} else if !onlyPending {
+			multipleFinished = multipleFinished || finished != nil
+			finished = &candidate
 		}
-		found = &candidate.task
 	}
-	return found, nil
+	if pending != nil {
+		return pending, nil
+	}
+	if multipleFinished {
+		return nil, ErrAIRootRosterIntegrity
+	}
+	return finished, nil
+}
+
+func retryRetainedProbeRead(err error) bool {
+	var response *Error
+	return errors.Is(err, bolt.ErrTimeout) || errors.Is(err, model.ErrVersionChanged) || errors.Is(err, ErrInstanceChanged) ||
+		errors.As(err, &response) && (response.Code == "version_changed" || response.Code == "instance_changed")
 }
 
 func callRetainedAI(ctx context.Context, original AIRootInventoryState, observed aiRepositoryBootstrapSnapshot, route string, input, output any) error {

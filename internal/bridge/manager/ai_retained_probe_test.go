@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -137,6 +138,154 @@ func TestAIRetainedConnectionProbeResumesOriginalWithoutMount(t *testing.T) {
 			usage, err := readback.BudgetUsage(ctx, settings.Budgets.DailyCalls, now)
 			require.NoError(t, err)
 			require.Equal(t, 1+int(calls.Load()), usage.Used)
+		})
+	}
+}
+
+func TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove(t *testing.T) {
+	for _, scenario := range []string{"cached", "changed", "changed_live", "exhausted"} {
+		t.Run(scenario, func(t *testing.T) {
+			ctx := context.Background()
+			m, mount, _, stop := fixture(t, nil)
+			defer stop()
+			var calls atomic.Int32
+			server := connectionProbeServer(t, &calls)
+			defer server.Close()
+			settings := config.DefaultAISettings()
+			settings.Mode, settings.Endpoint, settings.Model = "diagnose", server.URL, "original-model"
+			settings.SecretRef, settings.AllowedMounts = "local:"+uuid.NewString(), []model.MountID{mount}
+			settings.Budgets.CycleCalls = 2
+			if scenario == "exhausted" {
+				settings.Budgets.CycleCalls = 1
+			}
+			require.NoError(t, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), settings.SecretRef, []byte("synthetic-retained-probe-key")))
+			settingsPath := config.AISettingsPath(m.ConfigFile())
+			settings, err := config.SaveAISettings(ctx, settingsPath, 0, settings)
+			require.NoError(t, err)
+			secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
+			defer secrets.Close()
+			root, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			original := newNativeRetainedReceiptRepository(t, ctx, m, root)
+			configID := hashConfig(m.ConfigFile())
+			probe, err := original.EnqueueConnectionProbe(ctx, configID, settings)
+			require.NoError(t, err)
+			runner := ai.Runner{Repository: original, Process: m.aiProcessor(original, secrets)}
+			require.NoError(t, runner.TickTask(ctx, probe))
+			completed, err := original.Task(ctx, probe.ID)
+			require.NoError(t, err)
+			require.Equal(t, "completed", completed.State)
+			require.EqualValues(t, 1, calls.Load())
+			require.NoError(t, original.Close())
+			require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+				c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-completed-probe")
+				return nil
+			}))
+			if scenario != "cached" {
+				settings.Model = "updated-model"
+				settings, err = config.SaveAISettings(ctx, settingsPath, settings.Revision, settings)
+				require.NoError(t, err)
+			}
+			currentRoot, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			current := newNativeRetainedReceiptRepository(t, ctx, m, currentRoot)
+			defer current.Close()
+			closeServer, err := m.serveAI(ctx, currentRoot, current, nil, &ai.Runner{Repository: current})
+			require.NoError(t, err)
+			defer closeServer()
+			var releaseOriginal func()
+			if scenario == "changed_live" {
+				live := offlineCoordinatedChargeRepository(t, m, root)
+				releaseServer, err := m.serveAI(ctx, root, live, nil, &ai.Runner{Repository: live})
+				require.NoError(t, err)
+				releaseOriginal = sync.OnceFunc(func() {
+					releaseServer()
+					require.NoError(t, live.Close())
+				})
+				defer releaseOriginal()
+				observed, err := m.findRetainedConnectionProbe(ctx, current, "", false)
+				require.NoError(t, err)
+				require.NotNil(t, observed)
+				require.False(t, observed.observed.Offline)
+			}
+			checkIdentity := func(got ai.Task) {
+				t.Helper()
+				require.Equal(t, probe.ID, got.ID, "refresh must target the old owner")
+				require.Equal(t, probe.CycleID, got.CycleID)
+				require.Equal(t, probe.Target, got.Target)
+			}
+			request := func() ai.Task {
+				t.Helper()
+				var got ai.Task
+				require.NoError(t, m.callAI(ctx, "/probe", struct{}{}, &got))
+				checkIdentity(got)
+				return got
+			}
+			var first ai.Task
+			if scenario == "changed" {
+				type response struct {
+					task ai.Task
+					err  error
+				}
+				responses := make(chan response, 2)
+				for range 2 {
+					go func() {
+						var got ai.Task
+						err := m.callAI(ctx, "/probe", struct{}{}, &got)
+						responses <- response{got, err}
+					}()
+				}
+				a, b := <-responses, <-responses
+				require.NoError(t, a.err)
+				require.NoError(t, b.err)
+				checkIdentity(a.task)
+				checkIdentity(b.task)
+				require.Equal(t, a.task.Revision, b.task.Revision)
+				first = a.task
+			} else {
+				first = request()
+			}
+			if scenario == "cached" {
+				require.Equal(t, "completed", first.State)
+				require.Equal(t, completed.Revision, first.Revision)
+			} else {
+				require.Equal(t, "queued", first.State)
+				require.Greater(t, first.Revision, completed.Revision)
+				require.Equal(t, first.Revision, request().Revision)
+				if releaseOriginal != nil {
+					releaseOriginal()
+				}
+				var after string
+				advanced, err := m.tickRetainedAI(ctx, currentRoot, &after, current, secrets)
+				require.NoError(t, err)
+				require.True(t, advanced)
+			}
+			final := request()
+			if scenario == "exhausted" {
+				require.Equal(t, "waiting_condition", final.State)
+				require.NotNil(t, final.Wait)
+				require.Equal(t, ai.WaitCycleBudget, final.Wait.Reason)
+			} else {
+				require.Equal(t, "completed", final.State)
+			}
+			expectedCalls := int32(1)
+			if scenario == "changed" || scenario == "changed_live" {
+				expectedCalls++
+			}
+			require.Equal(t, expectedCalls, calls.Load())
+			currentTask, err := current.ConnectionProbeOwner(ctx, configID)
+			require.NoError(t, err)
+			require.Nil(t, currentTask)
+			var listed []ai.Task
+			require.NoError(t, m.callAI(ctx, "/tasks", nil, &listed))
+			require.Len(t, listed, 1)
+			require.Equal(t, final.ID, listed[0].ID)
+			require.Equal(t, final.Revision, listed[0].Revision)
+			var overview ai.FailureOverview
+			require.NoError(t, m.callAI(ctx, "/overview", nil, &overview))
+			require.Len(t, overview.Tasks, 1)
+			require.Equal(t, final.ID, overview.Tasks[0].ID)
+			require.Equal(t, final.Revision, overview.Tasks[0].Revision)
 		})
 	}
 }

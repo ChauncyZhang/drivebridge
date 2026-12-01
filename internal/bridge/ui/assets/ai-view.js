@@ -119,7 +119,14 @@
       const secret=$('ai-key').value;$('ai-key').value='';
       try{await api('/api/ai/settings','PUT',{revision:settings.revision,settings:next,secret:secret||null,session_only:$('ai-session').checked,delete_secret:false,migrate_to_local:!secret&&!$('ai-session').checked&&secretState==='persistent'});notice('AI 设置已保存。');await load();}catch(e){notice(e.message,true);}finally{$('ai-save').disabled=false;}
     });
-    $('ai-probe').addEventListener('click',async()=>{try{await api('/api/ai/probe','POST',{});notice('接口检查已排队，可在下方查看结果。');await refresh();}catch(e){notice(e.message,true);}});
+    $('ai-probe').addEventListener('click',async()=>{
+      try{
+        const task=await api('/api/ai/probe','POST',{});
+        const messages={completed:'接口检查已通过。',queued:'接口检查已排队，可在下方查看结果。'};
+        notice(messages[task?.state]||'可在下方查看原接口检查的状态。');
+        await refresh();
+      }catch(e){notice(e.message,true);}
+    });
     $('ai-reload').addEventListener('click',load);
     return {load,refresh};
   }

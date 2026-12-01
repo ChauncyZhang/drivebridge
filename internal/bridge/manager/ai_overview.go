@@ -55,6 +55,12 @@ func (m *Manager) aiFailureOverview(ctx context.Context, repo *ai.Repository) (a
 	if err != nil {
 		return out, err
 	}
+	if probe := m.visibleRetainedConnectionProbe(ctx, repo); probe != nil {
+		if len(out.Tasks) == 100 {
+			out.Tasks = out.Tasks[1:]
+		}
+		out.Tasks = append(out.Tasks, ai.OverviewTask{Task: *probe})
+	}
 	for i := range out.Tasks {
 		out.Tasks[i].Task = publicAITask(out.Tasks[i].Task)
 	}

@@ -297,8 +297,11 @@ func (r *Repository) EnqueueConnectionProbe(ctx context.Context, configID string
 	var owner Task
 	var rawOwner []byte
 	var originals []json.RawMessage
+	var indexed bool
 	err := r.view(ctx, func(tx *bolt.Tx) error {
 		if id := tx.Bucket([]byte("task_keys")).Get([]byte(key)); id != nil {
+			indexed = true
+			rawOwner = append([]byte(nil), tx.Bucket([]byte("tasks")).Get(id)...)
 			return aiGet(tx, "tasks", string(id), &owner)
 		}
 		return tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
@@ -326,7 +329,7 @@ func (r *Repository) EnqueueConnectionProbe(ctx context.Context, configID string
 	if err != nil {
 		return Task{}, err
 	}
-	if owner.ID != "" && rawOwner == nil {
+	if indexed {
 		info, _, err := r.connectionProbeInfo(ctx, owner)
 		if err != nil {
 			return Task{}, err
@@ -339,10 +342,6 @@ func (r *Repository) EnqueueConnectionProbe(ctx context.Context, configID string
 		endpoint, endpointErr := config.NormalizeAIEndpoint(s.Endpoint)
 		if err == nil && endpointErr == nil && cached.MatchesLevel(endpoint, s.Model, s.Revision, s.Revision, s.Mode != "diagnose") {
 			return owner, nil
-		}
-		rawOwner, err = json.Marshal(owner)
-		if err != nil {
-			return Task{}, err
 		}
 		return r.publishConnectionProbe(ctx, owner, rawOwner, info, nil, true, false, s.Budgets.QueueSize)
 	}

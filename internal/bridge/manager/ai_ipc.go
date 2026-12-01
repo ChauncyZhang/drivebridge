@@ -82,6 +82,24 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, err
 		}
 		return publicAITask(*task), nil
+	case "/bootstrap/refresh-probe":
+		var in ai.RepositoryTaskRequest
+		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.ConfigProbe || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
+			return nil, ErrConfig
+		}
+		var task ai.Task
+		err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, settings config.AISettings) error {
+			expected, err := repo.RepositorySnapshotTask(ctx, in)
+			if err != nil {
+				return err
+			}
+			if expected == nil {
+				return ai.ErrNotFound
+			}
+			task, err = enqueueBoundConnectionProbe(ctx, repo, in.Bootstrap.ConfigID, settings, *expected)
+			return err
+		})
+		return publicAITask(task), err
 	case "/bootstrap/cancel-before-dispatch", "/bootstrap/cancel-retained":
 		var in ai.RepositoryTaskRequest
 		if r.Method != http.MethodPost || decodeInput(r, &in) != nil || in.ConfigProbe || in.Bootstrap.ConfigID != hashConfig(m.ConfigFile()) {
@@ -121,48 +139,7 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 		if decodeInput(r, &struct{}{}) != nil {
 			return nil, ErrConfig
 		}
-		configID := hashConfig(m.ConfigFile())
-		var original *ai.Task
-		if repo.SupportsRetainedConnectionProbes() {
-			current, err := repo.ConnectionProbeOwner(ctx, configID)
-			if err != nil {
-				return nil, err
-			}
-			if current == nil {
-				original, err = m.pendingRetainedConnectionProbe(ctx, repo, "")
-				if err != nil {
-					return nil, err
-				}
-			}
-		}
-		var task ai.Task
-		err := m.withAIQueueSettings(ctx, repo, func(ctx context.Context, s config.AISettings) error {
-			if s.Mode == "off" {
-				return ErrUnavailable
-			}
-			var err error
-			if repo.SupportsConnectionProbes() {
-				if original != nil {
-					current, err := repo.ConnectionProbeOwner(ctx, configID)
-					if err != nil {
-						return err
-					}
-					if current == nil {
-						task = publicAITask(*original)
-						return nil
-					}
-				}
-				task, err = repo.EnqueueConnectionProbe(ctx, configID, s)
-			} else {
-				if len(s.AllowedMounts) == 0 {
-					return ErrUnavailable
-				}
-				target := model.AITarget{MountID: s.AllowedMounts[0], DiagnosticCycle: fmt.Sprintf("probe:%d", s.Revision)}
-				task, err = repo.EnqueueWithLimit(ctx, target, "probe", fmt.Sprint(s.Revision), s.Budgets.QueueSize)
-			}
-			return err
-		})
-		return task, err
+		return m.requestConnectionProbe(ctx, repo)
 	case "/secret-delete":
 		var in struct {
 			Ref string `json:"ref"`
@@ -233,6 +210,11 @@ func (m *Manager) aiDispatch(r *http.Request, repo *ai.Repository, secrets *plat
 			return nil, ErrConfig
 		}
 		tasks, err := repo.RecentTasks(ctx, 100)
+		if err == nil {
+			if probe := m.visibleRetainedConnectionProbe(ctx, repo); probe != nil {
+				tasks = append(tasks, *probe)
+			}
+		}
 		if len(tasks) > 100 {
 			tasks = tasks[len(tasks)-100:]
 		}
