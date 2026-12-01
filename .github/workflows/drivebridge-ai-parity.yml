@@ -59,6 +59,7 @@ jobs:
               'TestAIRetainedConnectionProbeResumesOriginalWithoutMount',
               'TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove',
               'TestAILegacyRetainedProbeKeepsOriginalCyclesAndCancellation',
+              'TestAILegacyProbeResumesFromUnchangedStateDirectory',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
               'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',

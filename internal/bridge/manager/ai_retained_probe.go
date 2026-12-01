@@ -11,6 +11,38 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 )
 
+// Restart can encounter a pending probe from before the configuration owner
+// index existed. Only the original repository can adopt it.
+func (m *Manager) adoptCurrentLegacyConnectionProbe(ctx context.Context, root string, repo *ai.Repository) (handled bool, err error) {
+	err = m.withAIQueueSettings(ctx, repo, func(ctx context.Context, settings config.AISettings) error {
+		if settings.Mode == "off" {
+			return nil
+		}
+		configuredRoot, err := m.aiRoot(ctx)
+		if err != nil || !sameAIPath(configuredRoot, root) {
+			return err
+		}
+		configID := hashConfig(m.ConfigFile())
+		indexed, err := repo.ConnectionProbeOwner(ctx, configID)
+		if err != nil || indexed != nil {
+			handled = indexed != nil
+			return err
+		}
+		original, err := repo.ExistingConnectionProbe(ctx, configID)
+		if err != nil {
+			return err
+		}
+		if original == nil || original.CancellationRequested || original.State != "queued" && original.State != "waiting_condition" {
+			handled = true
+			return nil
+		}
+		_, err = repo.AdoptConnectionProbe(ctx, configID, settings, *original)
+		handled = err == nil
+		return err
+	})
+	return
+}
+
 func (m *Manager) requestConnectionProbe(ctx context.Context, repo *ai.Repository) (task ai.Task, err error) {
 	configID := hashConfig(m.ConfigFile())
 	var original *retainedAITask

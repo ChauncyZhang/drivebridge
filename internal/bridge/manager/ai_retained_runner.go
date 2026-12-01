@@ -113,6 +113,9 @@ func (m *Manager) readyRetainedConnectionProbe(ctx context.Context, current, rep
 		if err != nil || original == nil || original.CancellationRequested || original.State != "queued" && original.State != "waiting_condition" {
 			return err
 		}
+		if existing, err := current.ExistingConnectionProbe(ctx, configID); err != nil || existing != nil {
+			return err
+		}
 		if other, err := m.findRetainedConnectionProbe(ctx, current, originalRoot, true, true); err != nil || other != nil {
 			return errors.Join(err, ErrAIRootRosterIntegrity)
 		}

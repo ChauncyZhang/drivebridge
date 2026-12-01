@@ -306,6 +306,7 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 		tick := time.NewTicker(10 * time.Second)
 		defer tick.Stop()
 		var afterHistoricalRoot string
+		var legacyProbeHandled bool
 		for {
 			callCtx, cancel := context.WithTimeout(scanCtx, 5*time.Second)
 			updated, scopeErr := m.verifiedAIChargeScope(callCtx, scope)
@@ -315,6 +316,9 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 				refreshMembership.Store(true)
 				cancel()
 				return
+			}
+			if !legacyProbeHandled {
+				legacyProbeHandled, _ = m.adoptCurrentLegacyConnectionProbe(callCtx, root, repo)
 			}
 			_ = m.pollAIFailures(callCtx, repo, runner)
 			_ = m.reconcileAIHistoricalTargets(callCtx, repo, root)
