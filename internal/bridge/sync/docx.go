@@ -43,6 +43,19 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 	if err != nil {
 		return err
 	}
+	if repair := journal.CreateListRepair; repair != nil {
+		if en.Token != repair.Original.Token {
+			return model.ErrIdentityChanged
+		}
+		if err := e.confirmCreateListRepairParent(ctx, repair.Original, true); err != nil {
+			return err
+		}
+		snapshot, err := e.readSealedCreateListRepair(ctx, *repair)
+		if err != nil {
+			return err
+		}
+		return e.confirm(ctx, j, snapshot)
+	}
 	// A dispatched operation with no readback record is reconciled before planning
 	// anything else, including on restart. An absent effect never authorizes replay.
 	for i, op := range journal.Operations {

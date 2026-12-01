@@ -53,7 +53,25 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 			break
 		}
 	}
-	if op != nil && op.NeedsAttention {
+	inputID := j.Local
+	var repair *store.CreateListRepairPlan
+	if op != nil && en.Kind == model.KindDocx {
+		journal, err := e.store.Journal(ctx, j.ID)
+		if err != nil {
+			return en, err
+		}
+		repair = journal.CreateListRepair
+		if repair != nil {
+			if repair.FinalSnapshot == "" {
+				return en, model.ErrUnknownResult
+			}
+			if err := e.confirmCreateListRepairParent(ctx, repair.Original, false); err != nil {
+				return en, err
+			}
+			inputID = repair.Desired
+		}
+	}
+	if op != nil && op.NeedsAttention && repair == nil {
 		return en, store.ErrCreateNeedsAttention
 	}
 	if op == nil && en.Token != "" {
@@ -61,7 +79,7 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 	}
 	var input []byte
 	if en.Kind == model.KindDocx {
-		input, err = e.read(ctx, j.Local)
+		input, err = e.read(ctx, inputID)
 		if err != nil {
 			return en, err
 		}
@@ -210,7 +228,11 @@ func (e *Engine) create(ctx context.Context, j model.Job, en model.Entry) (model
 		}
 		op = &bound
 	}
-	if _, err = e.verifyCreated(ctx, *op, op.Token, input); err != nil {
+	if repair != nil {
+		if _, err = e.readSealedCreateListRepair(ctx, *repair); err != nil {
+			return en, err
+		}
+	} else if _, err = e.verifyCreated(ctx, *op, op.Token, input); err != nil {
 		return en, e.failedCreateCheck(ctx, *op, creationCheckReason(err), err)
 	}
 	// Reconcile a completed rename by stable token before ever sending it again.

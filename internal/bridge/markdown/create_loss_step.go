@@ -2,11 +2,33 @@ package markdown
 
 import (
 	"bytes"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/rclone/rclone/internal/bridge/model"
 )
+
+// SameCreateRepairBody allows the original executor to change only the
+// document's title after the completed paragraph insertions were sealed.
+func SameCreateRepairBody(sealed, observed model.DocView) bool {
+	if sealed.ProjectionVersion != observed.ProjectionVersion || !bytes.Equal(sealed.ReferenceMap, observed.ReferenceMap) {
+		return false
+	}
+	if bytes.Equal(sealed.XML, observed.XML) {
+		return true
+	}
+	before, beforeErr := parseXML(sealed.XML)
+	after, afterErr := parseXML(observed.XML)
+	if beforeErr != nil || afterErr != nil || len(before) == 0 || len(after) == 0 {
+		return false
+	}
+	a, b := before[0], after[0]
+	return a.tag == "title" && b.tag == "title" && slices.Equal(a.attrs, b.attrs) &&
+		len(elements(a)) == 0 && len(elements(b)) == 0 &&
+		bytes.Equal(sealed.XML[:a.start], observed.XML[:b.start]) &&
+		bytes.Equal(sealed.XML[a.end:], observed.XML[b.end:])
+}
 
 // PlanCreateLossInsertion binds one derived insertion to the exact before
 // view. The executor must still prove native sibling order and admit dispatch.

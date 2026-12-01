@@ -34,6 +34,8 @@ type CreationObservation struct {
 	Verified                             bool
 	// ListLossAnchors describes a proved import loss, not a verified write.
 	ListLossAnchors int
+	listLoss        *markdown.CreateListLossProof
+	lossDocument    cloud.Document
 }
 
 // ObserveCreation only observes the original operation. It neither binds a
@@ -70,23 +72,12 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 		out.Revision = op.CandidateRevision
 	}
 	out.Token = stable
-	readCtx, cancelRead := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
-	items, err := source.List(readCtx, op.ParentToken)
-	err = creationReadResult(readCtx, err)
-	cancelRead()
+	items, err := readCreationParent(ctx, source, op.ParentToken)
 	if err != nil {
 		return fail("list_parent", err)
 	}
 	if err = ctx.Err(); err != nil {
 		return fail("list_parent", err)
-	}
-	seen := make(map[string]bool, len(items))
-	// Validate the entire listing before deriving any candidate or absence fact.
-	for _, item := range items {
-		if item.Token == "" || item.Name == "" || item.Type == "" || seen[item.Token] || item.ParentToken != "" && item.ParentToken != op.ParentToken {
-			return fail("list_parent", larkcli.ErrProtocol)
-		}
-		seen[item.Token] = true
 	}
 	listing, err := json.Marshal(items)
 	if err != nil {
@@ -132,7 +123,7 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 		return fail(phase, err)
 	}
 	if op.Kind == model.KindFile {
-		readCtx, cancelRead = context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
+		readCtx, cancelRead := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
 		err = observeCreationFile(readCtx, source, op, out.Token)
 		err = creationReadResult(readCtx, err)
 		cancelRead()
@@ -145,7 +136,7 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 		// The streaming verifier compared every byte against this immutable hash.
 		out.ContentHash = string(op.Input)
 	} else {
-		readCtx, cancelRead = context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
+		readCtx, cancelRead := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
 		d, readErr := source.FetchDoc(readCtx, out.Token, "")
 		readErr = creationReadResult(readCtx, readErr)
 		cancelRead()
@@ -179,7 +170,9 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 			}
 			if !bytes.Equal(wanted, actual) {
 				out.Reason = "content_mismatch"
-				out.ListLossAnchors = observeBoundListLoss(ctx, source, op, codec, input, wanted, view)
+				if proof := observeBoundListLoss(ctx, source, op, codec, input, wanted, view); proof != nil {
+					out.ListLossAnchors, out.listLoss, out.lossDocument = len(proof.Insertions), proof, d
+				}
 				return fail("readback", errors.Join(model.ErrUnknownResult, errCreationContentMismatch))
 			}
 		}
@@ -194,35 +187,52 @@ func ObserveCreation(ctx context.Context, source ReadOnlyCreationSource, op mode
 	return out, nil
 }
 
-func observeBoundListLoss(ctx context.Context, source ReadOnlyCreationSource, op model.CreateOp, codec *markdown.Codec, input, wanted []byte, current model.DocView) int {
+func readCreationParent(ctx context.Context, source ReadOnlyCreationSource, parent string) ([]larkcli.DriveItem, error) {
+	readCtx, cancelRead := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
+	defer cancelRead()
+	items, err := source.List(readCtx, parent)
+	if err = creationReadResult(readCtx, err); err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
+		if item.Token == "" || item.Name == "" || item.Type == "" || seen[item.Token] || item.ParentToken != "" && item.ParentToken != parent {
+			return nil, larkcli.ErrProtocol
+		}
+		seen[item.Token] = true
+	}
+	return items, nil
+}
+
+func observeBoundListLoss(ctx context.Context, source ReadOnlyCreationSource, op model.CreateOp, codec *markdown.Codec, input, wanted []byte, current model.DocView) *markdown.CreateListLossProof {
 	if op.Token == "" || op.Bundle.ID == "" || op.Revision == "" || op.Revision != current.Revision {
-		return 0
+		return nil
 	}
 	var layout *markdown.ContentError
 	if err := markdown.ValidateCreateXML(wanted); !errors.As(err, &layout) || layout.Detail != markdown.CreateListContinuation {
-		return 0
+		return nil
 	}
 	inputHash := sha256.Sum256(input)
 	if op.Input != model.BlobID(hex.EncodeToString(inputHash[:])) {
-		return 0
+		return nil
 	}
 	readCtx, cancel := context.WithTimeoutCause(ctx, 30*time.Second, errCreationReadBudget)
 	defer cancel()
 	historical, err := source.FetchDoc(readCtx, op.Token, op.Revision)
 	if err != nil || readCtx.Err() != nil || historical.Token != op.Token || historical.Revision != op.Revision || len(historical.Warnings) != 0 {
-		return 0
+		return nil
 	}
 	creation, err := codec.DecodeWithOptions(historical.XML, historical.Revision, markdown.Options{
 		SourceURL: historical.SourceURL, ReferenceMap: historical.ReferenceMap, ProjectionVersion: current.ProjectionVersion,
 	})
 	if err != nil {
-		return 0
+		return nil
 	}
 	proof, err := codec.ProveCreateListLoss(input, creation, current)
 	if err != nil {
-		return 0
+		return nil
 	}
-	return len(proof.Insertions)
+	return &proof
 }
 
 // The store's blob IDs are lowercase SHA-256 digests. Compare a bounded stream

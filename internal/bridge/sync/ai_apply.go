@@ -355,6 +355,14 @@ func (e *Engine) checkAIMutationAdmission(ctx context.Context, job model.Job) er
 	if err != nil {
 		return err
 	}
+	if current.CreateListRepair != nil {
+		if !e.createListRepairPolicy(ctx, current.CreateListRepair.Policy) {
+			return &aiMutationDenied{"ai_policy_changed", model.ErrVersionChanged}
+		}
+		if err := e.store.CheckCreateListRepairDispatch(ctx, job.ID); err != nil {
+			return err
+		}
+	}
 	if current.ResolutionOrigin == "learned_rule" {
 		if e.deps.AISettings == nil {
 			return model.ErrVersionChanged

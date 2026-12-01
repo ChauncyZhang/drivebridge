@@ -87,6 +87,38 @@ func (s *Store) AppendCreateListRepairStep(ctx context.Context, job model.JobID,
 	return s.appendOperation(ctx, job, op, plan.Desired, &plan)
 }
 
+// CheckCreateListRepairDispatch rechecks local ownership at CLI launch. Only
+// the original rename may follow a sealed document repair.
+func (s *Store) CheckCreateListRepairDispatch(ctx context.Context, job model.JobID) error {
+	return s.view(ctx, func(tx *bolt.Tx) error {
+		r, err := jobTx(tx, job)
+		if err != nil {
+			return err
+		}
+		if r.CreateListRepair == nil || r.Desired != r.CreateListRepair.Desired {
+			return model.ErrVersionChanged
+		}
+		plan := *r.CreateListRepair
+		if plan.FinalSnapshot != "" {
+			current, err := createForJobTx(tx, job)
+			if err != nil {
+				return err
+			}
+			old := plan.Original
+			if current.State != "bound" && current.State != "renaming" || current.ID != old.ID ||
+				current.Token != old.Token || current.ParentToken != old.ParentToken || current.FinalName != old.FinalName ||
+				current.TemporaryName != old.TemporaryName || current.Generation != old.Generation || current.Input != old.Input {
+				return model.ErrVersionChanged
+			}
+			plan.Original = current
+		}
+		if _, err := s.createListRepairEntryTx(tx, r, plan); err != nil {
+			return err
+		}
+		return requireCreateListPolicyTx(tx, plan.Policy)
+	})
+}
+
 func (s *Store) checkCreateListStepTx(tx *bolt.Tx, r jobRecord, plan CreateListRepairPlan, op model.Operation) error {
 	if r.CreateListRepair == nil || *r.CreateListRepair != plan || plan.FinalSnapshot != "" || r.Desired != plan.Desired {
 		return model.ErrVersionChanged

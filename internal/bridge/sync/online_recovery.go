@@ -125,13 +125,27 @@ func (e *Engine) creationObservationDue(ctx context.Context, j model.Job) (bool,
 	if err != nil {
 		return false, err
 	}
-	if op.Kind == model.KindDocx && op.State == "bound" {
+	if op.Kind == model.KindDocx && (op.State == "bound" || op.State == "renaming") {
 		journal, err := e.store.Journal(ctx, j.ID)
 		if err != nil {
 			return false, err
 		}
 		if journal.CreateListRepair != nil {
-			return true, e.reconcileCreateListRepair(ctx, op, journal)
+			if journal.CreateListRepair.FinalSnapshot == "" {
+				return true, e.advanceCreateListRepair(ctx, op, journal)
+			}
+			if op.State == "bound" && !e.createListRepairPolicy(ctx, journal.CreateListRepair.Policy) {
+				return true, nil
+			}
+			if op.State == "renaming" && j.State == model.StatusBlocked {
+				return true, e.reconcileCreateListRepairRename(ctx, j)
+			}
+			// The original executor can verify an already-dispatched rename
+			// independent of AI policy. It will not replay an unknown rename.
+			return false, nil
+		}
+		if op.State == "bound" && op.NeedsAttention && op.CheckReason == "content_mismatch" {
+			return e.startCreateListRepair(ctx, op)
 		}
 	}
 	if op.NeedsAttention || op.State == "finished" || op.State == "recreated" || op.State == "not_dispatched" {
