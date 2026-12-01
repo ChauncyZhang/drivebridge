@@ -171,7 +171,8 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 	if capture.PreCreate {
 		validation.Phase = "pre_create"
 	}
-	if model.IsAIEvaluationFile(entry) && !capture.DraftEdited && settings.PolicyRevision == capture.Expected.PolicyRevision {
+	evaluationDocument := model.IsAIEvaluationDocument(entry)
+	if (evaluationDocument || model.IsAIEvaluationFile(entry)) && !capture.DraftEdited && settings.PolicyRevision == capture.Expected.PolicyRevision {
 		base, hasBase := mapping["base"]
 		local, hasLocal := mapping["local"]
 		remote, hasRemote := mapping["remote"]
@@ -185,6 +186,9 @@ func (e *Engine) ValidateAIPlan(ctx context.Context, req model.AIPlanRequest) (v
 				Autonomous:  settings.Mode == "auto",
 				InputSHA256: capture.Expected.InputHash, ResponseSHA256: hashAIValue(req.Response), PolicySHA256: hashAIValue(settings),
 				BaseSHA256: digest(base.Original), LocalSHA256: digest(local.Original), RemoteSHA256: digest(remote.Original),
+			}
+			if evaluationDocument {
+				validation.EvaluationPlan.RemoteDocumentRevision = capture.Expected.RemoteRevision
 			}
 		}
 	}

@@ -28,7 +28,7 @@ func (s *Store) RecordAIEvaluationFileUpload(ctx context.Context, id model.JobID
 			len(r.Operations) != 0 || r.Desired != r.Job.Local {
 			return model.ErrVersionChanged
 		}
-		r.EvaluationRepair, err = evaluationRepairEvidenceTx(tx, r, r.Desired, 1, response)
+		r.EvaluationRepair, err = evaluationRepairEvidenceTx(tx, r, r.Desired, 1, response, time.Now().UTC(), nil)
 		if err != nil {
 			return err
 		}
@@ -36,7 +36,8 @@ func (s *Store) RecordAIEvaluationFileUpload(ctx context.Context, id model.JobID
 	})
 }
 
-func evaluationRepairEvidenceTx(tx *bolt.Tx, r jobRecord, candidate model.BlobID, dispatches int, response bool) (*model.AIEvaluationRepairEvidence, error) {
+func evaluationRepairEvidenceTx(tx *bolt.Tx, r jobRecord, candidate model.BlobID, dispatches int, response bool,
+	recordedAt time.Time, document *model.AIEvaluationDocumentOperations) (*model.AIEvaluationRepairEvidence, error) {
 	var requestID string
 	if err := get(tx, "meta", "ai_job_request:"+string(r.Job.ID), &requestID); err != nil {
 		return nil, err
@@ -58,16 +59,16 @@ func evaluationRepairEvidenceTx(tx *bolt.Tx, r jobRecord, candidate model.BlobID
 		return nil, ErrIntegrity
 	}
 	result := model.AIEvaluationRepairEvidence{RequestID: requestID, JobID: r.Job.ID, CandidateSHA256: string(candidate),
-		Dispatches: dispatches, ProviderResponse: response, RecordedAt: time.Now().UTC(), PolicyRevision: r.PolicyRevision,
-		Bundle: r.Job.Bundle, DecisionSHA256: r.DecisionHash, Plan: validation.EvaluationPlan}
+		Dispatches: dispatches, ProviderResponse: response, RecordedAt: recordedAt, PolicyRevision: r.PolicyRevision,
+		Bundle: r.Job.Bundle, DecisionSHA256: r.DecisionHash, Plan: validation.EvaluationPlan, DocumentOperations: document}
 	if !result.Matches(receipt) || result.Plan != nil && !result.Plan.MatchesInput(validation.InputHash) {
 		return nil, ErrIntegrity
 	}
 	return &result, nil
 }
 
-// EvaluationFileRepairEvidence reads the stored dispatch only for the original
-// completed receipt, after the caller independently downloads the result.
+// EvaluationFileRepairEvidence reads dispatch evidence only for the original
+// completed receipt, after independently observing the result.
 func (s *Store) EvaluationFileRepairEvidence(ctx context.Context, completed model.AICompletedRepair) (out *model.AIEvaluationRepairEvidence, err error) {
 	receipt := completed.Receipt
 	err = s.view(ctx, func(tx *bolt.Tx) error {
@@ -82,19 +83,27 @@ func (s *Store) EvaluationFileRepairEvidence(ctx context.Context, completed mode
 		if err != nil {
 			return err
 		}
-		if !model.IsAIEvaluationFile(e) || e.Generation != receipt.Generation || e.RemoteCheckpoint != completed.FinalSnapshot ||
+		document := model.IsAIEvaluationDocument(e)
+		if !document && !model.IsAIEvaluationFile(e) || e.Generation != receipt.Generation || e.RemoteCheckpoint != completed.FinalSnapshot ||
 			r.Superseded || r.Job.State != model.StatusSynced || r.ConfirmedSnapshot != completed.FinalSnapshot {
 			return model.ErrVersionChanged
 		}
 		proof := r.EvaluationRepair
-		if proof == nil {
+		if !document && proof == nil {
 			return nil
 		}
 		var current model.AIApplyReceipt
 		if err := get(tx, "ai_receipts", receipt.RequestID, &current); err != nil {
 			return err
 		}
-		if current != receipt || !proof.Matches(receipt) || proof.PolicyRevision != r.PolicyRevision ||
+		if current != receipt {
+			return ErrIntegrity
+		}
+		if document {
+			out, err = evaluationDocumentRepairEvidenceTx(tx, e, r, completed)
+			return err
+		}
+		if !proof.Matches(receipt) || proof.PolicyRevision != r.PolicyRevision ||
 			proof.Bundle != r.Job.Bundle || proof.DecisionSHA256 != r.DecisionHash || proof.RecordedAt.After(r.CompletedAt) ||
 			(proof.Dispatches == 0) != (r.Job.Plan == "") || proof.Plan != nil && !proof.Plan.MatchesInput(completed.InputHash) {
 			return ErrIntegrity

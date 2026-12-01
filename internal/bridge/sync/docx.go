@@ -11,6 +11,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/markdown"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/lib/larkcli"
 )
 
 type stepPayload struct {
@@ -228,6 +229,13 @@ func (e *Engine) syncDoc(ctx context.Context, j model.Job, en model.Entry) error
 				return err
 			}
 			return e.pause(ctx, j, applyErr)
+		}
+		if model.IsAIEvaluationDocument(en) && (applyErr == nil || errors.Is(applyErr, larkcli.ErrUnknownResult)) {
+			// Missing transport evidence must not authorize a retry. The normal
+			// readback below remains responsible for reconciling the result.
+			proofCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+			_ = e.store.RecordAIEvaluationDocumentDispatch(proofCtx, j.ID, op.ID, applyErr == nil)
+			cancel()
 		}
 		if applyErr != nil {
 			_ = e.store.MarkUnknown(context.WithoutCancel(ctx), j.ID)

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rclone/rclone/internal/bridge/cloud"
 	"github.com/rclone/rclone/internal/bridge/config"
 	"github.com/rclone/rclone/internal/bridge/model"
 	"github.com/rclone/rclone/internal/bridge/store"
@@ -175,7 +176,8 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.Equal(t, writes, cloud.writes)
 }
 
-func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T) {
+func prepareEvaluationDocumentRepair(t *testing.T, tail string) (*store.Store, *Engine, *fixtureCloud, model.AIEvaluationFileRequest, model.AIApplyReceipt) {
+	t.Helper()
 	ctx := t.Context()
 	s, engine, provider, _ := setup(t, model.KindDocx)
 	run := uuid.NewString()
@@ -203,7 +205,7 @@ func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T)
 	settings.Mode, settings.PolicyRevision = "auto", 1
 	settings.AllowedMounts = []model.MountID{entry.MountID}
 	engine.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
-	_, job, err := s.Stage(ctx, entry.ID, nil, strings.NewReader("alpha <mark>new wording</mark>\n\nbeta two\n"))
+	_, job, err := s.Stage(ctx, entry.ID, nil, strings.NewReader("alpha <mark>new wording</mark>\n\n"+tail+"\n"))
 	require.NoError(t, err)
 	capture, err := engine.CaptureAI(ctx, model.AITarget{MountID: entry.MountID, EntryID: entry.ID, JobID: job.ID})
 	require.NoError(t, err)
@@ -217,24 +219,35 @@ func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T)
 	validation, err := engine.ValidateAIPlan(ctx, model.AIPlanRequest{Expected: capture.Expected, Response: model.AIResponse{
 		SchemaVersion: "1", Kind: "convert", Assessment: "repairable",
 		Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "local", End: len(local.Body)},
-			BeforeSHA256: local.SHA256, Replacement: "alpha new wording\n\nbeta two\n"}},
+			BeforeSHA256: local.SHA256, Replacement: "alpha new wording\n\n" + tail + "\n"}},
 	}})
 	require.NoError(t, err)
 	receipt, err := engine.ApplyAIPlan(ctx, model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: validation.ID,
 		CandidateHash: validation.CandidateHash, Expected: capture.Expected})
 	require.NoError(t, err)
-	require.NoError(t, engine.SyncEntry(ctx, entry.ID))
-	complete, err := engine.CompletedAIRepair(ctx, receipt.RequestID)
+	return s, engine, provider, model.AIEvaluationFileRequest{ExecutionID: run, EntryID: entry.ID, RequestID: receipt.RequestID}, receipt
+}
+
+func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T) {
+	ctx := t.Context()
+	s, engine, provider, request, receipt := prepareEvaluationDocumentRepair(t, "beta two")
+	require.NoError(t, engine.SyncEntry(ctx, request.EntryID))
+	complete, err := engine.CompletedAIRepair(ctx, request.RequestID)
 	require.NoError(t, err)
 
-	request := model.AIEvaluationFileRequest{ExecutionID: run, EntryID: entry.ID, RequestID: receipt.RequestID}
-	confirmed, err := s.Entry(ctx, entry.ID)
+	confirmed, err := s.Entry(ctx, request.EntryID)
 	require.NoError(t, err)
 	writes := provider.writes
 	proof, err := engine.ObserveAIEvaluationFile(ctx, request)
 	require.NoError(t, err, "the external result must be read as a document")
 	require.Equal(t, complete, proof.Completed)
 	require.NotNil(t, proof.Document)
+	require.NotNil(t, proof.RepairEvidence, "the accepted Docx repair needs its own dispatch evidence")
+	require.Equal(t, writes, proof.RepairEvidence.Dispatches)
+	require.True(t, proof.RepairEvidence.ProviderResponse)
+	require.True(t, proof.RepairEvidence.Matches(receipt))
+	require.NotNil(t, proof.RepairEvidence.Plan)
+	require.True(t, proof.RepairEvidence.Plan.Autonomous)
 	require.Equal(t, model.FileIdentity{}, proof.File)
 	observed, ok := proof.ContentObservation()
 	require.True(t, ok)
@@ -246,6 +259,7 @@ func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T)
 	second, err := engine.ObserveAIEvaluationFile(ctx, request)
 	require.NoError(t, err)
 	require.NotEqual(t, observed.ObservationID, second.Document.ObservationID, "readback must issue a fresh observation")
+	require.Equal(t, proof.RepairEvidence, second.RepairEvidence, "repeated readback cannot change dispatch history")
 
 	provider.revision++
 	_, err = engine.ObserveAIEvaluationFile(ctx, request)
@@ -260,10 +274,102 @@ func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T)
 	provider.items[1].ParentToken = "different-parent"
 	_, err = engine.ObserveAIEvaluationFile(ctx, request)
 	require.ErrorIs(t, err, model.ErrVersionChanged)
-	current, err := s.Entry(ctx, entry.ID)
+	current, err := s.Entry(ctx, request.EntryID)
 	require.NoError(t, err)
 	require.Equal(t, confirmed, current, "observation must not adopt a new cloud snapshot")
 	require.Equal(t, writes, provider.writes, "readback must not write to the provider")
+}
+
+type evaluationDocReplySource struct {
+	*fixtureCloud
+	transportError error
+}
+
+func (c evaluationDocReplySource) ApplyDoc(ctx context.Context, token, revision string, ops []model.Operation) (cloud.ApplyResult, error) {
+	result, err := c.fixtureCloud.ApplyDoc(ctx, token, revision, ops)
+	if err != nil {
+		return result, err
+	}
+	return result, c.transportError
+}
+
+func TestAIEvaluationDocumentDispatchEvidenceSeparatesAcceptedUnknownAndZero(t *testing.T) {
+	for _, scenario := range []string{"multiple_steps", "lost_then_reopened", "already_equal", "unattributed"} {
+		t.Run(scenario, func(t *testing.T) {
+			ctx := t.Context()
+			tail := "beta two"
+			if scenario == "multiple_steps" {
+				tail = "beta revised"
+			}
+			s, engine, provider, req, receipt := prepareEvaluationDocumentRepair(t, tail)
+			transport := evaluationDocReplySource{fixtureCloud: provider}
+			switch scenario {
+			case "lost_then_reopened":
+				transport.transportError = larkcli.ErrUnknownResult
+				provider.applyHook = func() { provider.readErr = io.ErrUnexpectedEOF }
+			case "already_equal":
+				provider.xml = strings.Replace(provider.xml, "alpha one", "alpha new wording", 1)
+				provider.revision++
+			case "unattributed":
+				transport.transportError = io.ErrUnexpectedEOF
+			}
+			engine.source = phasedSource{Source: transport}
+			syncErr := engine.SyncEntry(ctx, req.EntryID)
+			if scenario == "lost_then_reopened" {
+				require.ErrorIs(t, syncErr, io.ErrUnexpectedEOF)
+				require.Equal(t, 1, provider.writes)
+				journal, err := s.Journal(ctx, receipt.JobID)
+				require.NoError(t, err)
+				require.Len(t, journal.Operations, 1)
+				require.Empty(t, journal.Results)
+				provider.readErr = nil
+				scope, err := s.Scope(ctx)
+				require.NoError(t, err)
+				require.NoError(t, s.Close())
+				reopened, err := store.Open(provider.directory)
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = reopened.Close() })
+				require.NoError(t, reopened.BindScope(ctx, scope))
+				deps := engine.deps
+				deps.Store, deps.Source = reopened, transport
+				deps.Publisher = PublisherFunc(func(ctx context.Context, candidate model.PublishCandidate) error {
+					_, err := reopened.CommitPublication(ctx, candidate)
+					return err
+				})
+				engine, err = New(deps, Options{Now: func() time.Time { return time.Now().Add(time.Hour) }})
+				require.NoError(t, err)
+				syncErr = engine.SyncEntry(ctx, req.EntryID)
+			}
+			require.NoError(t, syncErr)
+			proof, err := engine.ObserveAIEvaluationFile(ctx, req)
+			require.NoError(t, err)
+			require.NotNil(t, proof.Document)
+			if scenario == "unattributed" {
+				require.Nil(t, proof.RepairEvidence, "readback without a proven launch does not establish dispatch count")
+				require.Equal(t, 1, provider.writes)
+				return
+			}
+			evidence := proof.RepairEvidence
+			require.NotNil(t, evidence)
+			require.True(t, evidence.Matches(receipt))
+			require.NotNil(t, evidence.DocumentOperations)
+			require.Equal(t, provider.writes, evidence.Dispatches)
+			switch scenario {
+			case "multiple_steps":
+				require.Greater(t, evidence.Dispatches, 1)
+				require.Equal(t, evidence.Dispatches, evidence.DocumentOperations.Acknowledged)
+				require.True(t, evidence.ProviderResponse)
+			case "already_equal":
+				require.Zero(t, evidence.Dispatches)
+				require.Zero(t, evidence.DocumentOperations.Acknowledged)
+				require.False(t, evidence.ProviderResponse)
+			case "lost_then_reopened":
+				require.Equal(t, 1, evidence.Dispatches, "readback after restart must not dispatch a second operation")
+				require.Zero(t, evidence.DocumentOperations.Acknowledged)
+				require.False(t, evidence.ProviderResponse)
+			}
+		})
+	}
 }
 
 type evaluationLostUploadReply struct {

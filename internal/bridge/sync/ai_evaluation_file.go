@@ -56,20 +56,19 @@ func (e *Engine) ObserveAIEvaluationFile(ctx context.Context, request model.AIEv
 		if err != nil {
 			return model.AIEvaluationFileProof{}, err
 		}
-		return out, nil
+	} else {
+		if string(snapshot.FileData) != receipt.OutputHash {
+			return model.AIEvaluationFileProof{}, model.ErrVersionChanged
+		}
+		out.File, err = e.readEvaluationFile(ctx, in, parent, receipt.OutputHash)
+		if err != nil {
+			return model.AIEvaluationFileProof{}, err
+		}
 	}
-	if string(snapshot.FileData) != receipt.OutputHash {
-		return model.AIEvaluationFileProof{}, model.ErrVersionChanged
-	}
-	observed, err := e.readEvaluationFile(ctx, in, parent, receipt.OutputHash)
+	out.RepairEvidence, err = e.store.EvaluationFileRepairEvidence(ctx, receipt)
 	if err != nil {
 		return model.AIEvaluationFileProof{}, err
 	}
-	repair, err := e.store.EvaluationFileRepairEvidence(ctx, receipt)
-	if err != nil {
-		return model.AIEvaluationFileProof{}, err
-	}
-	out.File, out.RepairEvidence = observed, repair
 	return out, nil
 }
 
@@ -154,7 +153,7 @@ func (e *Engine) evaluationEntries(ctx context.Context, executionID string, allo
 		return in, model.Entry{}, err
 	}
 	file := in.Kind == model.KindFile && in.CloudName == model.AIEvaluationFileName
-	document := allowDocument && in.Kind == model.KindDocx && in.CloudName == model.AIEvaluationDocumentName
+	document := allowDocument && model.IsAIEvaluationDocument(in)
 	if in.Remote != dir+"/"+model.AIEvaluationFileName || in.Token == "" || in.FrozenBy != "" || !file && !document {
 		return in, model.Entry{}, model.ErrUnsupportedContent
 	}

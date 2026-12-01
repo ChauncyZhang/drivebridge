@@ -148,7 +148,8 @@ func validateAIEvaluationFileResult(c ai.AutonomyCase, kind model.Kind, task ai.
 func validAIEvaluationRepairEvidence(proof model.AIEvaluationFileProof) bool {
 	e := proof.RepairEvidence
 	readback, valid := proof.ContentObservation()
-	return e == nil || valid && e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(readback.StartedAt) &&
+	return e == nil || valid && (e.DocumentOperations != nil) == (proof.Document != nil) &&
+		e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(readback.StartedAt) &&
 		evaluationHash(e.DecisionSHA256, 32) && (e.Plan == nil || e.Plan.MatchesInput(proof.Completed.InputHash))
 }
 

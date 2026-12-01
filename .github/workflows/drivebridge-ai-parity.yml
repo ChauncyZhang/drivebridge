@@ -64,6 +64,7 @@ jobs:
               'TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint',
               'TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness',
               'TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent',
+              'TestAIEvaluationDocumentDispatchEvidenceSeparatesAcceptedUnknownAndZero',
               'TestAIEvaluationManualDocumentReadbackRejectsOrdinaryFileProof',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',

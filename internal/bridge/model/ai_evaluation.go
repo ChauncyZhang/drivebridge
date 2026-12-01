@@ -37,7 +37,15 @@ func AIEvaluationMountedDirectory(executionID string) (string, error) {
 
 // IsAIEvaluationFile recognizes the exact account-projected evaluation filename.
 func IsAIEvaluationFile(e Entry) bool {
-	if e.Kind != KindFile || e.CloudName != AIEvaluationFileName || e.Token == "" {
+	return e.Kind == KindFile && e.CloudName == AIEvaluationFileName && isAIEvaluationPath(e)
+}
+
+func IsAIEvaluationDocument(e Entry) bool {
+	return e.Kind == KindDocx && e.CloudName == AIEvaluationDocumentName && isAIEvaluationPath(e)
+}
+
+func isAIEvaluationPath(e Entry) bool {
+	if e.Token == "" {
 		return false
 	}
 	prefix := AccountPersonalDirectory + "/" + aiEvaluationDirPrefix
@@ -110,8 +118,8 @@ type AIEvaluationNativeMount struct {
 	MountedAt     time.Time `json:"mounted_at"`
 }
 
-// AIEvaluationRepairEvidence binds the original upload count to its durable
-// apply receipt. ProviderResponse is true only for an accepted upload response.
+// AIEvaluationRepairEvidence binds the original dispatch count to its durable
+// apply receipt. ProviderResponse is true if every dispatched step reported acceptance.
 type AIEvaluationRepairEvidence struct {
 	RequestID        string      `json:"request_id"`
 	JobID            JobID       `json:"job_id"`
@@ -123,25 +131,37 @@ type AIEvaluationRepairEvidence struct {
 	Bundle           AIBundleRef `json:"bundle"`
 	DecisionSHA256   string      `json:"decision_sha256"`
 
-	Plan *AIEvaluationValidatedPlan `json:"plan,omitempty"`
+	Plan               *AIEvaluationValidatedPlan      `json:"plan,omitempty"`
+	DocumentOperations *AIEvaluationDocumentOperations `json:"document_operations,omitempty"`
+}
+
+type AIEvaluationDocumentOperations struct {
+	JournalSHA256 string `json:"journal_sha256"`
+	Acknowledged  int    `json:"acknowledged"`
 }
 
 func (e AIEvaluationRepairEvidence) Matches(receipt AIApplyReceipt) bool {
+	validDispatches := e.Dispatches == 1 || e.Dispatches == 0 && !e.ProviderResponse
+	if d := e.DocumentOperations; d != nil {
+		validDispatches = fileSHA.MatchString(d.JournalSHA256) && d.Acknowledged >= 0 && d.Acknowledged <= e.Dispatches &&
+			e.ProviderResponse == (e.Dispatches > 0 && d.Acknowledged == e.Dispatches)
+	}
 	return receipt.Origin == "ai" && e.RequestID == receipt.RequestID && e.JobID == receipt.JobID &&
 		e.CandidateSHA256 == receipt.CandidateHash && !e.RecordedAt.IsZero() && !e.RecordedAt.Before(receipt.AcceptedAt) &&
-		e.PolicyRevision > 0 && (e.Dispatches == 1 || e.Dispatches == 0 && !e.ProviderResponse)
+		e.PolicyRevision > 0 && validDispatches
 }
 
 // AIEvaluationValidatedPlan identifies the exact model response and original
 // local, remote and base content admitted by the worker's independent validator.
 type AIEvaluationValidatedPlan struct {
-	Autonomous     bool   `json:"autonomous"`
-	InputSHA256    string `json:"input_sha256"`
-	ResponseSHA256 string `json:"response_sha256"`
-	PolicySHA256   string `json:"policy_sha256"`
-	BaseSHA256     string `json:"base_sha256"`
-	LocalSHA256    string `json:"local_sha256"`
-	RemoteSHA256   string `json:"remote_sha256"`
+	Autonomous             bool   `json:"autonomous"`
+	InputSHA256            string `json:"input_sha256"`
+	ResponseSHA256         string `json:"response_sha256"`
+	PolicySHA256           string `json:"policy_sha256"`
+	BaseSHA256             string `json:"base_sha256"`
+	LocalSHA256            string `json:"local_sha256"`
+	RemoteSHA256           string `json:"remote_sha256"`
+	RemoteDocumentRevision string `json:"remote_document_revision,omitempty"`
 }
 
 func (p AIEvaluationValidatedPlan) MatchesInput(inputSHA256 string) bool {
