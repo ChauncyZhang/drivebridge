@@ -20,15 +20,21 @@ func (m *Manager) requestConnectionProbe(ctx context.Context, repo *ai.Repositor
 			if err != nil {
 				return task, err
 			}
+			if current == nil {
+				current, err = repo.ExistingConnectionProbe(ctx, configID)
+				if err != nil {
+					return task, err
+				}
+			}
 			if current != nil {
 				original = nil
 				break
 			}
-			original, err = m.findRetainedConnectionProbe(ctx, repo, "", false)
+			original, err = m.findRetainedConnectionProbe(ctx, repo, "", false, true)
 			if err != nil {
 				return task, err
 			}
-			if original == nil || original.task.State != "completed" {
+			if original == nil || original.task.State != "completed" && original.task.Target.Type != "" {
 				break
 			}
 			task, err = m.refreshRetainedConnectionProbe(ctx, repo, *original)
@@ -74,9 +80,9 @@ func (m *Manager) requestConnectionProbe(ctx context.Context, repo *ai.Repositor
 func (m *Manager) refreshRetainedConnectionProbe(ctx context.Context, current *ai.Repository, original retainedAITask) (task ai.Task, err error) {
 	if !original.observed.Offline {
 		req := original.request
-		req.ID, req.ConfigProbe = original.task.ID, false
+		req.ID, req.ConfigProbe, req.AllowLegacyProbe = original.task.ID, false, false
 		err = callRetainedAI(ctx, original.root, original.observed, "/bootstrap/refresh-probe", req, &task)
-		if err == nil && !sameConnectionProbeTask(task, original.task) {
+		if err == nil && !ai.SameConnectionProbeOwner(task, original.task) {
 			err = ErrAIRootRosterIntegrity
 		}
 		return task, err
@@ -106,18 +112,16 @@ func enqueueBoundConnectionProbe(ctx context.Context, repo *ai.Repository, confi
 	if settings.Mode == "off" {
 		return ai.Task{}, ErrUnavailable
 	}
-	owner, err := repo.ConnectionProbeOwner(ctx, configID)
+	owner, err := repo.AdoptConnectionProbe(ctx, configID, settings, expected)
 	if err != nil {
 		return ai.Task{}, err
 	}
-	if owner == nil || !sameConnectionProbeTask(*owner, expected) {
-		return ai.Task{}, model.ErrVersionChanged
+	// A legacy completion may have just acquired its index. Reuse the same
+	// guarded entrypoint to apply the ordinary cached-result check.
+	if expected.Target.Type == "" && owner.State == "completed" {
+		return repo.AdoptConnectionProbe(ctx, configID, settings, owner)
 	}
-	return repo.EnqueueConnectionProbe(ctx, configID, settings)
-}
-
-func sameConnectionProbeTask(a, b ai.Task) bool {
-	return a.ID == b.ID && a.CycleID == b.CycleID && a.Target == b.Target && a.InputHash == b.InputHash
+	return owner, nil
 }
 
 // A retained probe remains visible while its original repository temporarily
@@ -132,7 +136,7 @@ func (m *Manager) visibleRetainedConnectionProbe(ctx context.Context, repo *ai.R
 	if err != nil || current != nil {
 		return nil
 	}
-	original, err := m.findRetainedConnectionProbe(ctx, repo, "", false)
+	original, err := m.findRetainedConnectionProbe(ctx, repo, "", false, false)
 	if err != nil || original == nil {
 		return nil
 	}

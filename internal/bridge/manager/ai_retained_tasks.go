@@ -51,7 +51,7 @@ func (m *Manager) findRetainedHistoricalAITask(ctx context.Context, repo *ai.Rep
 	for _, original := range retained {
 		var candidate retainedAITask
 		for range 2 {
-			candidate, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, id, false)
+			candidate, err = m.readRetainedHistoricalAITask(ctx, original, roster.Instance, ai.RepositoryTaskRequest{ID: id})
 			if !errors.Is(err, model.ErrVersionChanged) || ctx.Err() != nil {
 				break
 			}
@@ -72,7 +72,7 @@ func (m *Manager) findRetainedHistoricalAITask(ctx context.Context, repo *ai.Rep
 	return found, nil
 }
 
-func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation, id string, configProbe bool) (out retainedAITask, err error) {
+func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIRootInventoryState, installation string, req ai.RepositoryTaskRequest) (out retainedAITask, err error) {
 	observed, err := m.observeRetainedAIRoot(ctx, original)
 	if err != nil {
 		return out, err
@@ -83,8 +83,9 @@ func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIR
 	if !observed.Header.HasTasks {
 		return out, nil
 	}
-	req := ai.RepositoryTaskRequest{Bootstrap: ai.RepositoryBootstrapRequest{Root: original.Root, ConfigID: hashConfig(original.ConfigFile),
-		Fence: observed.Header.Fence, ExpectedSource: original.Source}, Snapshot: observed.Header, ID: id, ConfigProbe: configProbe}
+	req.Bootstrap = ai.RepositoryBootstrapRequest{Root: original.Root, ConfigID: hashConfig(original.ConfigFile),
+		Fence: observed.Header.Fence, ExpectedSource: original.Source}
+	req.Snapshot = observed.Header
 	var task *ai.Task
 	if observed.Offline {
 		task, err = ai.ReadRepositorySnapshotTask(ctx, req)
@@ -97,7 +98,7 @@ func (m *Manager) readRetainedHistoricalAITask(ctx context.Context, original AIR
 	return retainedAITask{task: *task, root: original, observed: observed, request: req}, nil
 }
 
-func (m *Manager) findRetainedConnectionProbe(ctx context.Context, repo *ai.Repository, excludeRoot string, onlyPending bool) (*retainedAITask, error) {
+func (m *Manager) findRetainedConnectionProbe(ctx context.Context, repo *ai.Repository, excludeRoot string, onlyPending, includeLegacy bool) (*retainedAITask, error) {
 	identity, err := repo.ProtectionIdentity(ctx)
 	if err != nil {
 		return nil, err
@@ -114,7 +115,7 @@ func (m *Manager) findRetainedConnectionProbe(ctx context.Context, repo *ai.Repo
 		}
 		var candidate retainedAITask
 		for attempt := 0; ; attempt++ {
-			candidate, err = m.readRetainedHistoricalAITask(ctx, root, roster.Instance, "", true)
+			candidate, err = m.readRetainedHistoricalAITask(ctx, root, roster.Instance, ai.RepositoryTaskRequest{ConfigProbe: true, AllowLegacyProbe: includeLegacy})
 			if !retryRetainedProbeRead(err) || attempt == 4 || ctx.Err() != nil {
 				break
 			}

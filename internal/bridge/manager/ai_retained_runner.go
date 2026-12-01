@@ -105,11 +105,21 @@ func (m *Manager) readyRetainedConnectionProbe(ctx context.Context, current, rep
 			return err
 		}
 		original, err := repo.ConnectionProbeOwner(ctx, configID)
+		var unindexed bool
+		if err == nil && original == nil {
+			original, err = repo.ExistingConnectionProbe(ctx, configID)
+			unindexed = original != nil
+		}
 		if err != nil || original == nil || original.CancellationRequested || original.State != "queued" && original.State != "waiting_condition" {
 			return err
 		}
-		if other, err := m.findRetainedConnectionProbe(ctx, current, originalRoot, true); err != nil || other != nil {
+		if other, err := m.findRetainedConnectionProbe(ctx, current, originalRoot, true, true); err != nil || other != nil {
 			return errors.Join(err, ErrAIRootRosterIntegrity)
+		}
+		if unindexed {
+			if _, err := repo.AdoptConnectionProbe(ctx, configID, settings, *original); err != nil {
+				return err
+			}
 		}
 		if _, err := repo.WakeConnectionProbe(ctx, configID, settings, now); err != nil {
 			return err

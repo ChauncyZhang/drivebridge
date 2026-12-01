@@ -58,6 +58,7 @@ jobs:
               'TestRunnerNotificationHookReceivesOnlyCommittedProgress',
               'TestAIRetainedConnectionProbeResumesOriginalWithoutMount',
               'TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove',
+              'TestAILegacyRetainedProbeKeepsOriginalCyclesAndCancellation',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
               'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',

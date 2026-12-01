@@ -10,6 +10,7 @@ import (
 	"github.com/rclone/rclone/internal/bridge/model"
 	bolt "go.etcd.io/bbolt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -176,6 +177,78 @@ func (r *Repository) ConnectionProbeOwner(ctx context.Context, configID string) 
 	return &t, nil
 }
 
+type connectionProbeCandidate struct {
+	task      Task
+	raw       []byte
+	originals []json.RawMessage
+	indexed   bool
+}
+
+// The old probe control route used the same decimal settings revision in its
+// diagnostic cycle and input. Other records may share the historical failure
+// label, with charges that belong to the installation rather than this owner.
+func legacyConnectionProbeCandidate(t Task) bool {
+	revision, found := strings.CutPrefix(t.Target.DiagnosticCycle, "probe:")
+	value, err := strconv.ParseUint(revision, 10, 64)
+	return t.Target.Type == "" && t.Failure == "probe" && found && err == nil && revision == strconv.FormatUint(value, 10) && t.InputHash == revision
+}
+
+func (r *Repository) readConnectionProbeCandidate(ctx context.Context, configID string) (out connectionProbeCandidate, err error) {
+	err = r.view(ctx, func(tx *bolt.Tx) error {
+		tasks := tx.Bucket([]byte("tasks"))
+		if id := tx.Bucket([]byte("task_keys")).Get([]byte(connectionProbeKey(configID))); id != nil {
+			out.indexed = true
+			out.raw = append([]byte(nil), tasks.Get(id)...)
+			return aiGet(tx, "tasks", string(id), &out.task)
+		}
+		return tasks.ForEach(func(_, raw []byte) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			var t Task
+			if json.Unmarshal(raw, &t) != nil {
+				return ErrEvidenceIntegrity
+			}
+			if t.Target.Type != connectionProbeType && !legacyConnectionProbeCandidate(t) {
+				return nil
+			}
+			if !connectionProbeShape(t, configID) {
+				return ErrEvidenceIntegrity
+			}
+			out.originals = append(out.originals, append(json.RawMessage(nil), raw...))
+			if out.task.ID == "" || t.CreatedAt.After(out.task.CreatedAt) || t.CreatedAt.Equal(out.task.CreatedAt) && t.ID > out.task.ID {
+				out.task = t
+				out.raw = append([]byte(nil), raw...)
+			}
+			return nil
+		})
+	})
+	return
+}
+
+// ExistingConnectionProbe is a read-only lookup that also finds records which
+// predate the owner index. Those records still require adoption in their
+// original repository before they can run as configuration-owned probes.
+func (r *Repository) ExistingConnectionProbe(ctx context.Context, configID string) (*Task, error) {
+	if r.protection == nil {
+		return nil, ErrRepositoryProtectionRequired
+	}
+	if configID != r.protection.scope.ConfigID {
+		return nil, model.ErrIdentityChanged
+	}
+	candidate, err := r.readConnectionProbeCandidate(ctx, configID)
+	if err != nil || candidate.task.ID == "" {
+		return nil, err
+	}
+	if candidate.indexed {
+		return r.ConnectionProbeOwner(ctx, configID)
+	}
+	if candidate.task.Target.Type != "" {
+		return nil, ErrEvidenceIntegrity
+	}
+	return &candidate.task, nil
+}
+
 // RetainedConnectionProbe returns the original configuration-owned probe for a
 // coordinated historical repository. It never enqueues a replacement task.
 func (r *Repository) RetainedConnectionProbe(ctx context.Context, configID string, now time.Time) (*Task, error) {
@@ -284,6 +357,28 @@ func (r *Repository) WakeConnectionProbe(ctx context.Context, configID string, s
 }
 
 func (r *Repository) EnqueueConnectionProbe(ctx context.Context, configID string, s config.AISettings) (Task, error) {
+	return r.enqueueConnectionProbe(ctx, configID, s, nil)
+}
+
+// AdoptConnectionProbe binds a known legacy or existing task in its original
+// repository. There is no authority to allocate a probe if the row disappeared.
+func (r *Repository) AdoptConnectionProbe(ctx context.Context, configID string, s config.AISettings, expected Task) (Task, error) {
+	task, err := r.enqueueConnectionProbe(ctx, configID, s, &expected)
+	if err != nil {
+		return Task{}, err
+	}
+	if !SameConnectionProbeOwner(task, expected) {
+		return Task{}, model.ErrVersionChanged
+	}
+	return task, nil
+}
+
+// SameConnectionProbeOwner compares identity fields that survive requeuing.
+func SameConnectionProbeOwner(a, b Task) bool {
+	return a.ID != "" && a.ID == b.ID && a.CycleID == b.CycleID && a.Target == b.Target && a.InputHash == b.InputHash
+}
+
+func (r *Repository) enqueueConnectionProbe(ctx context.Context, configID string, s config.AISettings, expected *Task) (Task, error) {
 	if r.protection == nil {
 		return Task{}, ErrRepositoryProtectionRequired
 	}
@@ -294,42 +389,15 @@ func (r *Repository) EnqueueConnectionProbe(ctx context.Context, configID string
 		return Task{}, ErrQueueFull
 	}
 	key := connectionProbeKey(configID)
-	var owner Task
-	var rawOwner []byte
-	var originals []json.RawMessage
-	var indexed bool
-	err := r.view(ctx, func(tx *bolt.Tx) error {
-		if id := tx.Bucket([]byte("task_keys")).Get([]byte(key)); id != nil {
-			indexed = true
-			rawOwner = append([]byte(nil), tx.Bucket([]byte("tasks")).Get(id)...)
-			return aiGet(tx, "tasks", string(id), &owner)
-		}
-		return tx.Bucket([]byte("tasks")).ForEach(func(_, raw []byte) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			var t Task
-			if json.Unmarshal(raw, &t) != nil {
-				return ErrEvidenceIntegrity
-			}
-			if t.Failure != "probe" && t.Target.Type != connectionProbeType {
-				return nil
-			}
-			if !connectionProbeShape(t, configID) {
-				return ErrEvidenceIntegrity
-			}
-			originals = append(originals, append(json.RawMessage(nil), raw...))
-			if owner.ID == "" || t.CreatedAt.After(owner.CreatedAt) || t.CreatedAt.Equal(owner.CreatedAt) && t.ID > owner.ID {
-				owner = t
-				rawOwner = append([]byte(nil), raw...)
-			}
-			return nil
-		})
-	})
+	candidate, err := r.readConnectionProbeCandidate(ctx, configID)
 	if err != nil {
 		return Task{}, err
 	}
-	if indexed {
+	owner, rawOwner, originals := candidate.task, candidate.raw, candidate.originals
+	if expected != nil && !SameConnectionProbeOwner(owner, *expected) {
+		return Task{}, model.ErrVersionChanged
+	}
+	if candidate.indexed {
 		info, _, err := r.connectionProbeInfo(ctx, owner)
 		if err != nil {
 			return Task{}, err

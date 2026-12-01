@@ -203,7 +203,7 @@ func TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove(t *testing.T) {
 					require.NoError(t, live.Close())
 				})
 				defer releaseOriginal()
-				observed, err := m.findRetainedConnectionProbe(ctx, current, "", false)
+				observed, err := m.findRetainedConnectionProbe(ctx, current, "", false, false)
 				require.NoError(t, err)
 				require.NotNil(t, observed)
 				require.False(t, observed.observed.Offline)
@@ -286,6 +286,117 @@ func TestAIProbeReusesOrRefreshesCompletedOriginalAfterStateMove(t *testing.T) {
 			require.Len(t, overview.Tasks, 1)
 			require.Equal(t, final.ID, overview.Tasks[0].ID)
 			require.Equal(t, final.Revision, overview.Tasks[0].Revision)
+		})
+	}
+}
+
+func TestAILegacyRetainedProbeKeepsOriginalCyclesAndCancellation(t *testing.T) {
+	for _, scenario := range []string{"background", "exhausted", "canceled"} {
+		t.Run(scenario, func(t *testing.T) {
+			ctx := context.Background()
+			m, mount, _, stop := fixture(t, nil)
+			defer stop()
+			root, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			legacy, err := ai.OpenRepository(root)
+			require.NoError(t, err)
+			older, err := legacy.Enqueue(ctx, model.AITarget{MountID: mount, DiagnosticCycle: "probe:1"}, "probe", "1")
+			require.NoError(t, err)
+			older.State, older.CreatedAt = "completed", older.CreatedAt.Add(-time.Hour)
+			older, err = legacy.SaveTask(ctx, older)
+			require.NoError(t, err)
+			probe, err := legacy.Enqueue(ctx, model.AITarget{MountID: mount, DiagnosticCycle: "probe:2"}, "probe", "2")
+			require.NoError(t, err)
+			unattributed, err := legacy.Enqueue(ctx, model.AITarget{DiagnosticCycle: "original-unattributed-probe"}, "probe", "unattributed")
+			require.NoError(t, err)
+			unattributed, err = legacy.Cancel(ctx, unattributed.ID)
+			require.NoError(t, err)
+			settings := config.DefaultAISettings()
+			settings.Budgets.CycleCalls = 2
+			if scenario == "exhausted" {
+				settings.Budgets.CycleCalls = 1
+			}
+			now := time.Now().UTC()
+			attempt, err := legacy.ReserveCall(ctx, older.CycleID, "diagnose", settings.Budgets, now)
+			require.NoError(t, err)
+			require.NoError(t, legacy.FinishCall(ctx, attempt, ai.Usage{}, now))
+			if scenario == "canceled" {
+				probe, err = legacy.Cancel(ctx, probe.ID)
+				require.NoError(t, err)
+			}
+			require.NoError(t, legacy.Close())
+			var calls atomic.Int32
+			server := connectionProbeServer(t, &calls)
+			defer server.Close()
+			settings.Mode, settings.Endpoint, settings.Model = "diagnose", server.URL, "legacy-resumed-model"
+			settings.SecretRef, settings.AllowedMounts = "local:"+uuid.NewString(), []model.MountID{mount}
+			require.NoError(t, platform.SaveLocalAISecret(ctx, m.aiLocalKeyDir(), settings.SecretRef, []byte("synthetic-legacy-probe-key")))
+			settings, err = config.SaveAISettings(ctx, config.AISettingsPath(m.ConfigFile()), 0, settings)
+			require.NoError(t, err)
+			original := newNativeRetainedReceiptRepository(t, ctx, m, root)
+			configID := hashConfig(m.ConfigFile())
+			unindexed, err := original.ConnectionProbeOwner(ctx, configID)
+			require.NoError(t, err)
+			require.Nil(t, unindexed)
+			require.NoError(t, original.Close())
+			require.NoError(t, m.updateConfig(ctx, func(c *config.Config) error {
+				c.StateDir = filepath.Join(filepath.Dir(c.StateDir), "moved-legacy-probe")
+				return nil
+			}))
+			currentRoot, err := m.aiRoot(ctx)
+			require.NoError(t, err)
+			current := newNativeRetainedReceiptRepository(t, ctx, m, currentRoot)
+			defer current.Close()
+			closeServer, err := m.serveAI(ctx, currentRoot, current, nil, &ai.Runner{Repository: current})
+			require.NoError(t, err)
+			defer closeServer()
+			request := func() ai.Task {
+				t.Helper()
+				var got ai.Task
+				require.NoError(t, m.callAI(ctx, "/probe", struct{}{}, &got))
+				require.Equal(t, probe.ID, got.ID)
+				require.Equal(t, probe.CycleID, got.CycleID)
+				require.Equal(t, probe.Target, got.Target)
+				return got
+			}
+			if scenario != "background" {
+				request()
+			}
+			secrets := platform.NewAISecretsWithLocalDir(m.aiLocalKeyDir())
+			defer secrets.Close()
+			var after string
+			advanced, err := m.tickRetainedAI(ctx, currentRoot, &after, current, secrets)
+			require.NoError(t, err)
+			require.Equal(t, scenario != "canceled", advanced)
+			got := request()
+			switch scenario {
+			case "background":
+				require.Equal(t, "completed", got.State)
+				require.EqualValues(t, 1, calls.Load())
+			case "exhausted":
+				require.Equal(t, "waiting_condition", got.State)
+				require.Equal(t, ai.WaitCycleBudget, got.Wait.Reason)
+				require.Zero(t, calls.Load())
+			case "canceled":
+				require.Equal(t, "canceled", got.State)
+				require.True(t, got.CancellationRequested)
+				require.Zero(t, calls.Load())
+			}
+			replacement, err := current.ConnectionProbeOwner(ctx, configID)
+			require.NoError(t, err)
+			require.Nil(t, replacement)
+			readback := offlineCoordinatedChargeRepository(t, m, root)
+			defer readback.Close()
+			preserved, err := readback.Task(ctx, older.ID)
+			require.NoError(t, err)
+			require.Equal(t, older.Revision, preserved.Revision)
+			require.Equal(t, older.CycleID, preserved.CycleID)
+			unowned, err := readback.Task(ctx, unattributed.ID)
+			require.NoError(t, err)
+			require.Equal(t, unattributed, unowned)
+			usage, err := readback.BudgetUsage(ctx, settings.Budgets.DailyCalls, now)
+			require.NoError(t, err)
+			require.Equal(t, 1+int(calls.Load()), usage.Used)
 		})
 	}
 }

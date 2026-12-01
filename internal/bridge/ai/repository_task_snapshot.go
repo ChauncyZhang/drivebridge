@@ -9,16 +9,17 @@ import (
 )
 
 type RepositoryTaskRequest struct {
-	Bootstrap   RepositoryBootstrapRequest `json:"bootstrap"`
-	Snapshot    RepositoryBootstrap        `json:"snapshot"`
-	ID          string                     `json:"id"`
-	ConfigProbe bool                       `json:"config_probe,omitempty"`
+	Bootstrap        RepositoryBootstrapRequest `json:"bootstrap"`
+	Snapshot         RepositoryBootstrap        `json:"snapshot"`
+	ID               string                     `json:"id"`
+	ConfigProbe      bool                       `json:"config_probe,omitempty"`
+	AllowLegacyProbe bool                       `json:"allow_legacy_probe,omitempty"`
 }
 
 // RepositorySnapshotTask fetches one original row under the exact observed
 // repository identity. A nil result is a verified absence in that snapshot.
 func (r *Repository) RepositorySnapshotTask(ctx context.Context, req RepositoryTaskRequest) (*Task, error) {
-	if req.ConfigProbe && req.ID != "" || !req.ConfigProbe && !repositoryUUID(req.ID) ||
+	if req.ConfigProbe && req.ID != "" || !req.ConfigProbe && (!repositoryUUID(req.ID) || req.AllowLegacyProbe) ||
 		!ValidRepositoryBootstrap(req.Bootstrap, req.Snapshot) || req.Snapshot.ChargeInstallation == "" {
 		return nil, model.ErrIdentityChanged
 	}
@@ -32,6 +33,9 @@ func (r *Repository) RepositorySnapshotTask(ctx context.Context, req RepositoryT
 	var task *Task
 	if req.ConfigProbe {
 		task, err = r.ConnectionProbeOwner(ctx, req.Bootstrap.ConfigID)
+		if err == nil && task == nil && req.AllowLegacyProbe {
+			task, err = r.ExistingConnectionProbe(ctx, req.Bootstrap.ConfigID)
+		}
 	} else {
 		read, taskErr := r.Task(ctx, req.ID)
 		task, err = &read, taskErr
