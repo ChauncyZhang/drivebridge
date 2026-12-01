@@ -446,11 +446,7 @@ func (m *Manager) aiProcessor(repo *ai.Repository, secrets *platform.AISecrets) 
 				return
 			}
 		}
-		next, err := pipeline.Process(ctx, t)
-		if err == nil {
-			m.notifyAITask(ctx, repo, next)
-		}
-		return next, err
+		return pipeline.Process(ctx, t)
 	}
 }
 

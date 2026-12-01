@@ -29,32 +29,29 @@ func (m *Manager) claimAITaskNotification(ctx context.Context, repo *ai.Reposito
 	if err != nil {
 		return false, err
 	}
-	var profile, identity string
-	allowed := false
+	scope := ai.FailureScope{ConfigID: hashConfig(m.ConfigFile()), MountID: t.Target.MountID}
 	for _, mount := range core.Mounts {
 		if mount.ID == t.Target.MountID {
-			if !mount.Notify {
+			if !mount.Notify || mount.Archived {
 				return false, nil
 			}
-			allowed = true
 			for _, remote := range core.Remotes {
-				if remote.ID == mount.RemoteID {
-					profile = string(remote.ProfileID)
-					for _, p := range core.Profiles {
-						if p.ID == remote.ProfileID {
-							identity = p.IdentityHash
-						}
-					}
+				if remote.ID == mount.RemoteID && !remote.MountRemoved {
+					scope.ProfileID = remote.ProfileID
+					break
 				}
 			}
 			break
 		}
 	}
-	if !allowed {
-		return false, nil
+	for _, profile := range core.Profiles {
+		if profile.ID == scope.ProfileID {
+			scope.IdentityHash = profile.IdentityHash
+			break
+		}
 	}
-	subject := hashConfig(fmt.Sprintf("%s:%s:%s:%s", m.options.ConfigFile, profile, identity, time.Now().UTC().Format("2006-01-02")))
-	return repo.ClaimNotification(ctx, subject, reason)
+	subject := hashConfig(fmt.Sprintf("%s:%s:%s:%s", m.ConfigFile(), scope.ProfileID, scope.IdentityHash, time.Now().UTC().Format("2006-01-02")))
+	return repo.ClaimTaskNotification(ctx, t, scope, subject, reason)
 }
 
 func aiNotificationReason(t ai.Task) string {

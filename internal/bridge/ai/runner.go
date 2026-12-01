@@ -26,6 +26,8 @@ type Runner struct {
 	// VerifyCaptureReferences checks new Store references using the same
 	// worker instance that was observed before processing the phase.
 	VerifyCaptureReferences func(context.Context, model.AICaptureReferences) error
+	// AfterCommit receives the exact published state outside queue admission.
+	AfterCommit func(context.Context, Task)
 	// AlternateTick advances an original retained repository on this same
 	// scheduler, so two repositories never run model phases concurrently.
 	AlternateTick      func(context.Context)
@@ -114,17 +116,20 @@ func (r *Runner) TickTask(ctx context.Context, task Task) error {
 			next.NextAt = time.Now().Add(10 * time.Second)
 		}
 	}
-	saveErr := r.saveProgress(publicationCtx, task, next)
+	committed, saveErr := r.saveProgress(publicationCtx, task, next)
 	if errors.Is(saveErr, ErrTaskChanged) {
 		return nil
 	}
 	if saveErr != nil {
 		return saveErr
 	}
+	if err == nil && committed.ID != "" && r.AfterCommit != nil {
+		r.AfterCommit(ctx, committed)
+	}
 	return nil
 }
 
-func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
+func (r *Runner) saveProgress(ctx context.Context, before, next Task) (committed Task, err error) {
 	var request model.AICaptureReferences
 	verify := false
 	if r.VerifyCaptureReferences != nil && next.Capture != nil {
@@ -152,11 +157,14 @@ func (r *Runner) saveProgress(ctx context.Context, before, next Task) error {
 				next.NextAt = time.Now().Add(10 * time.Second)
 			}
 		}
-		_, err := r.Repository.saveTask(ctx, next, limit)
+		var err error
+		committed, err = r.Repository.saveTask(ctx, next, limit)
 		return err
 	}
 	if r.WithQueueAdmission == nil || activeAdmission(before) || !activeAdmission(next) {
-		return publish(ctx, config.DefaultAISettings().Budgets.QueueSize)
+		err = publish(ctx, config.DefaultAISettings().Budgets.QueueSize)
+		return
 	}
-	return r.WithQueueAdmission(ctx, next, exclusive, publish)
+	err = r.WithQueueAdmission(ctx, next, exclusive, publish)
+	return
 }

@@ -284,7 +284,8 @@ func (m *Manager) runAIRunner(ctx context.Context, secrets *platform.AISecrets) 
 	var refreshMembership atomic.Bool
 	var retainedWork sync.Mutex
 	runner := &ai.Runner{Repository: repo, WithQueueAdmission: m.aiRunnerQueueAdmission(repo), BindQueueObservation: m.bindAIWorkerObservation,
-		VerifyCaptureReferences: m.verifyAICaptureReferences, StopBeforeNextTick: refreshMembership.Load}
+		VerifyCaptureReferences: m.verifyAICaptureReferences, StopBeforeNextTick: refreshMembership.Load,
+		AfterCommit: func(ctx context.Context, task ai.Task) { m.notifyAITask(ctx, repo, task) }}
 	// Task execution is composed in the manager; the repository has no mount DB.
 	runner.Process = m.aiProcessor(repo, secrets)
 	runner.AlternateTick = m.retainedAITicker(root, secrets, &retainedWork)
