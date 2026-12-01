@@ -51,18 +51,18 @@ func TestNativeAIAutonomy(t *testing.T) {
 	defer platform.DeleteLocalAISecret(context.Background(), keyDir, ref)
 	secrets := platform.NewAISecretsWithLocalDir(keyDir)
 	defer secrets.Close()
-	point := filepath.Join(h.root, "native-ai")
+	point := ""
 	if runtime.GOOS == "darwin" {
 		home, er := os.UserHomeDir()
 		if er != nil {
 			t.Fatal(er)
 		}
 		point = filepath.Join(home, "Shared", "DriveBridge-AI-Acceptance-"+uuid.NewString())
+		if err := os.Mkdir(point, 0700); err != nil {
+			t.Fatal(err)
+		}
+		defer os.Remove(point)
 	}
-	if err := os.Mkdir(point, 0700); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Remove(point)
 	options := mountlib.Opt
 	options.Daemon = false
 	options.AllowOther = false
@@ -85,6 +85,12 @@ func TestNativeAIAutonomy(t *testing.T) {
 		}
 		h.vfs = nil
 	}()
+	if runtime.GOOS == "windows" {
+		point = strings.TrimRight(point, `\`) + `\`
+	}
+	if !filepath.IsAbs(point) {
+		t.Fatal("native driver did not return an absolute mount point")
+	}
 	file := filepath.Join(point, "document.md")
 	deadline := time.Now().Add(10 * time.Second)
 	for {
