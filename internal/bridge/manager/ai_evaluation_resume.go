@@ -453,10 +453,12 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 		original.EpisodeID == "" || original.CycleID == "" || stored.Observation.TaskRevision == 0) {
 		return j, ErrInstanceChanged
 	}
-	if proof := stored.FileReadback; proof != nil && (stored.Observation == nil ||
-		proof.File.Validate() != nil || proof.File.SHA256 != stored.Observation.AfterSHA256 || !validAIEvaluationRepairEvidence(*proof) ||
-		evaluationDigest(proof.Completed) != stored.Observation.ReadbackProofSHA256) {
-		return j, ErrInstanceChanged
+	if proof := stored.FileReadback; proof != nil {
+		readback, valid := proof.ContentObservation()
+		if stored.Observation == nil || !valid || readback.SHA256 != stored.Observation.AfterSHA256 || !validAIEvaluationRepairEvidence(*proof) ||
+			evaluationDigest(proof.Completed) != stored.Observation.ReadbackProofSHA256 {
+			return j, ErrInstanceChanged
+		}
 	}
 	if p := stored.Preparation; p != nil && (p.LocalSHA256 == "") != (stored.Baseline == nil) {
 		return j, ErrInstanceChanged
@@ -486,7 +488,8 @@ func validateAIEvaluationJournal(stored aiEvaluationJournal) (aiEvaluationJourna
 	}
 	if readback := stored.FileReadback; readback != nil && readback.NativeMount != nil {
 		p := stored.Preparation
-		if p == nil || p.Slot.Layer != "native" || readback.NativeMount.MountedAt.After(readback.File.StartedAt) ||
+		content, _ := readback.ContentObservation()
+		if p == nil || p.Slot.Layer != "native" || readback.NativeMount.MountedAt.After(content.StartedAt) ||
 			!validEvaluationNativeMount(*readback.NativeMount, header.SourceCommit, header.AccountSHA256, p.Slot.Platform, p.Target.MountID) {
 			return j, ErrInstanceChanged
 		}

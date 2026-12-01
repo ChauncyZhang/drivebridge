@@ -17,11 +17,11 @@ func evaluationFileRunEvidence(manifest ai.AutonomyManifest, manifestPath string
 	if p.Slot.Layer != "model" && p.Slot.Layer != "ipc" && p.Slot.Layer != "native" {
 		return nil, nil
 	}
-	c, err := evaluationFileCase(manifest, manifestPath, *p)
+	c, kind, err := evaluationFileCase(manifest, manifestPath, *p)
 	if err != nil {
 		return nil, err
 	}
-	if c.Reuse != "" || len(c.ResourceLedger) != 0 {
+	if kind != model.KindFile || file.Document != nil || c.Reuse != "" || len(c.ResourceLedger) != 0 {
 		return nil, nil
 	}
 	fixture, err := evaluationMountedInputs(manifest, manifestPath, c.CaseID)
@@ -46,7 +46,7 @@ func evaluationFileRunEvidence(manifest ai.AutonomyManifest, manifestPath string
 		return nil, ErrInstanceChanged
 	}
 	task := ai.Task{Target: p.Target, Receipt: &receipt, Completed: &file.Completed}
-	if err := validateAIEvaluationFileResult(c, task, *file); err != nil {
+	if err := validateAIEvaluationFileResult(c, kind, task, *file); err != nil {
 		return nil, err
 	}
 	proposal := matchingEvaluationProposal(modelProof.Proposals, *plan)

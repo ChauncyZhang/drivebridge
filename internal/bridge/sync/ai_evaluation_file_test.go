@@ -175,6 +175,97 @@ func TestAIEvaluationFileRequiresFreshBytesForTheOriginalFixture(t *testing.T) {
 	require.Equal(t, writes, cloud.writes)
 }
 
+func TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent(t *testing.T) {
+	ctx := t.Context()
+	s, engine, provider, _ := setup(t, model.KindDocx)
+	run := uuid.NewString()
+	dir, err := model.AIEvaluationDirectory(run)
+	require.NoError(t, err)
+	mountedDir, err := model.AIEvaluationMountedDirectory(run)
+	require.NoError(t, err)
+	parent, err := s.ObserveEntry(ctx, store.Observation{Remote: mountedDir, CloudName: dir, Kind: model.KindFolder, Token: "evaluation-parent"})
+	require.NoError(t, err)
+	entry, err := s.ObserveEntry(ctx, store.Observation{Remote: mountedDir + "/" + model.AIEvaluationFileName,
+		CloudName: model.AIEvaluationDocumentName, Kind: model.KindDocx, Token: "evaluation-document"})
+	require.NoError(t, err)
+	provider.items = []larkcli.DriveItem{{Token: parent.Token, Name: dir, Type: "folder"},
+		{Token: entry.Token, Name: entry.CloudName, Type: "docx", ParentToken: parent.Token}}
+	initial, err := provider.FetchDoc(ctx, entry.Token, "")
+	require.NoError(t, err)
+	base, _, err := engine.saveDoc(ctx, initial)
+	require.NoError(t, err)
+	publish, err := s.OfferRemote(ctx, entry.ID, entry.Generation, base, base.Markdown)
+	require.NoError(t, err)
+	_, err = s.CommitPublication(ctx, publish)
+	require.NoError(t, err)
+
+	settings := config.DefaultAISettings()
+	settings.Mode, settings.PolicyRevision = "auto", 1
+	settings.AllowedMounts = []model.MountID{entry.MountID}
+	engine.deps.AISettings = func(context.Context) (config.AISettings, error) { return settings, nil }
+	_, job, err := s.Stage(ctx, entry.ID, nil, strings.NewReader("alpha <mark>new wording</mark>\n\nbeta two\n"))
+	require.NoError(t, err)
+	capture, err := engine.CaptureAI(ctx, model.AITarget{MountID: entry.MountID, EntryID: entry.ID, JobID: job.ID})
+	require.NoError(t, err)
+	var local model.AISource
+	for _, source := range capture.Sources {
+		if source.Ref == "local" {
+			local = source
+		}
+	}
+	require.NotEmpty(t, local.SHA256)
+	validation, err := engine.ValidateAIPlan(ctx, model.AIPlanRequest{Expected: capture.Expected, Response: model.AIResponse{
+		SchemaVersion: "1", Kind: "convert", Assessment: "repairable",
+		Patches: []model.AIPatch{{Range: model.AISourceRange{SourceRef: "local", End: len(local.Body)},
+			BeforeSHA256: local.SHA256, Replacement: "alpha new wording\n\nbeta two\n"}},
+	}})
+	require.NoError(t, err)
+	receipt, err := engine.ApplyAIPlan(ctx, model.AIApplyRequest{RequestID: uuid.NewString(), ValidationID: validation.ID,
+		CandidateHash: validation.CandidateHash, Expected: capture.Expected})
+	require.NoError(t, err)
+	require.NoError(t, engine.SyncEntry(ctx, entry.ID))
+	complete, err := engine.CompletedAIRepair(ctx, receipt.RequestID)
+	require.NoError(t, err)
+
+	request := model.AIEvaluationFileRequest{ExecutionID: run, EntryID: entry.ID, RequestID: receipt.RequestID}
+	confirmed, err := s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	writes := provider.writes
+	proof, err := engine.ObserveAIEvaluationFile(ctx, request)
+	require.NoError(t, err, "the external result must be read as a document")
+	require.Equal(t, complete, proof.Completed)
+	require.NotNil(t, proof.Document)
+	require.Equal(t, model.FileIdentity{}, proof.File)
+	observed, ok := proof.ContentObservation()
+	require.True(t, ok)
+	require.Equal(t, complete.OutputHash, observed.SHA256)
+	snapshot, err := s.Snapshot(ctx, complete.FinalSnapshot)
+	require.NoError(t, err)
+	require.Equal(t, snapshot.Revision, proof.Document.Revision)
+	require.Equal(t, string(snapshot.XML), proof.Document.XMLSHA256)
+	second, err := engine.ObserveAIEvaluationFile(ctx, request)
+	require.NoError(t, err)
+	require.NotEqual(t, observed.ObservationID, second.Document.ObservationID, "readback must issue a fresh observation")
+
+	provider.revision++
+	_, err = engine.ObserveAIEvaluationFile(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	provider.revision--
+	xml := provider.xml
+	provider.xml = strings.Replace(xml, `id="b"`, `id="another-block"`, 1)
+	require.NotEqual(t, xml, provider.xml)
+	_, err = engine.ObserveAIEvaluationFile(ctx, request)
+	require.ErrorIs(t, err, model.ErrUnknownResult, "the same Markdown projection cannot hide changed block identity")
+	provider.xml = xml
+	provider.items[1].ParentToken = "different-parent"
+	_, err = engine.ObserveAIEvaluationFile(ctx, request)
+	require.ErrorIs(t, err, model.ErrVersionChanged)
+	current, err := s.Entry(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, confirmed, current, "observation must not adopt a new cloud snapshot")
+	require.Equal(t, writes, provider.writes, "readback must not write to the provider")
+}
+
 type evaluationLostUploadReply struct {
 	*markdownFileCloud
 }

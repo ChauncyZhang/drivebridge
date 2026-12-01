@@ -13,6 +13,7 @@ import (
 const (
 	AccountPersonalDirectory = "个人目录"
 	AIEvaluationFileName     = "fixture.md"
+	AIEvaluationDocumentName = "fixture"
 	aiEvaluationDirPrefix    = "drivebridge-ai-eval-"
 )
 
@@ -60,11 +61,40 @@ type AIEvaluationFileRequest struct {
 
 type AIEvaluationFileProof struct {
 	Completed      AICompletedRepair           `json:"completed"`
-	File           FileIdentity                `json:"file"`
+	File           FileIdentity                `json:"file,omitzero"`
+	Document       *AIEvaluationDocumentRead   `json:"document,omitempty"`
 	ObjectSHA256   string                      `json:"object_sha256"`
 	ParentSHA256   string                      `json:"parent_sha256"`
 	RepairEvidence *AIEvaluationRepairEvidence `json:"repair_evidence,omitempty"`
 	NativeMount    *AIEvaluationNativeMount    `json:"native_mount,omitempty"`
+}
+
+type AIEvaluationContentObservation struct {
+	ObservationID string    `json:"observation_id"`
+	SHA256        string    `json:"sha256"`
+	StartedAt     time.Time `json:"started_at"`
+	CompletedAt   time.Time `json:"completed_at"`
+}
+
+// The document proof binds the fresh Markdown projection to the provider's
+// original document revision and native XML.
+type AIEvaluationDocumentRead struct {
+	AIEvaluationContentObservation
+	Revision  string `json:"revision"`
+	XMLSHA256 string `json:"xml_sha256"`
+}
+
+func (p AIEvaluationFileProof) ContentObservation() (AIEvaluationContentObservation, bool) {
+	if d := p.Document; d != nil {
+		o := d.AIEvaluationContentObservation
+		valid := p.File == (FileIdentity{}) && d.Revision != "" && fileSHA.MatchString(d.XMLSHA256) &&
+			fileSHA.MatchString(o.SHA256) && observationUUID.MatchString(o.ObservationID) &&
+			!o.StartedAt.IsZero() && !o.CompletedAt.Before(o.StartedAt)
+		return o, valid
+	}
+	f := p.File
+	return AIEvaluationContentObservation{ObservationID: f.ObservationID, SHA256: f.SHA256, StartedAt: f.StartedAt, CompletedAt: f.CompletedAt},
+		f.Kind == FileIdentityObservation && f.Validate() == nil
 }
 
 // AIEvaluationNativeMount identifies an authenticated worker and the kernel

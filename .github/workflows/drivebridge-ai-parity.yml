@@ -63,6 +63,8 @@ jobs:
               'TestConnectionProbeFirstLegacyCheckHonorsCacheExpiry',
               'TestAIEvaluationRemoteEditRetainsTheOriginalMountCheckpoint',
               'TestAIEvaluationPreflightReportsAuthenticatedRuntimeReadiness',
+              'TestAIEvaluationDocumentReadbackChecksFreshRevisionAndContent',
+              'TestAIEvaluationManualDocumentReadbackRejectsOrdinaryFileProof',
               'TestAIIPCQueueAdmissionWaitsForSettingsWriter',
               'TestAIFailureIntakeUsesCapacityAtAuthenticatedPageCommit',
               'TestFailureIntakeKeepsRevokedMountWaitingWhenCapacityOpens',

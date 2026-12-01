@@ -30,7 +30,7 @@ func (m *Manager) verifyAIEvaluationFile(ctx context.Context, options AIEvaluati
 	if task.State != "completed" || task.Completed == nil || task.Receipt == nil {
 		return out, ErrPending
 	}
-	frozen, err := evaluationFileCase(manifest, options.ManifestPath, prep)
+	frozen, kind, err := evaluationFileCase(manifest, options.ManifestPath, prep)
 	if err != nil {
 		return out, err
 	}
@@ -64,13 +64,13 @@ func (m *Manager) verifyAIEvaluationFile(ctx context.Context, options AIEvaluati
 	} else if err := m.call(ctx, prep.Target.MountID, "/ai/evaluation-file", request, &out); err != nil {
 		return out, err
 	}
-	if err := validateAIEvaluationFileResult(frozen, task, out); err != nil {
+	if err := validateAIEvaluationFileResult(frozen, kind, task, out); err != nil {
 		return model.AIEvaluationFileProof{}, err
 	}
 	return out, nil
 }
 
-func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep AIEvaluationPreparation) (ai.AutonomyCase, error) {
+func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep AIEvaluationPreparation) (ai.AutonomyCase, model.Kind, error) {
 	for _, c := range manifest.Cases {
 		if c.CaseID != prep.Slot.CaseID {
 			continue
@@ -80,17 +80,18 @@ func evaluationFileCase(manifest ai.AutonomyManifest, manifestPath string, prep 
 		}
 		input, err := readAIEvaluationFileFixture(manifestPath, c)
 		if err != nil {
-			return ai.AutonomyCase{}, err
+			return ai.AutonomyCase{}, "", err
 		}
-		if input.Kind != string(model.KindFile) || input.Remote == nil {
+		kind := model.Kind(input.Kind)
+		if kind != model.KindFile && kind != model.KindDocx || input.Remote == nil {
 			break
 		}
 		if digestEvaluationBytes([]byte(*input.Remote)) != prep.BeforeSHA256 {
-			return ai.AutonomyCase{}, ErrInstanceChanged
+			return ai.AutonomyCase{}, "", ErrInstanceChanged
 		}
-		return c, nil
+		return c, kind, nil
 	}
-	return ai.AutonomyCase{}, model.ErrUnsupportedContent
+	return ai.AutonomyCase{}, "", model.ErrUnsupportedContent
 }
 
 type evaluationFileFixture struct {
@@ -123,11 +124,12 @@ func readAIEvaluationFileFixture(manifestPath string, c ai.AutonomyCase) (evalua
 	return input, nil
 }
 
-func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.AIEvaluationFileProof) error {
+func validateAIEvaluationFileResult(c ai.AutonomyCase, kind model.Kind, task ai.Task, out model.AIEvaluationFileProof) error {
+	readback, valid := out.ContentObservation()
 	if task.Completed == nil || task.Receipt == nil || out.Completed != *task.Completed || out.Completed.Receipt != *task.Receipt ||
-		out.Completed.Receipt.EntryID != task.Target.EntryID || out.File.Kind != model.FileIdentityObservation ||
+		out.Completed.Receipt.EntryID != task.Target.EntryID || !valid || (out.Document != nil) != (kind == model.KindDocx) ||
 		out.Completed.OutputHash != out.Completed.Receipt.CandidateHash ||
-		out.File.Validate() != nil || out.File.SHA256 != out.Completed.OutputHash || out.File.StartedAt.Before(task.Receipt.AcceptedAt) ||
+		readback.SHA256 != out.Completed.OutputHash || readback.StartedAt.Before(task.Receipt.AcceptedAt) ||
 		!evaluationHash(out.ObjectSHA256, 32) || !evaluationHash(out.ParentSHA256, 32) {
 		return ErrInstanceChanged
 	}
@@ -136,7 +138,7 @@ func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.A
 		return ErrInstanceChanged
 	}
 	for _, accepted := range c.AllowedOutputs {
-		if out.File.SHA256 == digestEvaluationBytes([]byte(accepted)) {
+		if readback.SHA256 == digestEvaluationBytes([]byte(accepted)) {
 			return nil
 		}
 	}
@@ -145,7 +147,8 @@ func validateAIEvaluationFileResult(c ai.AutonomyCase, task ai.Task, out model.A
 
 func validAIEvaluationRepairEvidence(proof model.AIEvaluationFileProof) bool {
 	e := proof.RepairEvidence
-	return e == nil || e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(proof.File.StartedAt) &&
+	readback, valid := proof.ContentObservation()
+	return e == nil || valid && e.Matches(proof.Completed.Receipt) && !e.RecordedAt.After(readback.StartedAt) &&
 		evaluationHash(e.DecisionSHA256, 32) && (e.Plan == nil || e.Plan.MatchesInput(proof.Completed.InputHash))
 }
 

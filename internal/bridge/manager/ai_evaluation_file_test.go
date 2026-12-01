@@ -141,13 +141,13 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 
 	manifest, _, err := loadEvaluationManifest(manifestPath)
 	require.NoError(t, err)
-	frozen, err := evaluationFileCase(manifest, manifestPath, prepare)
+	frozen, kind, err := evaluationFileCase(manifest, manifestPath, prepare)
 	require.NoError(t, err)
 	foreign := proof
 	foreignRepair := *proof.RepairEvidence
 	foreignRepair.JobID = model.JobID(uuid.NewString())
 	foreign.RepairEvidence = &foreignRepair
-	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, task, foreign), ErrInstanceChanged)
+	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, kind, task, foreign), ErrInstanceChanged)
 	wrong := proof
 	wrong.RepairEvidence = nil
 	wrong.File.SHA256 = digestEvaluationBytes([]byte("wrong even when both ports agree"))
@@ -155,7 +155,7 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	badTask := task
 	badTask.Receipt = &wrong.Completed.Receipt
 	badTask.Completed = &wrong.Completed
-	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, badTask, wrong), model.ErrUnknownResult)
+	require.ErrorIs(t, validateAIEvaluationFileResult(frozen, kind, badTask, wrong), model.ErrUnknownResult)
 	_, manifestHash, err := loadEvaluationManifest(manifestPath)
 	require.NoError(t, err)
 	header := aiEvaluationHeader{1, manifestHash, commit, hashConfig(m.ConfigFile()), evaluationAccountSHA256(spec)}
@@ -311,8 +311,93 @@ func TestAIEvaluationFileReadbackRequiresTheSameRuntimeAndFrozenOracle(t *testin
 	require.ErrorIs(t, err, ErrInstanceChanged, "the cached score must still match the original evidence")
 
 	prepare.BeforeSHA256 = strings.Repeat("7", 64)
-	_, err = evaluationFileCase(manifest, manifestPath, prepare)
+	_, _, err = evaluationFileCase(manifest, manifestPath, prepare)
 	require.ErrorIs(t, err, ErrInstanceChanged)
+}
+
+func TestAIEvaluationManualDocumentReadbackRejectsOrdinaryFileProof(t *testing.T) {
+	ctx := t.Context()
+	m, mount, _, stop := fixture(t, nil)
+	defer stop()
+	core, err := m.LoadConfig(ctx)
+	require.NoError(t, err)
+	core.Remotes[0].AccountRoot = true
+	core.Remotes[0].FolderToken = accountToken(core.Profiles[0].ID)
+	require.NoError(t, config.Save(m.ConfigFile(), core))
+	spec, err := m.spec(ctx, mount)
+	require.NoError(t, err)
+	root, err := m.aiRoot(ctx)
+	require.NoError(t, err)
+	manifestPath, err := filepath.Abs("../integration/testdata/ai-autonomy/manifest.json")
+	require.NoError(t, err)
+	source := strings.Repeat("a", 40)
+	opts := AIEvaluationResumeOptions{ManifestPath: manifestPath, SourceCommit: source,
+		JournalPath: filepath.Join(filepath.Dir(m.ConfigFile()), "evaluation", "document.json")}
+	target := model.AITarget{Type: "file_entry", ProfileID: spec.Profile.ID, MountID: mount,
+		EntryID: model.EntryID(uuid.NewString()), DiagnosticCycle: uuid.NewString()}
+	prep := AIEvaluationPreparation{Slot: ai.AutonomyRunSlot{CaseID: "format-mark-chinese", Layer: "model", Platform: "portable", Repetition: 1},
+		ExecutionID: uuid.NewString(), BeforeSHA256: digestEvaluationBytes([]byte("Original name\n\nKeep footer\n")), Target: target}
+	manifest, _, err := loadEvaluationManifest(manifestPath)
+	require.NoError(t, err)
+	frozen, kind, err := evaluationFileCase(manifest, manifestPath, prep)
+	require.NoError(t, err)
+	require.Equal(t, model.KindDocx, kind)
+	require.NotEmpty(t, frozen.AllowedOutputs)
+	now := time.Now().UTC()
+	day := now.Truncate(24 * time.Hour)
+	receipt := model.AIApplyReceipt{RequestID: uuid.NewString(), EntryID: target.EntryID, JobID: model.JobID(uuid.NewString()),
+		CandidateHash: digestEvaluationBytes([]byte(frozen.AllowedOutputs[0])), Origin: "ai", Generation: 3, AcceptedAt: now.Add(-time.Second)}
+	completed := model.AICompletedRepair{Receipt: receipt, FinalSnapshot: model.SnapshotID(uuid.NewString()), OutputHash: receipt.CandidateHash}
+	task := ai.Task{ID: uuid.NewString(), Revision: 3, State: "completed", Target: target, CycleID: strings.Repeat("9", 64),
+		OwnerKey: uuid.NewString(), EpisodeID: uuid.NewString(), Receipt: &receipt, Completed: &completed}
+	document := model.AIEvaluationDocumentRead{Revision: "12", XMLSHA256: strings.Repeat("e", 64),
+		AIEvaluationContentObservation: model.AIEvaluationContentObservation{ObservationID: uuid.NewString(), SHA256: completed.OutputHash,
+			StartedAt: now, CompletedAt: now}}
+	writeEvaluationPreflightEndpoint(t, m, root, "", func(r *http.Request) (any, bool) {
+		switch r.URL.Path {
+		case "/task":
+			var in struct{ ID string }
+			return task, decodeInput(r, &in) == nil && in.ID == task.ID
+		case "/evaluation-build":
+			return source, true
+		case "/budget-usage":
+			return ai.BudgetUsage{SchemaVersion: 1, DayUTC: day.Format(time.DateOnly), ResetAt: day.Add(24 * time.Hour), Used: 1, Limit: 1}, true
+		}
+		return nil, false
+	})
+	var docProof atomic.Bool
+	writeEvaluationPreflightEndpoint(t, m, spec.Paths.Root, mount, func(r *http.Request) (any, bool) {
+		var in evaluationFileIPCRequest
+		if r.Method != http.MethodPost || r.URL.Path != "/ai/evaluation-file" || decodeInput(r, &in) != nil ||
+			in.SourceCommit != source || in.AccountSHA256 != evaluationAccountSHA256(spec) ||
+			in.File != (model.AIEvaluationFileRequest{ExecutionID: prep.ExecutionID, EntryID: target.EntryID, RequestID: receipt.RequestID}) {
+			return nil, false
+		}
+		proof := model.AIEvaluationFileProof{Completed: completed, ObjectSHA256: strings.Repeat("c", 64), ParentSHA256: strings.Repeat("d", 64)}
+		if docProof.Load() {
+			proof.Document = &document
+		} else {
+			proof.File = model.FileIdentity{Kind: model.FileIdentityObservation, ObservationID: document.ObservationID,
+				SHA256: document.SHA256, StartedAt: now, CompletedAt: now}
+		}
+		return proof, true
+	})
+	_, err = m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{Prepare: &prep})
+	require.NoError(t, err)
+	_, err = m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{AttachTaskID: task.ID})
+	require.NoError(t, err)
+	_, err = m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{VerifyFile: true})
+	require.ErrorIs(t, err, ErrInstanceChanged)
+	docProof.Store(true)
+	status, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{VerifyFile: true})
+	require.NoError(t, err)
+	require.Equal(t, "awaiting_run_evidence", status.State)
+	require.Equal(t, &document, status.FileReadback.Document)
+	require.Zero(t, status.VerifiedRuns, "readback alone cannot earn a score without original model and dispatch evidence")
+	reopened, err := m.ResumeAIEvaluation(ctx, opts, AIEvaluationResumeRequest{})
+	require.NoError(t, err)
+	require.Equal(t, status.FileReadback, reopened.FileReadback)
+	require.Zero(t, reopened.VerifiedRuns)
 }
 
 func serveEvaluationTestEndpoint(t *testing.T, m *Manager, mount model.MountID, respond func(*http.Request) (any, bool)) (string, string, int) {

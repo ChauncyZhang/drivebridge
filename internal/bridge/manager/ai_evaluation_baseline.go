@@ -131,7 +131,7 @@ func validAIEvaluationBaseline(b model.AIEvaluationFileBaseline) bool {
 }
 
 func evaluationFileFollowsBaseline(b model.AIEvaluationFileBaseline, proof model.AIEvaluationFileProof) bool {
-	return proof.ObjectSHA256 == b.ObjectSHA256 && proof.ParentSHA256 == b.ParentSHA256 &&
+	return proof.Document == nil && proof.ObjectSHA256 == b.ObjectSHA256 && proof.ParentSHA256 == b.ParentSHA256 &&
 		proof.File.ObservationID != b.File.ObservationID && !proof.File.StartedAt.Before(b.File.CompletedAt)
 }
 
