@@ -27,3 +27,5 @@ python3 scripts/ai-autonomy/check_deterministic.py --manifest internal/bridge/in
 macOS 启用竞态检测后，日志审计确认 176 次受控用例执行、176 个不同的场景测试路径全部通过。删除一个代表用例的第三次运行记录，或删除同句放行反例的记录，即使保留原先的包通过记录，审计也会失败。Windows amd64 的同一验收包已交叉编译。 [审计记录](t11-frozen-manifest.json)
 
 候选 `b2d8a8c2467abbc0e85383711562c46bdf8b36fc` 的重跑覆盖 Integration、AI、Sync 和 Manager，启用竞态检测。完整日志再次证明 176 场和 176 项场景断言，审计没有缺失、重复或失败。原日志 SHA-256 为 `faa8e5dd89c4e3ee147821eb12cc99f0e394f67e0b19791d2a94460577f900b3`。真实服务层和 Windows 原生验收仍待完成。
+
+候选 `2e16727cd9fa74a61acbdc66886c65ab958efde5` 在 macOS 上重新执行同一离线清单。独立日志审计证实全部 176 次执行和 176 项场景断言通过，覆盖 44 个场景。Integration、AI、Sync、Manager 四个包均有成功记录，审计无缺失、重复或失败。本轮显式关闭实际服务与原生运行层。清单日志 SHA-256 为 `1576bb2f0a0d2286406b38f4c6de3631b152219dc625db0b791da350b72b4875`，补充断言日志 SHA-256 为 `5242d13203109a7c67d644e33a448ba8ed46d2ecb14e2f7d76a2ea0bd379cb3d`。
