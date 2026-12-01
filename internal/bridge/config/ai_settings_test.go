@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rclone/rclone/internal/bridge/model"
+	"github.com/rclone/rclone/internal/bridge/platform"
 )
 
 func TestAISettingsNeverPersistSecret(t *testing.T) {
@@ -111,5 +112,31 @@ func TestAISiblingConfigurationsHaveIndependentSettings(t *testing.T) {
 	first, err := LoadAISettings(a)
 	if err != nil || first.SecretRef != "ai/a/key" || !strings.Contains(first.Endpoint, "a.example") {
 		t.Fatal("second configuration overwrote first", first, err)
+	}
+}
+
+func TestAILocalKeyDirectoryFollowsSelectedSettings(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	first := AISettingsPath(filepath.Join(dir, "config.json"))
+	second := AISettingsPath(filepath.Join(dir, "isolated.json"))
+	if got := AILocalKeyDir(first); got != filepath.Join(filepath.Dir(first), "ai-settings-keys") {
+		t.Fatal("default settings changed their existing key directory")
+	}
+	ref := "local:" + uuid.NewString()
+	key := []byte("synthetic-local-key")
+	if err := platform.SaveLocalAISecret(ctx, AILocalKeyDir(second), ref, key); err != nil {
+		t.Fatal("save isolated synthetic key", err)
+	}
+	isolated := platform.NewAISecretsWithLocalDir(AILocalKeyDir(second))
+	defer isolated.Close()
+	value, err := isolated.Load(ctx, ref)
+	if err != nil || string(value) != string(key) {
+		t.Fatal("selected settings did not locate their local key", err)
+	}
+	defaultSecrets := platform.NewAISecretsWithLocalDir(AILocalKeyDir(first))
+	defer defaultSecrets.Close()
+	if _, err := defaultSecrets.Load(ctx, ref); !errors.Is(err, platform.ErrAISecretMissing) {
+		t.Fatal("default settings accessed an isolated credential", err)
 	}
 }

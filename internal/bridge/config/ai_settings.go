@@ -70,6 +70,11 @@ func AISettingsPath(configFile string) string {
 	return filepath.Join(filepath.Dir(canonical), "ai-settings-"+hex.EncodeToString(sum[:])[:24]+".json")
 }
 
+// AILocalKeyDir locates the local credential directory for an AI settings file.
+func AILocalKeyDir(settingsPath string) string {
+	return strings.TrimSuffix(settingsPath, ".json") + "-keys"
+}
+
 func NormalizeAIEndpoint(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Host == "" {

@@ -33,7 +33,7 @@ func TestLiveAIAutonomy(t *testing.T) {
 	}
 	settings, err := config.LoadAISettings(aiPath)
 	if err != nil || settings.SecretRef == "" || strings.HasPrefix(settings.SecretRef, "session:") {
-		t.Fatal("live AI test requires valid settings and an OS secure-store reference; never put SK in env/argv")
+		t.Fatal("live AI test requires valid settings with a persistent local or OS credential reference; never put SK in env/argv")
 	}
 	grants, artifact, err := manager.VerifiedCLICapabilities(exe)
 	if err != nil || len(grants) == 0 {
@@ -79,7 +79,7 @@ func TestLiveAIAutonomy(t *testing.T) {
 	if _, err = client.List(ctx, parent); err != nil {
 		t.Fatal("isolated parent is not readable")
 	}
-	secrets := platform.NewAISecrets()
+	secrets := platform.NewAISecretsWithLocalDir(config.AILocalKeyDir(aiPath))
 	defer secrets.Close()
 	modelClient, err := ai.NewClient(ai.ClientOptions{Endpoint: settings.Endpoint, Model: settings.Model, SecretRef: settings.SecretRef, Secrets: secrets})
 	if err != nil {

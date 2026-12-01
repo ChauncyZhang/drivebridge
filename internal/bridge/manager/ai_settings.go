@@ -297,7 +297,7 @@ func aiSettingsError(err error) *Error {
 }
 
 func (m *Manager) aiLocalKeyDir() string {
-	return strings.TrimSuffix(config.AISettingsPath(m.options.ConfigFile), ".json") + "-keys"
+	return config.AILocalKeyDir(config.AISettingsPath(m.options.ConfigFile))
 }
 func sameAIOrigin(a, b string) bool {
 	first, e1 := url.Parse(a)

@@ -41,7 +41,7 @@ func TestNativeAIAutonomy(t *testing.T) {
 	settings.AllowedMounts = []model.MountID{h.scope.MountID}
 	h.aiSettings = &settings
 	h.restart()
-	keyDir := filepath.Join(filepath.Dir(h.paths.ConfigFile), "ai-settings-keys")
+	keyDir := config.AILocalKeyDir(config.AISettingsPath(h.paths.ConfigFile))
 	ref := "local:" + uuid.NewString()
 	synthetic := []byte("sk-synthetic-only")
 	if err := platform.SaveLocalAISecret(h.ctx, keyDir, ref, synthetic); err != nil {
