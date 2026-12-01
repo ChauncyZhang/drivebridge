@@ -1,7 +1,7 @@
 {
   "goal": "R01–R12 / V01–V22 / S01–S44 / T01–T12",
   "status": "active",
-  "source_commit": "1bb7e4e812ade2cb2f7e280299fe64af441e3818",
+  "source_commit": "36fd7a067496af75416695f9407a3f9c9f671ab9",
   "installed_version_unchanged": "0.2.43",
   "tasks": {
     "T01": "complete: evidence/t01-failure-inventory.md",
@@ -42,7 +42,7 @@
     "V09": "canonical controlled budget retention and service retry exhaustion verified; legacy/rolling adoption and native pending",
     "V06/V07": "T05 controlled original executor and unknown-dispatch/policy closure complete: evidence/t05-recovery-matrix.md; whole-goal model/cloud/native acceptance remains pending",
     "V20": "protocol/backups/root recovery/bootstrap/membership/raw pre-upgrade inventory and observed original snapshot-to-upgrade handoff verified; durable global/native coordinator, highwater and actual malformed migration still pending",
-    "Windows_shared_CI": "CI 46382134161 at 5ca9baad2 passed the shared Go/UI suites; subsequent remote main CI 46390248138 at cfc3767f7 failed the old Windows foreground backup timing assertion and canceled macOS. The current candidate contains that remote main and a direct Store-lock assertion; exact candidate hosted execution, native driver and formal account acceptance remain pending.",
+    "Windows_shared_CI": "CI 46382134161 at 5ca9baad2 passed the shared Go/UI suites; subsequent remote main CI 46390248138 at cfc3767f7 failed the old Windows foreground backup timing assertion and canceled macOS. The current candidate contains that remote main and a direct Store-lock assertion. The Windows Go artifact was checked again and had one failure, TestAIUpgradeBlobCopyDoesNotBlockForegroundSave. Eight current shared recovery, notification, credential and backup checks are now mandatory in both CI jobs; all eight ran locally, with 12 pass events and no skips. Exact candidate hosted execution, native driver and formal account acceptance remain pending.",
     "mkdir_observation": "Mkdir source e1fac83f8a1cfeb9192d66adcc684af1ce2e6591: frozen Go4247PASS/143skip, UI47PASS, full four-package race2478PASS/64skip, four Windows compiles; all41required passed. One independent review and Important fix pass. No hosted Windows/native/model/cloud/full-goal completion claim.",
     "waiting_failure_domain_rotation": "95fd220dbb936e22b66154443e79f2c5c8d198bd: reproduced starvation with 100 older file failures and a stale cooling deadline; authenticated intake is persisted before current-policy promotion; durable domain rotation, cooldown updates and the 10000+100 source case verified. Go1329 test/subtest PASS/59skip; named race x3 15PASS; Windows amd64 AI/manager compile. Windows execution pending.",
     "queue_publication_settings": "e6cc32e362e1af25d2ac4befbde72d65edb0fa87: authenticated intake and condition observation regressions reproduced, current settings rechecked at the local publication boundary; affected Go1405 test/subtest PASS/59skip; named race suite x2 98PASS; Windows amd64 AI/manager tests compile. Native Windows execution pending.",

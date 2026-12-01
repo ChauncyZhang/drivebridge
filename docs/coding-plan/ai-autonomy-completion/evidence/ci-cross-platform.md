@@ -31,3 +31,11 @@ Windows 当前未关闭项：
 完整命令、各系统跳过项、失败项、原始与压缩 SHA：见 [证据清单](ci-cross-platform-summary.json)。审核结果为 **需修复**：[HTML](ci-cross-platform-audit.html) / [JSON](ci-cross-platform-audit.json)。
 
 完整 R01–R12/V01–V22/S01–S44/T01–T12 目标未完成：T04/T06 部分完成，T07–T12 待完成。本轮另一次本机只读诊断发现，旧版新建目录的空 Before 目标会漏接 AI；main 的对应 metadata capture 仍需补齐 ResultID 绑定和原生验证。真实用户数据只留本机私有诊断目录，未随 CI 证据发布。WinFsp/FUSE、桌面 GUI、真实模型/云端和最终安装验收也未由共享 CI 代替。
+
+## 再次核对远端 main 和候选必测用例
+
+远端 `5ca9baad2` 的共享 Go 与界面测试在两个系统均已完成。[双平台 CI 46382134161](https://github.com/LeoCeasar/drivebridge/actions/runs/46382134161)
+
+更新的远端 `cfc3767f7` 中，Windows 已生成 Go 原始结果，唯一失败的用例是 `TestAIUpgradeBlobCopyDoesNotBlockForegroundSave`，macOS 作业被取消。旧用例把 500 ms 内没有完成前台保存直接判为备份持锁。该日志只记录了超时，无法据此区分保存延迟与持锁。候选已有 `c94986b36`，分别检查暂停备份时是否能取得 Store 锁，以及前台保存能否完成并读回正文。[远端 main CI 46390248138](https://github.com/LeoCeasar/drivebridge/actions/runs/46390248138)
+
+候选 `36fd7a067496af75416695f9407a3f9c9f671ab9` 将八项具体用例加入 macOS 和 Windows 共享 CI 的必测集合，覆盖本地密钥路径、已保存任务通知、原目录目标名称、原文档补写续跑和备份并发。在本机验证新增集合，八个主用例均通过，共 12 项通过事件、无跳过。该候选的两端托管运行及 Windows 原生驱动验收仍待执行。
